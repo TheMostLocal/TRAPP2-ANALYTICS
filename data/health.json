@@ -1,16 +1,15 @@
 {
- "asOf": "2026-11-30T20:49:00Z",
- "session": "regular",
+ "asOf": "2026-11-30T21:19:01Z",
+ "session": "extended",
  "summary": {
   "ok": 20,
-  "stale": 3,
+  "stale": 0,
   "missing": 10,
-  "notDue": 0,
+  "notDue": 3,
   "unknown": 0
  },
  "botInputsDown": [
   "TRAPP2-1 quotes",
-  "TRAPP2-4 quotes",
   "FX rates",
   "Regime certainty",
   "Macro quad",
@@ -24,8 +23,8 @@
    "path": "data/master.json",
    "feedsBot": true,
    "rule": "intraday",
-   "maxMinutes": 35,
-   "updated": "2026-11-30T20:45:07Z",
+   "maxMinutes": 50,
+   "updated": "2026-11-30T21:15:05Z",
    "ageMinutes": 4,
    "status": "ok"
   },
@@ -35,8 +34,8 @@
    "path": "data/intraday/latest.json",
    "feedsBot": false,
    "rule": "intraday",
-   "maxMinutes": 35,
-   "updated": "2026-11-30T20:45:08Z",
+   "maxMinutes": 50,
+   "updated": "2026-11-30T21:15:06Z",
    "ageMinutes": 4,
    "status": "ok"
   },
@@ -46,7 +45,7 @@
    "path": "data/master.json",
    "feedsBot": true,
    "rule": "intraday",
-   "maxMinutes": 35,
+   "maxMinutes": 50,
    "status": "missing",
    "note": "HTTP Error 404: Not Found"
   },
@@ -56,7 +55,7 @@
    "path": "data/intraday/latest.json",
    "feedsBot": false,
    "rule": "intraday",
-   "maxMinutes": 35,
+   "maxMinutes": 50,
    "status": "missing",
    "note": "HTTP Error 404: Not Found"
   },
@@ -66,8 +65,8 @@
    "path": "data/master.json",
    "feedsBot": true,
    "rule": "intraday",
-   "maxMinutes": 35,
-   "updated": "2026-11-30T20:35:05Z",
+   "maxMinutes": 50,
+   "updated": "2026-11-30T21:05:05Z",
    "ageMinutes": 14,
    "status": "ok"
   },
@@ -77,8 +76,8 @@
    "path": "data/intraday/latest.json",
    "feedsBot": false,
    "rule": "intraday",
-   "maxMinutes": 35,
-   "updated": "2026-11-30T20:35:06Z",
+   "maxMinutes": 50,
+   "updated": "2026-11-30T21:05:06Z",
    "ageMinutes": 14,
    "status": "ok"
   },
@@ -88,8 +87,8 @@
    "path": "data/master.json",
    "feedsBot": true,
    "rule": "intraday",
-   "maxMinutes": 35,
-   "updated": "2026-11-30T20:40:08Z",
+   "maxMinutes": 50,
+   "updated": "2026-11-30T21:10:07Z",
    "ageMinutes": 9,
    "status": "ok"
   },
@@ -99,8 +98,8 @@
    "path": "data/intraday/latest.json",
    "feedsBot": false,
    "rule": "intraday",
-   "maxMinutes": 35,
-   "updated": "2026-11-30T20:40:09Z",
+   "maxMinutes": 50,
+   "updated": "2026-11-30T21:10:08Z",
    "ageMinutes": 9,
    "status": "ok"
   },
@@ -110,11 +109,10 @@
    "path": "data/master.json",
    "feedsBot": true,
    "rule": "intraday",
-   "maxMinutes": 35,
-   "updated": "2026-11-30T09:47:52Z",
-   "ageMinutes": 661,
-   "status": "stale",
-   "note": "TRAPP2-4's session loop isn't running while 3 other books are live - Actions \u2192 TRAPP2-4 \u2192 Intraday Quotes + 15-min Tape \u2192 Run workflow; weekday 0807 UTC starts come from the Supabase heartbeat (is this repo in valuatio-intraday? re-run supabase/heartbeat.sql)"
+   "maxMinutes": 50,
+   "updated": "2026-11-30T21:15:33Z",
+   "ageMinutes": 3,
+   "status": "ok"
   },
   {
    "name": "TRAPP2-4 15-min tape",
@@ -122,10 +120,10 @@
    "path": "data/intraday/latest.json",
    "feedsBot": false,
    "rule": "intraday",
-   "maxMinutes": 35,
-   "updated": "2026-11-28T00:08:45Z",
-   "ageMinutes": 4120,
-   "status": "stale"
+   "maxMinutes": 50,
+   "updated": "2026-11-30T21:15:34Z",
+   "ageMinutes": 3,
+   "status": "ok"
   },
   {
    "name": "FX rates",
@@ -183,10 +181,10 @@
    "path": "data/bot_training_data.json",
    "feedsBot": true,
    "rule": "session",
-   "maxMinutes": 50,
+   "maxMinutes": null,
    "updated": "2026-11-30T20:35:16Z",
-   "ageMinutes": 14,
-   "status": "ok"
+   "ageMinutes": 44,
+   "status": "notDue"
   },
   {
    "name": "Bot equity tape",
@@ -194,10 +192,10 @@
    "path": "data/bot_equity_history.json",
    "feedsBot": false,
    "rule": "session",
-   "maxMinutes": 50,
-   "updated": "2026-11-30T20:30:00Z",
+   "maxMinutes": null,
+   "updated": "2026-11-30T21:00:00Z",
    "ageMinutes": 19,
-   "status": "ok"
+   "status": "notDue"
   },
   {
    "name": "Option chains",
@@ -205,10 +203,10 @@
    "path": "data/options/summary.json",
    "feedsBot": true,
    "rule": "session",
-   "maxMinutes": 50,
-   "updated": "2026-11-30T20:36:13Z",
-   "ageMinutes": 13,
-   "status": "ok"
+   "maxMinutes": null,
+   "updated": "2026-11-30T20:53:31Z",
+   "ageMinutes": 26,
+   "status": "notDue"
   },
   {
    "name": "Earnings season",
@@ -218,7 +216,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-11-30T14:03:33Z",
-   "ageMinutes": 405,
+   "ageMinutes": 435,
    "status": "ok"
   },
   {
@@ -229,7 +227,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-11-30T14:03:33Z",
-   "ageMinutes": 405,
+   "ageMinutes": 435,
    "status": "ok"
   },
   {
@@ -240,7 +238,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-11-30T11:53:11Z",
-   "ageMinutes": 536,
+   "ageMinutes": 566,
    "status": "ok"
   },
   {
@@ -251,7 +249,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-11-30T14:32:24Z",
-   "ageMinutes": 377,
+   "ageMinutes": 407,
    "status": "ok"
   },
   {
@@ -262,7 +260,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-11-30T14:32:37Z",
-   "ageMinutes": 376,
+   "ageMinutes": 406,
    "status": "ok"
   },
   {
@@ -273,7 +271,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-11-30T14:32:48Z",
-   "ageMinutes": 376,
+   "ageMinutes": 406,
    "status": "ok"
   },
   {
@@ -284,7 +282,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-11-30T14:32:50Z",
-   "ageMinutes": 376,
+   "ageMinutes": 406,
    "status": "ok"
   },
   {
@@ -295,7 +293,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-11-30T14:45:44Z",
-   "ageMinutes": 363,
+   "ageMinutes": 393,
    "status": "ok"
   },
   {
@@ -306,7 +304,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-11-28T20:42:22Z",
-   "ageMinutes": 2887,
+   "ageMinutes": 2917,
    "status": "ok"
   },
   {
@@ -317,7 +315,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-11-30T12:12:19Z",
-   "ageMinutes": 517,
+   "ageMinutes": 547,
    "status": "ok"
   },
   {
@@ -328,7 +326,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-11-30T12:12:47Z",
-   "ageMinutes": 516,
+   "ageMinutes": 546,
    "status": "ok"
   },
   {
@@ -367,18 +365,18 @@
    "path": "live_quotes",
    "feedsBot": false,
    "rule": "intraday",
-   "maxMinutes": 35,
-   "updated": "2026-11-30T20:48:19Z",
+   "maxMinutes": 50,
+   "updated": "2026-11-30T21:18:22Z",
    "ageMinutes": 1,
-   "status": "stale",
+   "status": "ok",
    "perBook": {
     "TRAPP2": 251,
     "TRAPP2-1": 243,
     "TRAPP2-2": 204,
     "TRAPP2-3": 206,
-    "TRAPP2-4": 0
+    "TRAPP2-4": 1558
    },
-   "note": "fresh rows per book: TRAPP2 251 \u00b7 TRAPP2-1 243 \u00b7 TRAPP2-2 204 \u00b7 TRAPP2-3 206 \u00b7 TRAPP2-4 0 - not pushing: TRAPP2-4"
+   "note": "fresh rows per book: TRAPP2 251 \u00b7 TRAPP2-1 243 \u00b7 TRAPP2-2 204 \u00b7 TRAPP2-3 206 \u00b7 TRAPP2-4 1558"
   }
  ]
 }

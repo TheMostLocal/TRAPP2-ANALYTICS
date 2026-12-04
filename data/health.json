@@ -1,11 +1,11 @@
 {
- "asOf": "2026-12-04T14:19:01Z",
- "session": "extended",
+ "asOf": "2026-12-04T14:49:00Z",
+ "session": "regular",
  "summary": {
-  "ok": 19,
+  "ok": 22,
   "stale": 1,
   "missing": 10,
-  "notDue": 3,
+  "notDue": 0,
   "unknown": 0
  },
  "botInputsDown": [
@@ -23,8 +23,8 @@
    "path": "data/master.json",
    "feedsBot": true,
    "rule": "intraday",
-   "maxMinutes": 50,
-   "updated": "2026-12-04T14:15:03Z",
+   "maxMinutes": 35,
+   "updated": "2026-12-04T14:45:04Z",
    "ageMinutes": 4,
    "status": "ok"
   },
@@ -34,8 +34,8 @@
    "path": "data/intraday/latest.json",
    "feedsBot": false,
    "rule": "intraday",
-   "maxMinutes": 50,
-   "updated": "2026-12-04T14:15:04Z",
+   "maxMinutes": 35,
+   "updated": "2026-12-04T14:45:05Z",
    "ageMinutes": 4,
    "status": "ok"
   },
@@ -45,7 +45,7 @@
    "path": "data/master.json",
    "feedsBot": true,
    "rule": "intraday",
-   "maxMinutes": 50,
+   "maxMinutes": 35,
    "status": "missing",
    "note": "HTTP Error 404: Not Found"
   },
@@ -55,7 +55,7 @@
    "path": "data/intraday/latest.json",
    "feedsBot": false,
    "rule": "intraday",
-   "maxMinutes": 50,
+   "maxMinutes": 35,
    "status": "missing",
    "note": "HTTP Error 404: Not Found"
   },
@@ -65,8 +65,8 @@
    "path": "data/master.json",
    "feedsBot": true,
    "rule": "intraday",
-   "maxMinutes": 50,
-   "updated": "2026-12-04T14:05:07Z",
+   "maxMinutes": 35,
+   "updated": "2026-12-04T14:35:06Z",
    "ageMinutes": 14,
    "status": "ok"
   },
@@ -76,8 +76,8 @@
    "path": "data/intraday/latest.json",
    "feedsBot": false,
    "rule": "intraday",
-   "maxMinutes": 50,
-   "updated": "2026-12-04T14:05:07Z",
+   "maxMinutes": 35,
+   "updated": "2026-12-04T14:35:07Z",
    "ageMinutes": 14,
    "status": "ok"
   },
@@ -87,8 +87,8 @@
    "path": "data/master.json",
    "feedsBot": true,
    "rule": "intraday",
-   "maxMinutes": 50,
-   "updated": "2026-12-04T14:10:07Z",
+   "maxMinutes": 35,
+   "updated": "2026-12-04T14:40:07Z",
    "ageMinutes": 9,
    "status": "ok"
   },
@@ -98,8 +98,8 @@
    "path": "data/intraday/latest.json",
    "feedsBot": false,
    "rule": "intraday",
-   "maxMinutes": 50,
-   "updated": "2026-12-04T14:10:08Z",
+   "maxMinutes": 35,
+   "updated": "2026-12-04T14:40:08Z",
    "ageMinutes": 9,
    "status": "ok"
   },
@@ -109,9 +109,9 @@
    "path": "data/master.json",
    "feedsBot": true,
    "rule": "intraday",
-   "maxMinutes": 50,
-   "updated": "2026-12-04T14:08:55Z",
-   "ageMinutes": 10,
+   "maxMinutes": 35,
+   "updated": "2026-12-04T14:37:09Z",
+   "ageMinutes": 12,
    "status": "ok"
   },
   {
@@ -120,9 +120,9 @@
    "path": "data/intraday/latest.json",
    "feedsBot": false,
    "rule": "intraday",
-   "maxMinutes": 50,
-   "updated": "2026-12-04T14:08:56Z",
-   "ageMinutes": 10,
+   "maxMinutes": 35,
+   "updated": "2026-12-04T14:37:10Z",
+   "ageMinutes": 12,
    "status": "ok"
   },
   {
@@ -181,10 +181,10 @@
    "path": "data/bot_training_data.json",
    "feedsBot": true,
    "rule": "session",
-   "maxMinutes": null,
-   "updated": "2026-12-03T20:36:44Z",
-   "ageMinutes": 1062,
-   "status": "notDue"
+   "maxMinutes": 50,
+   "updated": "2026-12-04T14:35:42Z",
+   "ageMinutes": 13,
+   "status": "ok"
   },
   {
    "name": "Bot equity tape",
@@ -192,10 +192,10 @@
    "path": "data/bot_equity_history.json",
    "feedsBot": false,
    "rule": "session",
-   "maxMinutes": null,
-   "updated": "2026-12-04T14:00:00Z",
+   "maxMinutes": 50,
+   "updated": "2026-12-04T14:30:00Z",
    "ageMinutes": 19,
-   "status": "notDue"
+   "status": "ok"
   },
   {
    "name": "Option chains",
@@ -203,10 +203,10 @@
    "path": "data/options/summary.json",
    "feedsBot": true,
    "rule": "session",
-   "maxMinutes": null,
-   "updated": "2026-12-03T21:35:15Z",
-   "ageMinutes": 1004,
-   "status": "notDue"
+   "maxMinutes": 50,
+   "updated": "2026-12-04T14:37:31Z",
+   "ageMinutes": 11,
+   "status": "ok"
   },
   {
    "name": "Earnings season",
@@ -216,7 +216,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-04T14:04:16Z",
-   "ageMinutes": 15,
+   "ageMinutes": 45,
    "status": "ok"
   },
   {
@@ -227,7 +227,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-04T14:04:16Z",
-   "ageMinutes": 15,
+   "ageMinutes": 45,
    "status": "ok"
   },
   {
@@ -238,7 +238,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-03T11:57:14Z",
-   "ageMinutes": 1582,
+   "ageMinutes": 1612,
    "status": "ok"
   },
   {
@@ -249,7 +249,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-04T03:51:01Z",
-   "ageMinutes": 628,
+   "ageMinutes": 658,
    "status": "ok"
   },
   {
@@ -260,7 +260,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-04T03:51:15Z",
-   "ageMinutes": 628,
+   "ageMinutes": 658,
    "status": "ok"
   },
   {
@@ -271,7 +271,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-04T03:51:28Z",
-   "ageMinutes": 628,
+   "ageMinutes": 658,
    "status": "ok"
   },
   {
@@ -282,7 +282,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-04T03:51:30Z",
-   "ageMinutes": 628,
+   "ageMinutes": 658,
    "status": "ok"
   },
   {
@@ -293,7 +293,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-04T04:06:21Z",
-   "ageMinutes": 613,
+   "ageMinutes": 643,
    "status": "ok"
   },
   {
@@ -304,7 +304,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-03T15:27:08Z",
-   "ageMinutes": 1372,
+   "ageMinutes": 1402,
    "status": "ok"
   },
   {
@@ -315,7 +315,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-04T12:13:27Z",
-   "ageMinutes": 126,
+   "ageMinutes": 156,
    "status": "ok"
   },
   {
@@ -326,7 +326,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-04T12:14:00Z",
-   "ageMinutes": 125,
+   "ageMinutes": 155,
    "status": "ok"
   },
   {
@@ -365,8 +365,8 @@
    "path": "live_quotes",
    "feedsBot": false,
    "rule": "intraday",
-   "maxMinutes": 50,
-   "updated": "2026-12-04T14:15:03Z",
+   "maxMinutes": 35,
+   "updated": "2026-12-04T14:45:04Z",
    "ageMinutes": 4,
    "status": "stale",
    "perBook": {

@@ -1,16 +1,15 @@
 {
- "asOf": "2026-12-07T21:19:01Z",
+ "asOf": "2026-12-07T21:49:01Z",
  "session": "extended",
  "summary": {
-  "ok": 17,
-  "stale": 3,
+  "ok": 19,
+  "stale": 1,
   "missing": 10,
   "notDue": 3,
   "unknown": 0
  },
  "botInputsDown": [
   "TRAPP2-1 quotes",
-  "TRAPP2-4 quotes",
   "FX rates",
   "Regime certainty",
   "Macro quad",
@@ -25,7 +24,7 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-07T21:15:05Z",
+   "updated": "2026-12-07T21:45:05Z",
    "ageMinutes": 4,
    "status": "ok"
   },
@@ -36,7 +35,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-07T21:15:06Z",
+   "updated": "2026-12-07T21:45:07Z",
    "ageMinutes": 4,
    "status": "ok"
   },
@@ -67,7 +66,7 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-07T21:05:05Z",
+   "updated": "2026-12-07T21:35:05Z",
    "ageMinutes": 14,
    "status": "ok"
   },
@@ -78,7 +77,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-07T21:05:06Z",
+   "updated": "2026-12-07T21:35:05Z",
    "ageMinutes": 14,
    "status": "ok"
   },
@@ -89,7 +88,7 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-07T21:10:06Z",
+   "updated": "2026-12-07T21:40:06Z",
    "ageMinutes": 9,
    "status": "ok"
   },
@@ -100,7 +99,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-07T21:10:07Z",
+   "updated": "2026-12-07T21:40:07Z",
    "ageMinutes": 9,
    "status": "ok"
   },
@@ -111,10 +110,9 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-07T09:45:24Z",
-   "ageMinutes": 694,
-   "status": "stale",
-   "note": "TRAPP2-4's session loop isn't running while 3 other books are live - Actions \u2192 TRAPP2-4 \u2192 Intraday Quotes + 15-min Tape \u2192 Run workflow; weekday 0807 UTC starts come from the Supabase heartbeat (is this repo in valuatio-intraday? re-run supabase/heartbeat.sql)"
+   "updated": "2026-12-07T21:45:28Z",
+   "ageMinutes": 4,
+   "status": "ok"
   },
   {
    "name": "TRAPP2-4 15-min tape",
@@ -123,9 +121,9 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-05T00:07:09Z",
-   "ageMinutes": 4152,
-   "status": "stale"
+   "updated": "2026-12-07T21:45:29Z",
+   "ageMinutes": 4,
+   "status": "ok"
   },
   {
    "name": "FX rates",
@@ -185,7 +183,7 @@
    "rule": "session",
    "maxMinutes": null,
    "updated": "2026-12-07T20:35:09Z",
-   "ageMinutes": 44,
+   "ageMinutes": 74,
    "status": "notDue"
   },
   {
@@ -195,7 +193,7 @@
    "feedsBot": false,
    "rule": "session",
    "maxMinutes": null,
-   "updated": "2026-12-07T21:00:00Z",
+   "updated": "2026-12-07T21:30:00Z",
    "ageMinutes": 19,
    "status": "notDue"
   },
@@ -206,8 +204,8 @@
    "feedsBot": true,
    "rule": "session",
    "maxMinutes": null,
-   "updated": "2026-12-07T20:52:53Z",
-   "ageMinutes": 26,
+   "updated": "2026-12-07T21:30:23Z",
+   "ageMinutes": 19,
    "status": "notDue"
   },
   {
@@ -218,7 +216,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-07T14:03:37Z",
-   "ageMinutes": 435,
+   "ageMinutes": 465,
    "status": "ok"
   },
   {
@@ -229,7 +227,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-07T14:03:37Z",
-   "ageMinutes": 435,
+   "ageMinutes": 465,
    "status": "ok"
   },
   {
@@ -240,7 +238,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-07T11:56:56Z",
-   "ageMinutes": 562,
+   "ageMinutes": 592,
    "status": "ok"
   },
   {
@@ -251,7 +249,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-07T14:32:22Z",
-   "ageMinutes": 407,
+   "ageMinutes": 437,
    "status": "ok"
   },
   {
@@ -262,7 +260,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-07T14:32:39Z",
-   "ageMinutes": 406,
+   "ageMinutes": 436,
    "status": "ok"
   },
   {
@@ -273,7 +271,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-07T12:34:05Z",
-   "ageMinutes": 525,
+   "ageMinutes": 555,
    "status": "ok"
   },
   {
@@ -284,7 +282,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-07T12:34:07Z",
-   "ageMinutes": 525,
+   "ageMinutes": 555,
    "status": "ok"
   },
   {
@@ -295,7 +293,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-07T14:49:08Z",
-   "ageMinutes": 390,
+   "ageMinutes": 420,
    "status": "ok"
   },
   {
@@ -306,7 +304,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-05T21:02:47Z",
-   "ageMinutes": 2896,
+   "ageMinutes": 2926,
    "status": "ok"
   },
   {
@@ -317,7 +315,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-07T12:13:05Z",
-   "ageMinutes": 546,
+   "ageMinutes": 576,
    "status": "ok"
   },
   {
@@ -328,7 +326,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-07T12:13:38Z",
-   "ageMinutes": 545,
+   "ageMinutes": 575,
    "status": "ok"
   },
   {
@@ -368,17 +366,17 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-07T21:15:05Z",
+   "updated": "2026-12-07T21:45:28Z",
    "ageMinutes": 4,
    "status": "stale",
    "perBook": {
-    "TRAPP2": 332,
+    "TRAPP2": 251,
     "TRAPP2-1": 0,
     "TRAPP2-2": 204,
     "TRAPP2-3": 206,
-    "TRAPP2-4": 0
+    "TRAPP2-4": 1635
    },
-   "note": "fresh rows per book: TRAPP2 332 \u00b7 TRAPP2-1 0 \u00b7 TRAPP2-2 204 \u00b7 TRAPP2-3 206 \u00b7 TRAPP2-4 0 - not pushing: TRAPP2-1, TRAPP2-4"
+   "note": "fresh rows per book: TRAPP2 251 \u00b7 TRAPP2-1 0 \u00b7 TRAPP2-2 204 \u00b7 TRAPP2-3 206 \u00b7 TRAPP2-4 1635 - not pushing: TRAPP2-1"
   }
  ]
 }

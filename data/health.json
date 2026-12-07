@@ -1,15 +1,14 @@
 {
- "asOf": "2026-12-07T19:49:00Z",
+ "asOf": "2026-12-07T20:19:01Z",
  "session": "regular",
  "summary": {
-  "ok": 18,
-  "stale": 5,
+  "ok": 20,
+  "stale": 3,
   "missing": 10,
   "notDue": 0,
   "unknown": 0
  },
  "botInputsDown": [
-  "TRAPP2 quotes",
   "TRAPP2-1 quotes",
   "TRAPP2-4 quotes",
   "FX rates",
@@ -26,10 +25,9 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-07T19:00:09Z",
-   "ageMinutes": 49,
-   "status": "stale",
-   "note": "TRAPP2's session loop isn't running while 2 other books are live - Actions \u2192 TRAPP2 \u2192 Intraday Quotes + 15-min Tape \u2192 Run workflow; weekday 0807 UTC starts come from the Supabase heartbeat (is this repo in valuatio-intraday? re-run supabase/heartbeat.sql)"
+   "updated": "2026-12-07T20:15:05Z",
+   "ageMinutes": 4,
+   "status": "ok"
   },
   {
    "name": "TRAPP2 15-min tape",
@@ -38,9 +36,9 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-07T19:00:09Z",
-   "ageMinutes": 49,
-   "status": "stale"
+   "updated": "2026-12-07T20:15:06Z",
+   "ageMinutes": 4,
+   "status": "ok"
   },
   {
    "name": "TRAPP2-1 quotes",
@@ -69,7 +67,7 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-07T19:35:05Z",
+   "updated": "2026-12-07T20:05:05Z",
    "ageMinutes": 14,
    "status": "ok"
   },
@@ -80,7 +78,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-07T19:35:06Z",
+   "updated": "2026-12-07T20:05:06Z",
    "ageMinutes": 14,
    "status": "ok"
   },
@@ -91,7 +89,7 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-07T19:40:15Z",
+   "updated": "2026-12-07T20:10:06Z",
    "ageMinutes": 9,
    "status": "ok"
   },
@@ -102,7 +100,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-07T19:40:16Z",
+   "updated": "2026-12-07T20:10:07Z",
    "ageMinutes": 9,
    "status": "ok"
   },
@@ -114,9 +112,9 @@
    "rule": "intraday",
    "maxMinutes": 35,
    "updated": "2026-12-07T09:45:24Z",
-   "ageMinutes": 604,
+   "ageMinutes": 634,
    "status": "stale",
-   "note": "TRAPP2-4's session loop isn't running while 2 other books are live - Actions \u2192 TRAPP2-4 \u2192 Intraday Quotes + 15-min Tape \u2192 Run workflow; weekday 0807 UTC starts come from the Supabase heartbeat (is this repo in valuatio-intraday? re-run supabase/heartbeat.sql)"
+   "note": "TRAPP2-4's session loop isn't running while 3 other books are live - Actions \u2192 TRAPP2-4 \u2192 Intraday Quotes + 15-min Tape \u2192 Run workflow; weekday 0807 UTC starts come from the Supabase heartbeat (is this repo in valuatio-intraday? re-run supabase/heartbeat.sql)"
   },
   {
    "name": "TRAPP2-4 15-min tape",
@@ -126,7 +124,7 @@
    "rule": "intraday",
    "maxMinutes": 35,
    "updated": "2026-12-05T00:07:09Z",
-   "ageMinutes": 4062,
+   "ageMinutes": 4092,
    "status": "stale"
   },
   {
@@ -186,8 +184,8 @@
    "feedsBot": true,
    "rule": "session",
    "maxMinutes": 50,
-   "updated": "2026-12-07T19:35:18Z",
-   "ageMinutes": 14,
+   "updated": "2026-12-07T20:05:58Z",
+   "ageMinutes": 13,
    "status": "ok"
   },
   {
@@ -197,7 +195,7 @@
    "feedsBot": false,
    "rule": "session",
    "maxMinutes": 50,
-   "updated": "2026-12-07T19:30:00Z",
+   "updated": "2026-12-07T20:00:00Z",
    "ageMinutes": 19,
    "status": "ok"
   },
@@ -208,7 +206,7 @@
    "feedsBot": true,
    "rule": "session",
    "maxMinutes": 50,
-   "updated": "2026-12-07T19:36:10Z",
+   "updated": "2026-12-07T20:06:18Z",
    "ageMinutes": 13,
    "status": "ok"
   },
@@ -220,7 +218,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-07T14:03:37Z",
-   "ageMinutes": 345,
+   "ageMinutes": 375,
    "status": "ok"
   },
   {
@@ -231,7 +229,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-07T14:03:37Z",
-   "ageMinutes": 345,
+   "ageMinutes": 375,
    "status": "ok"
   },
   {
@@ -242,7 +240,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-07T11:56:56Z",
-   "ageMinutes": 472,
+   "ageMinutes": 502,
    "status": "ok"
   },
   {
@@ -253,7 +251,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-07T14:32:22Z",
-   "ageMinutes": 317,
+   "ageMinutes": 347,
    "status": "ok"
   },
   {
@@ -264,7 +262,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-07T14:32:39Z",
-   "ageMinutes": 316,
+   "ageMinutes": 346,
    "status": "ok"
   },
   {
@@ -275,7 +273,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-07T12:34:05Z",
-   "ageMinutes": 435,
+   "ageMinutes": 465,
    "status": "ok"
   },
   {
@@ -286,7 +284,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-07T12:34:07Z",
-   "ageMinutes": 435,
+   "ageMinutes": 465,
    "status": "ok"
   },
   {
@@ -297,7 +295,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-07T14:49:08Z",
-   "ageMinutes": 300,
+   "ageMinutes": 330,
    "status": "ok"
   },
   {
@@ -308,7 +306,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-05T21:02:47Z",
-   "ageMinutes": 2806,
+   "ageMinutes": 2836,
    "status": "ok"
   },
   {
@@ -319,7 +317,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-07T12:13:05Z",
-   "ageMinutes": 456,
+   "ageMinutes": 486,
    "status": "ok"
   },
   {
@@ -330,7 +328,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-07T12:13:38Z",
-   "ageMinutes": 455,
+   "ageMinutes": 485,
    "status": "ok"
   },
   {
@@ -370,17 +368,17 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-07T19:40:15Z",
-   "ageMinutes": 9,
+   "updated": "2026-12-07T20:15:05Z",
+   "ageMinutes": 4,
    "status": "stale",
    "perBook": {
-    "TRAPP2": 0,
+    "TRAPP2": 332,
     "TRAPP2-1": 0,
     "TRAPP2-2": 204,
-    "TRAPP2-3": 287,
+    "TRAPP2-3": 206,
     "TRAPP2-4": 0
    },
-   "note": "fresh rows per book: TRAPP2 0 \u00b7 TRAPP2-1 0 \u00b7 TRAPP2-2 204 \u00b7 TRAPP2-3 287 \u00b7 TRAPP2-4 0 - not pushing: TRAPP2, TRAPP2-1, TRAPP2-4"
+   "note": "fresh rows per book: TRAPP2 332 \u00b7 TRAPP2-1 0 \u00b7 TRAPP2-2 204 \u00b7 TRAPP2-3 206 \u00b7 TRAPP2-4 0 - not pushing: TRAPP2-1, TRAPP2-4"
   }
  ]
 }

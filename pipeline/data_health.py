@@ -13,7 +13,15 @@
 #  z189: a book whose quotes are stale while the other books are live gets a note saying what to do (its loop isn't running).
 #  z203: + data/derived/market.json (market statistics from the books' own histories), weekly.
 #  z204: + data/derived/fundamentals.json (fundamentals as filed, checked against Yahoo), weekly; it feeds the bot.
+#  z211: TRAPP2-1 runs on the owner's computer (the local runner) and is read from its mirror. Its inputs are dated by
+#  the runner's manifest (one small file: when the runner last changed each file) instead of downloading ten files every
+#  half hour (the mirror's egress is metered); a "Local runner" row says whether the computer is running at all.
 # ============================================================
+try:                                   # z211: TRAPP2-1 (disabled on GitHub since 11-24) from the local runner's mirror
+    import t21_mirror as _t21          # - every urlopen of a TRAPP2-1 raw URL in this process tries it first (t21_mirror.py)
+    _t21.install()
+except Exception:                      # the module not committed yet: GitHub only, as before
+    _t21 = None
 import json
 import sys
 import urllib.request
@@ -120,7 +128,21 @@ CHECKS += [
     ("CBOE volatility", "TRAPP2-1", "data/extras/vol.json", "doc", "daily", True),
     ("Treasury auctions", "TRAPP2-1", "data/extras/treasury.json", "doc", "daily", False),
     ("FX / crypto cross-checks", "TRAPP2-1", "data/extras/checks.json", "doc", "daily", False),
+    # z211: the computer that runs TRAPP2-1 - its status file is rewritten after every job (FX every 15 min, all week)
+    ("Local runner (TRAPP2-1 on your computer)", "TRAPP2-1", "data/_runner/status.json", "doc", "fx", False),
 ]
+RUNNER_NOTE = ("TRAPP2-1 runs on your computer (the local runner) - is it on, awake and online? Terminal: valuatio status "
+               "(after a restart open Terminal once); its jobs' logs: ~/valuatio/state/logs")
+
+
+def runner_times():
+    """z211: {path: when the local runner last changed it} from its manifest on the mirror, or None (not readable)."""
+    if _t21 is None:
+        return None
+    try:
+        return _t21.manifest_times(timeout=45)
+    except Exception:
+        return None
 
 
 def supabase_live_check(now, now_et):
@@ -185,12 +207,17 @@ def main():
     now = datetime.now(timezone.utc)
     now_et = now.astimezone(ET)
     out = []
+    t21 = runner_times()
     for name, repo, path, kind, rule, bot in CHECKS:
         lim = limit_minutes(rule, now_et)
         row = {"name": name, "repo": repo, "path": path, "feedsBot": bot, "rule": rule, "maxMinutes": lim}
         try:
-            doc = fetch(repo, path)
-            ts = stamp_of(doc, kind)
+            if repo == "TRAPP2-1" and t21 and t21.get(path) and not path.startswith("data/_runner/"):
+                ts = parse(t21[path])                                     # z211: the runner's last change to it
+                row["source"] = "local runner (mirror)"
+            else:
+                doc = fetch(repo, path)
+                ts = stamp_of(doc, kind)
             if ts is None:
                 row.update(status="unknown", note="no timestamp in the file")
             else:
@@ -203,11 +230,23 @@ def main():
     sb = supabase_live_check(now, now_et)
     if sb:
         out.append(sb)
+    # z211: a TRAPP2-1 input behind -> say where TRAPP2-1 runs now (the computer off, or that one job failing)
+    runner = next((r for r in out if r["path"] == "data/_runner/status.json"), None)
+    quiet = runner is not None and runner["status"] in ("stale", "missing", "unknown")
+    if quiet:
+        runner["note"] = RUNNER_NOTE + (f" ({runner['note']})" if runner.get("note") else "")
+    for r in out:
+        if r["repo"] == "TRAPP2-1" and r is not runner and r["status"] in ("stale", "missing"):
+            r["note"] = ("the local runner is quiet (see its row)" if quiet else
+                         "the local runner is running but hasn't refreshed this - valuatio status, and the job's log in "
+                         "~/valuatio/state/logs") + (f" · {r['note']}" if r.get("note") else "")
     # z189: one book dark while the others are live is its session loop not running (11-16: TRAPP2-4 had no pass by the
     # open - the heartbeat's Monday kick didn't include it). Say what to do on the card instead of just "stale".
     quotes = [r for r in out if r["repo"] in BOOKS and r["name"] == f"{r['repo']} quotes"]
     live = [r["repo"] for r in quotes if r["status"] == "ok"]
     for r in quotes:
+        if r["repo"] == "TRAPP2-1":            # z211: no Actions loop for it any more - the runner's note below
+            continue
         if r["status"] == "stale" and len(live) >= 2:
             r["note"] = (f"{r['repo']}'s session loop isn't running while {len(live)} other books are live - Actions → {r['repo']} → "
                          "Intraday Quotes + 15-min Tape → Run workflow; weekday 0807 UTC starts come from the Supabase heartbeat "

@@ -27,6 +27,11 @@ Backtest identifications are re-derived every run from the same rules (no
 lookahead - see patterns_engine), so improving a rule re-scores history
 honestly; the live ledger keeps what was actually called at the time.
 """
+try:                                   # z211: TRAPP2-1 (disabled on GitHub since 11-24) from the local runner's mirror
+    import t21_mirror as _t21          # - every urlopen of a TRAPP2-1 raw URL in this process tries it first (t21_mirror.py)
+    _t21.install()
+except Exception:                      # the module not committed yet: GitHub only, as before
+    _t21 = None
 import json
 import math
 import os
@@ -307,9 +312,8 @@ def load_quad_history():
     shifted by its publication lag: a date is labelled with the quad that was KNOWN
     then (the official quad knownLagMonths earlier), never the one revealed later.
     -> (month 'YYYY-MM' -> quad known in that month, lag) or ({}, 0)."""
-    for b in BOOKS:
-        p = Path(b) / "data" / "macro" / "quad_history_full.json"
-        doc = read_json(p, None)
+    docs = (read_json(Path(b) / "data" / "macro" / "quad_history_full.json", None) for b in BOOKS)
+    for doc in list(docs) + [_quad_history_http()]:
         if isinstance(doc, dict) and doc.get("rows"):
             lag = int(doc.get("knownLagMonths") or 3)
             known = {}
@@ -319,7 +323,21 @@ def load_quad_history():
                 y2, m2 = y + (m2 - 1) // 12, (m2 - 1) % 12 + 1
                 known[f"{y2:04d}-{m2:02d}"] = r["quad"]
             return known, lag
-    return {}, 0   # judged identifications needed before a regime split is reported as usable
+    return {}, 0
+
+
+def _quad_history_http():
+    """z211: TRAPP2-1 can't be checked out while GitHub reviews it - the same file over HTTP (the local runner's mirror,
+    through t21_mirror; GitHub if the repository is back). None when neither has it."""
+    import urllib.request
+    owner = os.environ.get("VALUATIO_OWNER") or "TheMostLocal"
+    try:
+        req = urllib.request.Request(f"https://raw.githubusercontent.com/{owner}/TRAPP2-1/main/data/macro/quad_history_full.json",
+                                     headers={"User-Agent": "valuatio-patterns"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except Exception:
+        return None   # judged identifications needed before a regime split is reported as usable
 
 
 def dated(det, d):

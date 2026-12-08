@@ -31,6 +31,11 @@ layer reads (bitcoin, crude oil, grains, metals, rates ...) and (b) the largest
 RSS_TICKERS names in the universe. Same attribution rules; topic items carry
 `topic` and a blank ticker. Every item records `via` (yfinance | google-news-rss).
 """
+try:                                   # z211: TRAPP2-1 (disabled on GitHub since 11-24) from the local runner's mirror
+    import t21_mirror as _t21          # - every urlopen of a TRAPP2-1 raw URL in this process tries it first (t21_mirror.py)
+    _t21.install()
+except Exception:                      # the module not committed yet: GitHub only, as before
+    _t21 = None
 import json
 import os
 import re

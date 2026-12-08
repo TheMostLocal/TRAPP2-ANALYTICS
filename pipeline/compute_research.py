@@ -28,6 +28,11 @@ z187 - back in step with the app, in one currency:
     its own P/E (valuationNote "mcap?": an ADR ratio or a single share class); P/E, per share, still counts.
   * percentiles round like the app (half up), 1-year return = 252 sessions, Sharpe annualised arithmetically.
 """
+try:                                   # z211: TRAPP2-1 (disabled on GitHub since 11-24) from the local runner's mirror
+    import t21_mirror as _t21          # - every urlopen of a TRAPP2-1 raw URL in this process tries it first (t21_mirror.py)
+    _t21.install()
+except Exception:                      # the module not committed yet: GitHub only, as before
+    _t21 = None
 import json
 import sys
 import urllib.request

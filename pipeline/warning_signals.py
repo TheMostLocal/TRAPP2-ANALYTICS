@@ -47,6 +47,11 @@
 #  every indicator's TRACK RECORD (how often its crossings into the top fifth were followed by a 20 % fall or a
 #  recession within two years) says which first warnings deserve the name.
 # ============================================================
+try:                                   # z211: TRAPP2-1 (disabled on GitHub since 11-24) from the local runner's mirror
+    import t21_mirror as _t21          # - every urlopen of a TRAPP2-1 raw URL in this process tries it first (t21_mirror.py)
+    _t21.install()
+except Exception:                      # the module not committed yet: GitHub only, as before
+    _t21 = None
 import bisect
 import json
 import math

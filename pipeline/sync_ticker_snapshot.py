@@ -23,6 +23,11 @@ Run locally:
     SUPABASE_URL=... SUPABASE_SERVICE_ROLE=... python3 sync_ticker_snapshot.py
 """
 
+try:                                   # z211: TRAPP2-1 (disabled on GitHub since 11-24) from the local runner's mirror
+    import t21_mirror as _t21          # - every urlopen of a TRAPP2-1 raw URL in this process tries it first (t21_mirror.py)
+    _t21.install()
+except Exception:                      # the module not committed yet: GitHub only, as before
+    _t21 = None
 import json
 import os
 import sys

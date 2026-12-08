@@ -12,6 +12,11 @@
 #  just happened (within -1..+3 days), or it has no file. EARNINGS_FULL=1 re-reads all.
 #  "time": "BMO" (before the open, before 0930 ET) / "AMC" (after the close, from 1600 ET) / "".
 # ============================================================
+try:                                   # z211: TRAPP2-1 (disabled on GitHub since 11-24) from the local runner's mirror
+    import t21_mirror as _t21          # - every urlopen of a TRAPP2-1 raw URL in this process tries it first (t21_mirror.py)
+    _t21.install()
+except Exception:                      # the module not committed yet: GitHub only, as before
+    _t21 = None
 import os
 import sys
 import time

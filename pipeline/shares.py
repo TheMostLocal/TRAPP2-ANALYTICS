@@ -28,6 +28,11 @@
 #  Foreign listings (not USD) and funds without a filing keep Yahoo. -> data/sec/shares.json (the app and the bot read it)
 #  Needs SEC_USER_AGENT (the SEC run's secret). Never stops a pipeline: no SEC, no change (exits 0).
 # ============================================================
+try:                                   # z211: TRAPP2-1 (disabled on GitHub since 11-24) from the local runner's mirror
+    import t21_mirror as _t21          # - every urlopen of a TRAPP2-1 raw URL in this process tries it first (t21_mirror.py)
+    _t21.install()
+except Exception:                      # the module not committed yet: GitHub only, as before
+    _t21 = None
 import json
 import os
 import sys

@@ -1,20 +1,17 @@
 {
- "asOf": "2026-12-08T13:19:00Z",
+ "asOf": "2026-12-08T13:49:00Z",
  "session": "extended",
  "summary": {
-  "ok": 18,
-  "stale": 2,
-  "missing": 10,
+  "ok": 25,
+  "stale": 6,
+  "missing": 0,
   "notDue": 3,
   "unknown": 0
  },
  "botInputsDown": [
   "TRAPP2-1 quotes",
-  "FX rates",
-  "Regime certainty",
   "Macro quad",
-  "Fed monitor",
-  "CBOE volatility"
+  "Fed monitor"
  ],
  "checks": [
   {
@@ -24,7 +21,7 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-08T13:15:07Z",
+   "updated": "2026-12-08T13:45:07Z",
    "ageMinutes": 4,
    "status": "ok"
   },
@@ -35,7 +32,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-08T13:15:08Z",
+   "updated": "2026-12-08T13:45:08Z",
    "ageMinutes": 4,
    "status": "ok"
   },
@@ -46,8 +43,11 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 50,
-   "status": "missing",
-   "note": "HTTP Error 404: Not Found"
+   "source": "local runner (mirror)",
+   "updated": "2026-11-30T23:33:44Z",
+   "ageMinutes": 10935,
+   "status": "stale",
+   "note": "the local runner is running but hasn't refreshed this - valuatio status, and the job's log in ~/valuatio/state/logs"
   },
   {
    "name": "TRAPP2-1 15-min tape",
@@ -56,8 +56,11 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 50,
-   "status": "missing",
-   "note": "HTTP Error 404: Not Found"
+   "source": "local runner (mirror)",
+   "updated": "2026-11-30T23:33:44Z",
+   "ageMinutes": 10935,
+   "status": "stale",
+   "note": "the local runner is running but hasn't refreshed this - valuatio status, and the job's log in ~/valuatio/state/logs"
   },
   {
    "name": "TRAPP2-2 quotes",
@@ -66,7 +69,7 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-08T13:05:05Z",
+   "updated": "2026-12-08T13:35:05Z",
    "ageMinutes": 14,
    "status": "ok"
   },
@@ -77,7 +80,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-08T13:05:06Z",
+   "updated": "2026-12-08T13:35:06Z",
    "ageMinutes": 14,
    "status": "ok"
   },
@@ -88,7 +91,7 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-08T13:10:05Z",
+   "updated": "2026-12-08T13:40:05Z",
    "ageMinutes": 9,
    "status": "ok"
   },
@@ -99,7 +102,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-08T13:10:06Z",
+   "updated": "2026-12-08T13:40:06Z",
    "ageMinutes": 9,
    "status": "ok"
   },
@@ -110,7 +113,7 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-08T13:07:02Z",
+   "updated": "2026-12-08T13:37:03Z",
    "ageMinutes": 12,
    "status": "ok"
   },
@@ -121,7 +124,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-08T13:07:03Z",
+   "updated": "2026-12-08T13:37:04Z",
    "ageMinutes": 12,
    "status": "ok"
   },
@@ -132,8 +135,10 @@
    "feedsBot": true,
    "rule": "fx",
    "maxMinutes": 45,
-   "status": "missing",
-   "note": "HTTP Error 404: Not Found"
+   "source": "local runner (mirror)",
+   "updated": "2026-12-08T13:47:21Z",
+   "ageMinutes": 2,
+   "status": "ok"
   },
   {
    "name": "Crypto prices",
@@ -142,8 +147,10 @@
    "feedsBot": false,
    "rule": "24h",
    "maxMinutes": 45,
-   "status": "missing",
-   "note": "HTTP Error 404: Not Found"
+   "source": "local runner (mirror)",
+   "updated": "2026-12-08T13:47:21Z",
+   "ageMinutes": 2,
+   "status": "ok"
   },
   {
    "name": "Regime certainty",
@@ -152,8 +159,10 @@
    "feedsBot": true,
    "rule": "daily",
    "maxMinutes": 1800,
-   "status": "missing",
-   "note": "HTTP Error 404: Not Found"
+   "source": "local runner (mirror)",
+   "updated": "2026-12-08T13:48:56Z",
+   "ageMinutes": 0,
+   "status": "ok"
   },
   {
    "name": "Macro quad",
@@ -162,8 +171,11 @@
    "feedsBot": true,
    "rule": "daily",
    "maxMinutes": 1800,
-   "status": "missing",
-   "note": "HTTP Error 404: Not Found"
+   "source": "local runner (mirror)",
+   "updated": "2026-11-30T22:30:06Z",
+   "ageMinutes": 10999,
+   "status": "stale",
+   "note": "the local runner is running but hasn't refreshed this - valuatio status, and the job's log in ~/valuatio/state/logs"
   },
   {
    "name": "Fed monitor",
@@ -172,8 +184,11 @@
    "feedsBot": true,
    "rule": "daily",
    "maxMinutes": 1800,
-   "status": "missing",
-   "note": "HTTP Error 404: Not Found"
+   "source": "local runner (mirror)",
+   "updated": "2026-11-30T19:45:42Z",
+   "ageMinutes": 11163,
+   "status": "stale",
+   "note": "the local runner is running but hasn't refreshed this - valuatio status, and the job's log in ~/valuatio/state/logs"
   },
   {
    "name": "Bot journal",
@@ -183,7 +198,7 @@
    "rule": "session",
    "maxMinutes": null,
    "updated": "2026-12-07T20:35:09Z",
-   "ageMinutes": 1004,
+   "ageMinutes": 1034,
    "status": "notDue"
   },
   {
@@ -193,7 +208,7 @@
    "feedsBot": false,
    "rule": "session",
    "maxMinutes": null,
-   "updated": "2026-12-08T13:00:00Z",
+   "updated": "2026-12-08T13:30:00Z",
    "ageMinutes": 19,
    "status": "notDue"
   },
@@ -205,7 +220,7 @@
    "rule": "session",
    "maxMinutes": null,
    "updated": "2026-12-07T21:30:23Z",
-   "ageMinutes": 949,
+   "ageMinutes": 979,
    "status": "notDue"
   },
   {
@@ -216,7 +231,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-08T02:03:31Z",
-   "ageMinutes": 675,
+   "ageMinutes": 705,
    "status": "ok"
   },
   {
@@ -227,7 +242,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-08T02:03:31Z",
-   "ageMinutes": 675,
+   "ageMinutes": 705,
    "status": "ok"
   },
   {
@@ -238,7 +253,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-07T11:56:56Z",
-   "ageMinutes": 1522,
+   "ageMinutes": 1552,
    "status": "ok"
   },
   {
@@ -249,7 +264,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-07T14:32:22Z",
-   "ageMinutes": 1367,
+   "ageMinutes": 1397,
    "status": "ok"
   },
   {
@@ -260,7 +275,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-07T14:32:39Z",
-   "ageMinutes": 1366,
+   "ageMinutes": 1396,
    "status": "ok"
   },
   {
@@ -271,7 +286,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-07T12:34:05Z",
-   "ageMinutes": 1485,
+   "ageMinutes": 1515,
    "status": "ok"
   },
   {
@@ -282,7 +297,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-07T12:34:07Z",
-   "ageMinutes": 1485,
+   "ageMinutes": 1515,
    "status": "ok"
   },
   {
@@ -293,7 +308,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-07T14:49:08Z",
-   "ageMinutes": 1350,
+   "ageMinutes": 1380,
    "status": "ok"
   },
   {
@@ -304,7 +319,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-05T21:02:47Z",
-   "ageMinutes": 3856,
+   "ageMinutes": 3886,
    "status": "stale"
   },
   {
@@ -315,7 +330,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-08T12:13:44Z",
-   "ageMinutes": 65,
+   "ageMinutes": 95,
    "status": "ok"
   },
   {
@@ -326,7 +341,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-08T12:14:14Z",
-   "ageMinutes": 65,
+   "ageMinutes": 95,
    "status": "ok"
   },
   {
@@ -336,8 +351,10 @@
    "feedsBot": true,
    "rule": "daily",
    "maxMinutes": 1800,
-   "status": "missing",
-   "note": "HTTP Error 404: Not Found"
+   "source": "local runner (mirror)",
+   "updated": "2026-12-08T13:47:25Z",
+   "ageMinutes": 2,
+   "status": "ok"
   },
   {
    "name": "Treasury auctions",
@@ -346,8 +363,10 @@
    "feedsBot": false,
    "rule": "daily",
    "maxMinutes": 1800,
-   "status": "missing",
-   "note": "HTTP Error 404: Not Found"
+   "source": "local runner (mirror)",
+   "updated": "2026-12-08T13:47:25Z",
+   "ageMinutes": 2,
+   "status": "ok"
   },
   {
    "name": "FX / crypto cross-checks",
@@ -356,8 +375,21 @@
    "feedsBot": false,
    "rule": "daily",
    "maxMinutes": 1800,
-   "status": "missing",
-   "note": "HTTP Error 404: Not Found"
+   "source": "local runner (mirror)",
+   "updated": "2026-12-08T13:47:26Z",
+   "ageMinutes": 2,
+   "status": "ok"
+  },
+  {
+   "name": "Local runner (TRAPP2-1 on your computer)",
+   "repo": "TRAPP2-1",
+   "path": "data/_runner/status.json",
+   "feedsBot": false,
+   "rule": "fx",
+   "maxMinutes": 45,
+   "updated": "2026-12-08T13:48:57Z",
+   "ageMinutes": 0,
+   "status": "ok"
   },
   {
    "name": "Supabase live quotes",
@@ -366,7 +398,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-08T13:15:07Z",
+   "updated": "2026-12-08T13:45:07Z",
    "ageMinutes": 4,
    "status": "stale",
    "perBook": {

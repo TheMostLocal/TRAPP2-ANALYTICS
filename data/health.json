@@ -1,18 +1,14 @@
 {
- "asOf": "2026-12-08T13:49:00Z",
+ "asOf": "2026-12-08T14:19:04Z",
  "session": "extended",
  "summary": {
-  "ok": 25,
-  "stale": 6,
+  "ok": 30,
+  "stale": 1,
   "missing": 0,
   "notDue": 3,
   "unknown": 0
  },
- "botInputsDown": [
-  "TRAPP2-1 quotes",
-  "Macro quad",
-  "Fed monitor"
- ],
+ "botInputsDown": [],
  "checks": [
   {
    "name": "TRAPP2 quotes",
@@ -21,7 +17,7 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-08T13:45:07Z",
+   "updated": "2026-12-08T14:15:07Z",
    "ageMinutes": 4,
    "status": "ok"
   },
@@ -32,7 +28,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-08T13:45:08Z",
+   "updated": "2026-12-08T14:15:08Z",
    "ageMinutes": 4,
    "status": "ok"
   },
@@ -44,10 +40,9 @@
    "rule": "intraday",
    "maxMinutes": 50,
    "source": "local runner (mirror)",
-   "updated": "2026-11-30T23:33:44Z",
-   "ageMinutes": 10935,
-   "status": "stale",
-   "note": "the local runner is running but hasn't refreshed this - valuatio status, and the job's log in ~/valuatio/state/logs"
+   "updated": "2026-12-08T14:03:38Z",
+   "ageMinutes": 15,
+   "status": "ok"
   },
   {
    "name": "TRAPP2-1 15-min tape",
@@ -57,10 +52,9 @@
    "rule": "intraday",
    "maxMinutes": 50,
    "source": "local runner (mirror)",
-   "updated": "2026-11-30T23:33:44Z",
-   "ageMinutes": 10935,
-   "status": "stale",
-   "note": "the local runner is running but hasn't refreshed this - valuatio status, and the job's log in ~/valuatio/state/logs"
+   "updated": "2026-12-08T14:03:38Z",
+   "ageMinutes": 15,
+   "status": "ok"
   },
   {
    "name": "TRAPP2-2 quotes",
@@ -69,7 +63,7 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-08T13:35:05Z",
+   "updated": "2026-12-08T14:05:06Z",
    "ageMinutes": 14,
    "status": "ok"
   },
@@ -80,7 +74,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-08T13:35:06Z",
+   "updated": "2026-12-08T14:05:07Z",
    "ageMinutes": 14,
    "status": "ok"
   },
@@ -91,7 +85,7 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-08T13:40:05Z",
+   "updated": "2026-12-08T14:10:06Z",
    "ageMinutes": 9,
    "status": "ok"
   },
@@ -102,7 +96,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-08T13:40:06Z",
+   "updated": "2026-12-08T14:10:07Z",
    "ageMinutes": 9,
    "status": "ok"
   },
@@ -113,7 +107,7 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-08T13:37:03Z",
+   "updated": "2026-12-08T14:07:03Z",
    "ageMinutes": 12,
    "status": "ok"
   },
@@ -124,7 +118,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-08T13:37:04Z",
+   "updated": "2026-12-08T14:07:04Z",
    "ageMinutes": 12,
    "status": "ok"
   },
@@ -136,7 +130,7 @@
    "rule": "fx",
    "maxMinutes": 45,
    "source": "local runner (mirror)",
-   "updated": "2026-12-08T13:47:21Z",
+   "updated": "2026-12-08T14:17:22Z",
    "ageMinutes": 2,
    "status": "ok"
   },
@@ -148,7 +142,7 @@
    "rule": "24h",
    "maxMinutes": 45,
    "source": "local runner (mirror)",
-   "updated": "2026-12-08T13:47:21Z",
+   "updated": "2026-12-08T14:17:22Z",
    "ageMinutes": 2,
    "status": "ok"
   },
@@ -161,7 +155,7 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-08T13:48:56Z",
-   "ageMinutes": 0,
+   "ageMinutes": 30,
    "status": "ok"
   },
   {
@@ -172,10 +166,9 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
-   "updated": "2026-11-30T22:30:06Z",
-   "ageMinutes": 10999,
-   "status": "stale",
-   "note": "the local runner is running but hasn't refreshed this - valuatio status, and the job's log in ~/valuatio/state/logs"
+   "updated": "2026-12-08T14:15:13Z",
+   "ageMinutes": 4,
+   "status": "ok"
   },
   {
    "name": "Fed monitor",
@@ -185,10 +178,9 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
-   "updated": "2026-11-30T19:45:42Z",
-   "ageMinutes": 11163,
-   "status": "stale",
-   "note": "the local runner is running but hasn't refreshed this - valuatio status, and the job's log in ~/valuatio/state/logs"
+   "updated": "2026-12-08T14:00:56Z",
+   "ageMinutes": 18,
+   "status": "ok"
   },
   {
    "name": "Bot journal",
@@ -198,7 +190,7 @@
    "rule": "session",
    "maxMinutes": null,
    "updated": "2026-12-07T20:35:09Z",
-   "ageMinutes": 1034,
+   "ageMinutes": 1064,
    "status": "notDue"
   },
   {
@@ -208,7 +200,7 @@
    "feedsBot": false,
    "rule": "session",
    "maxMinutes": null,
-   "updated": "2026-12-08T13:30:00Z",
+   "updated": "2026-12-08T14:00:00Z",
    "ageMinutes": 19,
    "status": "notDue"
   },
@@ -220,7 +212,7 @@
    "rule": "session",
    "maxMinutes": null,
    "updated": "2026-12-07T21:30:23Z",
-   "ageMinutes": 979,
+   "ageMinutes": 1009,
    "status": "notDue"
   },
   {
@@ -230,8 +222,8 @@
    "feedsBot": false,
    "rule": "daily",
    "maxMinutes": 1800,
-   "updated": "2026-12-08T02:03:31Z",
-   "ageMinutes": 705,
+   "updated": "2026-12-08T14:03:19Z",
+   "ageMinutes": 16,
    "status": "ok"
   },
   {
@@ -241,8 +233,8 @@
    "feedsBot": true,
    "rule": "daily",
    "maxMinutes": 1800,
-   "updated": "2026-12-08T02:03:31Z",
-   "ageMinutes": 705,
+   "updated": "2026-12-08T14:03:19Z",
+   "ageMinutes": 16,
    "status": "ok"
   },
   {
@@ -253,7 +245,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-07T11:56:56Z",
-   "ageMinutes": 1552,
+   "ageMinutes": 1582,
    "status": "ok"
   },
   {
@@ -263,8 +255,8 @@
    "feedsBot": true,
    "rule": "daily",
    "maxMinutes": 1800,
-   "updated": "2026-12-07T14:32:22Z",
-   "ageMinutes": 1397,
+   "updated": "2026-12-08T13:54:37Z",
+   "ageMinutes": 24,
    "status": "ok"
   },
   {
@@ -274,8 +266,8 @@
    "feedsBot": false,
    "rule": "weekly",
    "maxMinutes": 7200,
-   "updated": "2026-12-07T14:32:39Z",
-   "ageMinutes": 1396,
+   "updated": "2026-12-08T13:54:52Z",
+   "ageMinutes": 24,
    "status": "ok"
   },
   {
@@ -285,8 +277,8 @@
    "feedsBot": true,
    "rule": "weekly",
    "maxMinutes": 7200,
-   "updated": "2026-12-07T12:34:05Z",
-   "ageMinutes": 1515,
+   "updated": "2026-12-08T13:55:07Z",
+   "ageMinutes": 24,
    "status": "ok"
   },
   {
@@ -296,8 +288,8 @@
    "feedsBot": true,
    "rule": "weekly",
    "maxMinutes": 7200,
-   "updated": "2026-12-07T12:34:07Z",
-   "ageMinutes": 1515,
+   "updated": "2026-12-08T13:55:09Z",
+   "ageMinutes": 24,
    "status": "ok"
   },
   {
@@ -307,8 +299,8 @@
    "feedsBot": false,
    "rule": "daily",
    "maxMinutes": 1800,
-   "updated": "2026-12-07T14:49:08Z",
-   "ageMinutes": 1380,
+   "updated": "2026-12-08T14:11:05Z",
+   "ageMinutes": 8,
    "status": "ok"
   },
   {
@@ -319,7 +311,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-05T21:02:47Z",
-   "ageMinutes": 3886,
+   "ageMinutes": 3916,
    "status": "stale"
   },
   {
@@ -330,7 +322,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-08T12:13:44Z",
-   "ageMinutes": 95,
+   "ageMinutes": 125,
    "status": "ok"
   },
   {
@@ -341,7 +333,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-08T12:14:14Z",
-   "ageMinutes": 95,
+   "ageMinutes": 125,
    "status": "ok"
   },
   {
@@ -353,7 +345,7 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-08T13:47:25Z",
-   "ageMinutes": 2,
+   "ageMinutes": 32,
    "status": "ok"
   },
   {
@@ -365,7 +357,7 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-08T13:47:25Z",
-   "ageMinutes": 2,
+   "ageMinutes": 32,
    "status": "ok"
   },
   {
@@ -377,7 +369,7 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-08T13:47:26Z",
-   "ageMinutes": 2,
+   "ageMinutes": 32,
    "status": "ok"
   },
   {
@@ -387,7 +379,7 @@
    "feedsBot": false,
    "rule": "fx",
    "maxMinutes": 45,
-   "updated": "2026-12-08T13:48:57Z",
+   "updated": "2026-12-08T14:19:03Z",
    "ageMinutes": 0,
    "status": "ok"
   },
@@ -398,17 +390,17 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-08T13:45:07Z",
-   "ageMinutes": 4,
-   "status": "stale",
+   "updated": "2026-12-08T14:18:22Z",
+   "ageMinutes": 1,
+   "status": "ok",
    "perBook": {
-    "TRAPP2": 332,
-    "TRAPP2-1": 0,
+    "TRAPP2": 251,
+    "TRAPP2-1": 243,
     "TRAPP2-2": 204,
     "TRAPP2-3": 206,
     "TRAPP2-4": 1554
    },
-   "note": "fresh rows per book: TRAPP2 332 \u00b7 TRAPP2-1 0 \u00b7 TRAPP2-2 204 \u00b7 TRAPP2-3 206 \u00b7 TRAPP2-4 1554 - not pushing: TRAPP2-1"
+   "note": "fresh rows per book: TRAPP2 251 \u00b7 TRAPP2-1 243 \u00b7 TRAPP2-2 204 \u00b7 TRAPP2-3 206 \u00b7 TRAPP2-4 1554"
   }
  ]
 }

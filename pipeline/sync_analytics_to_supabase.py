@@ -21,6 +21,13 @@ TIMEZONE:
   table editor (which renders timestamptz in UTC) shows local Eastern time instead
   of being 4 hours ahead. See now_iso().
 
+z211 - TRAPP2-1 IS DISABLED ON GITHUB (since 11-24) and runs on the owner's computer (the local runner). Sections
+2-4 are TRAPP2-1's own files, so the runner pushes them itself, from its local copy (no download - the mirror's egress
+is metered), every 30 minutes through the day:
+    python sync_analytics_to_supabase.py --only t21      with T21_DATA_DIR=<the runner's TRAPP2-1>/data
+Here in Actions, sections 2-4 run only when TRAPP2-1 is readable on GitHub again (the repository came back); otherwise
+they are skipped with a line saying the runner pushes them. --only grades | t21 | all (default all).
+
 Env (repo secrets — already set):
   SUPABASE_URL           https://xxxx.supabase.co   (the ANALYTICS project)
   SUPABASE_SERVICE_ROLE  the service_role key (bypasses RLS for writes)
@@ -123,6 +130,7 @@ MACRO_LABELS = {
     "VIXCLS": "VIX",
 }
 RECENT_OBS = 90   # observations kept per macro series (compact; full history stays on GitHub)
+T21_DIR = (os.environ.get("T21_DATA_DIR") or "").strip()   # z211: the local runner's TRAPP2-1 data/ (local mode)
 
 
 # --------------------------------------------------------------- timezone ----
@@ -171,6 +179,14 @@ def _req(method, path, body=None, headers=None):
 
 
 def fetch_json(url):
+    if T21_DIR and url.startswith(RAW_T1 + "/"):                 # z211: the local runner's own copy
+        local = os.path.join(T21_DIR, url[len(RAW_T1) + 1:])
+        try:
+            with open(local) as f:
+                return json.load(f)
+        except Exception as e:
+            print(f"  . local read failed {local} -> {e}")
+            return None
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "valuatio-analytics-sync"})
         with urllib.request.urlopen(req, timeout=60) as r:
@@ -303,6 +319,10 @@ def push_regime_timeline(hist):
 
 # ----------------------------------------------------------- 4. macro/kv -----
 def _discover_macro():
+    if T21_DIR:                                                  # z211: the local runner's folder listing
+        d = os.path.join(T21_DIR, "macro")
+        names = sorted(f[:-5] for f in os.listdir(d) if f.endswith(".json") and f != "quad.json") if os.path.isdir(d) else []
+        return names or MACRO_FALLBACK
     api = f"https://api.github.com/repos/{_GH_OWNER}/TRAPP2-1/contents/data/macro"
     hdr = {"User-Agent": "valuatio-analytics-sync", "Accept": "application/vnd.github+json"}
     tok = os.environ.get("GITHUB_TOKEN")
@@ -379,16 +399,41 @@ def push_macro():
 
 
 # ------------------------------------------------------------------ main -----
-def main():
+def t21_on_github():
+    """z211: is TRAPP2-1 readable on GitHub again (the repository came back)? A plain request - no mirror."""
+    try:
+        req = urllib.request.Request(f"{RAW_T1}/regime_current.json", headers={"User-Agent": "valuatio-analytics-sync"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
+def main(argv=None):
+    import argparse
+    ap = argparse.ArgumentParser(description="Analytics -> Supabase")
+    ap.add_argument("--only", choices=("all", "grades", "t21"), default="all",
+                    help="grades: research grades only · t21: TRAPP2-1's regime + macro only (the local runner)")
+    only = ap.parse_args(argv).only
     if not URL or not KEY:
         print("X Missing creds. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE (or SUPABASE_SERVICE_KEY).")
         return 1
-    print(f"Analytics -> Supabase  ({URL})")
+    print(f"Analytics -> Supabase  ({URL})" + (f" · only {only}" if only != "all" else "")
+          + (f" · TRAPP2-1 from {T21_DIR}" if T21_DIR else ""))
     total = 0
-    try:
-        total += push_research_grades()
-    except Exception as e:
-        print(f"::error::grades: ERROR {e}"); FAILED.append("grades")
+    if only in ("all", "grades"):
+        try:
+            total += push_research_grades()
+        except Exception as e:
+            print(f"::error::grades: ERROR {e}"); FAILED.append("grades")
+    if only == "grades":
+        print(f"OK analytics sync complete — {total} row(s) upserted" if not FAILED else f"X FAILED: {FAILED}")
+        return 1 if FAILED else 0
+    if not T21_DIR and not t21_on_github():
+        print("  regime_snapshots / regime_timeline / analytics_kv macro: skipped - TRAPP2-1 is disabled on GitHub; the "
+              "local runner pushes them from its own copy every 30 min (z211)")
+        print(f"OK analytics sync complete — {total} row(s) upserted" if not FAILED else f"X FAILED: {FAILED}")
+        return 1 if FAILED else 0
     cur, hist = (None, [])
     try:
         cur, hist = _load_regime()

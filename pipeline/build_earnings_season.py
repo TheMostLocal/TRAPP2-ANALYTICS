@@ -14,6 +14,11 @@
 #  when out, else the estimate - recorded daily in history.json (tracking starts the day this runs).
 #    -> data/earnings/season.json, data/earnings/history.json
 # ============================================================
+try:                                   # z211: TRAPP2-1 (disabled on GitHub since 11-24) from the local runner's mirror
+    import t21_mirror as _t21          # - every urlopen of a TRAPP2-1 raw URL in this process tries it first (t21_mirror.py)
+    _t21.install()
+except Exception:                      # the module not committed yet: GitHub only, as before
+    _t21 = None
 import sys
 from datetime import date
 

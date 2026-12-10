@@ -16,6 +16,11 @@
 #  z211: TRAPP2-1 runs on the owner's computer (the local runner) and is read from its mirror. Its inputs are dated by
 #  the runner's manifest (one small file: when the runner last changed each file) instead of downloading ten files every
 #  half hour (the mirror's egress is metered); a "Local runner" row says whether the computer is running at all.
+#  z212: the credit index gets its own rule. TRAPP2-CREDIT runs Tue-Sat (each run files the previous trading day) on
+#  GitHub's schedule alone, and GitHub starts this account's 0730 ET job hours late (commits 0619-1757 ET in Nov-Dec;
+#  one Tuesday, 12-01, none). Under "daily" (30 h on Tuesdays) it read stale every Tuesday until that run landed -
+#  12-08 1519 ET "1 input behind", 71 h after Saturday's run. Now 80 h Sunday-Tuesday (back to Saturday's run), 40 h
+#  Wednesday-Saturday (a late start after an early one), and a stale row says what to look at.
 # ============================================================
 try:                                   # z211: TRAPP2-1 (disabled on GitHub since 11-24) from the local runner's mirror
     import t21_mirror as _t21          # - every urlopen of a TRAPP2-1 raw URL in this process tries it first (t21_mirror.py)
@@ -121,7 +126,7 @@ CHECKS += [
     # z204: fundamentals as filed (SEC) checked against Yahoo - the bot's valuation step reads it (an old file is not used)
     ("Fundamentals as filed (SEC)", "TRAPP2-ANALYTICS", "data/derived/fundamentals.json", "doc", "weekly", True),
     ("News", "TRAPP2-ANALYTICS", "data/news/latest.json", "doc", "daily", False),
-    ("Credit index (bonds / CDS)", "TRAPP2-CREDIT", "data/credit_index.json", "doc", "daily", False),
+    ("Credit index (bonds / CDS)", "TRAPP2-CREDIT", "data/credit_index.json", "doc", "tue-sat", False),   # z212
     # z158: the new official sources
     ("SEC filings (8-K / Form 4)", "TRAPP2-ANALYTICS", "data/sec/index.json", "doc", "daily", True),
     ("FINRA short selling", "TRAPP2-ANALYTICS", "data/short/index.json", "doc", "daily", True),
@@ -185,6 +190,10 @@ def supabase_live_check(now, now_et):
     return row
 
 
+CREDIT_NOTE = ("GitHub starts this 0730 ET job hours late (it usually commits by ~1800 ET) - TRAPP2-CREDIT → Actions → "
+               "Credit (bonds + CDS): running = wait · red = open the failed step · none today = Run workflow")
+
+
 def limit_minutes(rule, now_et):
     """How old a file may be right now, or None when it isn't due (market closed)."""
     sess = session(now_et)
@@ -198,6 +207,8 @@ def limit_minutes(rule, now_et):
         return 45
     if rule == "daily":
         return 60 * (78 if now_et.weekday() in (5, 6, 0) else 30)   # weekday jobs: Saturday → Monday morning reach back to Friday
+    if rule == "tue-sat":                                            # z212: CREDIT - Tue-Sat runs that GitHub starts hours late
+        return 60 * (80 if now_et.weekday() in (6, 0, 1) else 40)   # Sunday → Tuesday reach back to Saturday's run
     if rule == "weekly":
         return 60 * 24 * 5
     return None
@@ -240,6 +251,10 @@ def main():
             r["note"] = ("the local runner is quiet (see its row)" if quiet else
                          "the local runner is running but hasn't refreshed this - valuatio status, and the job's log in "
                          "~/valuatio/state/logs") + (f" · {r['note']}" if r.get("note") else "")
+    # z212: CREDIT has no loop or runner to blame - GitHub's own (late) schedule; say where to look
+    for r in out:
+        if r["repo"] == "TRAPP2-CREDIT" and r["status"] in ("stale", "missing"):
+            r["note"] = CREDIT_NOTE + (f" · {r['note']}" if r.get("note") else "")
     # z189: one book dark while the others are live is its session loop not running (11-16: TRAPP2-4 had no pass by the
     # open - the heartbeat's Monday kick didn't include it). Say what to do on the card instead of just "stale".
     quotes = [r for r in out if r["repo"] in BOOKS and r["name"] == f"{r['repo']} quotes"]

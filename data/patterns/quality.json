@@ -1,5 +1,5 @@
 {
- "asOf": "2026-12-10",
+ "asOf": "2026-12-11",
  "rule": "bad print = a one-day jump beyond x2.5 back within 25% of the prior close inside 3 bars (dropped); break = any other one-day jump beyond x2.5 (kept; calls spanning it are left out of the statistics)",
  "tickers": {
   "VELO": {
@@ -410,12 +410,16 @@
    "badPrints": [],
    "breaks": [
     [
-     "2010-04-05",
-     0.0938
+     "2009-01-20",
+     6.0
     ],
     [
-     "2010-04-09",
-     10.0
+     "2009-06-12",
+     0.0667
+    ],
+    [
+     "2009-12-14",
+     66.6579
     ],
     [
      "2018-02-14",
@@ -548,7 +552,7 @@
     ],
     [
      "2026-12-10",
-     0.1222
+     0.1244
     ]
    ]
   },
@@ -629,6 +633,10 @@
     [
      "2026-11-19",
      0.2047
+    ],
+    [
+     "2026-12-11",
+     0.362
     ]
    ]
   },

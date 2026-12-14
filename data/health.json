@@ -1,9 +1,9 @@
 {
- "asOf": "2026-12-14T18:19:00Z",
+ "asOf": "2026-12-14T18:49:01Z",
  "session": "regular",
  "summary": {
-  "ok": 24,
-  "stale": 10,
+  "ok": 21,
+  "stale": 13,
   "missing": 0,
   "notDue": 0,
   "unknown": 0
@@ -13,7 +13,8 @@
   "TRAPP2-4 quotes",
   "FX rates",
   "Macro quad",
-  "Fed monitor"
+  "Fed monitor",
+  "CBOE volatility"
  ],
  "checks": [
   {
@@ -23,7 +24,7 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-14T18:15:04Z",
+   "updated": "2026-12-14T18:45:04Z",
    "ageMinutes": 4,
    "status": "ok"
   },
@@ -34,7 +35,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-14T18:15:04Z",
+   "updated": "2026-12-14T18:45:05Z",
    "ageMinutes": 4,
    "status": "ok"
   },
@@ -47,7 +48,7 @@
    "maxMinutes": 35,
    "source": "local runner (mirror)",
    "updated": "2026-12-11T13:18:45Z",
-   "ageMinutes": 4620,
+   "ageMinutes": 4650,
    "status": "stale",
    "note": "the local runner is quiet (see its row)"
   },
@@ -60,7 +61,7 @@
    "maxMinutes": 35,
    "source": "local runner (mirror)",
    "updated": "2026-12-11T13:18:44Z",
-   "ageMinutes": 4620,
+   "ageMinutes": 4650,
    "status": "stale",
    "note": "the local runner is quiet (see its row)"
   },
@@ -71,7 +72,7 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-14T18:05:07Z",
+   "updated": "2026-12-14T18:35:07Z",
    "ageMinutes": 14,
    "status": "ok"
   },
@@ -82,7 +83,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-14T18:05:08Z",
+   "updated": "2026-12-14T18:35:08Z",
    "ageMinutes": 14,
    "status": "ok"
   },
@@ -93,7 +94,7 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-14T18:10:10Z",
+   "updated": "2026-12-14T18:40:10Z",
    "ageMinutes": 9,
    "status": "ok"
   },
@@ -104,7 +105,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-14T18:10:11Z",
+   "updated": "2026-12-14T18:40:11Z",
    "ageMinutes": 9,
    "status": "ok"
   },
@@ -116,7 +117,7 @@
    "rule": "intraday",
    "maxMinutes": 35,
    "updated": "2026-12-14T15:35:19Z",
-   "ageMinutes": 164,
+   "ageMinutes": 194,
    "status": "stale",
    "note": "TRAPP2-4's session loop isn't running while 3 other books are live - Actions \u2192 TRAPP2-4 \u2192 Intraday Quotes + 15-min Tape \u2192 Run workflow; weekday 0807 UTC starts come from the Supabase heartbeat (is this repo in valuatio-intraday? re-run supabase/heartbeat.sql)"
   },
@@ -128,7 +129,7 @@
    "rule": "intraday",
    "maxMinutes": 35,
    "updated": "2026-12-12T00:07:11Z",
-   "ageMinutes": 3972,
+   "ageMinutes": 4002,
    "status": "stale"
   },
   {
@@ -140,7 +141,7 @@
    "maxMinutes": 45,
    "source": "local runner (mirror)",
    "updated": "2026-12-12T07:52:25Z",
-   "ageMinutes": 3507,
+   "ageMinutes": 3537,
    "status": "stale",
    "note": "the local runner is quiet (see its row)"
   },
@@ -153,7 +154,7 @@
    "maxMinutes": 45,
    "source": "local runner (mirror)",
    "updated": "2026-12-12T07:52:26Z",
-   "ageMinutes": 3507,
+   "ageMinutes": 3537,
    "status": "stale",
    "note": "the local runner is quiet (see its row)"
   },
@@ -166,7 +167,7 @@
    "maxMinutes": 4680,
    "source": "local runner (mirror)",
    "updated": "2026-12-11T13:15:23Z",
-   "ageMinutes": 4624,
+   "ageMinutes": 4654,
    "status": "ok"
   },
   {
@@ -178,7 +179,7 @@
    "maxMinutes": 4680,
    "source": "local runner (mirror)",
    "updated": "2026-12-10T22:30:04Z",
-   "ageMinutes": 5509,
+   "ageMinutes": 5539,
    "status": "stale",
    "note": "the local runner is quiet (see its row)"
   },
@@ -191,7 +192,7 @@
    "maxMinutes": 4680,
    "source": "local runner (mirror)",
    "updated": "2026-12-10T22:01:12Z",
-   "ageMinutes": 5538,
+   "ageMinutes": 5568,
    "status": "stale",
    "note": "the local runner is quiet (see its row)"
   },
@@ -202,7 +203,7 @@
    "feedsBot": true,
    "rule": "session",
    "maxMinutes": 50,
-   "updated": "2026-12-14T18:05:12Z",
+   "updated": "2026-12-14T18:35:11Z",
    "ageMinutes": 14,
    "status": "ok"
   },
@@ -213,7 +214,7 @@
    "feedsBot": false,
    "rule": "session",
    "maxMinutes": 50,
-   "updated": "2026-12-14T18:00:00Z",
+   "updated": "2026-12-14T18:30:00Z",
    "ageMinutes": 19,
    "status": "ok"
   },
@@ -224,7 +225,7 @@
    "feedsBot": true,
    "rule": "session",
    "maxMinutes": 50,
-   "updated": "2026-12-14T18:06:11Z",
+   "updated": "2026-12-14T18:36:20Z",
    "ageMinutes": 13,
    "status": "ok"
   },
@@ -236,7 +237,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-14T14:03:21Z",
-   "ageMinutes": 256,
+   "ageMinutes": 286,
    "status": "ok"
   },
   {
@@ -247,7 +248,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-14T14:03:21Z",
-   "ageMinutes": 256,
+   "ageMinutes": 286,
    "status": "ok"
   },
   {
@@ -258,7 +259,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-14T11:56:37Z",
-   "ageMinutes": 382,
+   "ageMinutes": 412,
    "status": "ok"
   },
   {
@@ -269,7 +270,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-14T14:32:16Z",
-   "ageMinutes": 227,
+   "ageMinutes": 257,
    "status": "ok"
   },
   {
@@ -280,7 +281,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-14T14:32:31Z",
-   "ageMinutes": 226,
+   "ageMinutes": 257,
    "status": "ok"
   },
   {
@@ -291,7 +292,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-14T14:32:44Z",
-   "ageMinutes": 226,
+   "ageMinutes": 256,
    "status": "ok"
   },
   {
@@ -302,7 +303,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-14T14:32:46Z",
-   "ageMinutes": 226,
+   "ageMinutes": 256,
    "status": "ok"
   },
   {
@@ -313,7 +314,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-14T14:48:07Z",
-   "ageMinutes": 211,
+   "ageMinutes": 241,
    "status": "ok"
   },
   {
@@ -324,7 +325,7 @@
    "rule": "tue-sat",
    "maxMinutes": 4800,
    "updated": "2026-12-13T04:46:24Z",
-   "ageMinutes": 2253,
+   "ageMinutes": 2283,
    "status": "ok"
   },
   {
@@ -335,7 +336,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-14T12:10:24Z",
-   "ageMinutes": 369,
+   "ageMinutes": 399,
    "status": "ok"
   },
   {
@@ -346,7 +347,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-14T12:11:06Z",
-   "ageMinutes": 368,
+   "ageMinutes": 398,
    "status": "ok"
   },
   {
@@ -358,8 +359,9 @@
    "maxMinutes": 4680,
    "source": "local runner (mirror)",
    "updated": "2026-12-11T12:26:31Z",
-   "ageMinutes": 4672,
-   "status": "ok"
+   "ageMinutes": 4703,
+   "status": "stale",
+   "note": "the local runner is quiet (see its row)"
   },
   {
    "name": "Treasury auctions",
@@ -370,8 +372,9 @@
    "maxMinutes": 4680,
    "source": "local runner (mirror)",
    "updated": "2026-12-11T12:26:32Z",
-   "ageMinutes": 4672,
-   "status": "ok"
+   "ageMinutes": 4702,
+   "status": "stale",
+   "note": "the local runner is quiet (see its row)"
   },
   {
    "name": "FX / crypto cross-checks",
@@ -382,8 +385,9 @@
    "maxMinutes": 4680,
    "source": "local runner (mirror)",
    "updated": "2026-12-11T12:26:32Z",
-   "ageMinutes": 4672,
-   "status": "ok"
+   "ageMinutes": 4702,
+   "status": "stale",
+   "note": "the local runner is quiet (see its row)"
   },
   {
    "name": "Local runner (TRAPP2-1 on your computer)",
@@ -393,7 +397,7 @@
    "rule": "fx",
    "maxMinutes": 45,
    "updated": "2026-12-12T07:52:26Z",
-   "ageMinutes": 3507,
+   "ageMinutes": 3537,
    "status": "stale",
    "note": "TRAPP2-1 runs on your computer (the local runner) - is it on, awake and online? Terminal: valuatio status (after a restart open Terminal once); its jobs' logs: ~/valuatio/state/logs"
   },
@@ -404,7 +408,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-14T18:15:04Z",
+   "updated": "2026-12-14T18:45:04Z",
    "ageMinutes": 4,
    "status": "stale",
    "perBook": {

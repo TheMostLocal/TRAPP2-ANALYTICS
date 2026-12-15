@@ -1,11 +1,11 @@
 {
- "asOf": "2026-12-11",
+ "asOf": "2026-12-14",
  "engine": "patterns-v4",
  "liveStart": "2026-10-07",
- "baselineFwd20Pct": 1.047,
+ "baselineFwd20Pct": 1.045,
  "baselineByTrendRegime": {
   "mixed": 0.884,
-  "up": 0.852,
+  "up": 0.85,
   "down": 1.961
  },
  "regimeNow": {
@@ -29,20 +29,20 @@
    "backtest": {
     "n": 31786,
     "byStatus": {
-     "success": 14896,
-     "failure": 16759,
-     "open": 131
+     "success": 14903,
+     "failure": 16776,
+     "open": 107
     },
-    "judged": 31655,
-    "successRate": 47.1,
+    "judged": 31679,
+    "successRate": 47.0,
     "excludedDataBreaks": 84,
     "successCI95": [
      46.5,
      47.6
     ],
-    "avgReturnPct": 3.02,
+    "avgReturnPct": 3.01,
     "avgFwd20Pct": 1.0,
-    "edgeVsBaselinePct": -0.05,
+    "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
      0.04,
@@ -61,9 +61,9 @@
     ]
    },
    "live": {
-    "n": 435,
+    "n": 437,
     "byStatus": {
-     "open": 435
+     "open": 437
     },
     "judged": 0,
     "successRate": null,
@@ -73,19 +73,19 @@
      null
     ],
     "avgReturnPct": null,
-    "avgFwd20Pct": -2.78,
-    "edgeVsBaselinePct": -3.83,
-    "edgeAbnPct": 0.31,
+    "avgFwd20Pct": -2.89,
+    "edgeVsBaselinePct": -3.94,
+    "edgeAbnPct": 0.27,
     "edgeAbnCI95": [
-     -21.75,
-     22.37
+     -20.74,
+     21.29
     ],
-    "edgeAbnT": 0.18,
+    "edgeAbnT": 0.16,
     "months": 2,
-    "nEff": 44,
+    "nEff": 48,
     "edgeVerdict": "unproven",
     "trustEdgePct": 0.0,
-    "edgeAbnRawPct": 0.31,
+    "edgeAbnRawPct": 0.27,
     "extremeCalls": 0
    },
    "byRegime": {
@@ -93,18 +93,18 @@
      "up": {
       "n": 26205,
       "byStatus": {
-       "success": 12355,
-       "failure": 13719,
-       "open": 131
+       "success": 12362,
+       "failure": 13736,
+       "open": 107
       },
-      "judged": 26074,
+      "judged": 26098,
       "successRate": 47.4,
       "excludedDataBreaks": 74,
       "successCI95": [
        46.8,
        48.0
       ],
-      "avgReturnPct": 3.24,
+      "avgReturnPct": 3.23,
       "avgFwd20Pct": 1.17,
       "edgeVsBaselinePct": 0.32,
       "edgeAbnPct": 0.35,
@@ -198,20 +198,20 @@
      "calm": {
       "n": 23416,
       "byStatus": {
-       "success": 10879,
-       "failure": 12406,
-       "open": 131
+       "success": 10886,
+       "failure": 12423,
+       "open": 107
       },
-      "judged": 23285,
+      "judged": 23309,
       "successRate": 46.7,
       "excludedDataBreaks": 49,
       "successCI95": [
        46.1,
-       47.4
+       47.3
       ],
-      "avgReturnPct": 1.94,
+      "avgReturnPct": 1.93,
       "avgFwd20Pct": 0.71,
-      "edgeVsBaselinePct": -0.34,
+      "edgeVsBaselinePct": -0.33,
       "edgeAbnPct": 0.42,
       "edgeAbnCI95": [
        0.23,
@@ -245,7 +245,7 @@
       ],
       "avgReturnPct": 6.03,
       "avgFwd20Pct": 1.82,
-      "edgeVsBaselinePct": 0.77,
+      "edgeVsBaselinePct": 0.78,
       "edgeAbnPct": -0.24,
       "edgeAbnCI95": [
        -0.79,
@@ -269,18 +269,18 @@
      "up/calm": {
       "n": 21756,
       "byStatus": {
-       "success": 10113,
-       "failure": 11512,
-       "open": 131
+       "success": 10120,
+       "failure": 11529,
+       "open": 107
       },
-      "judged": 21625,
-      "successRate": 46.8,
+      "judged": 21649,
+      "successRate": 46.7,
       "excludedDataBreaks": 48,
       "successCI95": [
        46.1,
        47.4
       ],
-      "avgReturnPct": 2.01,
+      "avgReturnPct": 2.0,
       "avgFwd20Pct": 0.78,
       "edgeVsBaselinePct": -0.07,
       "edgeAbnPct": 0.42,
@@ -488,7 +488,7 @@
       ],
       "avgReturnPct": 4.8,
       "avgFwd20Pct": 1.68,
-      "edgeVsBaselinePct": 0.63,
+      "edgeVsBaselinePct": 0.64,
       "edgeAbnPct": 0.36,
       "edgeAbnCI95": [
        0.04,
@@ -544,20 +544,20 @@
      "3": {
       "n": 7730,
       "byStatus": {
-       "success": 3362,
-       "failure": 4271,
-       "open": 97
+       "success": 3369,
+       "failure": 4288,
+       "open": 73
       },
-      "judged": 7633,
+      "judged": 7657,
       "successRate": 44.0,
       "excludedDataBreaks": 13,
       "successCI95": [
        42.9,
-       45.2
+       45.1
       ],
-      "avgReturnPct": -0.03,
+      "avgReturnPct": -0.07,
       "avgFwd20Pct": -0.45,
-      "edgeVsBaselinePct": -1.5,
+      "edgeVsBaselinePct": -1.49,
       "edgeAbnPct": 0.08,
       "edgeAbnCI95": [
        -0.29,
@@ -591,7 +591,7 @@
       ],
       "avgReturnPct": 2.6,
       "avgFwd20Pct": 1.5,
-      "edgeVsBaselinePct": 0.45,
+      "edgeVsBaselinePct": 0.46,
       "edgeAbnPct": 0.24,
       "edgeAbnCI95": [
        -0.33,
@@ -623,13 +623,13 @@
     "n": 5227,
     "byStatus": {
      "expired": 955,
-     "timeout": 2186,
+     "timeout": 2187,
      "success": 817,
      "failure": 821,
      "invalidated": 440,
-     "confirmed": 8
+     "confirmed": 7
     },
-    "judged": 3824,
+    "judged": 3825,
     "successRate": 21.4,
     "excludedDataBreaks": 10,
     "successCI95": [
@@ -644,7 +644,7 @@
      25.4,
      28.5
     ],
-    "edgeVsBaselinePct": -0.23,
+    "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
      -0.65,
@@ -663,9 +663,9 @@
     ]
    },
    "live": {
-    "n": 125,
+    "n": 130,
     "byStatus": {
-     "confirmed": 74,
+     "confirmed": 79,
      "failure": 2,
      "success": 8,
      "open": 38,
@@ -680,19 +680,19 @@
     ],
     "avgReturnPct": 11.81,
     "avgFwd20Pct": 0.8,
-    "confirmRate": 96.6,
+    "confirmRate": 96.7,
     "identificationSuccessRate": 61.5,
     "identCI95": [
      35.5,
      82.3
     ],
-    "edgeVsBaselinePct": 1.85,
+    "edgeVsBaselinePct": 1.84,
     "edgeAbnPct": -2.36,
     "edgeAbnCI95": [
-     -3.12,
-     -1.6
+     -3.13,
+     -1.59
     ],
-    "edgeAbnT": -39.39,
+    "edgeAbnT": -39.09,
     "months": 2,
     "nEff": 32,
     "edgeVerdict": "unproven",
@@ -710,13 +710,13 @@
       "n": 3555,
       "byStatus": {
        "expired": 700,
-       "timeout": 1510,
+       "timeout": 1511,
        "success": 526,
        "failure": 514,
        "invalidated": 297,
-       "confirmed": 8
+       "confirmed": 7
       },
-      "judged": 2550,
+      "judged": 2551,
       "successRate": 20.6,
       "excludedDataBreaks": 6,
       "successCI95": [
@@ -843,20 +843,20 @@
       "n": 2708,
       "byStatus": {
        "expired": 555,
-       "timeout": 1168,
+       "timeout": 1169,
        "success": 427,
        "failure": 377,
        "invalidated": 173,
-       "confirmed": 8
+       "confirmed": 7
       },
-      "judged": 1972,
-      "successRate": 21.7,
+      "judged": 1973,
+      "successRate": 21.6,
       "excludedDataBreaks": 6,
       "successCI95": [
        19.9,
        23.5
       ],
-      "avgReturnPct": -1.16,
+      "avgReturnPct": -1.17,
       "avgFwd20Pct": -0.22,
       "confirmRate": 73.1,
       "identificationSuccessRate": 27.9,
@@ -864,7 +864,7 @@
        25.7,
        30.2
       ],
-      "edgeVsBaselinePct": 0.83,
+      "edgeVsBaselinePct": 0.82,
       "edgeAbnPct": 0.09,
       "edgeAbnCI95": [
        -0.49,
@@ -907,7 +907,7 @@
        23.8,
        28.3
       ],
-      "edgeVsBaselinePct": -1.36,
+      "edgeVsBaselinePct": -1.37,
       "edgeAbnPct": -0.42,
       "edgeAbnCI95": [
        -1.25,
@@ -932,20 +932,20 @@
       "n": 2564,
       "byStatus": {
        "expired": 528,
-       "timeout": 1112,
+       "timeout": 1113,
        "success": 402,
        "failure": 352,
        "invalidated": 162,
-       "confirmed": 8
+       "confirmed": 7
       },
-      "judged": 1866,
+      "judged": 1867,
       "successRate": 21.5,
       "excludedDataBreaks": 6,
       "successCI95": [
        19.7,
        23.5
       ],
-      "avgReturnPct": -1.04,
+      "avgReturnPct": -1.05,
       "avgFwd20Pct": -0.28,
       "confirmRate": 73.1,
       "identificationSuccessRate": 27.8,
@@ -968,7 +968,7 @@
       "extremeCalls": 20,
       "successCI95Cl": [
        17.9,
-       25.2
+       25.1
       ],
       "usable": true
      },
@@ -1211,7 +1211,7 @@
        15.4,
        20.9
       ],
-      "edgeVsBaselinePct": -0.71,
+      "edgeVsBaselinePct": -0.72,
       "edgeAbnPct": 0.01,
       "edgeAbnCI95": [
        -0.66,
@@ -1254,7 +1254,7 @@
        23.5,
        29.9
       ],
-      "edgeVsBaselinePct": 0.3,
+      "edgeVsBaselinePct": 0.29,
       "edgeAbnPct": -0.2,
       "edgeAbnCI95": [
        -0.95,
@@ -1276,21 +1276,21 @@
      "3": {
       "n": 1597,
       "byStatus": {
-       "timeout": 687,
+       "timeout": 688,
        "success": 332,
        "failure": 205,
        "expired": 243,
        "invalidated": 122,
-       "confirmed": 8
+       "confirmed": 7
       },
-      "judged": 1224,
+      "judged": 1225,
       "successRate": 27.1,
       "excludedDataBreaks": 5,
       "successCI95": [
        24.7,
        29.7
       ],
-      "avgReturnPct": -0.38,
+      "avgReturnPct": -0.39,
       "avgFwd20Pct": -0.49,
       "confirmRate": 77.1,
       "identificationSuccessRate": 36.8,
@@ -1298,7 +1298,7 @@
        33.7,
        40.0
       ],
-      "edgeVsBaselinePct": 0.56,
+      "edgeVsBaselinePct": 0.55,
       "edgeAbnPct": -0.1,
       "edgeAbnCI95": [
        -1.16,
@@ -1341,7 +1341,7 @@
        20.4,
        26.8
       ],
-      "edgeVsBaselinePct": -1.87,
+      "edgeVsBaselinePct": -1.88,
       "edgeAbnPct": -0.64,
       "edgeAbnCI95": [
        -1.9,
@@ -1366,19 +1366,19 @@
     "confirmed": {
      "n": 1374,
      "byStatus": {
-      "timeout": 821,
+      "timeout": 822,
       "success": 305,
       "failure": 244,
-      "confirmed": 4
+      "confirmed": 3
      },
-     "judged": 1370,
-     "successRate": 22.3,
+     "judged": 1371,
+     "successRate": 22.2,
      "excludedDataBreaks": 3,
      "successCI95": [
       20.1,
       24.5
      ],
-     "avgReturnPct": -3.66,
+     "avgReturnPct": -3.67,
      "avgFwd20Pct": -1.11,
      "confirmRate": 100.0,
      "identificationSuccessRate": 55.6,
@@ -1386,7 +1386,7 @@
       51.4,
       59.7
      ],
-     "edgeVsBaselinePct": -0.06,
+     "edgeVsBaselinePct": -0.07,
      "edgeAbnPct": -0.3,
      "edgeAbnCI95": [
       -1.03,
@@ -1428,7 +1428,7 @@
       43.8,
       49.8
      ],
-     "edgeVsBaselinePct": -0.29,
+     "edgeVsBaselinePct": -0.3,
      "edgeAbnPct": -0.03,
      "edgeAbnCI95": [
       -0.65,
@@ -1479,7 +1479,7 @@
      30.8,
      34.2
     ],
-    "edgeVsBaselinePct": -0.01,
+    "edgeVsBaselinePct": -0.0,
     "edgeAbnPct": -0.27,
     "edgeAbnCI95": [
      -0.79,
@@ -1501,11 +1501,11 @@
     "n": 56,
     "byStatus": {
      "confirmed": 21,
-     "open": 21,
-     "expired": 2,
+     "open": 17,
+     "expired": 5,
      "failure": 3,
      "success": 4,
-     "invalidated": 5
+     "invalidated": 6
     },
     "judged": 7,
     "successRate": 57.1,
@@ -1515,17 +1515,17 @@
     ],
     "avgReturnPct": 2.74,
     "avgFwd20Pct": -6.4,
-    "confirmRate": 80.0,
-    "identificationSuccessRate": 28.6,
+    "confirmRate": 71.8,
+    "identificationSuccessRate": 22.2,
     "identCI95": [
-     11.7,
-     54.6
+     9.0,
+     45.2
     ],
     "edgeVsBaselinePct": -7.45,
     "edgeAbnPct": -2.31,
     "edgeAbnCI95": [
-     -23.09,
-     18.47
+     -23.1,
+     18.48
     ],
     "edgeAbnT": -1.41,
     "months": 2,
@@ -1698,7 +1698,7 @@
        26.7,
        30.9
       ],
-      "edgeVsBaselinePct": -1.23,
+      "edgeVsBaselinePct": -1.22,
       "edgeAbnPct": -0.55,
       "edgeAbnCI95": [
        -1.09,
@@ -1742,7 +1742,7 @@
        35.5,
        41.0
       ],
-      "edgeVsBaselinePct": 1.78,
+      "edgeVsBaselinePct": 1.79,
       "edgeAbnPct": 0.12,
       "edgeAbnCI95": [
        -0.85,
@@ -2046,7 +2046,7 @@
        33.6,
        40.7
       ],
-      "edgeVsBaselinePct": 0.7,
+      "edgeVsBaselinePct": 0.71,
       "edgeAbnPct": -0.1,
       "edgeAbnCI95": [
        -1.13,
@@ -2089,7 +2089,7 @@
        32.0,
        39.8
       ],
-      "edgeVsBaselinePct": -0.97,
+      "edgeVsBaselinePct": -0.96,
       "edgeAbnPct": -0.41,
       "edgeAbnCI95": [
        -1.37,
@@ -2177,7 +2177,7 @@
        30.5,
        37.4
       ],
-      "edgeVsBaselinePct": 1.19,
+      "edgeVsBaselinePct": 1.2,
       "edgeAbnPct": 0.58,
       "edgeAbnCI95": [
        -0.46,
@@ -2222,7 +2222,7 @@
       68.7,
       76.3
      ],
-     "edgeVsBaselinePct": -0.08,
+     "edgeVsBaselinePct": -0.07,
      "edgeAbnPct": -0.37,
      "edgeAbnCI95": [
       -1.15,
@@ -2293,14 +2293,14 @@
    "backtest": {
     "n": 27206,
     "byStatus": {
-     "timeout": 5362,
+     "timeout": 5364,
      "failure": 4649,
-     "success": 5987,
+     "success": 5988,
      "expired": 4119,
      "invalidated": 7039,
-     "confirmed": 50
+     "confirmed": 47
     },
-    "judged": 15998,
+    "judged": 16001,
     "successRate": 37.4,
     "excludedDataBreaks": 28,
     "successCI95": [
@@ -2315,7 +2315,7 @@
      26.9,
      28.1
     ],
-    "edgeVsBaselinePct": -0.02,
+    "edgeVsBaselinePct": -0.03,
     "edgeAbnPct": -0.04,
     "edgeAbnCI95": [
      -0.28,
@@ -2334,44 +2334,44 @@
     ]
    },
    "live": {
-    "n": 371,
+    "n": 401,
     "byStatus": {
-     "success": 44,
-     "open": 151,
+     "success": 48,
+     "open": 165,
      "invalidated": 28,
-     "confirmed": 133,
+     "confirmed": 145,
      "failure": 15
     },
-    "judged": 59,
-    "successRate": 74.6,
+    "judged": 63,
+    "successRate": 76.2,
     "excludedDataBreaks": 1,
     "successCI95": [
-     62.2,
-     83.9
+     64.4,
+     85.0
     ],
-    "avgReturnPct": 8.71,
-    "avgFwd20Pct": 2.04,
-    "confirmRate": 87.3,
-    "identificationSuccessRate": 50.6,
+    "avgReturnPct": 9.33,
+    "avgFwd20Pct": 2.1,
+    "confirmRate": 88.1,
+    "identificationSuccessRate": 52.7,
     "identCI95": [
-     40.3,
-     60.8
+     42.6,
+     62.7
     ],
-    "edgeVsBaselinePct": 3.09,
-    "edgeAbnPct": -0.29,
+    "edgeVsBaselinePct": 3.15,
+    "edgeAbnPct": -0.41,
     "edgeAbnCI95": [
-     -84.09,
-     83.52
+     -82.44,
+     81.62
     ],
-    "edgeAbnT": -0.04,
+    "edgeAbnT": -0.06,
     "months": 2,
     "nEff": 7,
     "edgeVerdict": "unproven",
     "trustEdgePct": 0.0,
-    "edgeAbnRawPct": -0.25,
+    "edgeAbnRawPct": -0.37,
     "extremeCalls": 1,
     "successCI95Cl": [
-     41.3,
+     45.6,
      100.0
     ]
    },
@@ -2380,14 +2380,14 @@
      "up": {
       "n": 18160,
       "byStatus": {
-       "timeout": 3559,
+       "timeout": 3561,
        "failure": 2911,
-       "success": 3965,
+       "success": 3966,
        "expired": 3004,
        "invalidated": 4671,
-       "confirmed": 50
+       "confirmed": 47
       },
-      "judged": 10435,
+      "judged": 10438,
       "successRate": 38.0,
       "excludedDataBreaks": 21,
       "successCI95": [
@@ -2397,7 +2397,7 @@
       "avgReturnPct": -1.62,
       "avgFwd20Pct": -0.5,
       "confirmRate": 57.7,
-      "identificationSuccessRate": 27.2,
+      "identificationSuccessRate": 27.3,
       "identCI95": [
        26.5,
        28.0
@@ -2512,21 +2512,21 @@
      "calm": {
       "n": 14171,
       "byStatus": {
-       "timeout": 2887,
+       "timeout": 2889,
        "failure": 2214,
-       "success": 3283,
+       "success": 3284,
        "expired": 2467,
        "invalidated": 3270,
-       "confirmed": 50
+       "confirmed": 47
       },
-      "judged": 8384,
+      "judged": 8387,
       "successRate": 39.2,
       "excludedDataBreaks": 16,
       "successCI95": [
        38.1,
        40.2
       ],
-      "avgReturnPct": -1.0,
+      "avgReturnPct": -0.99,
       "avgFwd20Pct": -0.04,
       "confirmRate": 59.5,
       "identificationSuccessRate": 29.2,
@@ -2534,7 +2534,7 @@
        28.4,
        30.1
       ],
-      "edgeVsBaselinePct": 1.01,
+      "edgeVsBaselinePct": 1.0,
       "edgeAbnPct": 0.11,
       "edgeAbnCI95": [
        -0.19,
@@ -2577,7 +2577,7 @@
        24.8,
        26.4
       ],
-      "edgeVsBaselinePct": -1.16,
+      "edgeVsBaselinePct": -1.17,
       "edgeAbnPct": -0.21,
       "edgeAbnCI95": [
        -0.59,
@@ -2601,21 +2601,21 @@
      "up/calm": {
       "n": 12996,
       "byStatus": {
-       "timeout": 2643,
+       "timeout": 2645,
        "failure": 2038,
-       "success": 2989,
+       "success": 2990,
        "expired": 2272,
        "invalidated": 3004,
-       "confirmed": 50
+       "confirmed": 47
       },
-      "judged": 7670,
+      "judged": 7673,
       "successRate": 39.0,
       "excludedDataBreaks": 15,
       "successCI95": [
        37.9,
        40.1
       ],
-      "avgReturnPct": -1.15,
+      "avgReturnPct": -1.14,
       "avgFwd20Pct": -0.13,
       "confirmRate": 59.4,
       "identificationSuccessRate": 29.0,
@@ -2884,7 +2884,7 @@
        21.0,
        23.2
       ],
-      "edgeVsBaselinePct": -0.13,
+      "edgeVsBaselinePct": -0.14,
       "edgeAbnPct": 0.1,
       "edgeAbnCI95": [
        -0.4,
@@ -2927,7 +2927,7 @@
        25.3,
        27.7
       ],
-      "edgeVsBaselinePct": 0.2,
+      "edgeVsBaselinePct": 0.19,
       "edgeAbnPct": -0.32,
       "edgeAbnCI95": [
        -0.71,
@@ -2949,19 +2949,19 @@
      "3": {
       "n": 8580,
       "byStatus": {
-       "timeout": 1784,
+       "timeout": 1786,
        "expired": 1064,
-       "confirmed": 48,
-       "success": 2328,
+       "confirmed": 45,
+       "success": 2329,
        "failure": 1361,
        "invalidated": 1995
       },
-      "judged": 5473,
+      "judged": 5476,
       "successRate": 42.5,
       "excludedDataBreaks": 6,
       "successCI95": [
        41.2,
-       43.9
+       43.8
       ],
       "avgReturnPct": -0.63,
       "avgFwd20Pct": -0.6,
@@ -2969,9 +2969,9 @@
       "identificationSuccessRate": 34.5,
       "identCI95": [
        33.4,
-       35.6
+       35.7
       ],
-      "edgeVsBaselinePct": 0.45,
+      "edgeVsBaselinePct": 0.44,
       "edgeAbnPct": -0.16,
       "edgeAbnCI95": [
        -0.56,
@@ -3014,7 +3014,7 @@
        22.9,
        25.4
       ],
-      "edgeVsBaselinePct": -1.05,
+      "edgeVsBaselinePct": -1.06,
       "edgeAbnPct": 0.27,
       "edgeAbnCI95": [
        -0.39,
@@ -3039,17 +3039,17 @@
     "confirmed": {
      "n": 6685,
      "byStatus": {
-      "timeout": 2344,
+      "timeout": 2345,
       "success": 2705,
       "failure": 1619,
-      "confirmed": 17
+      "confirmed": 16
      },
-     "judged": 6668,
+     "judged": 6669,
      "successRate": 40.6,
      "excludedDataBreaks": 4,
      "successCI95": [
       39.4,
-      41.8
+      41.7
      ],
      "avgReturnPct": -1.46,
      "avgFwd20Pct": -0.44,
@@ -3059,7 +3059,7 @@
       61.1,
       64.0
      ],
-     "edgeVsBaselinePct": 0.61,
+     "edgeVsBaselinePct": 0.6,
      "edgeAbnPct": 0.13,
      "edgeAbnCI95": [
       -0.17,
@@ -3081,12 +3081,12 @@
     "unconfirmed": {
      "n": 9025,
      "byStatus": {
-      "timeout": 2890,
+      "timeout": 2891,
       "failure": 2930,
-      "success": 3173,
-      "confirmed": 32
+      "success": 3174,
+      "confirmed": 30
      },
-     "judged": 8993,
+     "judged": 8995,
      "successRate": 35.3,
      "excludedDataBreaks": 6,
      "successCI95": [
@@ -3099,9 +3099,9 @@
      "identificationSuccessRate": 52.0,
      "identCI95": [
       50.7,
-      53.2
+      53.3
      ],
-     "edgeVsBaselinePct": -0.41,
+     "edgeVsBaselinePct": -0.42,
      "edgeAbnPct": -0.1,
      "edgeAbnCI95": [
       -0.39,
@@ -3152,7 +3152,7 @@
      30.7,
      31.9
     ],
-    "edgeVsBaselinePct": 0.18,
+    "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
      -0.08,
@@ -3171,46 +3171,46 @@
     ]
    },
    "live": {
-    "n": 579,
+    "n": 588,
     "byStatus": {
-     "open": 212,
-     "confirmed": 128,
-     "invalidated": 168,
-     "expired": 12,
+     "open": 197,
+     "confirmed": 127,
+     "invalidated": 184,
+     "expired": 18,
      "success": 30,
-     "failure": 29
+     "failure": 32
     },
-    "judged": 59,
-    "successRate": 50.8,
+    "judged": 62,
+    "successRate": 48.4,
     "excludedDataBreaks": 2,
     "successCI95": [
-     38.4,
-     63.2
+     36.4,
+     60.6
     ],
-    "avgReturnPct": -4.0,
-    "avgFwd20Pct": -3.69,
-    "confirmRate": 51.0,
-    "identificationSuccessRate": 12.6,
+    "avgReturnPct": -4.69,
+    "avgFwd20Pct": -3.78,
+    "confirmRate": 48.3,
+    "identificationSuccessRate": 11.4,
     "identCI95": [
-     8.9,
-     17.4
+     8.1,
+     15.8
     ],
-    "edgeVsBaselinePct": -4.74,
-    "edgeAbnPct": 0.47,
+    "edgeVsBaselinePct": -4.82,
+    "edgeAbnPct": 0.41,
     "edgeAbnCI95": [
-     -2.65,
-     3.6
+     -2.04,
+     2.86
     ],
-    "edgeAbnT": 1.93,
+    "edgeAbnT": 2.15,
     "months": 2,
-    "nEff": 125,
+    "nEff": 126,
     "edgeVerdict": "unproven",
     "trustEdgePct": 0.0,
-    "edgeAbnRawPct": 0.36,
+    "edgeAbnRawPct": 0.3,
     "extremeCalls": 2,
     "successCI95Cl": [
-     29.5,
-     64.6
+     13.1,
+     75.8
     ]
    },
    "byRegime": {
@@ -3373,7 +3373,7 @@
        29.1,
        30.6
       ],
-      "edgeVsBaselinePct": -0.37,
+      "edgeVsBaselinePct": -0.36,
       "edgeAbnPct": 0.28,
       "edgeAbnCI95": [
        -0.01,
@@ -3416,7 +3416,7 @@
        32.8,
        34.7
       ],
-      "edgeVsBaselinePct": 1.05,
+      "edgeVsBaselinePct": 1.06,
       "edgeAbnPct": 0.01,
       "edgeAbnCI95": [
        -0.43,
@@ -3723,7 +3723,7 @@
        35.4,
        37.8
       ],
-      "edgeVsBaselinePct": 0.9,
+      "edgeVsBaselinePct": 0.91,
       "edgeAbnPct": 0.31,
       "edgeAbnCI95": [
        -0.16,
@@ -3766,7 +3766,7 @@
        33.1,
        35.6
       ],
-      "edgeVsBaselinePct": 1.13,
+      "edgeVsBaselinePct": 1.14,
       "edgeAbnPct": 0.48,
       "edgeAbnCI95": [
        0.01,
@@ -3811,7 +3811,7 @@
        25.1,
        27.0
       ],
-      "edgeVsBaselinePct": -1.5,
+      "edgeVsBaselinePct": -1.49,
       "edgeAbnPct": -0.3,
       "edgeAbnCI95": [
        -0.77,
@@ -3854,7 +3854,7 @@
        28.1,
        30.7
       ],
-      "edgeVsBaselinePct": 0.71,
+      "edgeVsBaselinePct": 0.72,
       "edgeAbnPct": 0.29,
       "edgeAbnCI95": [
        -0.29,
@@ -3877,18 +3877,18 @@
    },
    "byVolume": {
     "confirmed": {
-     "n": 6112,
+     "n": 6111,
      "byStatus": {
       "failure": 1317,
-      "success": 3128,
+      "success": 3127,
       "timeout": 1663,
       "confirmed": 4
      },
-     "judged": 6108,
+     "judged": 6107,
      "successRate": 51.2,
      "excludedDataBreaks": 13,
      "successCI95": [
-      50.0,
+      49.9,
       52.5
      ],
      "avgReturnPct": 1.79,
@@ -3899,15 +3899,15 @@
       69.0,
       71.7
      ],
-     "edgeVsBaselinePct": 0.7,
+     "edgeVsBaselinePct": 0.71,
      "edgeAbnPct": 0.36,
      "edgeAbnCI95": [
       -0.05,
       0.78
      ],
-     "edgeAbnT": 1.71,
+     "edgeAbnT": 1.73,
      "months": 241,
-     "nEff": 3708,
+     "nEff": 3680,
      "edgeVerdict": "unproven",
      "trustEdgePct": 0.0,
      "edgeAbnRawPct": 0.94,
@@ -3919,14 +3919,14 @@
      "usable": true
     },
     "unconfirmed": {
-     "n": 10559,
+     "n": 10558,
      "byStatus": {
-      "success": 4609,
+      "success": 4608,
       "timeout": 3284,
       "failure": 2659,
       "confirmed": 7
      },
-     "judged": 10552,
+     "judged": 10551,
      "successRate": 43.7,
      "excludedDataBreaks": 10,
      "successCI95": [
@@ -3941,19 +3941,19 @@
       62.3,
       64.5
      ],
-     "edgeVsBaselinePct": -0.02,
-     "edgeAbnPct": 0.14,
+     "edgeVsBaselinePct": -0.01,
+     "edgeAbnPct": 0.13,
      "edgeAbnCI95": [
       -0.14,
       0.41
      ],
-     "edgeAbnT": 0.98,
+     "edgeAbnT": 0.96,
      "months": 243,
-     "nEff": 5861,
+     "nEff": 5865,
      "edgeVerdict": "unproven",
      "trustEdgePct": 0.0,
      "edgeAbnRawPct": 0.35,
-     "extremeCalls": 77,
+     "extremeCalls": 76,
      "successCI95Cl": [
       41.1,
       46.3
@@ -3990,7 +3990,7 @@
      25.3,
      29.9
     ],
-    "edgeVsBaselinePct": -0.73,
+    "edgeVsBaselinePct": -0.72,
     "edgeAbnPct": -0.19,
     "edgeAbnCI95": [
      -0.66,
@@ -4030,7 +4030,7 @@
      0.0,
      35.4
     ],
-    "edgeVsBaselinePct": 0.25,
+    "edgeVsBaselinePct": 0.26,
     "edgeAbnPct": 3.3,
     "edgeAbnCI95": [
      -9.14,
@@ -4201,7 +4201,7 @@
        25.5,
        30.6
       ],
-      "edgeVsBaselinePct": -0.75,
+      "edgeVsBaselinePct": -0.74,
       "edgeAbnPct": 0.06,
       "edgeAbnCI95": [
        -0.37,
@@ -4542,7 +4542,7 @@
        34.4,
        43.9
       ],
-      "edgeVsBaselinePct": 0.44,
+      "edgeVsBaselinePct": 0.45,
       "edgeAbnPct": 0.04,
       "edgeAbnCI95": [
        -0.57,
@@ -4668,7 +4668,7 @@
        22.3,
        35.3
       ],
-      "edgeVsBaselinePct": 0.18,
+      "edgeVsBaselinePct": 0.19,
       "edgeAbnPct": 0.71,
       "edgeAbnCI95": [
        -0.31,
@@ -4711,7 +4711,7 @@
       44.3,
       55.1
      ],
-     "edgeVsBaselinePct": -0.36,
+     "edgeVsBaselinePct": -0.35,
      "edgeAbnPct": -0.14,
      "edgeAbnCI95": [
       -0.82,
@@ -4751,7 +4751,7 @@
       33.5,
       41.2
      ],
-     "edgeVsBaselinePct": -0.91,
+     "edgeVsBaselinePct": -0.9,
      "edgeAbnPct": -0.21,
      "edgeAbnCI95": [
       -0.7,
@@ -4796,7 +4796,7 @@
       25.3,
       29.9
      ],
-     "edgeVsBaselinePct": -0.73,
+     "edgeVsBaselinePct": -0.72,
      "edgeAbnPct": -0.19,
      "edgeAbnCI95": [
       -0.66,
@@ -4840,7 +4840,7 @@
       33.5,
       35.5
      ],
-     "edgeVsBaselinePct": -0.29,
+     "edgeVsBaselinePct": -0.28,
      "edgeAbnPct": 0.14,
      "edgeAbnCI95": [
       -0.18,
@@ -4888,7 +4888,7 @@
      15.5,
      22.9
     ],
-    "edgeVsBaselinePct": -0.62,
+    "edgeVsBaselinePct": -0.61,
     "edgeAbnPct": -0.17,
     "edgeAbnCI95": [
      -1.07,
@@ -4929,7 +4929,7 @@
      1.8,
      40.4
     ],
-    "edgeVsBaselinePct": -1.06,
+    "edgeVsBaselinePct": -1.05,
     "edgeAbnPct": 4.1,
     "edgeAbnCI95": [
      -35.08,
@@ -5099,7 +5099,7 @@
        13.6,
        21.7
       ],
-      "edgeVsBaselinePct": -1.47,
+      "edgeVsBaselinePct": -1.46,
       "edgeAbnPct": -0.15,
       "edgeAbnCI95": [
        -1.14,
@@ -5141,7 +5141,7 @@
        17.3,
        35.3
       ],
-      "edgeVsBaselinePct": 1.78,
+      "edgeVsBaselinePct": 1.79,
       "edgeAbnPct": -0.24,
       "edgeAbnCI95": [
        -2.23,
@@ -5435,7 +5435,7 @@
        12.7,
        26.3
       ],
-      "edgeVsBaselinePct": -0.99,
+      "edgeVsBaselinePct": -0.98,
       "edgeAbnPct": -0.93,
       "edgeAbnCI95": [
        -2.29,
@@ -5477,7 +5477,7 @@
        18.7,
        35.5
       ],
-      "edgeVsBaselinePct": 1.18,
+      "edgeVsBaselinePct": 1.19,
       "edgeAbnPct": 1.69,
       "edgeAbnCI95": [
        -0.63,
@@ -5519,7 +5519,7 @@
        7.7,
        20.8
       ],
-      "edgeVsBaselinePct": -2.89,
+      "edgeVsBaselinePct": -2.88,
       "edgeAbnPct": -1.49,
       "edgeAbnCI95": [
        -3.58,
@@ -5561,7 +5561,7 @@
        10.9,
        26.1
       ],
-      "edgeVsBaselinePct": 0.15,
+      "edgeVsBaselinePct": 0.16,
       "edgeAbnPct": 0.22,
       "edgeAbnCI95": [
        -1.25,
@@ -5604,7 +5604,7 @@
       28.2,
       46.3
      ],
-     "edgeVsBaselinePct": 0.06,
+     "edgeVsBaselinePct": 0.07,
      "edgeAbnPct": 0.72,
      "edgeAbnCI95": [
       -0.95,
@@ -5644,7 +5644,7 @@
       17.2,
       29.9
      ],
-     "edgeVsBaselinePct": -0.93,
+     "edgeVsBaselinePct": -0.92,
      "edgeAbnPct": -0.54,
      "edgeAbnCI95": [
       -1.55,
@@ -5689,7 +5689,7 @@
       15.5,
       22.9
      ],
-     "edgeVsBaselinePct": -0.62,
+     "edgeVsBaselinePct": -0.61,
      "edgeAbnPct": -0.17,
      "edgeAbnCI95": [
       -1.07,
@@ -5731,7 +5731,7 @@
       26.4,
       31.0
      ],
-     "edgeVsBaselinePct": -0.15,
+     "edgeVsBaselinePct": -0.14,
      "edgeAbnPct": 0.3,
      "edgeAbnCI95": [
       -0.35,
@@ -5781,7 +5781,7 @@
      28.8,
      32.1
     ],
-    "edgeVsBaselinePct": 2.76,
+    "edgeVsBaselinePct": 2.77,
     "edgeAbnPct": 0.93,
     "edgeAbnCI95": [
      0.04,
@@ -5825,8 +5825,8 @@
     "edgeVsBaselinePct": -17.08,
     "edgeAbnPct": -12.44,
     "edgeAbnCI95": [
-     -151.88,
-     127.01
+     -151.87,
+     126.99
     ],
     "edgeAbnT": -1.13,
     "months": 2,
@@ -5999,7 +5999,7 @@
        22.4,
        26.7
       ],
-      "edgeVsBaselinePct": 0.45,
+      "edgeVsBaselinePct": 0.46,
       "edgeAbnPct": 0.0,
       "edgeAbnCI95": [
        -1.19,
@@ -6042,7 +6042,7 @@
        34.0,
        38.8
       ],
-      "edgeVsBaselinePct": 4.82,
+      "edgeVsBaselinePct": 4.83,
       "edgeAbnPct": 1.75,
       "edgeAbnCI95": [
        0.6,
@@ -6347,7 +6347,7 @@
        21.6,
        28.6
       ],
-      "edgeVsBaselinePct": 0.05,
+      "edgeVsBaselinePct": 0.06,
       "edgeAbnPct": -0.95,
       "edgeAbnCI95": [
        -2.93,
@@ -6390,7 +6390,7 @@
        31.5,
        39.0
       ],
-      "edgeVsBaselinePct": 4.31,
+      "edgeVsBaselinePct": 4.32,
       "edgeAbnPct": 1.85,
       "edgeAbnCI95": [
        -0.32,
@@ -6434,7 +6434,7 @@
        28.1,
        33.9
       ],
-      "edgeVsBaselinePct": 2.13,
+      "edgeVsBaselinePct": 2.14,
       "edgeAbnPct": 0.68,
       "edgeAbnCI95": [
        -0.89,
@@ -6477,7 +6477,7 @@
        27.3,
        33.3
       ],
-      "edgeVsBaselinePct": 4.16,
+      "edgeVsBaselinePct": 4.17,
       "edgeAbnPct": 1.74,
       "edgeAbnCI95": [
        0.19,
@@ -6521,7 +6521,7 @@
       46.5,
       53.6
      ],
-     "edgeVsBaselinePct": 3.64,
+     "edgeVsBaselinePct": 3.65,
      "edgeAbnPct": 1.72,
      "edgeAbnCI95": [
       0.19,
@@ -6563,7 +6563,7 @@
       37.8,
       43.1
      ],
-     "edgeVsBaselinePct": 2.44,
+     "edgeVsBaselinePct": 2.45,
      "edgeAbnPct": 0.71,
      "edgeAbnCI95": [
       -0.28,
@@ -6594,12 +6594,12 @@
     "byStatus": {
      "failure": 3409,
      "invalidated": 1922,
-     "timeout": 2685,
+     "timeout": 2689,
      "success": 869,
      "expired": 120,
-     "confirmed": 19
+     "confirmed": 15
     },
-    "judged": 6963,
+    "judged": 6967,
     "successRate": 12.5,
     "excludedDataBreaks": 99,
     "successCI95": [
@@ -6633,12 +6633,12 @@
     ]
    },
    "live": {
-    "n": 234,
+    "n": 246,
     "byStatus": {
-     "confirmed": 130,
+     "confirmed": 139,
      "invalidated": 24,
      "failure": 24,
-     "open": 41,
+     "open": 44,
      "success": 15
     },
     "judged": 39,
@@ -6649,25 +6649,25 @@
      54.1
     ],
     "avgReturnPct": -1.11,
-    "avgFwd20Pct": 9.42,
-    "confirmRate": 87.6,
+    "avgFwd20Pct": 9.6,
+    "confirmRate": 88.1,
     "identificationSuccessRate": 23.8,
     "identCI95": [
      15.0,
      35.6
     ],
-    "edgeVsBaselinePct": 10.47,
-    "edgeAbnPct": 5.53,
+    "edgeVsBaselinePct": 10.64,
+    "edgeAbnPct": 5.63,
     "edgeAbnCI95": [
-     -53.42,
-     64.47
+     -50.79,
+     62.06
     ],
-    "edgeAbnT": 1.19,
+    "edgeAbnT": 1.27,
     "months": 2,
-    "nEff": 26,
+    "nEff": 28,
     "edgeVerdict": "unproven",
     "trustEdgePct": 0.0,
-    "edgeAbnRawPct": 6.97,
+    "edgeAbnRawPct": 7.05,
     "extremeCalls": 9,
     "successCI95Cl": [
      0.0,
@@ -6681,16 +6681,16 @@
       "byStatus": {
        "failure": 1521,
        "invalidated": 728,
-       "timeout": 1516,
+       "timeout": 1520,
        "success": 451,
        "expired": 70,
-       "confirmed": 19
+       "confirmed": 15
       },
-      "judged": 3488,
+      "judged": 3492,
       "successRate": 12.9,
       "excludedDataBreaks": 63,
       "successCI95": [
-       11.9,
+       11.8,
        14.1
       ],
       "avgReturnPct": -2.02,
@@ -6815,16 +6815,16 @@
        "failure": 1188,
        "invalidated": 545,
        "success": 386,
-       "timeout": 1179,
+       "timeout": 1183,
        "expired": 58,
-       "confirmed": 19
+       "confirmed": 15
       },
-      "judged": 2753,
+      "judged": 2757,
       "successRate": 14.0,
       "excludedDataBreaks": 56,
       "successCI95": [
        12.8,
-       15.4
+       15.3
       ],
       "avgReturnPct": -1.58,
       "avgFwd20Pct": -0.68,
@@ -6834,7 +6834,7 @@
        16.2,
        19.4
       ],
-      "edgeVsBaselinePct": 0.37,
+      "edgeVsBaselinePct": 0.36,
       "edgeAbnPct": 0.1,
       "edgeAbnCI95": [
        -0.74,
@@ -6877,7 +6877,7 @@
        10.7,
        12.7
       ],
-      "edgeVsBaselinePct": -2.69,
+      "edgeVsBaselinePct": -2.7,
       "edgeAbnPct": -0.85,
       "edgeAbnCI95": [
        -1.8,
@@ -6904,18 +6904,18 @@
        "failure": 1085,
        "invalidated": 496,
        "success": 360,
-       "timeout": 1114,
+       "timeout": 1118,
        "expired": 53,
-       "confirmed": 19
+       "confirmed": 15
       },
-      "judged": 2559,
-      "successRate": 14.1,
+      "judged": 2563,
+      "successRate": 14.0,
       "excludedDataBreaks": 52,
       "successCI95": [
        12.8,
-       15.5
+       15.4
       ],
-      "avgReturnPct": -1.16,
+      "avgReturnPct": -1.15,
       "avgFwd20Pct": -0.54,
       "confirmRate": 82.4,
       "identificationSuccessRate": 18.1,
@@ -7185,7 +7185,7 @@
        9.9,
        13.8
       ],
-      "edgeVsBaselinePct": -0.28,
+      "edgeVsBaselinePct": -0.29,
       "edgeAbnPct": 0.95,
       "edgeAbnCI95": [
        -0.29,
@@ -7252,19 +7252,19 @@
       "byStatus": {
        "invalidated": 959,
        "failure": 1362,
-       "timeout": 1092,
+       "timeout": 1096,
        "success": 329,
        "expired": 43,
-       "confirmed": 19
+       "confirmed": 15
       },
-      "judged": 2783,
+      "judged": 2787,
       "successRate": 11.8,
       "excludedDataBreaks": 40,
       "successCI95": [
        10.7,
        13.1
       ],
-      "avgReturnPct": -4.99,
+      "avgReturnPct": -4.98,
       "avgFwd20Pct": -2.55,
       "confirmRate": 73.7,
       "identificationSuccessRate": 12.2,
@@ -7287,7 +7287,7 @@
       "extremeCalls": 105,
       "successCI95Cl": [
        7.2,
-       16.5
+       16.4
       ],
       "usable": true
      },
@@ -7315,7 +7315,7 @@
        12.0,
        15.7
       ],
-      "edgeVsBaselinePct": -2.41,
+      "edgeVsBaselinePct": -2.42,
       "edgeAbnPct": -0.2,
       "edgeAbnCI95": [
        -1.61,
@@ -7338,41 +7338,41 @@
    },
    "byVolume": {
     "confirmed": {
-     "n": 2062,
+     "n": 2060,
      "byStatus": {
       "failure": 923,
-      "timeout": 822,
+      "timeout": 824,
       "success": 308,
-      "confirmed": 9
+      "confirmed": 5
      },
-     "judged": 2053,
+     "judged": 2055,
      "successRate": 15.0,
      "excludedDataBreaks": 15,
      "successCI95": [
       13.5,
       16.6
      ],
-     "avgReturnPct": -5.49,
-     "avgFwd20Pct": -2.71,
+     "avgReturnPct": -5.53,
+     "avgFwd20Pct": -2.75,
      "confirmRate": 100.0,
      "identificationSuccessRate": 25.0,
      "identCI95": [
       22.7,
       27.5
      ],
-     "edgeVsBaselinePct": -1.66,
-     "edgeAbnPct": -0.99,
+     "edgeVsBaselinePct": -1.71,
+     "edgeAbnPct": -1.04,
      "edgeAbnCI95": [
-      -1.99,
-      -0.0
+      -2.03,
+      -0.05
      ],
-     "edgeAbnT": -1.97,
+     "edgeAbnT": -2.07,
      "months": 223,
-     "nEff": 1126,
+     "nEff": 1130,
      "edgeVerdict": "unproven",
      "trustEdgePct": 0.0,
-     "edgeAbnRawPct": -1.7,
-     "extremeCalls": 81,
+     "edgeAbnRawPct": -1.74,
+     "extremeCalls": 80,
      "successCI95Cl": [
       11.0,
       19.0
@@ -7403,7 +7403,7 @@
       16.9,
       19.7
      ],
-     "edgeVsBaselinePct": -1.4,
+     "edgeVsBaselinePct": -1.41,
      "edgeAbnPct": -0.22,
      "edgeAbnCI95": [
       -0.98,
@@ -7454,7 +7454,7 @@
      30.0,
      33.2
     ],
-    "edgeVsBaselinePct": 0.25,
+    "edgeVsBaselinePct": 0.26,
     "edgeAbnPct": 0.28,
     "edgeAbnCI95": [
      -0.08,
@@ -7477,8 +7477,8 @@
     "byStatus": {
      "confirmed": 15,
      "success": 3,
-     "open": 14,
-     "invalidated": 14,
+     "open": 12,
+     "invalidated": 16,
      "failure": 10
     },
     "judged": 13,
@@ -7488,25 +7488,25 @@
      50.3
     ],
     "avgReturnPct": -8.73,
-    "avgFwd20Pct": -4.98,
-    "confirmRate": 66.7,
-    "identificationSuccessRate": 11.1,
+    "avgFwd20Pct": -4.91,
+    "confirmRate": 63.6,
+    "identificationSuccessRate": 10.3,
     "identCI95": [
-     3.9,
-     28.1
+     3.6,
+     26.4
     ],
-    "edgeVsBaselinePct": -6.03,
-    "edgeAbnPct": -0.35,
+    "edgeVsBaselinePct": -5.96,
+    "edgeAbnPct": -0.16,
     "edgeAbnCI95": [
-     -27.53,
-     26.84
+     -29.13,
+     28.82
     ],
-    "edgeAbnT": -0.16,
+    "edgeAbnT": -0.07,
     "months": 2,
-    "nEff": 19,
+    "nEff": 20,
     "edgeVerdict": "unproven",
     "trustEdgePct": 0.0,
-    "edgeAbnRawPct": -0.35,
+    "edgeAbnRawPct": -0.16,
     "extremeCalls": 0,
     "successCI95Cl": [
      0.0,
@@ -7672,7 +7672,7 @@
        27.7,
        31.4
       ],
-      "edgeVsBaselinePct": -0.34,
+      "edgeVsBaselinePct": -0.33,
       "edgeAbnPct": 0.31,
       "edgeAbnCI95": [
        -0.09,
@@ -7715,7 +7715,7 @@
        33.7,
        39.9
       ],
-      "edgeVsBaselinePct": 1.7,
+      "edgeVsBaselinePct": 1.71,
       "edgeAbnPct": 0.19,
       "edgeAbnCI95": [
        -0.56,
@@ -8020,7 +8020,7 @@
        32.0,
        38.5
       ],
-      "edgeVsBaselinePct": 0.57,
+      "edgeVsBaselinePct": 0.58,
       "edgeAbnPct": 0.24,
       "edgeAbnCI95": [
        -0.28,
@@ -8063,7 +8063,7 @@
        31.5,
        37.8
       ],
-      "edgeVsBaselinePct": 0.26,
+      "edgeVsBaselinePct": 0.27,
       "edgeAbnPct": 0.3,
       "edgeAbnCI95": [
        -0.31,
@@ -8107,7 +8107,7 @@
        22.0,
        27.5
       ],
-      "edgeVsBaselinePct": -0.85,
+      "edgeVsBaselinePct": -0.84,
       "edgeAbnPct": -0.17,
       "edgeAbnCI95": [
        -0.93,
@@ -8193,7 +8193,7 @@
       52.5,
       59.8
      ],
-     "edgeVsBaselinePct": 0.64,
+     "edgeVsBaselinePct": 0.65,
      "edgeAbnPct": 0.45,
      "edgeAbnCI95": [
       -0.23,
@@ -8235,7 +8235,7 @@
       44.9,
       50.2
      ],
-     "edgeVsBaselinePct": 0.16,
+     "edgeVsBaselinePct": 0.17,
      "edgeAbnPct": 0.28,
      "edgeAbnCI95": [
       -0.1,
@@ -8286,7 +8286,7 @@
      25.3,
      28.2
     ],
-    "edgeVsBaselinePct": 0.38,
+    "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
      -0.31,
@@ -8305,10 +8305,10 @@
     ]
    },
    "live": {
-    "n": 113,
+    "n": 116,
     "byStatus": {
-     "confirmed": 64,
-     "open": 23,
+     "confirmed": 68,
+     "open": 22,
      "failure": 10,
      "invalidated": 6,
      "success": 10
@@ -8321,25 +8321,25 @@
      70.1
     ],
     "avgReturnPct": 4.09,
-    "avgFwd20Pct": 5.59,
-    "confirmRate": 93.3,
+    "avgFwd20Pct": 5.41,
+    "confirmRate": 93.6,
     "identificationSuccessRate": 38.5,
     "identCI95": [
      22.4,
      57.5
     ],
-    "edgeVsBaselinePct": 6.64,
-    "edgeAbnPct": 3.17,
+    "edgeVsBaselinePct": 6.46,
+    "edgeAbnPct": 2.85,
     "edgeAbnCI95": [
-     -18.71,
-     25.05
+     -14.62,
+     20.31
     ],
-    "edgeAbnT": 1.84,
+    "edgeAbnT": 2.07,
     "months": 2,
-    "nEff": 32,
+    "nEff": 33,
     "edgeVerdict": "unproven",
     "trustEdgePct": 0.0,
-    "edgeAbnRawPct": 3.08,
+    "edgeAbnRawPct": 2.75,
     "extremeCalls": 1,
     "successCI95Cl": [
      0.0,
@@ -8505,7 +8505,7 @@
        26.3,
        30.3
       ],
-      "edgeVsBaselinePct": 1.08,
+      "edgeVsBaselinePct": 1.07,
       "edgeAbnPct": 0.36,
       "edgeAbnCI95": [
        -0.07,
@@ -8548,7 +8548,7 @@
        23.2,
        27.2
       ],
-      "edgeVsBaselinePct": -0.41,
+      "edgeVsBaselinePct": -0.42,
       "edgeAbnPct": -0.31,
       "edgeAbnCI95": [
        -0.86,
@@ -8850,7 +8850,7 @@
        16.0,
        21.2
       ],
-      "edgeVsBaselinePct": -0.63,
+      "edgeVsBaselinePct": -0.64,
       "edgeAbnPct": 0.17,
       "edgeAbnCI95": [
        -0.58,
@@ -8892,7 +8892,7 @@
        26.0,
        31.8
       ],
-      "edgeVsBaselinePct": 1.08,
+      "edgeVsBaselinePct": 1.07,
       "edgeAbnPct": -0.2,
       "edgeAbnCI95": [
        -0.88,
@@ -8936,7 +8936,7 @@
        30.0,
        35.3
       ],
-      "edgeVsBaselinePct": 0.93,
+      "edgeVsBaselinePct": 0.92,
       "edgeAbnPct": -0.1,
       "edgeAbnCI95": [
        -0.68,
@@ -8979,7 +8979,7 @@
        20.3,
        26.8
       ],
-      "edgeVsBaselinePct": -0.64,
+      "edgeVsBaselinePct": -0.65,
       "edgeAbnPct": 0.39,
       "edgeAbnCI95": [
        -0.53,
@@ -9024,7 +9024,7 @@
       41.8,
       48.0
      ],
-     "edgeVsBaselinePct": 0.63,
+     "edgeVsBaselinePct": 0.62,
      "edgeAbnPct": 0.01,
      "edgeAbnCI95": [
       -0.51,
@@ -9044,14 +9044,14 @@
      "usable": true
     },
     "unconfirmed": {
-     "n": 2215,
+     "n": 2214,
      "byStatus": {
       "failure": 977,
       "timeout": 725,
-      "success": 509,
+      "success": 508,
       "confirmed": 4
      },
-     "judged": 2211,
+     "judged": 2210,
      "successRate": 23.0,
      "excludedDataBreaks": 1,
      "successCI95": [
@@ -9059,29 +9059,29 @@
       24.8
      ],
      "avgReturnPct": -1.61,
-     "avgFwd20Pct": -0.75,
+     "avgFwd20Pct": -0.77,
      "confirmRate": 100.0,
-     "identificationSuccessRate": 34.3,
+     "identificationSuccessRate": 34.2,
      "identCI95": [
-      31.9,
+      31.8,
       36.7
      ],
-     "edgeVsBaselinePct": 0.3,
-     "edgeAbnPct": 0.16,
+     "edgeVsBaselinePct": 0.27,
+     "edgeAbnPct": 0.14,
      "edgeAbnCI95": [
-      -0.33,
-      0.64
+      -0.35,
+      0.63
      ],
-     "edgeAbnT": 0.63,
+     "edgeAbnT": 0.55,
      "months": 234,
-     "nEff": 2215,
+     "nEff": 2214,
      "edgeVerdict": "unproven",
      "trustEdgePct": 0.0,
-     "edgeAbnRawPct": -0.16,
+     "edgeAbnRawPct": -0.18,
      "extremeCalls": 26,
      "successCI95Cl": [
-      19.4,
-      26.7
+      19.3,
+      26.6
      ],
      "usable": true
     }
@@ -9115,7 +9115,7 @@
      35.5,
      37.6
     ],
-    "edgeVsBaselinePct": 0.2,
+    "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
      0.1,
@@ -9136,41 +9136,41 @@
    "live": {
     "n": 137,
     "byStatus": {
-     "failure": 48,
-     "confirmed": 83,
+     "failure": 51,
+     "confirmed": 80,
      "success": 6
     },
-    "judged": 54,
-    "successRate": 11.1,
+    "judged": 57,
+    "successRate": 10.5,
     "excludedDataBreaks": 2,
     "successCI95": [
-     5.2,
-     22.2
+     4.9,
+     21.1
     ],
-    "avgReturnPct": -8.06,
-    "avgFwd20Pct": -1.88,
+    "avgReturnPct": -8.15,
+    "avgFwd20Pct": -1.84,
     "confirmRate": 100.0,
-    "identificationSuccessRate": 11.1,
+    "identificationSuccessRate": 10.5,
     "identCI95": [
-     5.2,
-     22.2
+     4.9,
+     21.1
     ],
-    "edgeVsBaselinePct": -2.93,
-    "edgeAbnPct": 2.01,
+    "edgeVsBaselinePct": -2.88,
+    "edgeAbnPct": 2.12,
     "edgeAbnCI95": [
-     -19.42,
-     23.45
+     -20.13,
+     24.36
     ],
-    "edgeAbnT": 1.19,
+    "edgeAbnT": 1.21,
     "months": 2,
-    "nEff": 27,
+    "nEff": 26,
     "edgeVerdict": "unproven",
     "trustEdgePct": 0.0,
-    "edgeAbnRawPct": 2.01,
+    "edgeAbnRawPct": 2.12,
     "extremeCalls": 0,
     "successCI95Cl": [
-     6.0,
-     14.8
+     2.0,
+     17.6
     ]
    },
    "byRegime": {
@@ -9324,7 +9324,7 @@
        34.2,
        36.6
       ],
-      "edgeVsBaselinePct": -0.11,
+      "edgeVsBaselinePct": -0.1,
       "edgeAbnPct": 0.61,
       "edgeAbnCI95": [
        0.27,
@@ -9365,7 +9365,7 @@
        37.6,
        41.8
       ],
-      "edgeVsBaselinePct": 1.15,
+      "edgeVsBaselinePct": 1.16,
       "edgeAbnPct": 0.0,
       "edgeAbnCI95": [
        -0.93,
@@ -9656,7 +9656,7 @@
        41.1,
        45.2
       ],
-      "edgeVsBaselinePct": 1.17,
+      "edgeVsBaselinePct": 1.18,
       "edgeAbnPct": 0.51,
       "edgeAbnCI95": [
        -0.17,
@@ -9697,7 +9697,7 @@
        35.1,
        38.9
       ],
-      "edgeVsBaselinePct": -0.32,
+      "edgeVsBaselinePct": -0.31,
       "edgeAbnPct": -0.08,
       "edgeAbnCI95": [
        -0.83,
@@ -9739,7 +9739,7 @@
        25.6,
        29.7
       ],
-      "edgeVsBaselinePct": -1.47,
+      "edgeVsBaselinePct": -1.46,
       "edgeAbnPct": 0.32,
       "edgeAbnCI95": [
        -0.33,
@@ -9780,7 +9780,7 @@
        33.9,
        38.7
       ],
-      "edgeVsBaselinePct": 1.18,
+      "edgeVsBaselinePct": 1.19,
       "edgeAbnPct": 1.1,
       "edgeAbnCI95": [
        0.49,
@@ -9825,7 +9825,7 @@
       35.4,
       37.5
      ],
-     "edgeVsBaselinePct": 0.2,
+     "edgeVsBaselinePct": 0.21,
      "edgeAbnPct": 0.47,
      "edgeAbnCI95": [
       0.11,
@@ -9865,7 +9865,7 @@
       21.3,
       72.0
      ],
-     "edgeVsBaselinePct": -0.84,
+     "edgeVsBaselinePct": -0.83,
      "edgeAbnPct": -0.06,
      "edgeAbnCI95": [
       -14.09,
@@ -9916,7 +9916,7 @@
      35.2,
      36.2
     ],
-    "edgeVsBaselinePct": -0.35,
+    "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
      -0.18,
@@ -9935,31 +9935,31 @@
     ]
    },
    "live": {
-    "n": 396,
+    "n": 402,
     "byStatus": {
-     "invalidated": 117,
-     "failure": 55,
-     "open": 74,
-     "confirmed": 95,
+     "invalidated": 130,
+     "failure": 60,
+     "open": 67,
+     "confirmed": 90,
      "success": 53,
      "expired": 2
     },
-    "judged": 108,
-    "successRate": 49.1,
+    "judged": 113,
+    "successRate": 46.9,
     "excludedDataBreaks": 1,
     "successCI95": [
-     39.8,
-     58.4
+     38.0,
+     56.1
     ],
-    "avgReturnPct": -3.39,
+    "avgReturnPct": -3.71,
     "avgFwd20Pct": -3.96,
-    "confirmRate": 63.0,
-    "identificationSuccessRate": 23.3,
+    "confirmRate": 60.6,
+    "identificationSuccessRate": 21.6,
     "identCI95": [
-     18.3,
-     29.3
+     16.9,
+     27.2
     ],
-    "edgeVsBaselinePct": -5.01,
+    "edgeVsBaselinePct": -5.0,
     "edgeAbnPct": -0.01,
     "edgeAbnCI95": [
      -12.14,
@@ -9973,8 +9973,8 @@
     "edgeAbnRawPct": -0.01,
     "extremeCalls": 2,
     "successCI95Cl": [
-     3.9,
-     94.1
+     0.0,
+     97.6
     ]
    },
    "byRegime": {
@@ -10136,7 +10136,7 @@
        32.1,
        33.2
       ],
-      "edgeVsBaselinePct": -0.8,
+      "edgeVsBaselinePct": -0.79,
       "edgeAbnPct": 0.19,
       "edgeAbnCI95": [
        -0.04,
@@ -10179,7 +10179,7 @@
        43.3,
        45.3
       ],
-      "edgeVsBaselinePct": 0.71,
+      "edgeVsBaselinePct": 0.72,
       "edgeAbnPct": -0.21,
       "edgeAbnCI95": [
        -0.83,
@@ -10527,7 +10527,7 @@
        35.2,
        37.1
       ],
-      "edgeVsBaselinePct": -0.33,
+      "edgeVsBaselinePct": -0.32,
       "edgeAbnPct": -0.09,
       "edgeAbnCI95": [
        -0.59,
@@ -10571,7 +10571,7 @@
        26.4,
        28.5
       ],
-      "edgeVsBaselinePct": -2.05,
+      "edgeVsBaselinePct": -2.04,
       "edgeAbnPct": -0.37,
       "edgeAbnCI95": [
        -0.88,
@@ -10613,7 +10613,7 @@
        34.8,
        36.9
       ],
-      "edgeVsBaselinePct": -0.07,
+      "edgeVsBaselinePct": -0.06,
       "edgeAbnPct": 0.03,
       "edgeAbnCI95": [
        -0.38,
@@ -10658,7 +10658,7 @@
       66.9,
       69.2
      ],
-     "edgeVsBaselinePct": -0.26,
+     "edgeVsBaselinePct": -0.25,
      "edgeAbnPct": 0.12,
      "edgeAbnCI95": [
       -0.19,
@@ -10700,7 +10700,7 @@
       59.5,
       61.1
      ],
-     "edgeVsBaselinePct": -0.38,
+     "edgeVsBaselinePct": -0.37,
      "edgeAbnPct": 0.04,
      "edgeAbnCI95": [
       -0.22,
@@ -10751,7 +10751,7 @@
      23.7,
      26.3
     ],
-    "edgeVsBaselinePct": 2.91,
+    "edgeVsBaselinePct": 2.92,
     "edgeAbnPct": 1.35,
     "edgeAbnCI95": [
      0.21,
@@ -10770,10 +10770,10 @@
     ]
    },
    "live": {
-    "n": 17,
+    "n": 18,
     "byStatus": {
      "invalidated": 9,
-     "open": 1,
+     "open": 2,
      "confirmed": 7
     },
     "judged": 0,
@@ -10957,7 +10957,7 @@
        17.7,
        21.1
       ],
-      "edgeVsBaselinePct": 0.54,
+      "edgeVsBaselinePct": 0.55,
       "edgeAbnPct": 0.34,
       "edgeAbnCI95": [
        -1.49,
@@ -11000,7 +11000,7 @@
        28.4,
        32.1
       ],
-      "edgeVsBaselinePct": 4.64,
+      "edgeVsBaselinePct": 4.65,
       "edgeAbnPct": 2.09,
       "edgeAbnCI95": [
        0.59,
@@ -11304,7 +11304,7 @@
        16.8,
        22.1
       ],
-      "edgeVsBaselinePct": 0.94,
+      "edgeVsBaselinePct": 0.95,
       "edgeAbnPct": -0.44,
       "edgeAbnCI95": [
        -2.84,
@@ -11347,7 +11347,7 @@
        26.7,
        32.7
       ],
-      "edgeVsBaselinePct": 5.44,
+      "edgeVsBaselinePct": 5.45,
       "edgeAbnPct": 2.86,
       "edgeAbnCI95": [
        -0.21,
@@ -11478,7 +11478,7 @@
       60.7,
       68.0
      ],
-     "edgeVsBaselinePct": 3.66,
+     "edgeVsBaselinePct": 3.67,
      "edgeAbnPct": 1.96,
      "edgeAbnCI95": [
       0.07,
@@ -11520,7 +11520,7 @@
       48.4,
       53.8
      ],
-     "edgeVsBaselinePct": 2.74,
+     "edgeVsBaselinePct": 2.75,
      "edgeAbnPct": 1.21,
      "edgeAbnCI95": [
       -0.07,

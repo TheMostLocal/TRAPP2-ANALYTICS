@@ -1,44 +1,1514 @@
 {
- "asOf": "2026-12-14",
+ "asOf": "2026-12-15",
  "window": 10,
  "signals": [
   {
-   "ticker": "USBC",
-   "template": "double_bottom",
-   "direction": "bullish",
-   "identDate": "2026-12-09",
-   "confirmDate": "2026-12-14",
-   "status": "confirmed",
-   "entry": 0.3612,
-   "target": 0.42,
-   "stop": 0.3,
-   "volConfirmed": false,
-   "volRatio": 1.04,
+   "ticker": "AM",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-15",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 21.54,
+   "volConfirmed": null,
+   "volRatio": null,
    "track": {
-    "successRate": 46.6,
+    "successRate": 37.4,
     "ci95": [
-     45.8,
-     47.3
+     36.7,
+     38.2
     ],
-    "n": 17017,
-    "edgeVsBaselinePct": 0.19,
-    "edgeAbnPct": 0.17,
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
     "edgeAbnCI95": [
-     -0.08,
-     0.42
+     -0.28,
+     0.21
     ],
     "edgeVerdict": "unproven",
     "trustEdgePct": 0.0
    },
    "trackNow": {
     "regime": "mixed",
-    "successRate": 47.2,
-    "n": 1854,
-    "edgeVsBaselinePct": 0.42,
-    "edgeAbnPct": 0.2,
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
     "edgeAbnCI95": [
-     -0.75,
-     1.15
+     -1.02,
+     0.18
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "HD",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-15",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 362.15,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.7,
+     38.2
+    ],
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
+    "edgeAbnCI95": [
+     -0.28,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
+    "edgeAbnCI95": [
+     -1.02,
+     0.18
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "BX",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-15",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 125.57,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.7,
+     38.2
+    ],
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
+    "edgeAbnCI95": [
+     -0.28,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
+    "edgeAbnCI95": [
+     -1.02,
+     0.18
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "SPGI",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-15",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 481.69,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.7,
+     38.2
+    ],
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
+    "edgeAbnCI95": [
+     -0.28,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
+    "edgeAbnCI95": [
+     -1.02,
+     0.18
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "KMB",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-15",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 114.74,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.7,
+     38.2
+    ],
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
+    "edgeAbnCI95": [
+     -0.28,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
+    "edgeAbnCI95": [
+     -1.02,
+     0.18
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "BMY",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-14",
+   "confirmDate": "2026-12-15",
+   "status": "confirmed",
+   "entry": 53.5,
+   "target": 52.145,
+   "stop": 64.88,
+   "volConfirmed": true,
+   "volRatio": 1.93,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.7,
+     38.2
+    ],
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
+    "edgeAbnCI95": [
+     -0.28,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
+    "edgeAbnCI95": [
+     -1.02,
+     0.18
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "SO",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-15",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 97.98,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.7,
+     38.2
+    ],
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
+    "edgeAbnCI95": [
+     -0.28,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
+    "edgeAbnCI95": [
+     -1.02,
+     0.18
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "DUK",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-15",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 132.17,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.7,
+     38.2
+    ],
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
+    "edgeAbnCI95": [
+     -0.28,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
+    "edgeAbnCI95": [
+     -1.02,
+     0.18
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "SPG",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-15",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 236.7,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.7,
+     38.2
+    ],
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
+    "edgeAbnCI95": [
+     -0.28,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
+    "edgeAbnCI95": [
+     -1.02,
+     0.18
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "AAOI",
+   "template": "bear_flag",
+   "direction": "bearish",
+   "identDate": "2026-12-07",
+   "confirmDate": "2026-12-15",
+   "status": "confirmed",
+   "entry": 31.72,
+   "target": 10.0,
+   "stop": 43.8,
+   "volConfirmed": false,
+   "volRatio": 0.99,
+   "track": {
+    "successRate": 12.5,
+    "ci95": [
+     11.7,
+     13.3
+    ],
+    "n": 6967,
+    "edgeVsBaselinePct": -1.48,
+    "edgeAbnPct": -0.47,
+    "edgeAbnCI95": [
+     -1.15,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 12.4,
+    "n": 1270,
+    "edgeVsBaselinePct": -4.66,
+    "edgeAbnPct": -2.33,
+    "edgeAbnCI95": [
+     -3.85,
+     -0.82
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "EMR",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-10",
+   "confirmDate": "2026-12-15",
+   "status": "confirmed",
+   "entry": 150.33,
+   "target": 131.39,
+   "stop": 170.74,
+   "volConfirmed": false,
+   "volRatio": 1.14,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.7,
+     38.2
+    ],
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
+    "edgeAbnCI95": [
+     -0.28,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
+    "edgeAbnCI95": [
+     -1.02,
+     0.18
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "TXN",
+   "template": "desc_triangle",
+   "direction": "bearish",
+   "identDate": "2026-12-15",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 295.0,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 25.2,
+    "ci95": [
+     23.9,
+     26.6
+    ],
+    "n": 3872,
+    "edgeVsBaselinePct": 0.37,
+    "edgeAbnPct": 0.04,
+    "edgeAbnCI95": [
+     -0.31,
+     0.39
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 23.9,
+    "n": 589,
+    "edgeVsBaselinePct": -2.08,
+    "edgeAbnPct": -1.12,
+    "edgeAbnCI95": [
+     -1.99,
+     -0.25
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "BKR",
+   "template": "bear_flag",
+   "direction": "bearish",
+   "identDate": "2026-12-15",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 49.52,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 12.5,
+    "ci95": [
+     11.7,
+     13.3
+    ],
+    "n": 6967,
+    "edgeVsBaselinePct": -1.48,
+    "edgeAbnPct": -0.47,
+    "edgeAbnCI95": [
+     -1.15,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 12.4,
+    "n": 1270,
+    "edgeVsBaselinePct": -4.66,
+    "edgeAbnPct": -2.33,
+    "edgeAbnCI95": [
+     -3.85,
+     -0.82
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "OKE",
+   "template": "desc_triangle",
+   "direction": "bearish",
+   "identDate": "2026-12-15",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 93.59,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 25.2,
+    "ci95": [
+     23.9,
+     26.6
+    ],
+    "n": 3872,
+    "edgeVsBaselinePct": 0.37,
+    "edgeAbnPct": 0.04,
+    "edgeAbnCI95": [
+     -0.31,
+     0.39
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 23.9,
+    "n": 589,
+    "edgeVsBaselinePct": -2.08,
+    "edgeAbnPct": -1.12,
+    "edgeAbnCI95": [
+     -1.99,
+     -0.25
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "IDXX",
+   "template": "minervini",
+   "direction": "bullish",
+   "identDate": "2026-12-15",
+   "confirmDate": null,
+   "status": "open",
+   "entry": 690.55,
+   "target": null,
+   "stop": null,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 47.0,
+    "ci95": [
+     46.5,
+     47.6
+    ],
+    "n": 31681,
+    "edgeVsBaselinePct": -0.04,
+    "edgeAbnPct": 0.25,
+    "edgeAbnCI95": [
+     0.04,
+     0.46
+    ],
+    "edgeVerdict": "earned",
+    "trustEdgePct": 0.25
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 46.3,
+    "n": 3078,
+    "edgeVsBaselinePct": -0.42,
+    "edgeAbnPct": 0.11,
+    "edgeAbnCI95": [
+     -0.63,
+     0.85
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "SYY",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-15",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 83.97,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.7,
+     38.2
+    ],
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
+    "edgeAbnCI95": [
+     -0.28,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
+    "edgeAbnCI95": [
+     -1.02,
+     0.18
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "PPG",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-15",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 127.27,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.7,
+     38.2
+    ],
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
+    "edgeAbnCI95": [
+     -0.28,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
+    "edgeAbnCI95": [
+     -1.02,
+     0.18
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "ECL",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-15",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 315.01,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.7,
+     38.2
+    ],
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
+    "edgeAbnCI95": [
+     -0.28,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
+    "edgeAbnCI95": [
+     -1.02,
+     0.18
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "NUE",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-15",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 277.65,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.7,
+     38.2
+    ],
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
+    "edgeAbnCI95": [
+     -0.28,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
+    "edgeAbnCI95": [
+     -1.02,
+     0.18
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "ODFL",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-14",
+   "confirmDate": "2026-12-15",
+   "status": "confirmed",
+   "entry": 163.33,
+   "target": 142.18,
+   "stop": 189.89,
+   "volConfirmed": false,
+   "volRatio": 1.29,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.7,
+     38.2
+    ],
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
+    "edgeAbnCI95": [
+     -0.28,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
+    "edgeAbnCI95": [
+     -1.02,
+     0.18
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "EXPD",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-15",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 207.94,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.7,
+     38.2
+    ],
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
+    "edgeAbnCI95": [
+     -0.28,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
+    "edgeAbnCI95": [
+     -1.02,
+     0.18
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "XLF",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-11-18",
+   "confirmDate": "2026-12-15",
+   "status": "confirmed",
+   "entry": 52.81,
+   "target": 47.92,
+   "stop": 59.2,
+   "volConfirmed": true,
+   "volRatio": 2.12,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.7,
+     38.2
+    ],
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
+    "edgeAbnCI95": [
+     -0.28,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
+    "edgeAbnCI95": [
+     -1.02,
+     0.18
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "XLF",
+   "template": "desc_triangle",
+   "direction": "bearish",
+   "identDate": "2026-12-11",
+   "confirmDate": "2026-12-15",
+   "status": "confirmed",
+   "entry": 52.81,
+   "target": 47.6,
+   "stop": 57.21,
+   "volConfirmed": true,
+   "volRatio": 2.12,
+   "track": {
+    "successRate": 25.2,
+    "ci95": [
+     23.9,
+     26.6
+    ],
+    "n": 3872,
+    "edgeVsBaselinePct": 0.37,
+    "edgeAbnPct": 0.04,
+    "edgeAbnCI95": [
+     -0.31,
+     0.39
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 23.9,
+    "n": 589,
+    "edgeVsBaselinePct": -2.08,
+    "edgeAbnPct": -1.12,
+    "edgeAbnCI95": [
+     -1.99,
+     -0.25
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "XLY",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-15",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 122.33,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.7,
+     38.2
+    ],
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
+    "edgeAbnCI95": [
+     -0.28,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
+    "edgeAbnCI95": [
+     -1.02,
+     0.18
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "ON",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-08",
+   "confirmDate": "2026-12-15",
+   "status": "confirmed",
+   "entry": 60.61,
+   "target": 48.605,
+   "stop": 73.73,
+   "volConfirmed": false,
+   "volRatio": 0.73,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.7,
+     38.2
+    ],
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
+    "edgeAbnCI95": [
+     -0.28,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
+    "edgeAbnCI95": [
+     -1.02,
+     0.18
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "IVZ",
+   "template": "hs_top",
+   "direction": "bearish",
+   "identDate": "2026-12-15",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 33.31,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 21.4,
+    "ci95": [
+     20.1,
+     22.7
+    ],
+    "n": 3826,
+    "edgeVsBaselinePct": -0.24,
+    "edgeAbnPct": -0.15,
+    "edgeAbnCI95": [
+     -0.65,
+     0.34
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 19.5,
+    "n": 555,
+    "edgeVsBaselinePct": -3.48,
+    "edgeAbnPct": -1.32,
+    "edgeAbnCI95": [
+     -2.55,
+     -0.08
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "CRH",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-14",
+   "confirmDate": "2026-12-15",
+   "status": "confirmed",
+   "entry": 84.53,
+   "target": 77.645,
+   "stop": 98.8,
+   "volConfirmed": false,
+   "volRatio": 1.16,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.7,
+     38.2
+    ],
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
+    "edgeAbnCI95": [
+     -0.28,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
+    "edgeAbnCI95": [
+     -1.02,
+     0.18
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "CSGP",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-15",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 35.45,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.7,
+     38.2
+    ],
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
+    "edgeAbnCI95": [
+     -0.28,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
+    "edgeAbnCI95": [
+     -1.02,
+     0.18
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "NTDOY",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-15",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 14.56,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.7,
+     38.2
+    ],
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
+    "edgeAbnCI95": [
+     -0.28,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
+    "edgeAbnCI95": [
+     -1.02,
+     0.18
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "PHM",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-14",
+   "confirmDate": "2026-12-15",
+   "status": "confirmed",
+   "entry": 116.13,
+   "target": 109.635,
+   "stop": 135.97,
+   "volConfirmed": false,
+   "volRatio": 0.84,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.7,
+     38.2
+    ],
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
+    "edgeAbnCI95": [
+     -0.28,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
+    "edgeAbnCI95": [
+     -1.02,
+     0.18
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "EQT",
+   "template": "desc_triangle",
+   "direction": "bearish",
+   "identDate": "2026-12-15",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 52.81,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 25.2,
+    "ci95": [
+     23.9,
+     26.6
+    ],
+    "n": 3872,
+    "edgeVsBaselinePct": 0.37,
+    "edgeAbnPct": 0.04,
+    "edgeAbnCI95": [
+     -0.31,
+     0.39
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 23.9,
+    "n": 589,
+    "edgeVsBaselinePct": -2.08,
+    "edgeAbnPct": -1.12,
+    "edgeAbnCI95": [
+     -1.99,
+     -0.25
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "FOUR",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-10",
+   "confirmDate": "2026-12-15",
+   "status": "confirmed",
+   "entry": 37.65,
+   "target": 30.405,
+   "stop": 46.06,
+   "volConfirmed": false,
+   "volRatio": 0.8,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.7,
+     38.2
+    ],
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
+    "edgeAbnCI95": [
+     -0.28,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
+    "edgeAbnCI95": [
+     -1.02,
+     0.18
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "GOGO",
+   "template": "bear_flag",
+   "direction": "bearish",
+   "identDate": "2026-12-10",
+   "confirmDate": "2026-12-15",
+   "status": "confirmed",
+   "entry": 2.4,
+   "target": 0.935,
+   "stop": 2.94,
+   "volConfirmed": false,
+   "volRatio": 0.33,
+   "track": {
+    "successRate": 12.5,
+    "ci95": [
+     11.7,
+     13.3
+    ],
+    "n": 6967,
+    "edgeVsBaselinePct": -1.48,
+    "edgeAbnPct": -0.47,
+    "edgeAbnCI95": [
+     -1.15,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 12.4,
+    "n": 1270,
+    "edgeVsBaselinePct": -4.66,
+    "edgeAbnPct": -2.33,
+    "edgeAbnCI95": [
+     -3.85,
+     -0.82
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "GSL",
+   "template": "hs_top",
+   "direction": "bearish",
+   "identDate": "2026-11-20",
+   "confirmDate": "2026-12-15",
+   "status": "confirmed",
+   "entry": 38.59,
+   "target": 30.617117,
+   "stop": 46.4,
+   "volConfirmed": false,
+   "volRatio": 1.02,
+   "track": {
+    "successRate": 21.4,
+    "ci95": [
+     20.1,
+     22.7
+    ],
+    "n": 3826,
+    "edgeVsBaselinePct": -0.24,
+    "edgeAbnPct": -0.15,
+    "edgeAbnCI95": [
+     -0.65,
+     0.34
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 19.5,
+    "n": 555,
+    "edgeVsBaselinePct": -3.48,
+    "edgeAbnPct": -1.32,
+    "edgeAbnCI95": [
+     -2.55,
+     -0.08
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "HP",
+   "template": "bear_flag",
+   "direction": "bearish",
+   "identDate": "2026-12-11",
+   "confirmDate": "2026-12-15",
+   "status": "confirmed",
+   "entry": 31.02,
+   "target": 20.55,
+   "stop": 36.99,
+   "volConfirmed": false,
+   "volRatio": 1.07,
+   "track": {
+    "successRate": 12.5,
+    "ci95": [
+     11.7,
+     13.3
+    ],
+    "n": 6967,
+    "edgeVsBaselinePct": -1.48,
+    "edgeAbnPct": -0.47,
+    "edgeAbnCI95": [
+     -1.15,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 12.4,
+    "n": 1270,
+    "edgeVsBaselinePct": -4.66,
+    "edgeAbnPct": -2.33,
+    "edgeAbnCI95": [
+     -3.85,
+     -0.82
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "LPX",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-15",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 82.38,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.7,
+     38.2
+    ],
+    "n": 16001,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.04,
+    "edgeAbnCI95": [
+     -0.28,
+     0.21
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.6,
+    "n": 2239,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.42,
+    "edgeAbnCI95": [
+     -1.02,
+     0.18
     ],
     "edgeVerdict": "unproven",
     "trustEdgePct": 0.0
@@ -62,7 +1532,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -146,7 +1616,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -165,48 +1635,6 @@
     "edgeAbnCI95": [
      -2.55,
      -0.08
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "BMY",
-   "template": "double_top",
-   "direction": "bearish",
-   "identDate": "2026-12-14",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 64.88,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 37.4,
-    "ci95": [
-     36.7,
-     38.2
-    ],
-    "n": 16001,
-    "edgeVsBaselinePct": -0.03,
-    "edgeAbnPct": -0.04,
-    "edgeAbnCI95": [
-     -0.28,
-     0.21
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 37.6,
-    "n": 2239,
-    "edgeVsBaselinePct": -1.49,
-    "edgeAbnPct": -0.42,
-    "edgeAbnCI95": [
-     -1.02,
-     0.18
     ],
     "edgeVerdict": "unproven",
     "trustEdgePct": 0.0
@@ -272,7 +1700,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -306,48 +1734,6 @@
    "entry": null,
    "target": null,
    "stop": 546.64,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 37.4,
-    "ci95": [
-     36.7,
-     38.2
-    ],
-    "n": 16001,
-    "edgeVsBaselinePct": -0.03,
-    "edgeAbnPct": -0.04,
-    "edgeAbnCI95": [
-     -0.28,
-     0.21
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 37.6,
-    "n": 2239,
-    "edgeVsBaselinePct": -1.49,
-    "edgeAbnPct": -0.42,
-    "edgeAbnCI95": [
-     -1.02,
-     0.18
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "ODFL",
-   "template": "double_top",
-   "direction": "bearish",
-   "identDate": "2026-12-14",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 189.89,
    "volConfirmed": null,
    "volRatio": null,
    "track": {
@@ -471,7 +1857,7 @@
    "identDate": "2026-12-11",
    "confirmDate": "2026-12-14",
    "status": "confirmed",
-   "entry": 68358.0391,
+   "entry": 68378.4375,
    "target": 65216.70305,
    "stop": 72078.3906,
    "volConfirmed": false,
@@ -524,7 +1910,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -566,7 +1952,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -650,7 +2036,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -759,48 +2145,6 @@
    }
   },
   {
-   "ticker": "CRH",
-   "template": "double_top",
-   "direction": "bearish",
-   "identDate": "2026-12-14",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 98.8,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 37.4,
-    "ci95": [
-     36.7,
-     38.2
-    ],
-    "n": 16001,
-    "edgeVsBaselinePct": -0.03,
-    "edgeAbnPct": -0.04,
-    "edgeAbnCI95": [
-     -0.28,
-     0.21
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 37.6,
-    "n": 2239,
-    "edgeVsBaselinePct": -1.49,
-    "edgeAbnPct": -0.42,
-    "edgeAbnCI95": [
-     -1.02,
-     0.18
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
    "ticker": "DHI",
    "template": "desc_triangle",
    "direction": "bearish",
@@ -818,7 +2162,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -944,7 +2288,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -986,7 +2330,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -1053,48 +2397,6 @@
    }
   },
   {
-   "ticker": "PHM",
-   "template": "double_top",
-   "direction": "bearish",
-   "identDate": "2026-12-14",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 135.97,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 37.4,
-    "ci95": [
-     36.7,
-     38.2
-    ],
-    "n": 16001,
-    "edgeVsBaselinePct": -0.03,
-    "edgeAbnPct": -0.04,
-    "edgeAbnCI95": [
-     -0.28,
-     0.21
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 37.6,
-    "n": 2239,
-    "edgeVsBaselinePct": -1.49,
-    "edgeAbnPct": -0.42,
-    "edgeAbnCI95": [
-     -1.02,
-     0.18
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
    "ticker": "FAF",
    "template": "hs_top",
    "direction": "bearish",
@@ -1112,7 +2414,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -1238,7 +2540,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -1700,7 +3002,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -1742,7 +3044,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -1868,7 +3170,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -1952,7 +3254,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -1994,7 +3296,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -2036,7 +3338,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -2120,7 +3422,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -2162,7 +3464,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -2246,7 +3548,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -2330,7 +3632,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -2372,7 +3674,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -2456,7 +3758,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -2582,7 +3884,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -2750,7 +4052,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -2918,7 +4220,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -2960,7 +4262,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -3128,7 +4430,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -3296,7 +4598,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -3590,7 +4892,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -3632,7 +4934,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -3842,7 +5144,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -4010,7 +5312,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -4094,7 +5396,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -4262,7 +5564,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -4430,7 +5732,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -4514,7 +5816,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -4556,7 +5858,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -4724,7 +6026,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -4875,48 +6177,6 @@
    }
   },
   {
-   "ticker": "XLF",
-   "template": "desc_triangle",
-   "direction": "bearish",
-   "identDate": "2026-12-11",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 57.21,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 25.2,
-    "ci95": [
-     23.9,
-     26.6
-    ],
-    "n": 3871,
-    "edgeVsBaselinePct": 0.37,
-    "edgeAbnPct": 0.04,
-    "edgeAbnCI95": [
-     -0.31,
-     0.39
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 23.9,
-    "n": 589,
-    "edgeVsBaselinePct": -2.08,
-    "edgeAbnPct": -1.12,
-    "edgeAbnCI95": [
-     -1.99,
-     -0.25
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
    "ticker": "CT=F",
    "template": "breakout_52w",
    "direction": "bullish",
@@ -4927,14 +6187,14 @@
    "target": 110.868,
    "stop": 83.151,
    "volConfirmed": true,
-   "volRatio": 2.35,
+   "volRatio": 2.72,
    "track": {
     "successRate": 25.9,
     "ci95": [
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -5018,7 +6278,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -5043,48 +6303,6 @@
    }
   },
   {
-   "ticker": "HP",
-   "template": "bear_flag",
-   "direction": "bearish",
-   "identDate": "2026-12-11",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 36.99,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 12.5,
-    "ci95": [
-     11.7,
-     13.3
-    ],
-    "n": 6967,
-    "edgeVsBaselinePct": -1.48,
-    "edgeAbnPct": -0.47,
-    "edgeAbnCI95": [
-     -1.15,
-     0.21
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 12.4,
-    "n": 1270,
-    "edgeVsBaselinePct": -4.66,
-    "edgeAbnPct": -2.33,
-    "edgeAbnCI95": [
-     -3.85,
-     -0.82
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
    "ticker": "JBLU",
    "template": "double_bottom",
    "direction": "bullish",
@@ -5102,7 +6320,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -5228,7 +6446,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -5396,7 +6614,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -5480,7 +6698,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -5522,7 +6740,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -5648,7 +6866,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -5690,7 +6908,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -5774,7 +6992,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -5858,7 +7076,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -5900,7 +7118,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -5942,7 +7160,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -6026,7 +7244,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -6110,7 +7328,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -6152,7 +7370,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -6236,7 +7454,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -6278,7 +7496,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -6320,7 +7538,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -6362,7 +7580,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -6446,7 +7664,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -6614,7 +7832,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -6656,7 +7874,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -6698,7 +7916,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -6824,7 +8042,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -6866,7 +8084,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -7076,7 +8294,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -7118,7 +8336,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -7160,7 +8378,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -7328,7 +8546,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -7362,48 +8580,6 @@
    "entry": null,
    "target": null,
    "stop": 71.69,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 37.4,
-    "ci95": [
-     36.7,
-     38.2
-    ],
-    "n": 16001,
-    "edgeVsBaselinePct": -0.03,
-    "edgeAbnPct": -0.04,
-    "edgeAbnCI95": [
-     -0.28,
-     0.21
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 37.6,
-    "n": 2239,
-    "edgeVsBaselinePct": -1.49,
-    "edgeAbnPct": -0.42,
-    "edgeAbnCI95": [
-     -1.02,
-     0.18
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "EMR",
-   "template": "double_top",
-   "direction": "bearish",
-   "identDate": "2026-12-10",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 170.74,
    "volConfirmed": null,
    "volRatio": null,
    "track": {
@@ -7538,7 +8714,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -7652,7 +8828,7 @@
    "direction": "bearish",
    "identDate": "2026-12-09",
    "confirmDate": "2026-12-10",
-   "status": "confirmed",
+   "status": "success",
    "entry": 53.42,
    "target": 51.07,
    "stop": 59.29,
@@ -7664,7 +8840,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -7748,7 +8924,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -8042,7 +9218,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -8193,90 +9369,6 @@
    }
   },
   {
-   "ticker": "FOUR",
-   "template": "double_top",
-   "direction": "bearish",
-   "identDate": "2026-12-10",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 46.06,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 37.4,
-    "ci95": [
-     36.7,
-     38.2
-    ],
-    "n": 16001,
-    "edgeVsBaselinePct": -0.03,
-    "edgeAbnPct": -0.04,
-    "edgeAbnCI95": [
-     -0.28,
-     0.21
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 37.6,
-    "n": 2239,
-    "edgeVsBaselinePct": -1.49,
-    "edgeAbnPct": -0.42,
-    "edgeAbnCI95": [
-     -1.02,
-     0.18
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "GOGO",
-   "template": "bear_flag",
-   "direction": "bearish",
-   "identDate": "2026-12-10",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 2.94,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 12.5,
-    "ci95": [
-     11.7,
-     13.3
-    ],
-    "n": 6967,
-    "edgeVsBaselinePct": -1.48,
-    "edgeAbnPct": -0.47,
-    "edgeAbnCI95": [
-     -1.15,
-     0.21
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 12.4,
-    "n": 1270,
-    "edgeVsBaselinePct": -4.66,
-    "edgeAbnPct": -2.33,
-    "edgeAbnCI95": [
-     -3.85,
-     -0.82
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
    "ticker": "QQQU",
    "template": "hs_top",
    "direction": "bearish",
@@ -8294,7 +9386,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -8504,7 +9596,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -8672,7 +9764,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -8882,7 +9974,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -9008,7 +10100,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -9050,7 +10142,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -9218,7 +10310,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -9302,7 +10394,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -9344,7 +10436,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -9386,7 +10478,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -9764,7 +10856,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -9890,7 +10982,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -10058,7 +11150,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -10142,7 +11234,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -10268,7 +11360,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -10394,7 +11486,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -10436,7 +11528,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -10478,7 +11570,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -10520,7 +11612,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -10629,6 +11721,48 @@
    }
   },
   {
+   "ticker": "USBC",
+   "template": "double_bottom",
+   "direction": "bullish",
+   "identDate": "2026-12-09",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 0.3,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 46.6,
+    "ci95": [
+     45.8,
+     47.3
+    ],
+    "n": 17016,
+    "edgeVsBaselinePct": 0.19,
+    "edgeAbnPct": 0.17,
+    "edgeAbnCI95": [
+     -0.08,
+     0.42
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 47.2,
+    "n": 1854,
+    "edgeVsBaselinePct": 0.42,
+    "edgeAbnPct": 0.2,
+    "edgeAbnCI95": [
+     -0.75,
+     1.15
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
    "ticker": "VST",
    "template": "double_bottom",
    "direction": "bullish",
@@ -10646,7 +11780,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -10688,7 +11822,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -10730,7 +11864,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -10772,7 +11906,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -10814,7 +11948,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -10844,7 +11978,7 @@
    "direction": "bullish",
    "identDate": "2026-12-09",
    "confirmDate": null,
-   "status": "open",
+   "status": "invalidated",
    "entry": null,
    "target": null,
    "stop": 1044.6801,
@@ -10856,7 +11990,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -10898,7 +12032,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -10940,7 +12074,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -10982,7 +12116,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -11066,7 +12200,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -11108,7 +12242,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -11150,7 +12284,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -11192,7 +12326,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -11234,7 +12368,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -11276,7 +12410,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -11360,7 +12494,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -11402,7 +12536,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -11486,7 +12620,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -11528,7 +12662,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -11570,7 +12704,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -11654,7 +12788,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -11696,7 +12830,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -11738,7 +12872,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -11822,7 +12956,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -11864,7 +12998,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -11906,7 +13040,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -11948,7 +13082,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -11990,7 +13124,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -12032,7 +13166,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -12074,7 +13208,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -12116,7 +13250,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -12158,7 +13292,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -12200,7 +13334,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -12242,7 +13376,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -12284,7 +13418,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -12326,7 +13460,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -12368,7 +13502,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -12410,7 +13544,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -12620,7 +13754,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -12662,7 +13796,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -12746,7 +13880,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -12788,7 +13922,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -12830,7 +13964,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -12872,7 +14006,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -12914,7 +14048,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -12956,7 +14090,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -13040,7 +14174,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -13082,7 +14216,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -13124,7 +14258,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -13166,7 +14300,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -13418,7 +14552,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -13460,7 +14594,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -13532,7 +14666,7 @@
    "direction": "bullish",
    "identDate": "2026-12-08",
    "confirmDate": null,
-   "status": "open",
+   "status": "invalidated",
    "entry": null,
    "target": null,
    "stop": 466.83,
@@ -13586,7 +14720,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -13689,48 +14823,6 @@
     "edgeAbnCI95": [
      -3.85,
      -0.82
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "ON",
-   "template": "double_top",
-   "direction": "bearish",
-   "identDate": "2026-12-08",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 73.73,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 37.4,
-    "ci95": [
-     36.7,
-     38.2
-    ],
-    "n": 16001,
-    "edgeVsBaselinePct": -0.03,
-    "edgeAbnPct": -0.04,
-    "edgeAbnCI95": [
-     -0.28,
-     0.21
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 37.6,
-    "n": 2239,
-    "edgeVsBaselinePct": -1.49,
-    "edgeAbnPct": -0.42,
-    "edgeAbnCI95": [
-     -1.02,
-     0.18
     ],
     "edgeVerdict": "unproven",
     "trustEdgePct": 0.0
@@ -13964,7 +15056,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -14048,7 +15140,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -14078,7 +15170,7 @@
    "direction": "bullish",
    "identDate": "2026-12-08",
    "confirmDate": null,
-   "status": "open",
+   "status": "invalidated",
    "entry": null,
    "target": null,
    "stop": 38.67,
@@ -14090,7 +15182,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -14132,7 +15224,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -14174,7 +15266,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -14300,7 +15392,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -14342,7 +15434,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -14384,7 +15476,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -14426,7 +15518,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -14468,7 +15560,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -14510,7 +15602,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -14552,7 +15644,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -14636,7 +15728,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -14678,7 +15770,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -14720,7 +15812,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -14804,7 +15896,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -14930,7 +16022,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -14972,7 +16064,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -15014,7 +16106,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -15056,7 +16148,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -15182,7 +16274,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -15224,7 +16316,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -15266,7 +16358,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -15308,7 +16400,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -15350,7 +16442,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -15392,7 +16484,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -15476,7 +16568,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -15518,7 +16610,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -15602,7 +16694,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -15644,7 +16736,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -15686,7 +16778,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -15728,7 +16820,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -15854,7 +16946,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -15896,7 +16988,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -15938,7 +17030,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -15980,7 +17072,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -16022,7 +17114,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -16190,7 +17282,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -16220,7 +17312,7 @@
    "direction": "bullish",
    "identDate": "2026-12-07",
    "confirmDate": null,
-   "status": "open",
+   "status": "invalidated",
    "entry": null,
    "target": null,
    "stop": 439.57,
@@ -16251,48 +17343,6 @@
     "edgeAbnCI95": [
      -2.3,
      2.17
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "AAOI",
-   "template": "bear_flag",
-   "direction": "bearish",
-   "identDate": "2026-12-07",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 43.8,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 12.5,
-    "ci95": [
-     11.7,
-     13.3
-    ],
-    "n": 6967,
-    "edgeVsBaselinePct": -1.48,
-    "edgeAbnPct": -0.47,
-    "edgeAbnCI95": [
-     -1.15,
-     0.21
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 12.4,
-    "n": 1270,
-    "edgeVsBaselinePct": -4.66,
-    "edgeAbnPct": -2.33,
-    "edgeAbnCI95": [
-     -3.85,
-     -0.82
     ],
     "edgeVerdict": "unproven",
     "trustEdgePct": 0.0
@@ -16346,7 +17396,7 @@
    "direction": "bullish",
    "identDate": "2026-12-07",
    "confirmDate": null,
-   "status": "open",
+   "status": "invalidated",
    "entry": null,
    "target": null,
    "stop": 117.12,
@@ -16358,7 +17408,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -16430,7 +17480,7 @@
    "direction": "bullish",
    "identDate": "2026-12-07",
    "confirmDate": null,
-   "status": "open",
+   "status": "invalidated",
    "entry": null,
    "target": null,
    "stop": 66.31,
@@ -16442,7 +17492,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -16484,7 +17534,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -16526,7 +17576,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -16610,7 +17660,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -16640,7 +17690,7 @@
    "direction": "bullish",
    "identDate": "2026-12-07",
    "confirmDate": null,
-   "status": "open",
+   "status": "invalidated",
    "entry": null,
    "target": null,
    "stop": 356.25,
@@ -16652,7 +17702,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -16736,7 +17786,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -16778,7 +17828,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -16820,7 +17870,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -16904,7 +17954,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -16946,7 +17996,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -16988,7 +18038,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -17030,7 +18080,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -17072,7 +18122,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -17156,7 +18206,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -17240,7 +18290,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -17282,7 +18332,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -17366,7 +18416,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -17408,7 +18458,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -17450,7 +18500,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -17492,7 +18542,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -17618,7 +18668,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -17660,7 +18710,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -17828,7 +18878,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -17870,7 +18920,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -17912,7 +18962,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -18038,7 +19088,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -18080,7 +19130,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -18122,7 +19172,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -18164,7 +19214,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -18248,7 +19298,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -18290,7 +19340,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -18374,7 +19424,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -18416,7 +19466,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -18458,7 +19508,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -18500,7 +19550,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -18542,7 +19592,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -18614,7 +19664,7 @@
    "direction": "bullish",
    "identDate": "2026-12-04",
    "confirmDate": null,
-   "status": "open",
+   "status": "invalidated",
    "entry": null,
    "target": null,
    "stop": 439.57,
@@ -18626,7 +19676,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -18668,7 +19718,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -18710,7 +19760,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -18752,7 +19802,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -18794,7 +19844,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -18836,7 +19886,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -18920,7 +19970,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -18962,7 +20012,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -19004,7 +20054,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -19046,7 +20096,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -19130,7 +20180,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -19172,7 +20222,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -19214,7 +20264,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -19256,7 +20306,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -19298,7 +20348,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -19760,7 +20810,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -19844,7 +20894,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -19886,7 +20936,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -19928,7 +20978,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -19970,7 +21020,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -20012,7 +21062,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -20096,7 +21146,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -20138,7 +21188,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -20180,7 +21230,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -20222,7 +21272,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -20264,7 +21314,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -20306,7 +21356,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -20348,7 +21398,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -20432,7 +21482,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -20474,7 +21524,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -20516,7 +21566,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -20558,7 +21608,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -20642,7 +21692,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -20684,7 +21734,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -20726,7 +21776,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -20768,7 +21818,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -20810,7 +21860,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -20852,7 +21902,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -20894,7 +21944,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -20936,7 +21986,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -20978,7 +22028,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -21062,7 +22112,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -21087,48 +22137,6 @@
    }
   },
   {
-   "ticker": "BTC-USD",
-   "template": "double_top",
-   "direction": "bearish",
-   "identDate": "2026-10-29",
-   "confirmDate": "2026-12-03",
-   "status": "confirmed",
-   "entry": 52760.8906,
-   "target": 32746.7969,
-   "stop": 86602.9141,
-   "volConfirmed": true,
-   "volRatio": 4.66,
-   "track": {
-    "successRate": 37.4,
-    "ci95": [
-     36.7,
-     38.2
-    ],
-    "n": 16001,
-    "edgeVsBaselinePct": -0.03,
-    "edgeAbnPct": -0.04,
-    "edgeAbnCI95": [
-     -0.28,
-     0.21
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 37.6,
-    "n": 2239,
-    "edgeVsBaselinePct": -1.49,
-    "edgeAbnPct": -0.42,
-    "edgeAbnCI95": [
-     -1.02,
-     0.18
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
    "ticker": "FSLY",
    "template": "double_bottom",
    "direction": "bullish",
@@ -21146,7 +22154,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -21188,7 +22196,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -21230,7 +22238,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -21272,7 +22280,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -21314,7 +22322,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -21356,7 +22364,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -21398,7 +22406,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -21440,7 +22448,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -21608,7 +22616,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -21650,7 +22658,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -21692,7 +22700,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -21818,7 +22826,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -21860,7 +22868,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -21902,7 +22910,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -21944,7 +22952,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -21986,7 +22994,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -22028,7 +23036,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -22154,7 +23162,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -22196,7 +23204,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -22280,7 +23288,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -22322,7 +23330,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -22364,7 +23372,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -22448,7 +23456,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -22490,7 +23498,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -22532,7 +23540,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -22574,7 +23582,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -22658,7 +23666,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -22700,7 +23708,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -22784,7 +23792,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -22868,7 +23876,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -22910,7 +23918,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -22952,7 +23960,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -22994,7 +24002,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -23120,7 +24128,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -23162,7 +24170,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -23414,7 +24422,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -23456,7 +24464,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -23498,7 +24506,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -23540,7 +24548,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -23582,7 +24590,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -23624,7 +24632,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -23666,7 +24674,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -23708,7 +24716,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -23750,7 +24758,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -23792,7 +24800,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -23834,7 +24842,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -23876,7 +24884,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -23918,7 +24926,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -23960,7 +24968,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -24044,7 +25052,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -24086,7 +25094,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -24128,7 +25136,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -24158,7 +25166,7 @@
    "direction": "bullish",
    "identDate": "2026-12-02",
    "confirmDate": null,
-   "status": "open",
+   "status": "invalidated",
    "entry": null,
    "target": null,
    "stop": 48.42,
@@ -24170,7 +25178,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -24254,7 +25262,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -24296,7 +25304,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -24338,7 +25346,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -24380,7 +25388,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -24464,7 +25472,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -24506,7 +25514,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -24590,7 +25598,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -24632,7 +25640,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -24674,7 +25682,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -24716,7 +25724,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -24800,7 +25808,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -24842,7 +25850,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -24884,7 +25892,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -24926,7 +25934,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -24968,7 +25976,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -25010,7 +26018,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -25052,7 +26060,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -25094,7 +26102,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -25136,7 +26144,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -25220,7 +26228,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -25262,7 +26270,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -25388,7 +26396,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -25430,7 +26438,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -25472,7 +26480,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -25556,7 +26564,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -25598,7 +26606,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -25682,7 +26690,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -25724,7 +26732,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -25766,7 +26774,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -25808,7 +26816,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -25850,7 +26858,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -25892,7 +26900,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -25934,7 +26942,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -25976,7 +26984,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -26018,7 +27026,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -26060,7 +27068,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -26102,7 +27110,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -26186,7 +27194,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -26228,7 +27236,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -26270,7 +27278,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -26312,7 +27320,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -26354,7 +27362,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -26396,7 +27404,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -26480,7 +27488,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -26564,7 +27572,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -26606,7 +27614,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -26678,7 +27686,7 @@
    "direction": "bullish",
    "identDate": "2026-12-01",
    "confirmDate": null,
-   "status": "open",
+   "status": "invalidated",
    "entry": null,
    "target": null,
    "stop": 78.52,
@@ -26690,7 +27698,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -26732,7 +27740,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -26774,7 +27782,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -26816,7 +27824,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -26858,7 +27866,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -26900,7 +27908,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -26942,7 +27950,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -26984,7 +27992,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -27026,7 +28034,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -27068,7 +28076,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -27110,7 +28118,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -27152,7 +28160,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -27194,7 +28202,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -27362,7 +28370,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -27404,7 +28412,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -27446,7 +28454,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -27488,7 +28496,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -27572,7 +28580,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -27614,7 +28622,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -27656,7 +28664,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -27698,7 +28706,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -27740,7 +28748,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -27782,7 +28790,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -27824,7 +28832,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -27866,7 +28874,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -27908,7 +28916,7 @@
      20.1,
      22.7
     ],
-    "n": 3825,
+    "n": 3826,
     "edgeVsBaselinePct": -0.24,
     "edgeAbnPct": -0.15,
     "edgeAbnCI95": [
@@ -27950,7 +28958,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -27992,7 +29000,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -28034,7 +29042,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -28076,7 +29084,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -28118,7 +29126,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -28202,7 +29210,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -28244,7 +29252,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -28286,7 +29294,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -28370,7 +29378,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -28412,7 +29420,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -28454,7 +29462,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -28496,7 +29504,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -28538,7 +29546,7 @@
      25.1,
      26.7
     ],
-    "n": 11486,
+    "n": 11487,
     "edgeVsBaselinePct": 0.21,
     "edgeAbnPct": 0.46,
     "edgeAbnCI95": [
@@ -28622,7 +29630,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -28664,7 +29672,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -28706,7 +29714,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -28832,7 +29840,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -28874,7 +29882,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -29000,679 +30008,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
-    "edgeVsBaselinePct": 0.19,
-    "edgeAbnPct": 0.17,
-    "edgeAbnCI95": [
-     -0.08,
-     0.42
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 47.2,
-    "n": 1854,
-    "edgeVsBaselinePct": 0.42,
-    "edgeAbnPct": 0.2,
-    "edgeAbnCI95": [
-     -0.75,
-     1.15
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "TSLA",
-   "template": "double_bottom",
-   "direction": "bullish",
-   "identDate": "2026-11-27",
-   "confirmDate": "2026-11-30",
-   "status": "confirmed",
-   "entry": 413.73,
-   "target": 450.145,
-   "stop": 343.69,
-   "volConfirmed": false,
-   "volRatio": 1.28,
-   "track": {
-    "successRate": 46.6,
-    "ci95": [
-     45.8,
-     47.3
-    ],
-    "n": 17017,
-    "edgeVsBaselinePct": 0.19,
-    "edgeAbnPct": 0.17,
-    "edgeAbnCI95": [
-     -0.08,
-     0.42
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 47.2,
-    "n": 1854,
-    "edgeVsBaselinePct": 0.42,
-    "edgeAbnPct": 0.2,
-    "edgeAbnCI95": [
-     -0.75,
-     1.15
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "STX",
-   "template": "double_bottom",
-   "direction": "bullish",
-   "identDate": "2026-11-23",
-   "confirmDate": "2026-11-30",
-   "status": "confirmed",
-   "entry": 563.59,
-   "target": 644.44,
-   "stop": 457.01,
-   "volConfirmed": false,
-   "volRatio": 1.18,
-   "track": {
-    "successRate": 46.6,
-    "ci95": [
-     45.8,
-     47.3
-    ],
-    "n": 17017,
-    "edgeVsBaselinePct": 0.19,
-    "edgeAbnPct": 0.17,
-    "edgeAbnCI95": [
-     -0.08,
-     0.42
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 47.2,
-    "n": 1854,
-    "edgeVsBaselinePct": 0.42,
-    "edgeAbnPct": 0.2,
-    "edgeAbnCI95": [
-     -0.75,
-     1.15
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "TMO",
-   "template": "flat_base",
-   "direction": "bullish",
-   "identDate": "2026-11-30",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 669.54,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 51.0,
-    "ci95": [
-     50.4,
-     51.6
-    ],
-    "n": 24966,
-    "edgeVsBaselinePct": -0.34,
-    "edgeAbnPct": 0.07,
-    "edgeAbnCI95": [
-     -0.18,
-     0.31
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 50.3,
-    "n": 1812,
-    "edgeVsBaselinePct": -0.12,
-    "edgeAbnPct": 0.18,
-    "edgeAbnCI95": [
-     -0.49,
-     0.85
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "SPG",
-   "template": "minervini",
-   "direction": "bullish",
-   "identDate": "2026-11-30",
-   "confirmDate": null,
-   "status": "open",
-   "entry": 233.24,
-   "target": null,
-   "stop": null,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 47.0,
-    "ci95": [
-     46.5,
-     47.6
-    ],
-    "n": 31679,
-    "edgeVsBaselinePct": -0.04,
-    "edgeAbnPct": 0.25,
-    "edgeAbnCI95": [
-     0.04,
-     0.46
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 0.25
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 46.3,
-    "n": 3078,
-    "edgeVsBaselinePct": -0.42,
-    "edgeAbnPct": 0.11,
-    "edgeAbnCI95": [
-     -0.63,
-     0.85
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "NET",
-   "template": "minervini",
-   "direction": "bullish",
-   "identDate": "2026-11-30",
-   "confirmDate": null,
-   "status": "open",
-   "entry": 331.75,
-   "target": null,
-   "stop": null,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 47.0,
-    "ci95": [
-     46.5,
-     47.6
-    ],
-    "n": 31679,
-    "edgeVsBaselinePct": -0.04,
-    "edgeAbnPct": 0.25,
-    "edgeAbnCI95": [
-     0.04,
-     0.46
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 0.25
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 46.3,
-    "n": 3078,
-    "edgeVsBaselinePct": -0.42,
-    "edgeAbnPct": 0.11,
-    "edgeAbnCI95": [
-     -0.63,
-     0.85
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "ZS",
-   "template": "breakout_52w",
-   "direction": "bullish",
-   "identDate": "2026-11-30",
-   "confirmDate": "2026-11-30",
-   "status": "confirmed",
-   "entry": 260.46,
-   "target": 312.552,
-   "stop": 234.414,
-   "volConfirmed": true,
-   "volRatio": 1.67,
-   "track": {
-    "successRate": 25.9,
-    "ci95": [
-     25.1,
-     26.7
-    ],
-    "n": 11486,
-    "edgeVsBaselinePct": 0.21,
-    "edgeAbnPct": 0.46,
-    "edgeAbnCI95": [
-     0.1,
-     0.82
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 0.46
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 26.4,
-    "n": 893,
-    "edgeVsBaselinePct": 0.67,
-    "edgeAbnPct": 1.19,
-    "edgeAbnCI95": [
-     -0.07,
-     2.45
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "LIN",
-   "template": "minervini",
-   "direction": "bullish",
-   "identDate": "2026-11-30",
-   "confirmDate": null,
-   "status": "open",
-   "entry": 530.34,
-   "target": null,
-   "stop": null,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 47.0,
-    "ci95": [
-     46.5,
-     47.6
-    ],
-    "n": 31679,
-    "edgeVsBaselinePct": -0.04,
-    "edgeAbnPct": 0.25,
-    "edgeAbnCI95": [
-     0.04,
-     0.46
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 0.25
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 46.3,
-    "n": 3078,
-    "edgeVsBaselinePct": -0.42,
-    "edgeAbnPct": 0.11,
-    "edgeAbnCI95": [
-     -0.63,
-     0.85
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "XLC",
-   "template": "double_bottom",
-   "direction": "bullish",
-   "identDate": "2026-11-27",
-   "confirmDate": "2026-11-30",
-   "status": "confirmed",
-   "entry": 109.26,
-   "target": 117.415,
-   "stop": 99.9,
-   "volConfirmed": false,
-   "volRatio": 0.7,
-   "track": {
-    "successRate": 46.6,
-    "ci95": [
-     45.8,
-     47.3
-    ],
-    "n": 17017,
-    "edgeVsBaselinePct": 0.19,
-    "edgeAbnPct": 0.17,
-    "edgeAbnCI95": [
-     -0.08,
-     0.42
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 47.2,
-    "n": 1854,
-    "edgeVsBaselinePct": 0.42,
-    "edgeAbnPct": 0.2,
-    "edgeAbnCI95": [
-     -0.75,
-     1.15
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "SB=F",
-   "template": "flat_base",
-   "direction": "bullish",
-   "identDate": "2026-11-30",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 17.03,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 51.0,
-    "ci95": [
-     50.4,
-     51.6
-    ],
-    "n": 24966,
-    "edgeVsBaselinePct": -0.34,
-    "edgeAbnPct": 0.07,
-    "edgeAbnCI95": [
-     -0.18,
-     0.31
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 50.3,
-    "n": 1812,
-    "edgeVsBaselinePct": -0.12,
-    "edgeAbnPct": 0.18,
-    "edgeAbnCI95": [
-     -0.49,
-     0.85
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "CT=F",
-   "template": "double_bottom",
-   "direction": "bullish",
-   "identDate": "2026-11-27",
-   "confirmDate": "2026-11-30",
-   "status": "success",
-   "entry": 81.96,
-   "target": 89.16,
-   "stop": 74.03,
-   "volConfirmed": false,
-   "volRatio": 0.0,
-   "track": {
-    "successRate": 46.6,
-    "ci95": [
-     45.8,
-     47.3
-    ],
-    "n": 17017,
-    "edgeVsBaselinePct": 0.19,
-    "edgeAbnPct": 0.17,
-    "edgeAbnCI95": [
-     -0.08,
-     0.42
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 47.2,
-    "n": 1854,
-    "edgeVsBaselinePct": 0.42,
-    "edgeAbnPct": 0.2,
-    "edgeAbnCI95": [
-     -0.75,
-     1.15
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "ON",
-   "template": "double_bottom",
-   "direction": "bullish",
-   "identDate": "2026-11-30",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 60.84,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 46.6,
-    "ci95": [
-     45.8,
-     47.3
-    ],
-    "n": 17017,
-    "edgeVsBaselinePct": 0.19,
-    "edgeAbnPct": 0.17,
-    "edgeAbnCI95": [
-     -0.08,
-     0.42
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 47.2,
-    "n": 1854,
-    "edgeVsBaselinePct": 0.42,
-    "edgeAbnPct": 0.2,
-    "edgeAbnCI95": [
-     -0.75,
-     1.15
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "BNTX",
-   "template": "double_bottom",
-   "direction": "bullish",
-   "identDate": "2026-11-30",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 80.96,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 46.6,
-    "ci95": [
-     45.8,
-     47.3
-    ],
-    "n": 17017,
-    "edgeVsBaselinePct": 0.19,
-    "edgeAbnPct": 0.17,
-    "edgeAbnCI95": [
-     -0.08,
-     0.42
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 47.2,
-    "n": 1854,
-    "edgeVsBaselinePct": 0.42,
-    "edgeAbnPct": 0.2,
-    "edgeAbnCI95": [
-     -0.75,
-     1.15
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "S",
-   "template": "double_bottom",
-   "direction": "bullish",
-   "identDate": "2026-11-19",
-   "confirmDate": "2026-11-30",
-   "status": "success",
-   "entry": 25.89,
-   "target": 30.055,
-   "stop": 21.15,
-   "volConfirmed": false,
-   "volRatio": 1.1,
-   "track": {
-    "successRate": 46.6,
-    "ci95": [
-     45.8,
-     47.3
-    ],
-    "n": 17017,
-    "edgeVsBaselinePct": 0.19,
-    "edgeAbnPct": 0.17,
-    "edgeAbnCI95": [
-     -0.08,
-     0.42
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 47.2,
-    "n": 1854,
-    "edgeVsBaselinePct": 0.42,
-    "edgeAbnPct": 0.2,
-    "edgeAbnCI95": [
-     -0.75,
-     1.15
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "RBRK",
-   "template": "minervini",
-   "direction": "bullish",
-   "identDate": "2026-11-30",
-   "confirmDate": null,
-   "status": "open",
-   "entry": 116.73,
-   "target": null,
-   "stop": null,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 47.0,
-    "ci95": [
-     46.5,
-     47.6
-    ],
-    "n": 31679,
-    "edgeVsBaselinePct": -0.04,
-    "edgeAbnPct": 0.25,
-    "edgeAbnCI95": [
-     0.04,
-     0.46
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 0.25
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 46.3,
-    "n": 3078,
-    "edgeVsBaselinePct": -0.42,
-    "edgeAbnPct": 0.11,
-    "edgeAbnCI95": [
-     -0.63,
-     0.85
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "CIBR",
-   "template": "minervini",
-   "direction": "bullish",
-   "identDate": "2026-11-30",
-   "confirmDate": null,
-   "status": "open",
-   "entry": 101.2,
-   "target": null,
-   "stop": null,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 47.0,
-    "ci95": [
-     46.5,
-     47.6
-    ],
-    "n": 31679,
-    "edgeVsBaselinePct": -0.04,
-    "edgeAbnPct": 0.25,
-    "edgeAbnCI95": [
-     0.04,
-     0.46
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 0.25
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 46.3,
-    "n": 3078,
-    "edgeVsBaselinePct": -0.42,
-    "edgeAbnPct": 0.11,
-    "edgeAbnCI95": [
-     -0.63,
-     0.85
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "BB",
-   "template": "double_bottom",
-   "direction": "bullish",
-   "identDate": "2026-11-27",
-   "confirmDate": "2026-11-30",
-   "status": "success",
-   "entry": 9.55,
-   "target": 10.905,
-   "stop": 7.77,
-   "volConfirmed": false,
-   "volRatio": 0.75,
-   "track": {
-    "successRate": 46.6,
-    "ci95": [
-     45.8,
-     47.3
-    ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -29714,7 +30050,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -29756,7 +30092,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -29798,7 +30134,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -30008,7 +30344,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -30050,7 +30386,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -30092,7 +30428,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -30134,7 +30470,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -30260,7 +30596,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -30302,7 +30638,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [
@@ -30344,7 +30680,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -30386,7 +30722,7 @@
      46.5,
      47.6
     ],
-    "n": 31679,
+    "n": 31681,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.25,
     "edgeAbnCI95": [
@@ -30428,7 +30764,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -30470,7 +30806,7 @@
      23.9,
      26.6
     ],
-    "n": 3871,
+    "n": 3872,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.04,
     "edgeAbnCI95": [
@@ -30596,7 +30932,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -30638,7 +30974,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -30680,7 +31016,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -30722,7 +31058,7 @@
      45.8,
      47.3
     ],
-    "n": 17017,
+    "n": 17016,
     "edgeVsBaselinePct": 0.19,
     "edgeAbnPct": 0.17,
     "edgeAbnCI95": [
@@ -30890,7 +31226,7 @@
      50.4,
      51.6
     ],
-    "n": 24966,
+    "n": 24968,
     "edgeVsBaselinePct": -0.34,
     "edgeAbnPct": 0.07,
     "edgeAbnCI95": [

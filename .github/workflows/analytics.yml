@@ -153,6 +153,21 @@ jobs:
             echo "::warning::fundamentals self-test failed - data/derived/fundamentals.json not refreshed"
           fi
 
+      # z217: the quant signal library - 18 quant-style buy / sell signals (the 4-5 sigma "margin-call puke", blow-off days,
+      # selling / buying climaxes, RSI(2) washouts, stretches, 52-week breaks, crosses, VIX and breadth panics) on every
+      # daily history in the books checked out above: an event study 2006-today (train 2006-2017 / test 2018+, BH
+      # q <= 10 %), the latest session's events with each signal's verdict, a ledger graded live -> data/signals/ (the
+      # bot's quantEvent, the quant book's event_reversal, the app's Quant tab). Self-test first; never blocks the commit.
+      - name: Quant signal library (z217)
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          if python tests/test_signal_lab.py; then
+            python pipeline/signal_lab.py || echo "::warning::signal_lab.py failed - data/signals not refreshed"
+          else
+            echo "::warning::signal lab self-test failed - data/signals not refreshed"
+          fi
+
       # Human grades (XTRAPP, 3-month TTL) outrank computed grades. The machine
       # grade is kept in _machine; bot + Supabase ticker_snapshot read the result.
       - name: Apply human grades (XTRAPP)

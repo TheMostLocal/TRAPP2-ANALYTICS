@@ -1,0 +1,416 @@
+# ============================================================
+#  >>> DESTINATION: TheMostLocal/TRAPP2-ANALYTICS
+#  >>> FILE PATH:   tests/test_market_wrap.py
+#  z216 - the market wrap + discrepancy checks (pipeline/market_wrap.py): the NYSE week / month bases, moves over a
+#  period (history closes, the trends card for the latest session, yields in bp, proxied cards skipped), the S&P 500's
+#  path inside a period, the bot's P&L from its Eastern-wall-clock tape, the quant book by day, the monthly hard data,
+#  the nowcast rebuilt from its drivers (real TRAPP2-1 numbers of 2026-11-18), QUANT's regime gate (its own test
+#  cases), and build(): every check class on a fixture set. Offline, < 2 s.
+#  Run: python tests/test_market_wrap.py   (or python -m pytest tests/test_market_wrap.py -q)
+# ============================================================
+import json
+import os
+import sys
+import tempfile
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "pipeline"))
+os.environ["WRAP_OFFLINE"] = "1"
+os.environ["TRENDS_OFFLINE"] = "1"
+import market_wrap as mw  # noqa: E402
+
+D = date.fromisoformat
+
+
+def weekdays(start, end):
+    out, d = [], D(start)
+    while d <= D(end):
+        if mw.trading_day(d):
+            out.append(d.isoformat())
+        d += timedelta(days=1)
+    return out
+
+
+def hist(start, end, first, step=0.0):
+    """Daily rows on NYSE sessions, close = first x (1 + step) ** i."""
+    return [{"date": d, "close": round(first * (1 + step) ** i, 4), "volume": 1} for i, d in enumerate(weekdays(start, end))]
+
+
+def card(sym, day, close, prev, final=True, **kw):
+    return dict({"sym": sym, "date": day, "close": close, "prevClose": prev, "chg": round((close / prev - 1) * 100, 3),
+                 "final": final}, **kw)
+
+
+def monthly(start_year, months, f):
+    out, y, m = [], start_year, 1
+    for i in range(months):
+        out.append({"date": f"{y:04d}-{m:02d}-01", "value": f(i)})
+        m += 1
+        if m > 12:
+            m, y = 1, y + 1
+    return {"observations": out}
+
+
+# ------------------------------------------------------------------------------------------- the calendar ---
+def test_calendar_bases():
+    assert mw.week_base(D("2026-12-10")) == D("2026-12-04")
+    assert mw.month_base(D("2026-12-10")) == D("2026-11-30")
+    assert mw.week_base(D("2026-11-30")) == D("2026-11-27")          # the half day after Thanksgiving trades
+    assert mw.week_base(D("2026-12-28")) == D("2026-12-24")          # Christmas Friday is a holiday
+    assert mw.month_base(D("2027-01-04")) == D("2026-12-31")         # New Year's Day 2027 is a Friday holiday
+    assert [d.isoformat() for d in mw.sessions_in(D("2026-11-20"), D("2026-11-30"))] == \
+        ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-27", "2026-11-30"]
+    et = mw.ET
+    assert mw.last_closed_session(datetime(2026, 12, 11, 8, 20, tzinfo=et)) == D("2026-12-10")
+    assert mw.last_closed_session(datetime(2026, 12, 11, 16, 5, tzinfo=et)) == D("2026-12-11")
+    assert mw.last_closed_session(datetime(2026, 12, 13, 12, 0, tzinfo=et)) == D("2026-12-11")   # Sunday
+    assert mw.in_session(datetime(2026, 12, 11, 10, 0, tzinfo=et)) and not mw.in_session(datetime(2026, 12, 25, 10, 0, tzinfo=et))
+
+
+def test_symbols_match_trends():
+    import trends as tr
+    assert [s for s, _ in tr.INDICES] == [s for s, _ in mw.INDICES]
+    assert [s for s, _ in tr.VOLS] == [s for s, _ in mw.VOLS]
+    assert [s for s, _ in tr.SECTORS] == [s for s, _ in mw.SECTORS]
+    assert [s for s, _ in tr.CROSS] == [s for s, _ in mw.CROSS]
+    assert set(mw.GROUP) == set(mw.SYMS)
+
+
+def test_workflow_lets_trends_read_every_card():
+    """The z211 guard held the sectors and 5 cross-assets back; trends.yml's T21_HISTORY must list every symbol."""
+    wf = (ROOT / ".github" / "workflows" / "trends.yml").read_text()
+    line = next(l for l in wf.splitlines() if l.strip().startswith("T21_HISTORY:"))
+    allowed = {x.strip().upper() for x in line.split(":", 1)[1].strip().strip("'\"").split(",")}
+    assert set(s.upper() for s in mw.SYMS) <= allowed, set(mw.SYMS) - allowed
+    import t21_mirror
+    assert set(t21_mirror.HISTORY_ALLOW) <= allowed                  # nothing the guard allowed before is lost
+    assert "market_wrap.py" in wf and "data/wrap" in wf and "t21_mirror_cache" in wf
+
+
+# ---------------------------------------------------------------------------------------------- the market ---
+def _src(fx):
+    return mw.Sources(fixtures=fx)
+
+
+def test_moves_daily_weekly_yields_and_proxies():
+    S = D("2026-12-10")
+    tl = {"date": "2026-12-10", "state": "final", "indices": {"^GSPC": card("^GSPC", "2026-12-10", 7046.57, 7258.07)},
+          "vol": {"^VIX": card("^VIX", "2026-12-10", 26.23, 20.73)},
+          "cross": {"^TNX": card("^TNX", "2026-12-10", 4.929, 4.937), "CL=F": None}, "sectors": {"XLK": None}}
+    fx = {("TRAPP2-1", "data/history/^GSPC.json"): hist("2026-11-02", "2026-12-09", 7000, 0.001),
+          ("TRAPP2-1", "data/history/^TNX.json"): [{"date": "2026-12-04", "close": 4.80}, {"date": "2026-12-09", "close": 4.937}],
+          ("TRAPP2-1", "data/history/^VIX.json"): [{"date": "2026-12-04", "close": 18.0}],
+          ("TRAPP2", "data/history/XLK.json"): [{"date": "2026-12-04", "close": 160.0}, {"date": "2026-12-10", "close": 152.0}]}
+    mk = mw.Market(_src(fx), tl, S).load()
+    d = mk.move("^GSPC", mw.prev_session(S), daily=True)
+    assert d["chg"] == -2.914 and d["src"] == "trends"
+    base = mw.week_base(S)
+    w = mk.move("^GSPC", base)
+    b = [r for r in fx[("TRAPP2-1", "data/history/^GSPC.json")] if r["date"] == "2026-12-04"][0]["close"]
+    assert abs(w["chg"] - (7046.57 / b - 1) * 100) < 0.0006 and w["base"] == round(b, 4)
+    t = mk.move("^TNX", base)
+    assert t["chgBp"] == round((4.929 - 4.80) * 100, 1)
+    v = mk.move("^VIX", base)
+    assert v["points"] == round(26.23 - 18.0, 2)
+    x = mk.move("XLK", base)                     # TRAPP2-1 has no XLK -> TRAPP2's same-symbol ETF
+    assert abs(x["chg"] - (152 / 160 - 1) * 100) < 1e-9 and "TRAPP2" in x["src"]
+    assert mk.move("CL=F", base)["chg"] is None and "no level" in mk.move("CL=F", base)["missing"]
+    # an index card read from its ETF (z206 proxy) is never the index's level
+    tl2 = dict(tl, proxy={"^GSPC": "SPY", "XLK": "XLK"},
+               indices={"^GSPC": card("^GSPC", "2026-12-10", 683.0, 700.0)}, sectors={"XLK": card("XLK", "2026-12-10", 152.0, 155.0)})
+    mk2 = mw.Market(_src({}), tl2, S).load()
+    assert mk2.last("^GSPC")[0] is None and mk2.last("XLK")[0] == 152.0
+
+
+def test_daily_file_fallback_skips_proxied_index():
+    S = D("2026-12-10")
+    fx = {("TRAPP2-ANALYTICS", "data/trends/daily/2026-12-04.json"): {
+        "proxy": {"^GSPC": "SPY", "XLK": "XLK"}, "indices": {"^GSPC": card("^GSPC", "2026-12-04", 728.08, 739.2)},
+        "sectors": {"XLK": card("XLK", "2026-12-04", 160.81, 161.0)}}}
+    mk = mw.Market(_src(fx), {"date": "2026-12-10"}, S).load()
+    assert mk.close_on("^GSPC", D("2026-12-04")) == (None, None)
+    assert mk.close_on("XLK", D("2026-12-04")) == (160.81, "trends daily")
+
+
+def test_path_stats_counts_drawdown_and_provisional_today():
+    rows = [{"date": "2026-12-07", "chg": -1.0, "vix": 20, "pctUp": 30, "read": "sell-off"},
+            {"date": "2026-12-08", "chg": 2.0, "vix": 19, "pctUp": 70, "read": "calm"},
+            {"date": "2026-12-09", "chg": -3.0, "vix": 25, "pctUp": 10, "read": "sell-off"}]
+    st = mw.path_stats(rows, D("2026-12-04"), D("2026-12-10"), 100.0, {"date": "2026-12-10", "chg": 0.5, "close": 98.9})
+    assert (st["sessions"], st["up"], st["down"]) == (4, 2, 2)
+    assert st["worst"] == {"date": "2026-12-09", "chg": -3.0} and st["vix"] == {"low": 19, "high": 25}
+    lv = [100 * 0.99, 100 * 0.99 * 1.02, 100 * 0.99 * 1.02 * 0.97]
+    assert abs(st["maxDrawdown"] - round((lv[2] / max(100, *lv[:2]) - 1) * 100, 2)) < 0.011
+    assert st["reads"] == {"sell-off": 2, "calm": 1} and st["avgPctUp"] == round(110 / 3, 1)
+
+
+# ----------------------------------------------------------------------------------------------- the books ---
+def test_bot_period_from_the_tape():
+    eq = [{"t": "2026-12-04T17:00:00+00:00", "value": 100000.0}, {"t": "2026-12-09T17:00:00+00:00", "value": 101000.0},
+          {"t": "2026-12-10T09:30:00+00:00", "value": 100500.0}, {"t": "2026-12-10T17:00:00+00:00", "value": 99000.0}]
+    bot = {"trades": [{"ticker": "A", "entryDate": "2026-12-08", "status": "open"},
+                      {"ticker": "B", "entryDate": "2026-11-20", "exitDate": "2026-12-09", "status": "closed", "pnl": 120.0, "won": True},
+                      {"ticker": "C", "entryDate": "2026-12-07", "exitDate": "2026-12-10", "status": "closed", "pnl": -80.0, "won": False},
+                      {"ticker": "D", "entryDate": "2026-11-01", "exitDate": "2026-12-03", "status": "closed", "pnl": 999.0, "won": True}]}
+    w = mw.bot_period(eq, bot, D("2026-12-04"), D("2026-12-10"), -3.0)
+    assert w["pnl"] == -1000.0 and w["ret"] == -1.0 and w["vsSpx"] == 2.0 and w["src"] == "equity tape"
+    assert (w["opened"], w["closed"], w["wins"], w["losses"], w["realized"]) == (2, 2, 1, 1, 40.0)
+    assert w["best"]["ticker"] == "B" and w["worst"]["ticker"] == "C"
+    assert w["asOf"].startswith("2026-12-10T17:00:00-05:00")         # Eastern wall clock, not UTC
+    d = mw.bot_period(eq, bot, D("2026-12-09"), D("2026-12-10"), None)
+    assert d["pnl"] == -2000.0 and "vsSpx" not in d
+
+
+def test_quant_period():
+    summ = {"byDay": [["2026-12-04", {"n": 3, "pnl": 10}], ["2026-12-08", {"n": 2, "pnl": -4.5}], ["2026-12-10", {"n": 1, "pnl": 1}]]}
+    assert mw.quant_period(summ, D("2026-12-04"), D("2026-12-10")) == {"trades": 3, "pnl": -3.5}
+
+
+# --------------------------------------------------------------------------------------------- the macro ---
+def test_hard_data_reads_acceleration():
+    up = monthly(2010, 200, lambda i: 100 * 1.02 ** (i / 12) * (1 + 0.00002 * i * i / 12))   # accelerating growth
+    flat_cpi = monthly(2010, 200, lambda i: 100 * 1.02 ** (i / 12))
+    h = mw.hard_data({"INDPRO": up, "PAYEMS": up, "RSAFS": up, "CPIAUCSL": flat_cpi})
+    assert h["growthDir"] == "accelerating" and h["growth"] > 0
+    assert [c["series"] for c in h["components"]] == ["INDPRO", "PAYEMS", "RSAFS"] and all(c["month"] for c in h["components"])
+    down = monthly(2010, 200, lambda i: 100 * 1.02 ** (i / 12) * (1 - 0.00002 * i * i / 12))
+    h2 = mw.hard_data({"INDPRO": down, "PAYEMS": down, "RSAFS": down, "CPIAUCSL": flat_cpi})
+    assert h2["growthDir"] == "decelerating" and h2["quad"] in (3, 4)
+
+
+def test_fill_gaps_like_the_official_quad():
+    X = {"2025-08-01": 1.0, "2025-09-01": 2.0, "2025-11-01": 4.0, "2026-02-01": 9.0}
+    f = mw.fill_gaps(X)
+    assert f["2025-10-01"] == 3.0                    # one missing month: the neighbours' average
+    assert "2025-12-01" not in f and "2026-01-01" not in f     # two in a row: left out
+
+
+def test_official_cpi_roc_13_month_window():
+    """FRED has no 2025-10 CPI: 'value 12 rows back' reaches 13 months back for 2025-11 .. 2026-10."""
+    obs, v, y, m = [], 300.0, 2024, 1
+    while (y, m) <= (2026, 12):
+        if (y, m) != (2025, 10):
+            obs.append({"date": f"{y:04d}-{m:02d}-01", "value": round(v, 4)})
+        v *= 1.0025                                # +0.25 % a month, every month (the missing one included)
+        m += 1
+        if m > 12:
+            m, y = 1, y + 1
+    doc = {"observations": obs}
+    r = mw.official_cpi_roc(doc, "2026-11-01")     # 12-month now vs 13-month three months ago -> biased down
+    assert r["spans"] == {"2026-11": 12, "2026-08": 13}
+    assert abs(r["corrected"]) < 0.01 and r["official"] < -0.2
+    r2 = mw.official_cpi_roc(doc, "2026-06-01")    # both 13-month -> about right
+    assert r2["spans"] == {"2026-06": 13, "2026-03": 13} and abs(r2["official"] - r2["corrected"]) < 0.02
+
+
+def test_nowcast_rebuilds_from_its_drivers_real_2026_11_18():
+    nc = {"quad": 4, "growthScore": -0.5971, "inflationScore": -0.4785,
+          "drivers": [{"signal": "VIXCLS", "value": 0.819}, {"signal": "T10Y2Y", "value": -0.677},
+                      {"signal": "DCOILWTICO", "value": -0.656}, {"signal": "DEXUSEU", "value": -0.65},
+                      {"signal": "BAMLH0A0HYM2", "value": 0.646}, {"signal": "DGS2", "value": 0.284},
+                      {"signal": "DGS10", "value": 0.057}]}
+    p = mw.nowcast_parts(nc)
+    assert abs(p["growth"]["score"] - nc["growthScore"]) < 0.002 and abs(p["inflation"]["score"] - nc["inflationScore"]) < 0.002
+    assert p["growth"]["top"][0]["signal"] == "BAMLH0A0HYM2" and p["inflation"]["top"][0]["signal"] == "DCOILWTICO"
+    assert mw.classify(nc["growthScore"], nc["inflationScore"], mw.NOWCAST_DEAD) == 4
+
+
+def test_regime_gate_matches_quant():
+    """TRAPP2-QUANT tests/test_lab.py RegimeGate.test_gate, on this copy."""
+    d = D("2026-11-09")
+    fresh = {"certainty": 0.71, "threshold": 0.65, "dialedIn": True, "asOf": "2026-11-06"}
+    q = lambda a: {"agree": {"sameQuad": a}}                       # noqa: E731
+    assert mw.regime_gate(q(True), fresh, d)["ok"]
+    assert not mw.regime_gate(q(False), fresh, d)["ok"]
+    g = mw.regime_gate(q(True), dict(fresh, dialedIn=False, certainty=0.335), d)
+    assert not g["ok"] and g["why"] == "certainty 34% < 65% - not dialed in"
+    assert "days old" in mw.regime_gate(q(True), dict(fresh, asOf="2026-10-20"), d)["why"]
+    g = mw.regime_gate({"agree": {"sameQuad": None}}, {}, d)
+    assert not g["ok"] and "no regime certainty file" in g["why"]
+
+
+def test_quad_line_reads_like_the_quant_tab():
+    q = {"official": {"quad": 2, "asOf": "2026-11-01"}, "nowcast": {"quad": 4, "asOf": "2026-12-10"},
+         "agree": {"sameQuad": False, "note": "the market nowcast (Q4) and the official GDP/CPI quad (Q2) disagree on growth and inflation"}}
+    assert mw.quad_line(q) == ("macro quad: Q2 Reflation official GDP/CPI · 2026-11-01 · Q4 Deflation market nowcast · 2026-12-10"
+                               " ⚠ the market nowcast (Q4) and the official GDP/CPI quad (Q2) disagree on growth and inflation")
+
+
+# ----------------------------------------------------------------------------------------------- build() ---
+def fixture_set(now_note="session"):
+    S = "2026-12-10"
+    tl = {"asOf": "2026-12-10T23:45:21Z", "date": S, "state": "final",
+          "indices": {"^GSPC": card("^GSPC", S, 7046.57, 7258.07, weeks={"weekToDate": -3.43})},
+          "vol": {"^VIX": card("^VIX", S, 26.23, 20.73)},
+          "sectors": {"XLK": None, "XLU": card("XLU", S, 44.0, 43.5)},
+          "cross": {"^TNX": card("^TNX", S, 4.929, 4.937), "DX-Y.NYB": None},
+          "internals": {"members": 504, "priced": 439, "weightPriced": 0.962, "up": 23, "down": 416, "pctUp": 5.2,
+                        "ew": -2.892, "cw": -2.916},
+          "read": {"state": "heavy sell-off", "label": "heavy sell-off", "on": 5, "of": 7},
+          "notable": [{"sev": 3, "text": "The sell-off read: heavy sell-off"}, {"sev": 1, "text": "minor"}],
+          "flows": {"label": "selling"}}
+    spx_b = 7046.57 / (1 - 0.0343)
+    fx = {("TRAPP2-ANALYTICS", "data/trends/latest.json"): tl,
+          ("TRAPP2-ANALYTICS", "data/trends/history.json"): {"rows": [
+              {"date": "2026-12-07", "chg": -0.95, "vix": 22.0, "pctUp": 30, "read": "sell-off"},
+              {"date": "2026-12-08", "chg": 0.48, "vix": 21.8, "pctUp": 60, "read": "sell-off"},
+              {"date": "2026-12-09", "chg": 0.01, "vix": 20.7, "pctUp": 48, "read": "sell-off"},
+              {"date": S, "chg": -2.914, "vix": 26.23, "pctUp": 5.2, "read": "heavy sell-off"}]},
+          ("TRAPP2-ANALYTICS", "data/trends/daily/2026-12-10.json"): {"sectors": {"XLK": None}, "cross": {"DX-Y.NYB": None}},
+          ("TRAPP2-ANALYTICS", "data/trends/daily/2026-12-09.json"): {"sectors": {"XLK": None}, "cross": {"DX-Y.NYB": None}},
+          ("TRAPP2-ANALYTICS", "data/trends/daily/2026-12-08.json"): {"sectors": {"XLK": None}, "cross": {"DX-Y.NYB": None}},
+          ("TRAPP2-ANALYTICS", "data/trends/daily/2026-12-07.json"): {"sectors": {"XLK": {"close": 1}}, "cross": {"DX-Y.NYB": None}},
+          ("TRAPP2-ANALYTICS", "data/health.json"): {"asOf": "2026-12-11T15:00:00Z", "summary": {"ok": 33, "notDue": 0},
+                                                     "checks": [{"name": "Credit index", "repo": "TRAPP2-CREDIT", "path": "data/credit_index.json",
+                                                                 "status": "stale", "ageMinutes": 4000, "maxMinutes": 1800}]},
+          ("TRAPP2-ANALYTICS", "data/warning/signals.json"): {"asOf": "2026-12-11T07:20:39Z", "risk": 48.3, "level": "moderate",
+                                                              "regime": "late cycle (debt-fuelled)", "headline": "MODERATE"},
+          ("TRAPP2-1", "data/history/^GSPC.json"): [{"date": "2026-11-30", "close": 7300.0}, {"date": "2026-12-04", "close": round(spx_b, 4)},
+                                                    {"date": "2026-12-09", "close": 7258.07}],
+          ("TRAPP2-1", "data/macro/quad.json"): {
+              "nowcast_generated_at": "2026-12-11T03:46:00+00:00",
+              "official": {"quad": 2, "asOf": "2026-11-01", "gdpQuarter": "2026-07-01", "growthRoC": 0.0012, "inflationRoC": 0.0054},
+              "nowcast": {"quad": 4, "asOf": S, "growthScore": -0.5971, "inflationScore": -0.4785,
+                          "drivers": [{"signal": "VIXCLS", "value": 0.819}, {"signal": "T10Y2Y", "value": -0.677},
+                                      {"signal": "DCOILWTICO", "value": -0.656}, {"signal": "DEXUSEU", "value": -0.65},
+                                      {"signal": "BAMLH0A0HYM2", "value": 0.646}, {"signal": "DGS2", "value": 0.284},
+                                      {"signal": "DGS10", "value": 0.057}],
+                          "asOfInputs": {"DCOILWTICO": "2026-12-08", "DEXUSEU": "2026-11-20"}},
+              "agree": {"sameQuad": False, "growth": False, "inflation": False, "note": "disagree on growth and inflation"}},
+          ("TRAPP2-1", "data/regime_certainty.json"): {"asOf": S, "generatedAt": "2026-12-11T04:00:00+00:00", "certainty": 0.38,
+                                                       "threshold": 0.65, "dialedIn": False, "mode": "regime-agnostic",
+                                                       "quadNowcast": 4, "quadOfficial": 3, "why": ["x"]},
+          ("TRAPP2-1", "data/quad_calls.json"): [{"date": "2026-12-03", "quad": 1}, {"date": "2026-12-08", "quad": 4},
+                                                 {"date": "2026-12-09", "quad": 2}, {"date": S, "quad": 4}],
+          ("TRAPP2-BOT", "data/bot_training_data.json"): {
+              "generatedAt": "2026-12-11T13:05:00+00:00", "risk": {"at": "2026-12-11T13:04:00Z", "dialedIn": True, "drawdown": {"dd": 0.14}},
+              "openPositions": [{"ticker": "A"}], "trades": [], "equityCurve": [{"date": S, "value": 103643.03}]},
+          ("TRAPP2-BOT", "data/bot_equity_history.json"): [{"t": "2026-12-09T17:00:00+00:00", "value": 105000.0},
+                                                           {"t": "2026-12-10T17:00:00+00:00", "value": 103590.09, "openCount": 39, "priced": 38}],
+          ("TRAPP2-QUANT", "data/quant/summary.json"): {"asOf": "2026-12-10T21:02:05+00:00", "live": {"n": 14, "winRate": 0.2857, "tStat": -0.74},
+                                                       "byDay": [["2026-12-10", {"n": 0, "pnl": 0}]]},
+          ("TRAPP2-QUANT", "data/quant/gate.json"): {"strategies": {"a": {"pass": False}}, "rules": {"minTrades": 200}},
+          ("TRAPP2-OPTIONS", "data/options/market.json"): {"asOf": "2026-12-10T21:35:45Z", "appSignal": {"indexIV": 0.2458, "volRegime": "stressed"},
+                                                          "breadth": {"putCallOI": 1.186}, "history": [{"d": "2026-12-04", "idx": 0.211}, {"d": S, "idx": 0.2458}]}}
+    return fx
+
+
+def _ids(doc):
+    return {c["id"]: c for c in doc["checks"]}
+
+
+def test_build_checks_every_class():
+    now = datetime(2026, 12, 11, 15, 30, tzinfo=timezone.utc)              # 1030 ET Friday, in the session
+    doc = mw.build(_src(fixture_set()), now)
+    c = _ids(doc)
+    assert c["markets.missing"]["sev"] == "error" and "XLK" in c["markets.missing"]["title"] and "since Dec 8" in c["markets.missing"]["title"]
+    assert "T21_HISTORY" in c["markets.missing"]["fix"]
+    assert c["markets.internals"]["sev"] == "ok"
+    assert c["markets.week"]["sev"] == "ok", c["markets.week"]                # history closes vs the trends card agree
+    q = c["macro.quad"]
+    assert q["sev"] == "divergence" and q["values"]["axes"] == ["growth", "inflation"] and "Not a data error" in q["detail"]
+    assert "Q2 Reflation" in q["title"] and "Q4 Deflation" in q["title"]
+    assert c["macro.certainty_basis"]["sev"] == "error"                      # written after the quad, scored Q3 not Q2
+    assert c["macro.nowcast_inputs"]["sev"] == "stale" and "EUR/USD" in c["macro.nowcast_inputs"]["title"]
+    assert c["macro.gate"]["title"].startswith("QUANT regime gate SHUT - certainty 38% < 65% - not dialed in")
+    assert c["bot.dialed"]["sev"] == "error"                                 # the bot passed after the certainty and says YES
+    assert c["bot.priced"]["sev"] == "watch" and c["bot.priced"]["values"] == {"openCount": 39, "priced": 38}
+    assert c["health.data/credit_index.json"]["sev"] == "stale"
+    assert c["markets.vix_iv"]["sev"] == "ok"
+    assert c["quant.gate"]["sev"] == "watch"
+    order = [mw.SEV_ORDER[x["sev"]] for x in doc["checks"]]
+    assert order == sorted(order)
+    assert doc["summary"]["error"] == sum(1 for x in doc["checks"] if x["sev"] == "error")
+    # the periods
+    p = doc["periods"]
+    assert p["daily"]["label"] == "Thu Dec 10" and p["daily"]["read"]["label"] == "heavy sell-off"
+    assert p["daily"]["notable"] == ["The sell-off read: heavy sell-off"]
+    assert p["weekly"]["from"] == "2026-12-04" and p["weekly"]["sessions"] == 4 and not p["weekly"]["complete"]
+    assert p["monthly"]["from"] == "2026-11-30" and p["monthly"]["label"] == "December 2026 (to date)"
+    assert p["prevWeek"]["through"] == "2026-12-04" and p["prevMonth"]["through"] == "2026-11-30"
+    w = mw.rows_by(p["weekly"]["markets"])["^GSPC"]
+    assert abs(w["chg"] - (-3.43)) < 0.01
+    assert p["daily"]["bot"]["pnl"] == round(103590.09 - 105000.0, 2)
+    assert doc["macro"]["nowcastFlips"]["weekly"]["changes"] == 3          # Q1 (Dec 3) -> Q4 -> Q2 -> Q4
+    assert any(b.startswith("Macro: data Q2 Reflation vs markets Q4 Deflation") for b in p["daily"]["bullets"])
+    assert doc["snapshot"][0].startswith("macro quad: Q2 Reflation official GDP/CPI · 2026-11-01")
+    s = json.dumps(doc, allow_nan=False)
+    assert len(s) < 60000
+
+
+def test_bot_loop_error_only_in_session():
+    fx = fixture_set()
+    fx[("TRAPP2-BOT", "data/bot_training_data.json")]["generatedAt"] = "2026-12-11T13:05:00+00:00"   # 0805 ET
+    live = _ids(mw.build(_src(fx), datetime(2026, 12, 11, 16, 30, tzinfo=timezone.utc)))           # 1130 ET
+    assert live["bot.loop"]["sev"] == "error" and "min ago" in live["bot.loop"]["title"]
+    pre = _ids(mw.build(_src(fx), datetime(2026, 12, 11, 13, 30, tzinfo=timezone.utc)))            # 0830 ET
+    assert pre["bot.loop"]["sev"] == "ok"
+
+
+def test_quads_agreeing_and_certainty_lagging_the_quad():
+    fx = fixture_set()
+    q = fx[("TRAPP2-1", "data/macro/quad.json")]
+    q["official"]["quad"], q["official"]["growthRoC"], q["official"]["inflationRoC"] = 4, -0.001, -0.002
+    q["agree"] = {"sameQuad": True}
+    cert = fx[("TRAPP2-1", "data/regime_certainty.json")]
+    cert.update(quadOfficial=2, quadNowcast=4, generatedAt="2026-12-10T20:00:00+00:00")     # before the nowcast
+    c = _ids(mw.build(_src(fx), datetime(2026, 12, 11, 15, 30, tzinfo=timezone.utc)))
+    assert c["macro.quad"]["sev"] == "ok" and c["macro.certainty_basis"]["sev"] == "watch"
+    assert "they agree with both" in c["macro.quad"]["detail"] or "they disagree with both" in c["macro.quad"]["detail"] \
+        or "Latest monthly hard data" not in c["macro.quad"]["detail"]
+
+
+def test_official_math_and_nowcast_math_errors():
+    fx = fixture_set()
+    q = fx[("TRAPP2-1", "data/macro/quad.json")]
+    q["official"]["growthRoC"] = -0.002                           # says Q2 but growth fell -> Q3
+    q["nowcast"]["drivers"] = [{"signal": "VIXCLS", "value": 0.819}]          # scores no longer rebuild
+    c = _ids(mw.build(_src(fx), datetime(2026, 12, 11, 15, 30, tzinfo=timezone.utc)))
+    assert c["macro.official_math"]["sev"] == "error" and c["macro.nowcast_math"]["sev"] == "watch"
+
+
+def test_et_label_am_pm():
+    assert mw.et_label("2026-12-10T20:36:27.246740+00:00") == "Dec 10, 3:36 PM ET"
+    assert mw.et_label("2026-12-11T05:05:00Z") == "Dec 11, 12:05 AM ET"
+    assert mw.et_label("2026-07-01T16:00:00Z") == "Jul 1, 12:00 PM ET"          # EDT
+
+
+def test_write_if_changed_ignores_generated_at():
+    doc = {"generatedAt": "a", "x": 1}
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "wrap" / "latest.json"
+        assert mw.write_if_changed(p, doc)
+        assert not mw.write_if_changed(p, dict(doc, generatedAt="b"))
+        assert mw.write_if_changed(p, dict(doc, x=2))
+        assert json.loads(p.read_text())["x"] == 2
+
+
+def test_main_never_fails():
+    """A broken input set must not fail the trends job."""
+    class Boom(mw.Sources):
+        def get(self, repo, path):
+            raise RuntimeError("boom")
+    orig = mw.Sources
+    mw.Sources = Boom
+    try:
+        assert mw.main() == 0
+    finally:
+        mw.Sources = orig
+
+
+if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)
+    ok = fail = 0
+    for name, fn in sorted((k, v) for k, v in dict(globals()).items() if k.startswith("test_") and callable(v)):
+        try:
+            fn()
+            ok += 1
+            print(f"PASS {name}")
+        except Exception as ex:                  # noqa: BLE001
+            import traceback
+            fail += 1
+            print(f"FAIL {name}: {type(ex).__name__} {ex}")
+            traceback.print_exc(limit=3)
+    print(f"\n{ok} passed, {fail} failed")
+    sys.exit(1 if fail else 0)

@@ -10,6 +10,13 @@
 #  days - GitHub starts this account's crons hours late); the cron below is only the backstop, gated to 0930-1900 ET
 #  weekdays (an ET gate over UTC crons, so daylight saving needs no edit). In the session the day is provisional; after
 #  1600 the tape's official close makes it final. No commit when nothing changed. No secrets: public data only.
+#  z216: (1) T21_HISTORY - trends reads 25 TRAPP2-1 histories (5 indices, the VIX, 11 sector ETFs, 8 cross-asset); the
+#  z211 egress guard (pipeline/t21_mirror.py HISTORY_ALLOW) held the sectors and 5 cross-assets back, so their cards
+#  were null (sectors since 12-08; the dollar / oil / gold / copper / bitcoin since 11-24). The list below replaces
+#  HISTORY_ALLOW for this job only (derived.py's bulk read stays guarded). (2) The job's mirror cache
+#  ($RUNNER_TEMP/t21_mirror_cache: history 8 h, FRED 1 h, by file time) is kept between runs, so each history is read
+#  from the mirror ~2-3 times a day, not 16. (3) pipeline/market_wrap.py runs after trends -> data/wrap/latest.json
+#  (the app's Market Wrap button: daily / weekly / monthly wraps + the discrepancy checks); it never fails the job.
 # ============================================================
 name: Today's trends
 
@@ -28,6 +35,8 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+    env:
+      T21_HISTORY: "^GSPC,^IXIC,^DJI,^RUT,^NYA,^VIX,XLK,XLC,XLY,XLF,XLV,XLI,XLP,XLE,XLU,XLB,XLRE,^TNX,DX-Y.NYB,CL=F,GC=F,HG=F,BTC-USD,HYG,TLT,SPY,QQQ,IWM,DIA"
     steps:
       - id: gate
         name: Eastern-time gate (weekdays 0930-1900 ET)
@@ -42,17 +51,31 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         with:
           python-version: '3.12'
+      - name: Keep the TRAPP2-1 mirror cache between runs (egress)
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/t21_mirror_cache
+          key: t21-${{ github.run_id }}
+          restore-keys: t21-
       - name: Self-test (offline, < 2 s) - stop before touching data if the engine is broken
         if: steps.gate.outputs.run == 'true'
         run: python tests/test_trends.py
       - name: Today's trends
         if: steps.gate.outputs.run == 'true'
         run: python pipeline/trends.py
+      - name: Market wrap + discrepancy checks (z216 - never fails the job)
+        if: steps.gate.outputs.run == 'true'
+        continue-on-error: true
+        run: |
+          python tests/test_market_wrap.py > /tmp/wrap_tests.txt 2>&1 || { tail -30 /tmp/wrap_tests.txt; echo "::warning::market wrap self-test failed - wrap not rebuilt"; exit 0; }
+          python pipeline/market_wrap.py
       - name: Commit & push
         if: steps.gate.outputs.run == 'true'
         run: |
           git config user.name "valuatio-trends"; git config user.email "actions@github.com"
           [ -e data/trends ] && git add -A data/trends
+          [ -e data/wrap ] && git add -A data/wrap
           git diff --staged --quiet && echo "No changes" && exit 0
           git commit -q -m "trends: $(TZ=America/New_York date +%Y-%m-%d\ %H%M) ET [skip ci]"
           for k in 1 2 3 4 5; do

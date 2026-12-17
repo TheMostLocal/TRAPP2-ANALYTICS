@@ -1,17 +1,14 @@
 {
- "asOf": "2026-12-17T18:19:01Z",
+ "asOf": "2026-12-17T18:49:01Z",
  "session": "regular",
  "summary": {
-  "ok": 22,
-  "stale": 12,
+  "ok": 29,
+  "stale": 5,
   "missing": 0,
   "notDue": 0,
   "unknown": 0
  },
  "botInputsDown": [
-  "TRAPP2-1 quotes",
-  "FX rates",
-  "Regime certainty",
   "Macro quad",
   "Fed monitor",
   "CBOE volatility"
@@ -24,7 +21,7 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-17T18:15:04Z",
+   "updated": "2026-12-17T18:45:04Z",
    "ageMinutes": 4,
    "status": "ok"
   },
@@ -35,7 +32,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-17T18:15:05Z",
+   "updated": "2026-12-17T18:45:05Z",
    "ageMinutes": 4,
    "status": "ok"
   },
@@ -47,10 +44,9 @@
    "rule": "intraday",
    "maxMinutes": 35,
    "source": "local runner (mirror)",
-   "updated": "2026-12-11T13:18:45Z",
-   "ageMinutes": 8940,
-   "status": "stale",
-   "note": "the local runner is quiet (see its row)"
+   "updated": "2026-12-17T18:37:51Z",
+   "ageMinutes": 11,
+   "status": "ok"
   },
   {
    "name": "TRAPP2-1 15-min tape",
@@ -60,10 +56,9 @@
    "rule": "intraday",
    "maxMinutes": 35,
    "source": "local runner (mirror)",
-   "updated": "2026-12-11T13:18:44Z",
-   "ageMinutes": 8940,
-   "status": "stale",
-   "note": "the local runner is quiet (see its row)"
+   "updated": "2026-12-17T18:37:50Z",
+   "ageMinutes": 11,
+   "status": "ok"
   },
   {
    "name": "TRAPP2-2 quotes",
@@ -72,7 +67,7 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-17T18:05:05Z",
+   "updated": "2026-12-17T18:35:05Z",
    "ageMinutes": 14,
    "status": "ok"
   },
@@ -83,7 +78,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-17T18:05:06Z",
+   "updated": "2026-12-17T18:35:06Z",
    "ageMinutes": 14,
    "status": "ok"
   },
@@ -94,7 +89,7 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-17T18:10:10Z",
+   "updated": "2026-12-17T18:40:10Z",
    "ageMinutes": 9,
    "status": "ok"
   },
@@ -105,7 +100,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-17T18:10:11Z",
+   "updated": "2026-12-17T18:40:11Z",
    "ageMinutes": 9,
    "status": "ok"
   },
@@ -116,7 +111,7 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-17T18:07:09Z",
+   "updated": "2026-12-17T18:37:09Z",
    "ageMinutes": 12,
    "status": "ok"
   },
@@ -127,7 +122,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-17T18:07:09Z",
+   "updated": "2026-12-17T18:37:10Z",
    "ageMinutes": 12,
    "status": "ok"
   },
@@ -139,10 +134,9 @@
    "rule": "fx",
    "maxMinutes": 45,
    "source": "local runner (mirror)",
-   "updated": "2026-12-12T07:52:25Z",
-   "ageMinutes": 7827,
-   "status": "stale",
-   "note": "the local runner is quiet (see its row)"
+   "updated": "2026-12-17T18:47:24Z",
+   "ageMinutes": 2,
+   "status": "ok"
   },
   {
    "name": "Crypto prices",
@@ -152,10 +146,9 @@
    "rule": "24h",
    "maxMinutes": 45,
    "source": "local runner (mirror)",
-   "updated": "2026-12-12T07:52:26Z",
-   "ageMinutes": 7827,
-   "status": "stale",
-   "note": "the local runner is quiet (see its row)"
+   "updated": "2026-12-17T18:47:25Z",
+   "ageMinutes": 2,
+   "status": "ok"
   },
   {
    "name": "Regime certainty",
@@ -165,10 +158,9 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
-   "updated": "2026-12-11T13:15:23Z",
-   "ageMinutes": 8944,
-   "status": "stale",
-   "note": "the local runner is quiet (see its row)"
+   "updated": "2026-12-17T18:34:03Z",
+   "ageMinutes": 15,
+   "status": "ok"
   },
   {
    "name": "Macro quad",
@@ -179,9 +171,9 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-10T22:30:04Z",
-   "ageMinutes": 9829,
+   "ageMinutes": 9859,
    "status": "stale",
-   "note": "the local runner is quiet (see its row)"
+   "note": "the local runner is running but hasn't refreshed this - valuatio status, and the job's log in ~/valuatio/state/logs"
   },
   {
    "name": "Fed monitor",
@@ -192,9 +184,9 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-10T22:01:12Z",
-   "ageMinutes": 9858,
+   "ageMinutes": 9888,
    "status": "stale",
-   "note": "the local runner is quiet (see its row)"
+   "note": "the local runner is running but hasn't refreshed this - valuatio status, and the job's log in ~/valuatio/state/logs"
   },
   {
    "name": "Bot journal",
@@ -203,8 +195,8 @@
    "feedsBot": true,
    "rule": "session",
    "maxMinutes": 50,
-   "updated": "2026-12-17T18:06:05Z",
-   "ageMinutes": 13,
+   "updated": "2026-12-17T18:35:15Z",
+   "ageMinutes": 14,
    "status": "ok"
   },
   {
@@ -214,7 +206,7 @@
    "feedsBot": false,
    "rule": "session",
    "maxMinutes": 50,
-   "updated": "2026-12-17T18:00:00Z",
+   "updated": "2026-12-17T18:30:00Z",
    "ageMinutes": 19,
    "status": "ok"
   },
@@ -225,7 +217,7 @@
    "feedsBot": true,
    "rule": "session",
    "maxMinutes": 50,
-   "updated": "2026-12-17T18:06:06Z",
+   "updated": "2026-12-17T18:36:09Z",
    "ageMinutes": 13,
    "status": "ok"
   },
@@ -237,7 +229,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-17T14:03:48Z",
-   "ageMinutes": 255,
+   "ageMinutes": 285,
    "status": "ok"
   },
   {
@@ -248,7 +240,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-17T14:03:48Z",
-   "ageMinutes": 255,
+   "ageMinutes": 285,
    "status": "ok"
   },
   {
@@ -259,7 +251,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-17T12:00:12Z",
-   "ageMinutes": 379,
+   "ageMinutes": 409,
    "status": "ok"
   },
   {
@@ -270,7 +262,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-17T14:33:20Z",
-   "ageMinutes": 226,
+   "ageMinutes": 256,
    "status": "ok"
   },
   {
@@ -281,7 +273,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-17T14:33:39Z",
-   "ageMinutes": 225,
+   "ageMinutes": 255,
    "status": "ok"
   },
   {
@@ -292,7 +284,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-17T14:33:52Z",
-   "ageMinutes": 225,
+   "ageMinutes": 255,
    "status": "ok"
   },
   {
@@ -303,7 +295,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-17T14:33:54Z",
-   "ageMinutes": 225,
+   "ageMinutes": 255,
    "status": "ok"
   },
   {
@@ -314,7 +306,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-17T14:49:51Z",
-   "ageMinutes": 209,
+   "ageMinutes": 239,
    "status": "ok"
   },
   {
@@ -325,7 +317,7 @@
    "rule": "tue-sat",
    "maxMinutes": 2400,
    "updated": "2026-12-17T18:15:28Z",
-   "ageMinutes": 4,
+   "ageMinutes": 34,
    "status": "ok"
   },
   {
@@ -336,7 +328,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-17T12:10:51Z",
-   "ageMinutes": 368,
+   "ageMinutes": 398,
    "status": "ok"
   },
   {
@@ -347,7 +339,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-17T12:11:16Z",
-   "ageMinutes": 368,
+   "ageMinutes": 398,
    "status": "ok"
   },
   {
@@ -359,9 +351,9 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-11T12:26:31Z",
-   "ageMinutes": 8993,
+   "ageMinutes": 9023,
    "status": "stale",
-   "note": "the local runner is quiet (see its row)"
+   "note": "the local runner is running but hasn't refreshed this - valuatio status, and the job's log in ~/valuatio/state/logs"
   },
   {
    "name": "Treasury auctions",
@@ -372,9 +364,9 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-11T12:26:32Z",
-   "ageMinutes": 8992,
+   "ageMinutes": 9022,
    "status": "stale",
-   "note": "the local runner is quiet (see its row)"
+   "note": "the local runner is running but hasn't refreshed this - valuatio status, and the job's log in ~/valuatio/state/logs"
   },
   {
    "name": "FX / crypto cross-checks",
@@ -385,9 +377,9 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-11T12:26:32Z",
-   "ageMinutes": 8992,
+   "ageMinutes": 9022,
    "status": "stale",
-   "note": "the local runner is quiet (see its row)"
+   "note": "the local runner is running but hasn't refreshed this - valuatio status, and the job's log in ~/valuatio/state/logs"
   },
   {
    "name": "Local runner (TRAPP2-1 on your computer)",
@@ -396,10 +388,9 @@
    "feedsBot": false,
    "rule": "fx",
    "maxMinutes": 45,
-   "updated": "2026-12-12T07:52:26Z",
-   "ageMinutes": 7827,
-   "status": "stale",
-   "note": "TRAPP2-1 runs on your computer (the local runner) - is it on, awake and online? Terminal: valuatio status (after a restart open Terminal once); its jobs' logs: ~/valuatio/state/logs"
+   "updated": "2026-12-17T18:47:25Z",
+   "ageMinutes": 2,
+   "status": "ok"
   },
   {
    "name": "Supabase live quotes",
@@ -408,17 +399,17 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-17T18:15:04Z",
+   "updated": "2026-12-17T18:45:04Z",
    "ageMinutes": 4,
-   "status": "stale",
+   "status": "ok",
    "perBook": {
     "TRAPP2": 332,
-    "TRAPP2-1": 0,
+    "TRAPP2-1": 161,
     "TRAPP2-2": 203,
     "TRAPP2-3": 206,
     "TRAPP2-4": 1552
    },
-   "note": "fresh rows per book: TRAPP2 332 \u00b7 TRAPP2-1 0 \u00b7 TRAPP2-2 203 \u00b7 TRAPP2-3 206 \u00b7 TRAPP2-4 1552 - not pushing: TRAPP2-1"
+   "note": "fresh rows per book: TRAPP2 332 \u00b7 TRAPP2-1 161 \u00b7 TRAPP2-2 203 \u00b7 TRAPP2-3 206 \u00b7 TRAPP2-4 1552"
   }
  ]
 }

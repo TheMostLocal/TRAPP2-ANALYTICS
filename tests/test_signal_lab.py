@@ -7,6 +7,7 @@
 #  Benjamini-Hochberg, the verdict rules, and run() end to end on a synthetic set of books (library, today's events,
 #  the ledger graded on a later run, the archive). Offline, a few seconds.
 #  Run: python tests/test_signal_lab.py   (or python -m pytest tests/test_signal_lab.py -q)
+#  z217.1: the never-fails test captures its output (its ::warning:: line was an annotation on every run).
 # ============================================================
 import json
 import math
@@ -195,12 +196,19 @@ def test_run_end_to_end_and_the_ledger():
 
 
 def test_main_never_fails():
+    # z217.1: captured - printed as-is, its "::warning::" line became a yellow annotation on every Actions run
+    import contextlib
+    import io
+    out, err = io.StringIO(), io.StringIO()
     with tempfile.TemporaryDirectory() as d:
         os.environ["SIGNAL_BOOKS_DIR"] = d                # no books at all
         try:
-            assert sl.main() == 0
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                assert sl.main() == 0
         finally:
             os.environ.pop("SIGNAL_BOOKS_DIR", None)
+    assert "signal lab not run: RuntimeError: no SPY history" in err.getvalue()      # log() writes to stderr
+    assert "Traceback" in err.getvalue()
 
 
 if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)

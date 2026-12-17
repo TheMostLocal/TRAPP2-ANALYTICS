@@ -1,7 +1,7 @@
 -- ============================================================
 --  >>> DESTINATION: TheMostLocal/TRAPP2-ANALYTICS
 --  >>> FILE PATH:   supabase/heartbeat.sql
---  THE HEARTBEAT (z161, z163, z172, z217): starts the loops from Supabase when GitHub's scheduler doesn't.
+--  THE HEARTBEAT (z161, z163, z172, z217, z217.1): starts the loops from Supabase when GitHub's scheduler doesn't.
 --  GitHub created only a few of the scheduled runs on 10-26..10-30; since z168 every loop keeps itself alive
 --  Monday-Friday once started - this makes sure each one STARTS (Monday mornings, or after any break).
 --  pg_cron (Supabase's built-in scheduler) calls GitHub's "run workflow" API through pg_net; a start while a loop
@@ -14,7 +14,7 @@
 --      (to replace it later: select vault.update_secret((select id from vault.secrets where name = 'gh_dispatch_token'), 'github_pat_...');)
 --   2. this whole file (safe to re-run: it replaces the jobs by name).
 --  Check:  select * from public.heartbeat_books;                 (z217: one row per book - in the job? GitHub's last answer)
---          select jobname, schedule from cron.job order by 1;     (8 valuatio-* jobs)
+--          select jobname, schedule from cron.job order by 1;     (7 valuatio-* jobs since z217.1)
 --          select * from public.heartbeat_recent;                (what GitHub answered each kick; 204 = started)
 --  Stop:   select cron.unschedule(jobname) from cron.job where jobname like 'valuatio-%';
 --
@@ -22,6 +22,11 @@
 --  time - the kick never reached it. Most likely the live valuatio-intraday job is still the pre-z178 one (cron.schedule
 --  only changes when this file is run again); else the token can't reach TRAPP2-4. heartbeat_books tells the two apart
 --  (in_job, then GitHub's answer), and the kick at the end of this file tests the token on TRAPP2-4 right away.
+--
+--  z217.1: TRAPP2-1 is off GitHub (repository access blocked since 11-24; it runs on the local runner), so the
+--  heartbeat no longer kicks it: out of valuatio-intraday and heartbeat_books, and valuatio-fx-crypto (which only
+--  kicked TRAPP2-1's fx-crypto-refresh.yml) is unscheduled. Nothing TRAPP2-1's local runner writes is touched.
+--  If GitHub restores the repo, put 'TRAPP2-1' back in both lists and the valuatio-fx-crypto job.
 -- ============================================================
 
 create extension if not exists pg_cron;
@@ -74,6 +79,7 @@ create or replace function public.heartbeat_meaning(request_id bigint, reply_id 
 returns text
 language sql
 immutable
+set search_path = ''          -- z217.1: Supabase advisor 0011 (it reads no tables)
 as $$
   select case when request_id is null then 'no token in the vault (step 1)'
               when reply_id is null then 'no reply yet (or older than ~6 h - pg_net keeps replies that long)'
@@ -99,7 +105,7 @@ revoke all on public.heartbeat_recent from anon, authenticated;
 -- z217: one row per book - is it in the live valuatio-intraday job, and what did GitHub answer its latest intraday kick.
 -- in_job reads the job as it runs now (cron.job), not this file, so a job scheduled from an older copy shows up here.
 create or replace view public.heartbeat_books with (security_invoker = true) as
-  with books(repo) as (values ('TRAPP2'), ('TRAPP2-1'), ('TRAPP2-2'), ('TRAPP2-3'), ('TRAPP2-4')),
+  with books(repo) as (values ('TRAPP2'), ('TRAPP2-2'), ('TRAPP2-3'), ('TRAPP2-4')),   -- z217.1: - TRAPP2-1 (local runner)
        latest as (
          select distinct on (l.repo) l.repo, l.at, l.request_id, r.id as reply_id, r.status_code, r.error_msg, r.content::text as content
            from public.heartbeat_log l
@@ -123,9 +129,9 @@ revoke all on public.heartbeat_books from anon, authenticated;
 
 -- times are UTC (pg_cron); each covers EDT and EST - the loops keep their own Eastern-time rules.
 select cron.schedule('valuatio-intraday', '7 8-23 * * 1-5',
-  $$ select public.kick_workflow(r, 'intraday.yml') from unnest(array['TRAPP2', 'TRAPP2-1', 'TRAPP2-2', 'TRAPP2-3', 'TRAPP2-4']) as r $$);   -- z178: + TRAPP2-4
-select cron.schedule('valuatio-fx-crypto', '23 * * * *',
-  $$ select public.kick_workflow('TRAPP2-1', 'fx-crypto-refresh.yml') $$);
+  $$ select public.kick_workflow(r, 'intraday.yml') from unnest(array['TRAPP2', 'TRAPP2-2', 'TRAPP2-3', 'TRAPP2-4']) as r $$);   -- z178: + TRAPP2-4 · z217.1: - TRAPP2-1 (local runner)
+-- z217.1: TRAPP2-1's FX / crypto refresh runs on the local runner; GitHub can't run it (repo blocked since 11-24)
+select cron.unschedule(jobname) from cron.job where jobname = 'valuatio-fx-crypto';
 select cron.schedule('valuatio-bot', '21 12-21 * * 1-5',
   $$ select public.kick_workflow('TRAPP2-BOT', 'bot_loop.yml') $$);
 select cron.schedule('valuatio-options', '13 13-20 * * 1-5',

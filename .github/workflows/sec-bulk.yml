@@ -1,0 +1,90 @@
+# ============================================================
+#  >>> DESTINATION: TheMostLocal/TRAPP2-ANALYTICS
+#  >>> FILE PATH:   .github/workflows/sec-bulk.yml
+#  z221 - EVERY COMPANY'S STATEMENTS, NIGHTLY, FROM THE SEC'S BULK FILE (owner 12-18: "a more accurate balance sheet …
+#  more data filled in here for more companies than just Nvidia"). The SEC republishes every filer's XBRL company facts
+#  as one zip each night (~03:00 ET); pipeline/sec_bulk.py reads it once and builds the statements of every company in
+#  data/sec - US filers in US GAAP, foreign private issuers (TSM, SAP, ASML, TM, SHEL, TD, BABA …) in IFRS or US GAAP in
+#  the currency they report in -> data/fin/<T>.json. Then the financial statements audit (fin_audit.py) re-reads all
+#  of them with the books' Yahoo files -> data/fin/audit.json (the Market Wrap and Review read it).
+#  sec.yml keeps reading companies one at a time between nights (a 10-Q filed today is in that run); a file it wrote
+#  from a newer filing than the zip has is kept. No new secrets: SEC_USER_AGENT (already set for sec.yml).
+#  The run skips the build when the SEC hasn't republished since the last one (Run workflow + SEC_BULK_FORCE to force).
+# ============================================================
+name: SEC statements (bulk)
+
+on:
+  schedule:
+    - cron: '50 8 * * *'      # 0350 EST / 0450 EDT - after the SEC's ~0300 ET rebuild (a late start is fine)
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Build even if the SEC has not republished since the last run'
+        required: false
+        default: 'false'
+
+concurrency:
+  group: analytics-sec-bulk
+  cancel-in-progress: false
+
+jobs:
+  bulk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Self-test - the statements + the bulk reader (offline, < 3 s; a failure skips the build, not the job)
+        id: st
+        run: |
+          if python tests/test_sec_statements.py > /tmp/st.txt 2>&1 && python tests/test_sec_bulk.py >> /tmp/st.txt 2>&1; then
+            echo "ok=1" >> "$GITHUB_OUTPUT"; tail -2 /tmp/st.txt
+          else
+            tail -30 /tmp/st.txt; echo "::warning::statements self-test failed - the bulk build is skipped this run"
+          fi
+      - name: Every company's statements from companyfacts.zip
+        if: steps.st.outputs.ok == '1'
+        continue-on-error: true
+        timeout-minutes: 45
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || vars.SEC_USER_AGENT }}
+          SEC_BULK_FORCE: ${{ github.event.inputs.force == 'true' && '1' || '0' }}
+        run: python pipeline/sec_bulk.py
+      # the books' statements (only data/financials + master.json - not their histories) for the audit
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with: { repository: "${{ github.repository_owner }}/TRAPP2", path: books/TRAPP2, sparse-checkout-cone-mode: false, sparse-checkout: "/data/financials/\n/data/master.json" }
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with: { repository: "${{ github.repository_owner }}/TRAPP2-2", path: books/TRAPP2-2, sparse-checkout-cone-mode: false, sparse-checkout: "/data/financials/\n/data/master.json" }
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with: { repository: "${{ github.repository_owner }}/TRAPP2-3", path: books/TRAPP2-3, sparse-checkout-cone-mode: false, sparse-checkout: "/data/financials/\n/data/master.json" }
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with: { repository: "${{ github.repository_owner }}/TRAPP2-4", path: books/TRAPP2-4, sparse-checkout-cone-mode: false, sparse-checkout: "/data/financials/\n/data/master.json" }
+      - name: Financial statements audit (self-test first - never blocks the commit)
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          if python tests/test_fin_audit.py > /tmp/fin_audit_tests.txt 2>&1; then
+            FIN_BOOKS_DIR=books python pipeline/fin_audit.py || echo "::warning::fin_audit.py failed - data/fin/audit.json kept as it was"
+          else
+            tail -20 /tmp/fin_audit_tests.txt; echo "::warning::financial audit self-test failed - data/fin/audit.json kept as it was"
+          fi
+      - name: Commit & push
+        run: |
+          git config user.name "valuatio-sec-bulk"; git config user.email "actions@github.com"
+          rm -rf books
+          [ -e data/fin ] && git add -A data/fin
+          git diff --staged --quiet && echo "No changes" && exit 0
+          git commit -q -m "sec bulk statements: $(TZ=America/New_York date +%Y-%m-%d\ %H%M) ET [skip ci]"
+          for k in 1 2 3 4 5; do
+            if git push -q origin HEAD:main; then echo "pushed (attempt $k)"; exit 0; fi
+            git fetch -q origin main; git merge -X ours origin/main --no-edit -q || true; sleep $((k * 3))
+          done
+          echo "::warning::push failed after 5 attempts"

@@ -147,9 +147,12 @@ def merge(yahoo, sec, fixes=None):
     {yahoo, pct} where both had it and they differ by more than 2 %), _na (field -> why it doesn't apply)."""
     yahoo, sec, fixes = yahoo or None, sec or None, fixes or {}
     yccy = str(((yahoo or {}).get("financialCurrency") or (yahoo or {}).get("currency") or "USD")).upper()
-    usd_ok = not sec or yccy == "USD"
+    # z221: the SEC statements are in the company's reporting currency (TSM: TWD) - Yahoo fills only in the same one
+    sccy = str(((sec or {}).get("financialCurrency") or (sec or {}).get("currency") or "USD")).upper()
+    usd_ok = not sec or yccy == sccy
     out = {"ticker": (sec or yahoo or {}).get("ticker"), "source": "sec+yahoo" if sec and yahoo else "sec" if sec else "yahoo" if yahoo else None,
-           "currency": "USD" if sec else (yahoo or {}).get("currency"), "financialCurrency": "USD" if sec else (yahoo or {}).get("financialCurrency"),
+           "currency": ((sec or {}).get("currency") or "USD") if sec else (yahoo or {}).get("currency"),
+           "financialCurrency": sccy if sec else (yahoo or {}).get("financialCurrency"),
            "updated": max(x for x in ((sec or {}).get("updated") or "", (yahoo or {}).get("updated") or "")) or None,
            "unclassified": bool((sec or {}).get("unclassified"))}
     sec_dates = {suf: sorted({r.get("date") for st in ("income", "balance", "cashflow") for r in (sec or {}).get(st + suf) or [] if r.get("date")})
@@ -157,7 +160,9 @@ def merge(yahoo, sec, fixes=None):
     for stmt, suf in STMTS:
         key = stmt + suf
         S = sorted((sec or {}).get(key) or [], key=lambda r: r.get("date") or "", reverse=True)
-        Y = sorted((yahoo or {}).get(key) or [], key=lambda r: r.get("date") or "", reverse=True) if (usd_ok or not S) else []
+        # one currency per company: Yahoo in another currency than the SEC's fills nothing - not even a table the SEC
+        # lacks (z221; a TWD quarterly table under a USD annual one read as dollars)
+        Y = sorted((yahoo or {}).get(key) or [], key=lambda r: r.get("date") or "", reverse=True) if usd_ok else []
         rows, used = [], set()
         for s in S:
             r = copy.deepcopy(s)
@@ -200,6 +205,8 @@ def merge(yahoo, sec, fixes=None):
                 r["_ydate"], r["date"] = y.get("date"), near[1]
             rows.append(r)
             have.add(r.get("date"))
+        # z221: a period with no figures isn't a period (Yahoo's fifth annual column is often all blank)
+        rows = [r for r in rows if any(k not in META and _num(v) for k, v in r.items())]
         rows.sort(key=lambda r: r.get("date") or "", reverse=True)
         rows = rows[:CAP[suf]]
         for r in rows:
@@ -501,6 +508,7 @@ def run(books_dir, data_dir=DATA, xt=None, now=None):
     resolved = xt.get("reviewResolved") or {}
     rows, where = universe(books_dir)
     lines, items = {}, []
+    bulk = _read(Path(data_dir) / "fin" / "_bulk.json")      # z221: the nightly bulk build has run (sec_bulk.py)
     counts = {"equities": len(rows), "withSec": 0, "withYahoo": 0, "none": 0, "ok": 0, "gaps": 0, "stale": 0, "check": 0,
               "items": 0, "resolved": 0, "fixed": sum(1 for v in fixes_all.values() if isinstance(v, dict) for fx in v.values() if live_fix(fx)), "listedDebt": 0, "heldBack": 0, "pendingBooks": 0}
     pending = 0
@@ -526,7 +534,9 @@ def run(books_dir, data_dir=DATA, xt=None, now=None):
             counts["heldBack"] += len(books)
             line["w"] = "books"
             its = [x for x in its if x.get("wait") != "books"]
-        waiting = not sec and bool(secdoc and (secdoc.get("facts") or secdoc.get("periodic")))
+        # a company the SEC has statements for that aren't built yet: facts / a 10-Q read, or (z221) any filer with a CIK
+        # until the nightly bulk build has run once - after that, no data/fin means the SEC has none (its gaps are real)
+        waiting = not sec and bool(secdoc and (secdoc.get("facts") or secdoc.get("periodic") or (secdoc.get("cik") and not bulk)))
         if waiting:
             pending += 1                                   # a US filer whose statements the SEC run hasn't built yet
             line["p"] = 1

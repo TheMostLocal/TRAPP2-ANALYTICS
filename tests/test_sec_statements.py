@@ -95,6 +95,131 @@ def build(**kw):
     return ss.build(companyfacts(**kw), fye="0131", ticker="NVDA", facts_from=fs.facts_from)
 
 
+# z221 - a foreign private issuer: TSM files a 20-F in IFRS (ifrs-full), in TWD, with a USD convenience translation of the
+# latest year. The FY2024 figures marked * are TSM's own (SEC company facts, read 12-18: cash, operating / investing /
+# financing cash flow, cost of sales, current assets, equity, equity to owners, diluted EPS, dividends, finance costs,
+# non-current assets / liabilities, long-term borrowings, profit, profit to owners, pre-tax profit); total assets and
+# liabilities follow from them; the rest (revenue, bonds, FY2022-2023) is made up for the test.
+TW = 1_000_000_000            # NT$ billions -> units
+
+
+def tsm_facts():
+    g = {}
+
+    def put(concept, rows, unit="TWD"):
+        g.setdefault(concept, {"units": {}})["units"].setdefault(unit, []).extend(F(rows))
+    Y = {2024: ("2024-01-01", "2024-12-31", "2025-04-17"), 2023: ("2023-01-01", "2023-12-31", "2024-04-18"),
+         2022: ("2022-01-01", "2022-12-31", "2023-04-13")}
+
+    def flow(concept, vals, unit="TWD", scale=TW):
+        put(concept, [(Y[y][0], Y[y][1], v * scale, "20-F", Y[y][2]) for y, v in vals.items()], unit)
+
+    def inst(concept, vals, unit="TWD"):
+        put(concept, [(None, Y[y][1], v * TW, "20-F", Y[y][2]) for y, v in vals.items()], unit)
+    flow("Revenue", {2024: 2894.3, 2023: 2161.7, 2022: 2263.9})
+    flow("CostOfSales", {2024: 1269.9541, 2023: 986.6, 2022: 915.5})                        # *
+    flow("ProfitLossFromOperatingActivities", {2024: 1322.3, 2023: 921.5, 2022: 1121.3})
+    flow("FinanceCosts", {2024: 10.4954, 2023: 11.9})                                       # *
+    flow("ProfitLossBeforeTax", {2024: 1405.84, 2023: 1006.4})                              # *
+    flow("ProfitLoss", {2024: 1157.5239, 2023: 838.5, 2022: 1016.9})                        # *
+    flow("ProfitLossAttributableToOwnersOfParent", {2024: 1158.3802, 2023: 838.5, 2022: 1016.5})   # *
+    flow("DilutedEarningsLossPerShare", {2024: 44.67, 2023: 32.34}, unit="TWD/shares", scale=1)  # *
+    flow("DilutedEarningsLossPerShare", {2024: 1.36}, unit="USD/shares", scale=1)          # * the convenience translation
+    flow("AdjustedWeightedAverageShares", {2024: 25.93, 2023: 25.93}, unit="shares")
+    flow("DepreciationExpense", {2024: 650.0})
+    flow("AmortisationExpense", {2024: 9.0})
+    flow("CashFlowsFromUsedInOperatingActivities", {2024: 1826.1771, 2023: 1241.8})         # *
+    flow("CashFlowsFromUsedInInvestingActivities", {2024: -864.8428})                        # *
+    flow("CashFlowsFromUsedInFinancingActivities", {2024: -346.301})                         # *
+    flow("PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities", {2024: 956.0, 2023: 949.8})
+    flow("DividendsPaidClassifiedAsFinancingActivities", {2024: 363.0552})                   # *
+    flow("ProceedsFromIssuingShares", {2024: 0.3})
+    inst("CashAndCashEquivalents", {2024: 2127.627, 2023: 1465.4})                           # *
+    inst("CurrentAssets", {2024: 3088.3521, 2023: 2194.0})                                   # *
+    inst("NoncurrentAssets", {2024: 3603.4126, 2023: 3338.2})                                # *
+    inst("Assets", {2024: 3088.3521 + 3603.4126, 2023: 5532.2})
+    inst("NoncurrentLiabilities", {2024: 1103.8372, 2023: 1004.0})                           # *
+    inst("Liabilities", {2024: 3088.3521 + 3603.4126 - 4279.2716, 2023: 1883.0})
+    inst("CurrentLiabilities", {2024: 3088.3521 + 3603.4126 - 4279.2716 - 1103.8372, 2023: 879.0})
+    inst("Equity", {2024: 4279.2716, 2023: 3649.2})                                          # *
+    inst("EquityAttributableToOwnersOfParent", {2024: 4244.2665, 2023: 3614.7})              # *
+    inst("LongtermBorrowings", {2024: 31.8244, 2023: 32.4})                                  # *
+    inst("NoncurrentPortionOfNoncurrentBondsIssued", {2024: 900.0, 2023: 914.0})
+    inst("CurrentPortionOfLongtermBorrowings", {2024: 2.0})
+    inst("ShorttermBorrowings", {2024: 5.0})
+    inst("Inventories", {2024: 286.9})
+    inst("IssuedCapital", {2024: 259.3})
+    put("Equity", [(None, "2024-12-31", 130505400000, "20-F", "2025-04-17")], unit="USD")     # * (convenience)
+    put("Assets", [(None, "2024-12-31", 204100000000, "20-F", "2025-04-17")], unit="USD")
+    return {"cik": 1046179, "entityName": "TAIWAN SEMICONDUCTOR MANUFACTURING CO LTD", "facts": {"ifrs-full": g, "dei": {}}}
+
+
+def test_ifrs_foreign_filer_tsm():
+    assert ss.detect_basis(tsm_facts()) == ("ifrs-full", "TWD")             # the USD convenience translation doesn't win
+    d = ss.build(tsm_facts(), fye="1231", ticker="TSM", facts_from=fs.facts_from)
+    assert d["currency"] == d["financialCurrency"] == "TWD" and d["taxonomy"] == "ifrs-full"
+    assert [r["date"] for r in d["income"]] == ["2024-12-31", "2023-12-31", "2022-12-31"] and d["incomeQuarterly"] == []
+    i, b, c = d["income"][0], d["balance"][0], d["cashflow"][0]
+    assert i["period"] == "FY" and i["calendarYear"] == "2024"
+    assert i["revenue"] == 2894.3 * TW and i["costOfRevenue"] == 1269.9541 * TW and i["_src"]["costOfRevenue"] == "CostOfSales"
+    assert i["netIncome"] == 1158.3802 * TW and i["_src"]["netIncome"] == "ProfitLossAttributableToOwnersOfParent"
+    assert i["epsdiluted"] == 44.67 and i["interestExpense"] == 10.4954 * TW and i["_src"]["interestExpense"] == "FinanceCosts"
+    assert abs(i["grossProfit"] - (2894.3 - 1269.9541) * TW) < 1 and i["_src"]["grossProfit"].startswith("derived")
+    assert i["depreciationAndAmortization"] == 659.0 * TW and "DepreciationExpense + AmortisationExpense" in i["_src"]["depreciationAndAmortization"]
+    assert b["totalCurrentLiabilities"] == (3088.3521 + 3603.4126 - 4279.2716 - 1103.8372) * TW
+    assert b["totalStockholdersEquity"] == 4244.2665 * TW and b["totalEquity"] == 4279.2716 * TW
+    assert abs(b["minorityInterest"] - (4279.2716 - 4244.2665) * TW) < 1
+    assert b["totalNonCurrentAssets"] == 3603.4126 * TW and b["_src"]["totalNonCurrentAssets"] == "NoncurrentAssets"
+    assert b["longTermDebt"] == (900.0 + 31.8244) * TW and "NoncurrentPortionOfNoncurrentBondsIssued + LongtermBorrowings" in b["_src"]["longTermDebt"]
+    assert b["shortTermDebt"] == 7.0 * TW and b["inventory"] == 286.9 * TW and b["commonStock"] == 259.3 * TW
+    assert c["operatingCashFlow"] == 1826.1771 * TW and c["netCashUsedForInvestingActivites"] == -864.8428 * TW
+    assert c["netCashUsedProvidedByFinancingActivities"] == -346.301 * TW and c["capitalExpenditure"] == -956.0 * TW
+    assert c["dividendsPaid"] == -363.0552 * TW and c["commonStockIssued"] == 0.3 * TW and c["cashAtEndOfPeriod"] == 2127.627 * TW
+    assert abs(c["freeCashFlow"] - (1826.1771 - 956.0) * TW) < 1
+    assert d["ttm"] is None and d["latest"]["annual"] == "2024-12-31" and d["latest"]["filed"] == "2025-04-17"
+    assert fs.facts_from(tsm_facts()) == {}                                   # the facts stay US GAAP in USD
+
+
+def test_us_gaap_in_another_currency_and_20f_annuals():
+    """BABA-like: a 20-F in US GAAP, in CNY - the statements in CNY; a 20-F in USD now counts as an annual report."""
+    cny = {"facts": {"us-gaap": {
+        "Revenues": {"units": {"CNY": F([("2024-04-01", "2025-03-31", 996347e6, "20-F", "2025-05-15"), ("2023-04-01", "2024-03-31", 941168e6, "20-F", "2024-05-23")])}},
+        "Assets": {"units": {"CNY": F([(None, "2025-03-31", 1804227e6, "20-F", "2025-05-15")])}},
+        "NetIncomeLoss": {"units": {"CNY": F([("2024-04-01", "2025-03-31", 129470e6, "20-F", "2025-05-15")])}}}}}
+    assert ss.detect_basis(cny) == ("us-gaap", "CNY")
+    d = ss.build(cny, fye="0331", ticker="BABA", facts_from=fs.facts_from)
+    assert d["currency"] == "CNY" and d["income"][0]["revenue"] == 996347e6 and d["income"][0]["calendarYear"] == "2025"
+    usd20f = {"facts": {"us-gaap": {"Revenues": {"units": {"USD": F([("2025-01-01", "2025-12-31", 2.6e9, "20-F", "2026-03-20")])}}}}}
+    f = fs.facts_from(usd20f)
+    assert f["revenue"]["annual"][0]["val"] == 2.6e9                          # CHKP-like: was dropped (10-K / 10-Q only)
+    assert ss.detect_basis({}) == ("us-gaap", "USD")
+
+
+def test_every_line_of_the_page():
+    """z221: the page's remaining lines - non-current totals, common stock, investing / financing, signs."""
+    cf = companyfacts()
+    g = cf["facts"]["us-gaap"]
+
+    def put(concept, rows, unit="USD"):
+        g.setdefault(concept, {"units": {}})["units"].setdefault(unit, []).extend(F(rows))
+    put("NetCashProvidedByUsedInInvestingActivities", [(FY26[0], FY26[1], -20421 * M, "10-K", K26)])
+    put("NetCashProvidedByUsedInFinancingActivities", [(FY26[0], FY26[1], -48364 * M, "10-K", K26)])
+    put("PaymentsToAcquireBusinessesNetOfCashAcquired", [(FY26[0], FY26[1], 1007 * M, "10-K", K26)])
+    put("RepaymentsOfLongTermDebt", [(FY26[0], FY26[1], 1250 * M, "10-K", K26)])
+    put("ProceedsFromIssuanceOfCommonStock", [(FY26[0], FY26[1], 490 * M, "10-K", K26)])
+    put("IncreaseDecreaseInOperatingCapital", [(FY26[0], FY26[1], 9000 * M, "10-K", K26)])
+    put("CommonStockValue", [(None, FY26[1], 24 * M, "10-K", K26)])
+    d = ss.build(cf, fye="0131", ticker="NVDA", facts_from=fs.facts_from)
+    b, c = d["balance"][0], d["cashflow"][0]
+    assert b["totalNonCurrentAssets"] == (206803 - 125605) * M and b["_src"]["totalNonCurrentAssets"] == "derived: total assets - current assets"
+    assert b["totalNonCurrentLiabilities"] == (49510 - 31920) * M and b["commonStock"] == 24 * M
+    assert c["netCashUsedForInvestingActivites"] == -20421 * M and c["netCashUsedProvidedByFinancingActivities"] == -48364 * M
+    assert c["acquisitionsNet"] == -1007 * M and c["debtRepayment"] == -1250 * M and c["commonStockIssued"] == 490 * M
+    assert c["changeInWorkingCapital"] == -9000 * M and c["_src"]["changeInWorkingCapital"].startswith("derived: - ")
+    q = d["balanceQuarterly"][0]
+    assert q["date"] == "2026-10-25" and q["totalNonCurrentAssets"] == (320000 - 200000) * M
+
+
 def test_fiscal_label():
     assert ss.fiscal_label("2026-01-25", "0131") == (2026, "Q4")
     assert ss.fiscal_label("2026-04-26", "0131") == (2027, "Q1")

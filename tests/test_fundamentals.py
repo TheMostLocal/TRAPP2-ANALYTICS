@@ -56,7 +56,7 @@ def test_facts_v4_revenue_total_first_and_new_items():
     dq = {x["end"]: round(x["val"], 2) for x in f["dps"]["quarterly"]}
     assert dq == {"2026-03-31": 0.25, "2026-06-30": 0.27, "2026-09-30": 0.28}, dq   # derived from the year-to-date figures
     assert f["debtCurrent"]["latest"]["val"] == 5e8 and f["preferred"]["latest"]["val"] == 2e9
-    assert fs.FACTS_VERSION == 4 and fs.KEEP["dps"] == (3, 7) and fs.KEEP["debtCurrent"] == (2, 3) and "da" in fs.FLOW_USD
+    assert fs.FACTS_VERSION == 5 and fs.KEEP["dps"] == (3, 7) and fs.KEEP["debtCurrent"] == (2, 3) and "da" in fs.FLOW_USD   # z220: v5 (+ the statements)
 
 
 # ------------------------------------------------------------------------------------------------------- TTM ---

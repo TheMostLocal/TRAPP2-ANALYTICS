@@ -416,6 +416,64 @@ def test_z218_cards_read_across_a_history_hole():
     assert c["markets.span"]["sev"] == "error" and "^IXIC (5 sessions)" in c["markets.span"]["title"]
 
 
+def _audit():
+    return {"build": "z220", "asOf": "2026-12-11T12:10:00Z",
+            "counts": {"equities": 2195, "withSec": 431, "withYahoo": 2149, "ok": 1640, "none": 1, "pendingSec": 1300, "heldBack": 5100,
+                       "listedDebt": 46, "fixed": 2, "items": 5},
+            "items": [{"id": "fin:ZZZ:none", "type": "dataCheck", "area": "Financials", "kind": "missing", "sev": "error", "ticker": "ZZZ", "mcap": 1e9,
+                       "label": "ZZZ: no financial statements at all", "detail": "x"},
+                      {"id": "fin:TSM:missing:abc", "type": "dataCheck", "area": "Financials", "kind": "missing", "sev": "error", "ticker": "TSM",
+                       "mcap": 1.2e12, "label": "TSM: 2 fields", "detail": "y",
+                       "fields": [{"stmt": "balance", "period": "2025-12-31", "field": "totalCurrentLiabilities", "label": "current liabilities"},
+                                  {"stmt": "income", "period": "2025-12-31", "field": "epsdiluted", "label": "diluted EPS"}]},
+                      {"id": "fin:NVDA:stale:2026-10-25", "type": "dataCheck", "area": "Financials", "kind": "stale", "sev": "stale", "ticker": "NVDA",
+                       "mcap": 4e12, "label": "NVDA stale", "detail": "z", "shown": "2026-07-31", "filedPeriod": "2026-10-25"},
+                      {"id": "fin:AAPL:disagree:income:2026-09-27:netIncome", "type": "dataCheck", "area": "Financials", "kind": "disagree",
+                       "sev": "watch", "ticker": "AAPL", "mcap": 3.5e12, "label": "AAPL differs", "detail": "w"},
+                      {"id": "fin:BX:identity:2026-09-30", "type": "dataCheck", "area": "Financials", "kind": "identity", "sev": "error",
+                       "ticker": "BX", "mcap": 1.5e11, "label": "BX doesn't add up", "detail": "v"}]}
+
+
+def test_z220_financials_and_review_feed():
+    now = datetime(2026, 12, 11, 15, 30, tzinfo=timezone.utc)
+    fx = fixture_set()
+    doc = mw.build(_src(fx), now)                                                   # no audit, no XTRAPP yet
+    c = _ids(doc)
+    assert c["fin.audit"]["sev"] == "error" and c["review.xtrapp"]["sev"] == "watch"
+    feed = doc["_feed"]
+    ids = [x["id"] for x in feed["items"]]
+    assert "wrap:bot.dialed:2026-12-10" in ids and "wrap:health.data/credit_index.json:2026-12-10" in ids
+    assert not any(i.startswith("wrap:macro.quad") for i in ids)                     # a divergence is information, not a review item
+    assert "wrap:fin.audit:2026-12-10" not in ids                                     # Financials checks are summaries; their cards go
+    assert c["bot.dialed"]["review"] == "wrap:bot.dialed:2026-12-10"
+    # the audit + a decision made in Review
+    fx[("TRAPP2-ANALYTICS", "data/fin/audit.json")] = _audit()
+    fx[("XTRAPP", "data/xtrapp_data.json")] = {"updatedAt": "2026-12-11T15:00:00Z", "reviewResolved": {
+        "wrap:bot.dialed:2026-12-10": "2026-12-11T15:10:00Z", "fin:BX:identity:2026-09-30": "2026-12-11T15:11:00Z"}}
+    doc = mw.build(_src(fx), now)
+    c, feed = _ids(doc), doc["_feed"]
+    ids = [x["id"] for x in feed["items"]]
+    assert "review.xtrapp" not in c and "fin.audit" not in c
+    assert c["bot.dialed"]["reviewed"] == "2026-12-11T15:10:00Z" and "wrap:bot.dialed:2026-12-10" not in ids
+    assert "fin:BX:identity:2026-09-30" not in ids and "fin.identity" not in c          # decided in Review: not raised again
+    assert c["fin.none"]["sev"] == "error" and "ZZZ" in c["fin.none"]["title"]
+    assert c["fin.missing"]["sev"] == "error" and "TSM" in c["fin.missing"]["title"] and "current liabilities (1)" in c["fin.missing"]["detail"]
+    assert c["fin.stale"]["sev"] == "stale" and "NVDA shows 2026-07-31 (SEC 2026-10-25)" in c["fin.stale"]["detail"]
+    assert c["fin.disagree"]["sev"] == "divergence" and c["fin.coverage"]["sev"] == "watch"
+    assert "1640 of 2195 equities complete" in c["fin.coverage"]["title"] and "1 cards reviewed" in c["fin.coverage"]["detail"]
+    fin_ids = [i for i in ids if i.startswith("fin:")]
+    assert fin_ids[:2] == ["fin:TSM:missing:abc", "fin:ZZZ:none"] and fin_ids[2] == "fin:NVDA:stale:2026-10-25"   # errors first, biggest first
+    assert all(x["source"] == "Financials audit" for x in feed["items"] if x["id"].startswith("fin:"))
+    assert feed["counts"]["reviewed"] == 2 and doc["review"]["open"] == len(feed["items"])
+    assert c["fin.missing"]["review"] == "fin"
+    order = [mw.SEV_ORDER[x["sev"]] for x in doc["checks"]]
+    assert order == sorted(order)
+    # an old audit is stale
+    fx[("TRAPP2-ANALYTICS", "data/fin/audit.json")]["asOf"] = "2026-12-09T12:00:00Z"
+    assert _ids(mw.build(_src(fx), now))["fin.age"]["sev"] == "stale"
+    assert len(json.dumps({k: v for k, v in doc.items() if k != "_feed"}, allow_nan=False)) < 70000
+
+
 if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)
     ok = fail = 0
     for name, fn in sorted((k, v) for k, v in dict(globals()).items() if k.startswith("test_") and callable(v)):

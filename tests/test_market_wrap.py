@@ -400,6 +400,22 @@ def test_main_never_fails():
         mw.Sources = orig
 
 
+def test_z218_cards_read_across_a_history_hole():
+    fx = fixture_set()
+    tl = fx[("TRAPP2-ANALYTICS", "data/trends/latest.json")]
+    t0 = datetime(2026, 12, 11, 15, 30, tzinfo=timezone.utc)
+    c = _ids(mw.build(_src(fx), t0))
+    assert "markets.span" not in c and "markets.gaps" not in c                     # clean cards: nothing said
+    g = tl["indices"]["^GSPC"]
+    g.update(historyGap={"n": 3, "missing": ["2026-12-08", "2026-12-09", "2026-12-10"], "through": "2026-12-10"},
+             priorFrom={"source": "tape", "date": "2026-12-10"})
+    c = _ids(mw.build(_src(fx), t0))
+    assert c["markets.gaps"]["sev"] == "stale" and "S&P 500: 3 through 2026-12-10" in c["markets.gaps"]["title"]
+    tl["indices"]["^IXIC"] = dict(g, sym="^IXIC", chgSessions=5)
+    c = _ids(mw.build(_src(fx), t0))
+    assert c["markets.span"]["sev"] == "error" and "^IXIC (5 sessions)" in c["markets.span"]["title"]
+
+
 if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)
     ok = fail = 0
     for name, fn in sorted((k, v) for k, v in dict(globals()).items() if k.startswith("test_") and callable(v)):

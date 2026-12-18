@@ -496,6 +496,97 @@ def test_main_reads_the_etfs_when_the_macro_book_is_out():
             tr.fetch_json, tr.DATA, tr.OUT = real
 
 
+# ---- z218: never a day's move across a missing session ---------------------------------------------------------
+def _dec(n, closes_to="2026-12-10"):
+    """n real NYSE sessions ending at closes_to (holiday-aware), rising gently."""
+    out, d = [], date.fromisoformat(closes_to)
+    while len(out) < n:
+        if tr.ontime.trading_day(d):
+            out.append(d.isoformat())
+        d -= timedelta(days=1)
+    return out[::-1]
+
+
+def test_z218_calendar_helpers():
+    assert tr.prev_session_iso("2026-12-14") == "2026-12-11"                   # Monday -> Friday
+    assert tr.prev_session_iso("2026-11-27") == "2026-11-25"                   # past Thanksgiving
+    assert tr.sessions_between("2026-12-10", "2026-12-17") == ["2026-12-11", "2026-12-14", "2026-12-15", "2026-12-16"]
+    assert tr.history_gaps("BTC-USD", ["2026-12-10", "2026-12-17"]) == []      # 24 h market: no session holes
+    assert tr.history_gaps("^GSPC", ["2026-12-09", "2026-12-10", "2026-12-16"]) == ["2026-12-11", "2026-12-14", "2026-12-15"]
+
+
+def test_z218_the_12_17_case_prior_close_from_the_tape():
+    """TRAPP2-1's ^GSPC history ends Dec 10 (7,046.57); the tape on 12-17 says close 7,196.60, prior close 6,974.08
+    (the real Dec 16). Before z218 the card said +2.13 % (against Dec 10); the move is +3.19 %."""
+    ds = _dec(260)
+    cl = [7000.0 + i * 0.5 for i in range(259)] + [7046.57]
+    r = [{"date": d, "close": c, "volume": 1e9} for d, c in zip(ds, cl)]
+    tp = tape(day="2026-12-17", et_min=1125, close={"^GSPC": 7196.6001}, prev={"^GSPC": 6974.0801}, op={"^GSPC": 7055.47}, open_=False)
+    c = tr.card("^GSPC", "S&P 500", r, tp)
+    assert c["date"] == "2026-12-17" and abs(c["prevClose"] - 6974.0801) < 1e-6
+    assert abs(c["chg"] - (7196.6001 / 6974.0801 - 1) * 100) < 1e-3 and c["dir"] == "green"
+    assert c["priorFrom"] == {"source": "tape", "date": "2026-12-16"} and "dataCheck" not in c
+    assert c["historyGap"]["missing"] == ["2026-12-11", "2026-12-14", "2026-12-15"] and c["historyGap"]["n"] == 3
+    assert "streak" not in c and "runNote" in c                                 # one green day after a hole: length unknown
+    assert "weeks" not in c and "week" not in c and "weekNote" in c
+    assert "chgSessions" not in c                                               # the day itself is one session
+    assert abs(c["gap"] - (7055.47 / 6974.0801 - 1) * 100) < 1e-3              # the open against the true prior close
+
+
+def test_z218_crypto_takes_no_session_prior_and_flags_nothing():
+    ds = _dec(60)
+    r = [{"date": d, "close": 50000.0 + i, "volume": 1} for i, d in enumerate(ds)]
+    tp = tape(day="2026-12-17", et_min=1125, close={"BTC-USD": 44984.0}, prev={"BTC-USD": 43988.5}, open_=False)
+    c = tr.card("BTC-USD", "Bitcoin", r, tp)
+    assert "priorFrom" not in c and "historyGap" not in c and "chgSessions" not in c
+
+
+def test_z218_change_across_a_hole_is_flagged_when_no_tape_prior():
+    ds = _dec(60)
+    r = [{"date": d, "close": 100.0 + i, "volume": 1} for i, d in enumerate(ds)]
+    tp = tape(day="2026-12-17", et_min=1125, close={"XLK": 165.48}, open_=False)    # no prior close on the tape
+    c = tr.card("XLK", "Technology", r, tp)
+    assert c["chgSessions"] == 5 and "priorFrom" not in c and "streak" not in c
+
+
+def test_z218_fill_history_gaps_from_the_day_tapes():
+    ds = _dec(60)
+    hist = {"XLK": [{"date": d, "close": 150.0 + i * 0.1} for i, d in enumerate(ds)],
+            "^GSPC": [{"date": d, "close": 7000.0 + i} for i, d in enumerate(ds)],
+            "BTC-USD": [{"date": d, "close": 50000.0} for d in ds]}
+    closes = {"2026-12-11": 156.07, "2026-12-14": 153.19, "2026-12-15": 152.0, "2026-12-16": 156.54}
+    asked = []
+
+    def day_tapes(d):
+        asked.append(d)
+        return [None, {"date": d, "close": {"XLK": closes[d]}}, {"date": "2026-01-01", "close": {"^GSPC": 1.0}}]
+    out = tr.fill_history_gaps(hist, "2026-12-17", day_tapes)
+    assert out["XLK"] == {"filled": ["2026-12-11", "2026-12-14", "2026-12-15", "2026-12-16"], "missing": []}
+    assert out["^GSPC"]["filled"] == [] and len(out["^GSPC"]["missing"]) == 4          # a day tape of another date is ignored
+    assert "BTC-USD" not in out and sorted(asked) == sorted(closes)                    # each day fetched once
+    d2, c2, _ = tr.series(hist["XLK"])
+    assert d2[-1] == "2026-12-16" and c2[-4:] == [156.07, 153.19, 152.0, 156.54] and hist["XLK"][-1]["filled"] == "day tape"
+    # the card is right with the filled history, and the run is counted again (no hole left)
+    tp = tape(day="2026-12-17", et_min=1125, close={"XLK": 165.48}, prev={"XLK": 156.54}, open_=False)
+    c = tr.card("XLK", "Technology", hist["XLK"], tp)
+    assert abs(c["chg"] - (165.48 / 156.54 - 1) * 100) < 1e-3 and "historyGap" not in c and c["streak"]["n"] == 2
+    assert tr.fill_history_gaps({"XLK": hist["XLK"]}, "2026-12-17", day_tapes) == {}  # nothing missing: no fetch
+    fut = {"GC=F": [{"date": d, "close": 3600.0} for d in ds]}
+    assert tr.fill_history_gaps(fut, "2026-12-17", day_tapes) == {}                   # futures: settlements, not tape closes
+    tp = tape(day="2026-12-17", et_min=1125, close={"GC=F": 3709.2}, prev={"GC=F": 3638.8}, open_=False)
+    g = tr.card("GC=F", "Gold", fut["GC=F"], tp)
+    assert "priorFrom" not in g and g["chgSessions"] == 5 and g["historyGap"]["n"] == 4
+
+
+def test_z218_history_rows_hold_no_change_across_a_hole():
+    ds = _dec(40) + ["2026-12-16"]
+    r = [{"date": d, "close": 100.0 + i} for i, d in enumerate(ds)]
+    rows_ = tr.history_rows(r, None, None)
+    last = rows_[-1]
+    assert last["date"] == "2026-12-16" and last["chg"] is None and last["run"] is None and last["missingBefore"] == 3
+    assert rows_[-2]["chg"] is not None
+
+
 if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)
     ok = fail = 0
     for name, fn in sorted((k, v) for k, v in dict(globals()).items() if k.startswith("test_") and callable(v)):

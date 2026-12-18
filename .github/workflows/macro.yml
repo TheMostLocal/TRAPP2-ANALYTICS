@@ -1,0 +1,56 @@
+# ============================================================
+#  >>> DESTINATION: TheMostLocal/TRAPP2-ANALYTICS
+#  >>> FILE PATH:   .github/workflows/macro.yml
+#  z222 - CPI FOR TODAY'S DOLLARS (pipeline/macro_cpi.py): CPI-U, all items, U.S. city average, not seasonally adjusted
+#  (BLS CUUR0000SA0 = FRED CPIAUCNS, 1913+), FRED for the history and the BLS API for the latest months (cross-checked),
+#  October 2025 (never published - funding lapse) estimated and labelled. Writes data/macro/cpi.json, which the app's
+#  Technical Analysis I/A mode and hover read ("$1.00 in Dec 2020 = $X today"). BLS releases each month's CPI at 08:30 ET
+#  around the middle of the next month; a daily run picks it up the same day. Runs on merge (push to this file or the
+#  script) so the file exists right away. No commit when nothing changed. Never touches other data.
+#  Secret (optional): FRED_API_KEY - the same free key the warning series use; without it FRED's public CSV is read.
+# ============================================================
+name: Macro - CPI for today's dollars
+
+on:
+  schedule:
+    - cron: '10 13 * * *'      # 0810 EST / 0910 EDT
+    - cron: '40 14 * * *'      # 0940 EST / 1040 EDT (after the 08:30 ET release either way)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'pipeline/macro_cpi.py'
+      - '.github/workflows/macro.yml'
+
+concurrency:
+  group: analytics-macro
+  cancel-in-progress: false
+
+jobs:
+  cpi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Self-test (offline, < 1 s)
+        run: python tests/test_macro_cpi.py
+      - name: CPI-U (FRED + BLS)
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: python pipeline/macro_cpi.py
+      - name: Commit & push
+        run: |
+          git config user.name "valuatio-macro"; git config user.email "actions@github.com"
+          [ -e data/macro ] && git add -A data/macro
+          git diff --staged --quiet && echo "No changes" && exit 0
+          git commit -q -m "macro: CPI-U $(python -c "import json;d=json.load(open('data/macro/cpi.json'));print(d['latest']['month'])") $(TZ=America/New_York date +%Y-%m-%d\ %H%M) ET [skip ci]"
+          for k in 1 2 3 4 5; do
+            if git push -q origin HEAD:main; then echo "pushed (attempt $k)"; exit 0; fi
+            git fetch -q origin main; git merge -X ours origin/main --no-edit -q || true; sleep $((k * 3))
+          done
+          echo "::warning::push failed after 5 attempts"

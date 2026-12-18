@@ -135,6 +135,8 @@ CHECKS += [
     ("FX / crypto cross-checks", "TRAPP2-1", "data/extras/checks.json", "doc", "daily", False),
     # z211: the computer that runs TRAPP2-1 - its status file is rewritten after every job (FX every 15 min, all week)
     ("Local runner (TRAPP2-1 on your computer)", "TRAPP2-1", "data/_runner/status.json", "doc", "fx", False),
+    # z222: CPI-U for the TA chart's I/A (today's dollars) - rewritten only when BLS publishes a month (mid-month)
+    ("CPI for today's dollars (I/A)", "TRAPP2-ANALYTICS", "data/macro/cpi.json", "doc", "monthly", False),
 ]
 RUNNER_NOTE = ("TRAPP2-1 runs on your computer (the local runner) - is it on, awake and online? Terminal: valuatio status "
                "(after a restart open Terminal once); its jobs' logs: ~/valuatio/state/logs")
@@ -211,6 +213,8 @@ def limit_minutes(rule, now_et):
         return 60 * (80 if now_et.weekday() in (6, 0, 1) else 40)   # Sunday → Tuesday reach back to Saturday's run
     if rule == "weekly":
         return 60 * 24 * 5
+    if rule == "monthly":                                            # z222: a monthly release (CPI) - 50 days
+        return 60 * 24 * 50
     return None
 
 

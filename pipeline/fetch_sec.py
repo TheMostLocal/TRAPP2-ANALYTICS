@@ -492,14 +492,25 @@ def _days(a, b):
     return (date.fromisoformat(b) - date.fromisoformat(a)).days
 
 
-def _concept_points(us, n):
-    """[(start|None, end, val, form, fy, fp, filed)] for one concept, the latest filing's figure per (start, end)."""
+# z221: a foreign private issuer's annual report (20-F, 40-F) counts as a 10-K; quarters come only from 10-Qs
+ANNUAL_FORMS = ("10-K", "20-F", "40-F")
+PERIODIC_FORMS = ANNUAL_FORMS + ("10-Q",)
+
+
+def is_annual(form):
+    return (form or "").startswith(ANNUAL_FORMS)
+
+
+def _concept_points(us, n, unit="USD"):
+    """[(start|None, end, val, form, fy, fp, filed)] for one concept, the latest filing's figure per (start, end).
+    z221: `unit` = the statements' currency (TWD for TSM's IFRS, CNY for BABA's US GAAP); per-share figures in
+    '<unit>/shares'."""
     units = (us.get(n) or {}).get("units") or {}
-    vals = units.get("USD") or units.get("USD/shares") or units.get("shares") or []
+    vals = units.get(unit) or units.get(unit + "/shares") or units.get("shares") or []
     best = {}
     for v in vals:
         end, start, form = v.get("end"), v.get("start"), v.get("form") or ""
-        if not end or v.get("val") is None or not (form.startswith("10-K") or form.startswith("10-Q")):
+        if not end or v.get("val") is None or not form.startswith(PERIODIC_FORMS):
             continue
         k = (start, end)
         if k not in best or (v.get("filed") or "") >= best[k][6]:
@@ -507,22 +518,24 @@ def _concept_points(us, n):
     return list(best.values())
 
 
-def facts_from(cf, concepts=None, flow=None, instant=None, keep=None, with_concept=False):
+def facts_from(cf, concepts=None, flow=None, instant=None, keep=None, with_concept=False, taxonomy="us-gaap", unit="USD"):
     """Compact as-filed series per line item: annual (10-K, ~1-year periods) and quarterly (~3-month). z187: all the
     item's concept names merged by period (priority order breaks ties), quarters a 10-Q reports only year-to-date
     derived from the YTD figures (Q2 = H1 - Q1, Q3 = 9M - H1, Q4 = FY - 9M; marked derived), plus ttm / latest.
     z220: concepts / flow / instant / keep default to the facts set; pipeline/sec_statements.py passes its own (the
-    full statements); with_concept=True tags each record with the concept it came from ("c")."""
+    full statements); with_concept=True tags each record with the concept it came from ("c").
+    z221: taxonomy ('us-gaap' / 'ifrs-full') and unit (the currency) - the statements read a foreign filer's own; the
+    facts stay us-gaap in USD. A 20-F / 40-F is an annual report like a 10-K."""
     concepts = CONCEPTS if concepts is None else concepts
     FLOW_USD = globals()["FLOW_USD"] if flow is None else flow           # noqa: N806 - the module names, shadowed
     INSTANT = globals()["INSTANT"] if instant is None else instant       # noqa: N806
     KEEP = globals()["KEEP"] if keep is None else keep                   # noqa: N806
-    us = ((cf or {}).get("facts") or {}).get("us-gaap") or {}
+    us = ((cf or {}).get("facts") or {}).get(taxonomy) or {}
     out = {}
     for key, names in concepts.items():
         ann, qtr, ytd, used = {}, {}, {}, {}
         for rank, n in enumerate(names):
-            pts = _concept_points(us, n)
+            pts = _concept_points(us, n, unit)
             for start, end, val, form, fy, fp, filed in pts:
                 rec = {"end": end, "val": val, "fy": fy, "fp": fp, "form": form, "filed": filed}
                 if with_concept:
@@ -532,7 +545,7 @@ def facts_from(cf, concepts=None, flow=None, instant=None, keep=None, with_conce
                         days = _days(start, end)
                     except ValueError:
                         continue
-                    if 330 <= days <= 400 and form.startswith("10-K"):
+                    if 330 <= days <= 400 and is_annual(form):
                         bucket = ann
                     elif 80 <= days <= 100:
                         bucket = qtr
@@ -546,7 +559,7 @@ def facts_from(cf, concepts=None, flow=None, instant=None, keep=None, with_conce
                     if key in FLOW_USD and bucket is qtr:
                         ytd.setdefault(start, {}).setdefault(end, (val, filed))  # Q1 opens it
                 else:
-                    bucket = ann if form.startswith("10-K") else qtr
+                    bucket = ann if is_annual(form) else qtr
                 prev = bucket.get(end)
                 # higher-priority concept wins a period it covers; within one concept the latest filing wins
                 if prev is None or used.get((id(bucket), end), 99) > rank or (used.get((id(bucket), end)) == rank and filed >= prev["filed"]):

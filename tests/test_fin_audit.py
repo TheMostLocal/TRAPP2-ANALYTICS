@@ -96,6 +96,28 @@ def test_merge_fixes_on_top():
     assert not fa.has_fix({"incomeQuarterly|2026-01-31|netIncome": {"del": True, "setAt": "x"}}, "income", "Quarterly", "2026-01-31", "netIncome")
 
 
+def test_merge_reporting_currency_and_empty_periods():
+    """z221: TSM's SEC statements in TWD + its Yahoo file in TWD -> Yahoo fills (the quarters); a USD Yahoo file doesn't;
+    Yahoo's all-blank fifth year is dropped."""
+    import test_sec_statements as S
+    sec = S.ss.build(S.tsm_facts(), fye="1231", ticker="TSM", facts_from=S.fs.facts_from)
+    y = {"ticker": "TSM", "source": "yahoo", "currency": "USD", "financialCurrency": "TWD", "updated": "2026-12-13T20:51:19Z",
+         "income": [{"date": "2024-12-31", "revenue": 2894.3e9, "ebitda": 2100e9, "researchAndDevelopmentExpenses": 204.2e9}, {"date": "2021-12-31"}],
+         "incomeQuarterly": [{"date": d, "revenue": v * 1e9, "netIncome": n * 1e9} for d, v, n in
+                             (("2025-09-30", 989.9, 452.3), ("2025-06-30", 933.8, 398.3), ("2025-03-31", 839.3, 361.6), ("2024-12-31", 868.5, 374.7))],
+         "balance": [], "cashflow": [], "balanceQuarterly": [{"date": "2025-09-30", "totalAssets": 7300e9}], "cashflowQuarterly": []}
+    m = fa.merge(y, sec)
+    assert m["currency"] == "TWD" and m["financialCurrency"] == "TWD" and m["source"] == "sec+yahoo"
+    a = m["income"][0]
+    assert a["revenue"] == 2894.3e9 and a["_src"]["revenue"] == "Revenue" and a["researchAndDevelopmentExpenses"] == 204.2e9
+    assert a["_src"]["researchAndDevelopmentExpenses"] == "yahoo" and a["ebitda"] == 1981.3e9 and a["_chk"]["ebitda"]["yahoo"] == 2100e9
+    assert [r["date"] for r in m["income"]] == ["2024-12-31", "2023-12-31", "2022-12-31"]          # the blank 2021 row dropped
+    assert [r["date"] for r in m["incomeQuarterly"]][:2] == ["2025-09-30", "2025-06-30"] and m["ttm"]["through"] == "2025-09-30"
+    assert m["latestBalance"] == "2025-09-30"
+    m = fa.merge(dict(y, financialCurrency="USD"), sec)                                            # another currency: no fill
+    assert m["incomeQuarterly"] == [] and "researchAndDevelopmentExpenses" not in m["income"][0]
+
+
 def test_audit_yahoo_only_today():
     """NVDA on 12-17: Yahoo only, no current liabilities, the SEC has the quarter to 2026-10-25."""
     secdoc = {"profile": {"sic": "3674"}, "periodic": {"period": "2026-10-25", "filed": "2026-12-09"}}
@@ -192,6 +214,13 @@ def test_run_end_to_end():
         card = [x for x in doc["items"] if x["ticker"] == "TSM"][0]
         assert not {"totalCurrentLiabilities", "epsdiluted"} & {f["field"] for f in card["fields"]} and card["sev"] == "watch"
         assert ids[0] == "fin:ZZZ:none"                                                      # errors first
+        # z221: TSM has a CIK - until the nightly bulk build has run, its gaps wait for it; after, they're real
+        (data / "sec" / "TSM.json").write_text(json.dumps({"ticker": "TSM", "cik": 1046179, "facts": {}}))
+        d2 = fa.run(books, data, {}, now="2026-12-18T03:05:00Z")
+        assert not any(x["ticker"] == "TSM" for x in d2["items"]) and d2["tickers"]["TSM"].get("p") == 1
+        (data / "fin" / "_bulk.json").write_text(json.dumps({"build": "z221", "counts": {"companies": 1800}}))
+        d2 = fa.run(books, data, {}, now="2026-12-18T03:06:00Z")
+        assert any(x["ticker"] == "TSM" for x in d2["items"]) and not d2["tickers"]["TSM"].get("p")
         # refreshed with the z220 mapping and Yahoo still has no current liabilities: a real gap, an error card, resolvable once
         (books / "TRAPP2-4" / "data" / "financials" / "TSM.json").write_text(json.dumps(dict(yahoo(), ticker="TSM", mapping="z220")))
         doc = fa.run(books, data, {}, now="2026-12-18T03:10:00Z")

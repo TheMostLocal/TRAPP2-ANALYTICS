@@ -16,10 +16,20 @@
 #    * fiscal-year labels from the company's own fiscal year end (NVDA's 2026-10-25 quarter = Q3 FY2027)
 #  -> data/fin/<T>.json (pipeline/fetch_sec.py writes it when it reads a company's facts; pipeline/fin_audit.py checks
 #  it against the books' Yahoo files; the app's finmerge.js puts SEC first, Yahoo in the gaps, your XTRAPP fixes on top)
+#
+#  z221 - MORE COMPANIES, EVERY LINE (owner 12-18 0028 ET: "Can we find a more accurate balance sheet to read from the
+#  net. I really need more data filled in here for more companies than just Nvidia"):
+#    * foreign private issuers: their 20-F / 40-F statements in IFRS (ifrs-full) or US GAAP, in the currency they report
+#      in (TSM: IFRS in TWD; BABA: US GAAP in CNY) - detect_basis() takes the taxonomy and currency of the newest annual
+#      facts with the most history (TSM's 20-F also carries a USD convenience translation of the latest year only)
+#    * every line of the page's three tables: non-current totals, common stock, long-term investments, investing /
+#      financing totals, acquisitions, investment purchases / sales, debt repaid, stock issued, the change in cash, cash
+#      at the end, the change in working capital
+#    * pipeline/sec_bulk.py builds them for every company at once from the SEC's nightly bulk file (companyfacts.zip)
 # ============================================================
 from datetime import date, timedelta
 
-VERSION = 1
+VERSION = 2                                        # z221: IFRS / any currency, every line
 
 # us-gaap concepts per line item, in priority order (the first a company reports for a period wins it)
 CONCEPTS = {
@@ -72,13 +82,101 @@ CONCEPTS = {
     "equity": ["StockholdersEquity"],
     "equityTotal": ["StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],
     "retainedEarnings": ["RetainedEarningsAccumulatedDeficit"],
+    # z221 - the rest of the page's lines
+    "noncurrentAssets": ["AssetsNoncurrent", "NoncurrentAssets"],
+    "noncurrentLiabilities": ["LiabilitiesNoncurrent"],
+    "commonStock": ["CommonStockValue", "CommonStocksIncludingAdditionalPaidInCapital"],
+    "ltInvest": ["LongTermInvestments", "MarketableSecuritiesNoncurrent", "AvailableForSaleSecuritiesDebtSecuritiesNoncurrent"],
+    "cashEnd": ["CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents", "CashAndCashEquivalentsAtCarryingValue"],
+    "investingCF": ["NetCashProvidedByUsedInInvestingActivities", "NetCashProvidedByUsedInInvestingActivitiesContinuingOperations"],
+    "financingCF": ["NetCashProvidedByUsedInFinancingActivities", "NetCashProvidedByUsedInFinancingActivitiesContinuingOperations"],
+    "acquisitions": ["PaymentsToAcquireBusinessesNetOfCashAcquired", "PaymentsToAcquireBusinessesGross"],
+    "investPurchases": ["PaymentsToAcquireInvestments", "PaymentsToAcquireAvailableForSaleSecuritiesDebt", "PaymentsToAcquireMarketableSecurities",
+                        "PaymentsToAcquireShortTermInvestments"],
+    "investSales": ["ProceedsFromSaleMaturityAndCollectionsOfInvestments", "ProceedsFromMaturitiesPrepaymentsAndCallsOfAvailableForSaleSecurities",
+                    "ProceedsFromSaleAndMaturityOfMarketableSecurities", "ProceedsFromSaleOfAvailableForSaleSecuritiesDebt"],
+    "debtRepay": ["RepaymentsOfLongTermDebt", "RepaymentsOfDebt", "RepaymentsOfSeniorDebt"],
+    "stockIssued": ["ProceedsFromIssuanceOfCommonStock", "ProceedsFromStockOptionsExercised",
+                    "ProceedsFromIssuanceOfSharesUnderIncentiveAndShareBasedCompensationPlansIncludingStockOptions"],
+    "netChangeCash": ["CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsPeriodIncreaseDecreaseIncludingExchangeRateEffect",
+                      "CashAndCashEquivalentsPeriodIncreaseDecrease",
+                      "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsPeriodIncreaseDecreaseExcludingExchangeRateEffect"],
+    "workingCapital": ["IncreaseDecreaseInOperatingCapital"],
 }
+
+# z221: the same line items in IFRS (ifrs-full; names checked on TSM's company facts 12-18) - a foreign private issuer's
+# 20-F / 40-F, in the currency it reports in
+IFRS_CONCEPTS = {
+    "revenue": ["Revenue", "RevenueFromContractsWithCustomers"],
+    "costOfRevenue": ["CostOfSales"],
+    "grossProfit": ["GrossProfit"],
+    "rnd": ["ResearchAndDevelopmentExpense"],
+    "sga": ["SellingGeneralAndAdministrativeExpense"],
+    "opex": ["OperatingExpenseExcludingCostOfSales"],
+    "operatingIncome": ["ProfitLossFromOperatingActivities"],
+    "interestExpense": ["InterestExpense", "FinanceCosts"],
+    "pretax": ["ProfitLossBeforeTax"],
+    "incomeTax": ["IncomeTaxExpenseContinuingOperations"],
+    "netIncome": ["ProfitLossAttributableToOwnersOfParent", "ProfitLoss"],
+    "epsDiluted": ["DilutedEarningsLossPerShare", "BasicAndDilutedEarningsLossPerShare"],
+    "epsBasic": ["BasicEarningsLossPerShare", "BasicAndDilutedEarningsLossPerShare"],
+    "dilutedShares": ["AdjustedWeightedAverageShares"],
+    "basicShares": ["WeightedAverageShares"],
+    "da": ["DepreciationAndAmortisationExpense",
+           "DepreciationAmortisationAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss"],
+    "depr": ["DepreciationExpense"],
+    "amort": ["AmortisationExpense"],
+    "ocf": ["CashFlowsFromUsedInOperatingActivities"],
+    "capex": ["PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"],
+    "sbc": ["AdjustmentsForSharebasedPayments", "ExpenseFromSharebasedPaymentTransactionsWithEmployees"],
+    "dividendsPaid": ["DividendsPaidClassifiedAsFinancingActivities", "DividendsPaid"],
+    "buybacks": ["PaymentsToAcquireOrRedeemEntitysShares"],
+    "cash": ["CashAndCashEquivalents"],
+    "stInvest": ["ShorttermInvestments", "CurrentInvestments"],
+    "receivables": ["TradeAndOtherCurrentReceivables", "CurrentTradeReceivables"],
+    "inventory": ["Inventories"],
+    "assetsCurrent": ["CurrentAssets"],
+    "ppe": ["PropertyPlantAndEquipment"],
+    "goodwill": ["Goodwill"],
+    "intangibles": ["IntangibleAssetsOtherThanGoodwill"],
+    "assets": ["Assets"],
+    "payables": ["TradeAndOtherCurrentPayables", "TradeAndOtherCurrentPayablesToTradeSuppliers", "CurrentTradePayables"],
+    "debtCurrent": ["CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings", "CurrentPortionOfLongtermBorrowings",
+                    "CurrentBondsIssuedAndCurrentPortionOfNoncurrentBondsIssued"],
+    "shortBorrow": ["ShorttermBorrowings"],
+    "deferredRevenue": ["CurrentContractLiabilities"],
+    "liabilitiesCurrent": ["CurrentLiabilities"],
+    "longTermDebt": ["NoncurrentPortionOfNoncurrentBorrowings", "NoncurrentBorrowings"],
+    "ltBonds": ["NoncurrentPortionOfNoncurrentBondsIssued"],
+    "ltLoans": ["LongtermBorrowings", "NoncurrentPortionOfNoncurrentLoansReceived"],
+    "liabilities": ["Liabilities"],
+    "liabilitiesAndEquity": ["EquityAndLiabilities"],
+    "equity": ["EquityAttributableToOwnersOfParent"],
+    "equityTotal": ["Equity"],
+    "retainedEarnings": ["RetainedEarnings"],
+    "noncurrentAssets": ["NoncurrentAssets"],
+    "noncurrentLiabilities": ["NoncurrentLiabilities"],
+    "commonStock": ["IssuedCapital"],
+    "ltInvest": ["NoncurrentInvestments", "InvestmentsAccountedForUsingEquityMethod"],
+    "cashEnd": ["CashAndCashEquivalents"],
+    "investingCF": ["CashFlowsFromUsedInInvestingActivities"],
+    "financingCF": ["CashFlowsFromUsedInFinancingActivities"],
+    "acquisitions": ["CashFlowsUsedInObtainingControlOfSubsidiariesOrOtherBusinessesClassifiedAsInvestingActivities"],
+    "debtRepay": ["RepaymentsOfBorrowingsClassifiedAsFinancingActivities", "RepaymentsOfBondsNotesAndDebentures", "RepaymentsOfNoncurrentBorrowings"],
+    "stockIssued": ["ProceedsFromIssuingShares", "ProceedsFromExerciseOfOptions"],
+    "netChangeCash": ["IncreaseDecreaseInCashAndCashEquivalents", "IncreaseDecreaseInCashAndCashEquivalentsBeforeEffectOfExchangeRateChanges"],
+}
+# a current-debt concept that already includes short-term borrowings (not added to them)
+TOTAL_CURRENT_DEBT = {"CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings", "DebtCurrent"}
 FLOW = {"revenue", "costOfRevenue", "grossProfit", "rnd", "sga", "opex", "costsAndExpenses", "operatingIncome", "interestExpense",
-        "pretax", "incomeTax", "netIncome", "da", "ocf", "capex", "sbc", "dividendsPaid", "buybacks"}
+        "pretax", "incomeTax", "netIncome", "da", "ocf", "capex", "sbc", "dividendsPaid", "buybacks",
+        "depr", "amort", "investingCF", "financingCF", "acquisitions", "investPurchases", "investSales", "debtRepay", "stockIssued",
+        "netChangeCash", "workingCapital"}
 INSTANT = {"cash", "stInvest", "receivables", "inventory", "assetsCurrent", "ppe", "goodwill", "intangibles", "assets", "payables",
            "debtCurrent", "shortBorrow", "deferredRevenue", "liabilitiesCurrent", "longTermDebt", "liabilities",
-           "liabilitiesAndEquity", "equity", "equityTotal", "retainedEarnings"}
-KEEP = {k: (7, 14) for k in CONCEPTS}          # records kept per item before assembly: 5 years / 8 quarters + room
+           "liabilitiesAndEquity", "equity", "equityTotal", "retainedEarnings",
+           "noncurrentAssets", "noncurrentLiabilities", "commonStock", "ltInvest", "cashEnd", "ltBonds", "ltLoans"}
+KEEP = {k: (7, 14) for k in set(CONCEPTS) | set(IFRS_CONCEPTS)}   # records kept per item before assembly: 5 years / 8 quarters + room
 N_ANNUAL, N_QUARTER = 5, 8
 
 # the page's field (FMP's name) <- the series key; derived fields are filled in assemble()
@@ -93,8 +191,15 @@ BALANCE = [("cashAndCashEquivalents", "cash"), ("shortTermInvestments", "stInves
            ("goodwill", "goodwill"), ("intangibleAssets", "intangibles"), ("totalAssets", "assets"),
            ("accountPayables", "payables"), ("deferredRevenue", "deferredRevenue"), ("totalCurrentLiabilities", "liabilitiesCurrent"),
            ("totalLiabilities", "liabilities"), ("totalStockholdersEquity", "equity"), ("totalEquity", "equityTotal"),
-           ("retainedEarnings", "retainedEarnings")]
-CASHFLOW = [("operatingCashFlow", "ocf"), ("stockBasedCompensation", "sbc"), ("depreciationAndAmortization", "da")]
+           ("retainedEarnings", "retainedEarnings"), ("totalNonCurrentAssets", "noncurrentAssets"),
+           ("totalNonCurrentLiabilities", "noncurrentLiabilities"), ("commonStock", "commonStock"), ("longTermInvestments", "ltInvest")]
+CASHFLOW = [("operatingCashFlow", "ocf"), ("stockBasedCompensation", "sbc"), ("depreciationAndAmortization", "da"),
+            ("netCashUsedForInvestingActivites", "investingCF"), ("netCashUsedProvidedByFinancingActivities", "financingCF"),
+            ("netChangeInCash", "netChangeCash"), ("cashAtEndOfPeriod", "cashEnd")]
+# z221: cash-flow lines with the page's sign whatever the filing's (payments negative, receipts positive)
+CF_SIGNED = (("acquisitionsNet", "acquisitions", -1), ("purchasesOfInvestments", "investPurchases", -1),
+             ("salesMaturitiesOfInvestments", "investSales", 1), ("debtRepayment", "debtRepay", -1),
+             ("commonStockIssued", "stockIssued", 1))
 
 
 def _d(s):
@@ -190,6 +295,13 @@ def _row(series, end, bucket, fye):
     gp, oi = v(inc, "grossProfit"), v(inc, "operatingIncome")
     derive(inc, "operatingExpenses", gp - oi if gp is not None and oi is not None else None, "gross profit - operating income")
     da = v(inc, "depreciationAndAmortization")
+    if da is None:                                   # z221: IFRS filers often tag depreciation and amortisation apart
+        dp, am = _pick(series, "depr", end, bucket), _pick(series, "amort", end, bucket)
+        if dp and dp.get("val") is not None:
+            da = dp["val"] + ((am or {}).get("val") or 0)
+            for r in (inc, cf):
+                r["depreciationAndAmortization"] = da
+                r["_src"]["depreciationAndAmortization"] = "derived: " + " + ".join(x["c"] for x in (dp, am) if x and x.get("c"))
     derive(inc, "ebitda", oi + da if oi is not None and da is not None else None, "operating income + D&A")
     if oi is not None:
         inc["ebit"] = oi
@@ -199,6 +311,8 @@ def _row(series, end, bucket, fye):
     derive(bal, "cashAndShortTermInvestments", cash + sti if cash is not None and sti is not None else cash, "cash + short-term investments")
     dc, sb = _pick(series, "debtCurrent", end, bucket), _pick(series, "shortBorrow", end, bucket)
     std = None
+    if dc and dc.get("c") in TOTAL_CURRENT_DEBT:
+        sb = None                                    # z221: that concept already includes short-term borrowings
     if dc or sb:
         std = (dc or {}).get("val") or 0
         std += (sb or {}).get("val") or 0
@@ -214,6 +328,18 @@ def _row(series, end, bucket, fye):
         else:
             bal["_src"]["longTermDebt"] = ltd.get("c") or "sec"
         bal["longTermDebt"] = lt
+    else:                                            # z221: IFRS - bonds issued + borrowings, each non-current, when no total
+        bo, lo = _pick(series, "ltBonds", end, bucket), _pick(series, "ltLoans", end, bucket)
+        parts = [x for x in (bo, lo) if x and x.get("val") is not None]
+        if parts:
+            lt = sum(x["val"] for x in parts)
+            ncl = _pick(series, "noncurrentLiabilities", end, bucket)
+            if len(parts) == 2 and ncl and ncl.get("val") is not None and lt > ncl["val"]:
+                lt = max(x["val"] for x in parts)    # more than all non-current liabilities: one includes the other
+                bal["_src"]["longTermDebt"] = "derived: the larger of " + " / ".join(x["c"] for x in parts) + " (their sum exceeds non-current liabilities)"
+            else:
+                bal["_src"]["longTermDebt"] = "derived: " + " + ".join(x["c"] for x in parts)
+            bal["longTermDebt"] = lt
     if std is not None or lt is not None:
         bal["totalDebt"] = (std or 0) + (lt or 0)
         bal["_src"]["totalDebt"] = "derived: short-term debt + long-term debt"
@@ -231,6 +357,9 @@ def _row(series, end, bucket, fye):
     ta = v(bal, "totalAssets")
     if ta is None and le and le.get("val") is not None:
         derive(bal, "totalAssets", le["val"], "liabilities and equity (= total assets)")
+    ta, tca, tl, tcl = v(bal, "totalAssets"), v(bal, "totalCurrentAssets"), v(bal, "totalLiabilities"), v(bal, "totalCurrentLiabilities")
+    derive(bal, "totalNonCurrentAssets", ta - tca if ta is not None and tca is not None else None, "total assets - current assets")
+    derive(bal, "totalNonCurrentLiabilities", tl - tcl if tl is not None and tcl is not None else None, "total liabilities - current liabilities")
     # cash flow
     capex = _pick(series, "capex", end, bucket)
     ocf = v(cf, "operatingCashFlow")
@@ -245,6 +374,15 @@ def _row(series, end, bucket, fye):
         if r and r.get("val") is not None:
             cf[field] = -abs(r["val"])
             cf["_src"][field] = _src(r)
+    for field, key, sign in CF_SIGNED:
+        r = _pick(series, key, end, bucket)
+        if r and r.get("val") is not None:
+            cf[field] = sign * abs(r["val"])
+            cf["_src"][field] = _src(r)
+    wc = _pick(series, "workingCapital", end, bucket)
+    if wc and wc.get("val") is not None:             # us-gaap's increase in operating capital is a use of cash
+        cf["changeInWorkingCapital"] = -wc["val"]
+        cf["_src"]["changeInWorkingCapital"] = "derived: - " + _src(wc)
     for r in (inc, bal, cf):
         if filed:
             r["fillingDate"] = filed
@@ -302,7 +440,9 @@ Q4_INCOME = ("revenue", "costOfRevenue", "grossProfit", "researchAndDevelopmentE
              "operatingExpenses", "operatingIncome", "interestExpense", "incomeBeforeTax", "incomeTaxExpense", "netIncome",
              "depreciationAndAmortization", "ebitda")
 Q4_CASH = ("operatingCashFlow", "stockBasedCompensation", "depreciationAndAmortization", "capitalExpenditure", "dividendsPaid",
-           "commonStockRepurchased", "freeCashFlow")
+           "commonStockRepurchased", "freeCashFlow", "netCashUsedForInvestingActivites", "netCashUsedProvidedByFinancingActivities",
+           "acquisitionsNet", "purchasesOfInvestments", "salesMaturitiesOfInvestments", "debtRepayment", "commonStockIssued",
+           "netChangeInCash", "changeInWorkingCapital")
 
 
 def _q4_fill(doc):
@@ -355,9 +495,43 @@ def ttm_block(doc):
     return out
 
 
+BASIS_CONCEPTS = ("Assets", "Revenues", "Revenue", "NetIncomeLoss", "ProfitLoss", "StockholdersEquity", "Equity", "Liabilities")
+PERIODIC = ("10-K", "10-Q", "20-F", "40-F")
+
+
+def detect_basis(cf):
+    """(taxonomy, currency) the company's statements are filed in: the newest periodic facts on its core lines, the
+    currency with the most of them on that filing date (TSM's 20-F also carries a USD convenience translation of the
+    latest year - TWD has the history). -> ('us-gaap', 'USD') when nothing says otherwise."""
+    facts = (cf or {}).get("facts") or {}
+    score = {}
+    for tax in ("us-gaap", "ifrs-full"):
+        t = facts.get(tax) or {}
+        for concept in BASIS_CONCEPTS:
+            for unit, vals in ((t.get(concept) or {}).get("units") or {}).items():
+                if len(unit) != 3 or not unit.isalpha() or not unit.isupper():
+                    continue                         # a currency (ISO 4217), not shares / pure / a per-share unit
+                for x in vals:
+                    if not str(x.get("form") or "").startswith(PERIODIC) or x.get("val") is None:
+                        continue
+                    k = (tax, unit)
+                    last, n = score.get(k, ("", 0))
+                    score[k] = (max(last, str(x.get("filed") or "")), n + 1)
+    if not score:
+        return "us-gaap", "USD"
+    (tax, unit), _ = max(score.items(), key=lambda kv: (kv[1][0], kv[1][1]))
+    return tax, unit
+
+
 def build(cf, fye=None, ticker=None, facts_from=None):
-    """The whole step from a companyfacts JSON. facts_from = pipeline/fetch_sec.py's (passed in: no import cycle)."""
-    series = facts_from(cf, CONCEPTS, FLOW, INSTANT, KEEP, with_concept=True)
+    """The whole step from a companyfacts JSON. facts_from = pipeline/fetch_sec.py's (passed in: no import cycle).
+    z221: in the company's own taxonomy and currency (detect_basis)."""
+    tax, unit = detect_basis(cf)
+    concepts = CONCEPTS if tax == "us-gaap" else IFRS_CONCEPTS
+    series = facts_from(cf, concepts, FLOW, INSTANT, KEEP, with_concept=True, taxonomy=tax, unit=unit)
     if not series.get("revenue") and not series.get("assets") and not series.get("netIncome"):
         return None
-    return assemble(series, fye, ticker)
+    doc = assemble(series, fye, ticker)
+    doc["currency"] = doc["financialCurrency"] = unit
+    doc["taxonomy"] = tax
+    return doc

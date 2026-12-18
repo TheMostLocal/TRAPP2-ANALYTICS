@@ -53,6 +53,20 @@
 #      Monday's close): the S&P 500, Nasdaq-100, Dow and Russell 2000 read from their ETFs in TRAPP2 (SPY / QQQ / DIA /
 #      IWM), the sector SPDRs, HYG and TLT from TRAPP2 too, with TRAPP2's tape; no VIX / 10-year / dollar / oil / gold /
 #      copper / bitcoin / NYSE until it is back - every card and the history say which symbol they came from.
+#
+#  z218 - NEVER A DAY'S MOVE ACROSS A MISSING SESSION. 12-17: TRAPP2-1's histories (from the local runner's mirror,
+#  through a cache that hadn't noticed the runner's 1457 ET re-upload) ended Dec 10, so every card took the Dec 10
+#  close as "the prior close": S&P 500 +2.13% shown vs +3.19% true (the members said +3.21% - the wrap's one error),
+#  XLE -5.0% vs +2.6%, BTC -10.8% vs +2.3%, the Dow / NYSE / 6 sectors with the wrong sign; the bot and QUANT read it.
+#    * the missing sessions are filled from the day tapes' official closes (TRAPP2-1's day file first, then the four
+#      books') - sector SPDRs, the VIX, HYG / TLT ...: rows marked "filled" (back-test 12-11..12-16 on TRAPP2's own
+#      histories: 17 series, every ETF / VIX fill exact; futures' tape closes are snapshots, not settlements - left out)
+#    * the tape's prior close IS the previous session's close: when the history (after the fill) still lacks that
+#      session, it is put in at that date (not for 24 h markets - crypto's "prior close" is yesterday, not a session)
+#    * whatever is still missing is said: the card's `historyGap` {n, missing, through}; a run (streak) or week that
+#      crosses a hole isn't counted (its length can't be known) - the card says so in `runNote`; a day's change that
+#      spans sessions is flagged (`chgSessions`) - the wrap lists every such card
+#  (pipeline/t21_mirror.py z218: a cached history is dropped once the runner has republished it.)
 # ============================================================
 import json
 import math
@@ -65,11 +79,13 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import factors as fct  # noqa: E402  (z206: the factor baskets and the day's label)
+import ontime  # noqa: E402  (z218: the repo's NYSE calendar - one calendar for ANALYTICS)
 
-BUILD = "z209"
+BUILD = "z218"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OUT = DATA / "trends"
@@ -93,6 +109,8 @@ SUSPECT = 0.40            # a member "moving" more than 40 % in a session is a d
 KEEP_HISTORY = 400        # rows in history.json
 BACKFILL = 12             # recent sessions given a daily record when missing (tapes kept ~15 sessions)
 FWD = (1, 5, 20)
+GAP_FILL_MAX = 12          # z218: missing sessions looked up in the day tapes per run (the books keep ~15)
+GAP_LOOK = 60              # z218: completed sessions checked for holes
 FACTORS_PATH = DATA / "derived" / "factors.json"     # z206: pipeline/factors.py (nightly)
 # z209: dealer gamma from the index ETFs' open interest (TRAPP2-OPTIONS market.json, every options pass) - next to the
 # price signature on the flows card; OI is the prior session's close, the gamma is at the latest chain's spot and IVs
@@ -175,6 +193,113 @@ def series(rows):
             by[d] = (c, _num(r.get("volume")))
     ds = sorted(by)
     return ds, [by[d][0] for d in ds], [by[d][1] for d in ds]
+
+
+# ------------------------------------------------------------------------------------- z218: the NYSE sessions ---
+def _d(s):
+    try:
+        return date.fromisoformat(str(s)[:10])
+    except (TypeError, ValueError):
+        return None
+
+
+def is_session(d):
+    d = _d(d) if not isinstance(d, date) else d
+    return bool(d) and ontime.trading_day(d)
+
+
+def prev_session_iso(day):
+    """The NYSE session before `day` (ISO) -> ISO, or None."""
+    d = _d(day)
+    if not d:
+        return None
+    d -= timedelta(days=1)
+    while not ontime.trading_day(d):
+        d -= timedelta(days=1)
+    return d.isoformat()
+
+
+def sessions_between(a, b):
+    """NYSE sessions strictly after a and strictly before b (ISO dates) -> [ISO]."""
+    da, db = _d(a), _d(b)
+    out = []
+    if not da or not db:
+        return out
+    d = da + timedelta(days=1)
+    while d < db and len(out) < 400:
+        if ontime.trading_day(d):
+            out.append(d.isoformat())
+        d += timedelta(days=1)
+    return out
+
+
+def all_day(sym):
+    """24-hour markets (crypto): their 'prior close' is the previous calendar day's, not a session's."""
+    return str(sym).upper().endswith("-USD")
+
+
+def history_gaps(sym, dates, look=GAP_LOOK):
+    """Sessions missing between consecutive history dates in the last `look` rows -> [ISO] (none for 24 h markets)."""
+    if all_day(sym) or len(dates) < 2:
+        return []
+    tail = dates[-look:]
+    miss = []
+    for a, b in zip(tail, tail[1:]):
+        miss += sessions_between(a, b)
+    return miss
+
+
+def settles_apart(sym):
+    """Futures: the history holds the exchange settlement; a tape's 1600 ET close or 'prior close' is a snapshot that
+    differs from it (back-test 12-11..12-16: CL / GC / HG fills off by up to 1.8 %, every ETF and the VIX exact) - so no
+    fills and no tape prior for them; their holes stay flagged."""
+    return str(sym).upper().endswith("=F")
+
+
+def fill_history_gaps(hist, ref_day, day_tapes):
+    """Fill each history's missing sessions (after its last row, before ref_day; and holes in the recent tail) from the
+    day tapes' official closes. hist {sym: rows} (changed in place: rows appended, marked "filled"); ref_day ISO (the
+    session being read - not filled itself); day_tapes(d) -> [tape, ...] for session d (first holding the symbol wins).
+    -> {sym: {"filled": [dates], "missing": [dates]}} for every symbol that had a hole."""
+    want = {}
+    for sym, rows in hist.items():
+        if not rows or all_day(sym) or settles_apart(sym):
+            continue
+        ds, _, _ = series(rows)
+        if not ds:
+            continue
+        miss = history_gaps(sym, ds) + sessions_between(ds[-1], ref_day)
+        if miss:
+            want[sym] = sorted(set(miss))
+    if not want:
+        return {}
+    days = sorted({d for m in want.values() for d in m})[-GAP_FILL_MAX:]
+    tapes = {}
+    for d in days:
+        try:
+            tapes[d] = [t for t in (day_tapes(d) or []) if t and str(t.get("date") or "")[:10] == d]
+        except Exception:
+            tapes[d] = []
+    out = {}
+    for sym, miss in want.items():
+        filled, still = [], []
+        add = []
+        for d in miss:
+            v = None
+            for t in tapes.get(d) or []:
+                v = _num((t.get("close") or {}).get(sym))
+                if v and v > 0:
+                    break
+                v = None
+            if v:
+                add.append({"date": d, "close": v, "volume": None, "filled": "day tape"})
+                filled.append(d)
+            else:
+                still.append(d)
+        if add:
+            hist[sym] = list(hist[sym]) + add
+        out[sym] = {"filled": filled, "missing": still}
+    return out
 
 
 def tape_point(sym, tape, last_date):
@@ -295,6 +420,13 @@ def card(sym, name, rows, tape=None, with_volume=False):
     if len(closes) < 30:
         return None
     tp = tape_point(sym, tape, dates[-1])
+    prior_from_tape = None
+    if tp and tp.get("prevClose") and not all_day(sym) and not settles_apart(sym) and is_session(tp["date"]):
+        ps = prev_session_iso(tp["date"])                             # z218: the tape's prior close IS that session's
+        if ps and ps > dates[-1]:
+            dates, closes, vols = dates + [ps], closes + [tp["prevClose"]], vols + [None]
+            prior_from_tape = ps
+    gaps = history_gaps(sym, dates + ([tp["date"]] if tp and is_session(tp["date"]) and tp["date"] > dates[-1] else []))
     hist_dates, hist_closes = list(dates), list(closes)            # completed sessions only
     if tp and tp["final"]:
         hist_dates.append(tp["date"])
@@ -311,6 +443,16 @@ def card(sym, name, rows, tape=None, with_volume=False):
     c = {"sym": sym, "name": name, "date": all_dates[i], "close": round(last, 4), "prevClose": round(prev, 4),
          "chg": round(chg * 100, 3), "dir": "red" if chg < 0 else "green" if chg > 0 else "flat",
          "final": not (tp and not tp["final"]), "asOf": (tp or {}).get("asOf") if tp else None}
+    if prior_from_tape:
+        c["priorFrom"] = {"source": "tape", "date": prior_from_tape}
+    span = len(sessions_between(all_dates[i - 1], all_dates[i])) if not all_day(sym) and is_session(all_dates[i]) else 0
+    if span:                                                           # z218: the change covers more than one session
+        c["chgSessions"] = span + 1
+    if gaps:
+        c["historyGap"] = {"n": len(gaps), "missing": gaps[-10:], "through": gaps[-1]}
+    # z218: a run that reaches back to a hole can't be counted (the move across the hole spans several sessions)
+    # (a run of n starting at index a also rests on the close before it being a turn: ds[a-2] -> ds[a-1])
+    crosses = (lambda ds, a: bool(gaps) and a >= 1 and any(g > ds[max(a - 2, 0)] for g in gaps))
     if tp and tp.get("prevClose") and abs(tp["prevClose"] / hist_closes[-1 if not tp["final"] else -2] - 1) > 0.005:
         c["dataCheck"] = f"the tape's prior close {tp['prevClose']} differs from the history's {round(hist_closes[-1 if not tp['final'] else -2], 2)}"
     if tp and tp.get("open"):
@@ -319,26 +461,35 @@ def card(sym, name, rows, tape=None, with_volume=False):
         c["fromOpen"] = round((last / tp["open"] - 1) * 100, 3)          # the session's move from its open
     # streak through the last COMPLETED session, and what today would make it
     done = current_run(hist_dates, hist_closes)
+    if done and crosses(hist_dates, hist_dates.index(done["from"])):
+        c["runNote"] = f"the run reaches back to a history gap ({len(gaps)} session(s) missing through {gaps[-1]}) - its length isn't known"
+        done, run_unknown = None, True
+    else:
+        run_unknown = False
     if done:
         done["context"] = run_context(hist_dates, hist_closes, done["dir"], done["n"])
         c["streak"] = done
     if tp and not tp["final"]:
         red = chg < 0
         c["provisional"] = {"now": "red" if red else "green" if chg > 0 else "flat"}
-        for scen in ("red", "green"):
+        for scen in (() if run_unknown else ("red", "green")):
             d = "down" if scen == "red" else "up"
             n = (done["n"] + 1) if (done and done["dir"] == d) else 1
             ctx = run_context(hist_dates, hist_closes, d, n, skip_last=bool(done and done["dir"] == d))
             c["provisional"][scen] = {"dir": d, "n": n, "context": ctx}
     else:
         cur = current_run(all_dates, all_closes)
+        if cur and crosses(all_dates, all_dates.index(cur["from"])):
+            c["runNote"] = f"the run reaches back to a history gap ({len(gaps)} session(s) missing through {gaps[-1]}) - its length isn't known"
+            c.pop("streak", None)
+            cur = None
         if cur and not (done and done.get("n") == cur["n"] and done.get("through") == cur["through"]):
             cur["context"] = run_context(all_dates, all_closes, cur["dir"], cur["n"])
             c["streak"] = cur
     # what the NEXT close makes the run, from completed sessions only (= the provisional scenarios in the session; the
     # next session's after the close / before the open) - lets the app keep the headline live from the tape between runs
     c["next"] = {"after": hist_dates[-1]}
-    for scen in ("red", "green"):
+    for scen in (() if run_unknown else ("red", "green")):
         d = "down" if scen == "red" else "up"
         n = (done["n"] + 1) if (done and done["dir"] == d) else 1
         c["next"][scen] = {"dir": d, "n": n, "context": run_context(hist_dates, hist_closes, d, n, skip_last=bool(done and done["dir"] == d))}
@@ -390,6 +541,9 @@ def card(sym, name, rows, tape=None, with_volume=False):
         y, w, _ = date.fromisoformat(d).isocalendar()
         wk[(y, w)] = (d, x)
     wl = [wk[k] for k in sorted(wk)]
+    if gaps and len(wl) >= 2 and gaps[-1] > (wl[-3][0] if len(wl) >= 3 else wl[0][0]):
+        wl = []                                                          # z218: a hole in the last two weeks
+        c["weekNote"] = f"weekly change not shown - {len(gaps)} session(s) missing from the history through {gaps[-1]}"
     if len(wl) >= 3:
         wd, wc = [x[0] for x in wl], [x[1] for x in wl]
         cw = current_run(wd, wc)
@@ -1193,11 +1347,16 @@ def history_rows(spx_rows, vix_rows, daily_dir, keep=KEEP_HISTORY):
     for d0, a, b in rs:
         for k in range(a, b + 1):
             run_at[k] = (d0, k - a + 1)
+    hole = {k for k in range(max(1, start - 260), len(cs)) if sessions_between(ds[k - 1], ds[k])}   # z218
     for k in range(start, len(cs)):
         rd, rn = run_at.get(k, (0, 0))
         row = {"date": ds[k], "spx": round(cs[k], 2), "chg": round((cs[k] / cs[k - 1] - 1) * 100, 3),
                "run": rn * (1 if rd > 0 else -1 if rd < 0 else 0), "dd52": round((cs[k] / hi[k] - 1) * 100, 2),
                "vix": vix.get(ds[k])}
+        if k in hole:                       # z218: sessions missing before this row - no one-day change, no run count
+            row.update(chg=None, run=None, missingBefore=len(sessions_between(ds[k - 1], ds[k])))
+        elif rn and any(j in hole for j in range(k - rn + 1, k + 1)):
+            row["run"] = None
         rec = _read(Path(daily_dir) / f"{ds[k]}.json") if daily_dir else None
         if rec and rec.get("internals"):
             i = rec["internals"]
@@ -1266,6 +1425,22 @@ def main():
         _write(OUT / "weights_base.json", {"asOf": wdate, "prices": base, "note": "each S&P 500 member's close on the holdings date - drifts the weights"})
     sectors = sector_map()
     daily = OUT / "daily"
+    # z218: sessions missing from the histories (the runner off for days) - filled from the day tapes' official closes
+    tday = str((tape or {}).get("date") or "")[:10]
+    ref = tday if is_session(tday) else now_utc().astimezone(ZoneInfo("America/New_York")).date().isoformat()
+    if not proxy:
+        _dt = {}
+
+        def day_tapes(d):
+            if d not in _dt:
+                _dt[d] = [book_tape(MACRO_BOOK, d)] + [book_tape(b, d) for b in BOOKS]
+            return _dt[d]
+        holes = fill_history_gaps(hist, ref, day_tapes)
+        if holes:
+            nf = sum(len(v["filled"]) for v in holes.values())
+            left = {k: v["missing"] for k, v in holes.items() if v["missing"]}
+            log(f"history gaps: {len(holes)} series had missing sessions - {nf} filled from the day tapes"
+                + (f"; still missing: " + ", ".join(f"{k} {len(v)} ({v[0]}..{v[-1]})" for k, v in sorted(left.items())) if left else ""))
     ds, cs, _ = series(hist[SPX])
     # backfill: recent sessions without a record, from the books' day tapes (members) and the history (index)
     missing = [d for d in ds[-BACKFILL:] if (_read(daily / f"{d}.json") or {}).get("state") != "final"]   # absent, or left provisional

@@ -56,7 +56,7 @@ if os.environ.get("WRAP_OFFLINE") != "1":
     except Exception:                             # noqa: BLE001 - GitHub only
         t21_mirror = None
 
-BUILD = "z216"
+BUILD = "z218"
 SCHEMA = "valuatio-market-wrap/v1"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -965,6 +965,34 @@ def build_checks(now, S, state, tl, th, health, mk, periods, macro, quad, cert, 
     else:
         out.append(chk("markets.history", "error", "Markets", "No S&P 500 history (TRAPP2-1 ^GSPC, mirror or GitHub)",
                        "Weekly and monthly changes need it."))
+    # z218: Today's Trends cards read across a hole in their history (a day's change over several sessions, a run that
+    # can't be counted) - the 12-17 fault: every card's prior close was Dec 10's, four signs flipped
+    if tl:
+        span, holes, tape_prior = [], [], []
+        for k in CARD_KEYS:
+            for sym, c in (tl.get(k) or {}).items():
+                if not isinstance(c, dict):
+                    continue
+                if c.get("chgSessions"):
+                    span.append(f"{sym} ({c['chgSessions']} sessions)")
+                elif c.get("historyGap"):
+                    holes.append(sym)
+                if c.get("priorFrom"):
+                    tape_prior.append(sym)
+        if span:
+            out.append(chk("markets.span", "error", "Markets",
+                           f"{len(span)} Today's Trends card(s) show a change over several sessions, not one: " + ", ".join(span[:8]),
+                           "Their history lacks the previous session and the tape had no prior close for it - the day's % is "
+                           "not a one-day move. The local runner's histories (valuatio run nightly) close the hole."))
+        if holes or tape_prior:
+            gp = ((mk.card("^GSPC") or {}).get("historyGap") or {})
+            out.append(chk("markets.gaps", "stale" if holes else "watch", "Markets",
+                           (f"{len(holes)} card(s) have sessions missing from their history" + (f" (S&P 500: {gp.get('n')} through {gp.get('through')})" if gp else ""))
+                           if holes else f"{len(tape_prior)} card(s) took the prior close from the tape (the history lacked it)",
+                           "Each day's change is still one session (the tape's prior close); runs and weekly changes that "
+                           "reach back to the hole aren't counted. Missing sessions are filled from the books' day tapes where "
+                           "they carry the symbol; the rest wait for TRAPP2-1's history.",
+                           cards=(holes or tape_prior)[:20]))
     # VIX vs the options desk's index IV
     vx, o = mk.card("^VIX"), (periods.get("daily") or {}).get("options") or {}
     oa = _t((opt or {}).get("asOf"))

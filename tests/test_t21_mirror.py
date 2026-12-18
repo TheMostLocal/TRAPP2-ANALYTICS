@@ -70,7 +70,7 @@ class Base(unittest.TestCase):
         os.environ.pop("T21_HISTORY", None)
         for k in t21.STATS:
             t21.STATS[k] = 0
-        t21._manifest.update(t=0.0, files=None)
+        t21._manifest.update(t=0.0, files=None, fail_t=0.0)
 
     def tearDown(self):
         t21.uninstall()
@@ -142,8 +142,45 @@ class Wrapper(Base):
         self.assertEqual(self.get(G + "data/history/SPY.json"), b"[[1,2]]")         # this process's cache
         self.get(G + "data/fx/rates.json")
         self.get(G + "data/fx/rates.json")                                           # FX: never cached
-        self.assertEqual([u for u, _ in n.seen], [h, M + "data/fx/rates.json", M + "data/fx/rates.json"])
+        self.assertEqual([u for u, _ in n.seen if not u.endswith("manifest.json")], [h, M + "data/fx/rates.json", M + "data/fx/rates.json"])
         self.assertEqual(t21.STATS["cached"], 1)
+        self.assertLessEqual(sum(1 for u, _ in n.seen if u.endswith("manifest.json")), 1)   # unreadable: asked once
+
+    def test_z218_cache_dropped_when_the_runner_republished(self):
+        import time as _time
+        h = M + "data/history/(5E)GSPC.json"
+        table = {h: b'[{"date":"2026-12-10","close":7046.57}]'}
+        n = self.net(table)
+        self.assertIn(b"12-10", self.get(G + "data/history/%5EGSPC.json"))
+        cache = t21._cache_path(h)
+        old = _time.time() - 3600                                  # cached an hour ago
+        os.utime(cache, (old, old))
+        # the runner republished 30 min ago (after the copy was cached): the mirror's copy is read again
+        man = {"files": [{"path": "data/history/^GSPC.json", "t": _time.strftime("%Y-%m-%dT%H:%M:%SZ", _time.gmtime(_time.time() - 1800))}]}
+        table[M + "data/_runner/manifest.json"] = json.dumps(man).encode()
+        table[h] = b'[{"date":"2026-12-16","close":6974.08}]'
+        t21._manifest.update(t=0.0, files=None, fail_t=0.0)
+        self.assertIn(b"12-16", self.get(G + "data/history/%5EGSPC.json"))
+        self.assertIn(b"12-16", open(cache, "rb").read())          # and the cache holds the new copy
+        # unchanged since it was cached (manifest time before the cache's): the cached copy, no new read
+        seen = len([u for u, _ in n.seen if u == h])
+        self.assertIn(b"12-16", self.get(G + "data/history/%5EGSPC.json"))
+        self.assertEqual(len([u for u, _ in n.seen if u == h]), seen)
+        # fetch_json (the module's own reader) applies the same rule; epoch-second manifest times too
+        os.utime(cache, (old, old))
+        man["files"][0]["t"] = int(_time.time() - 60)
+        table[M + "data/_runner/manifest.json"] = json.dumps(man).encode()
+        table[h] = b'[{"date":"2026-12-17","close":7196.60}]'
+        t21._manifest.update(t=0.0, files=None, fail_t=0.0)
+        self.assertEqual(t21.fetch_json(G + "data/history/%5EGSPC.json")[0]["date"], "2026-12-17")
+
+    def test_z218_parse_t(self):
+        self.assertEqual(t21._parse_t("1970-01-01T00:01:40Z"), 100.0)
+        self.assertEqual(t21._parse_t(100), 100.0)
+        self.assertEqual(t21._parse_t(100000), 100000.0)
+        self.assertEqual(t21._parse_t(1765000000000), 1765000000.0)
+        self.assertIsNone(t21._parse_t("nope"))
+        self.assertFalse(t21._runner_changed(None, 0))
 
     def test_gzip_asked_decoded_and_the_callers_agent_kept(self):
         n = self.net({M + "data/fx/rates.json": b'{"EUR":1.1}'}, gz=[M + "data/fx/rates.json"])

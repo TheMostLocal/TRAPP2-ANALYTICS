@@ -17,9 +17,12 @@ WHY THE OLD VERSION PUSHED 0 ROWS:
   empty list. research_grades.json keys its per-ticker grades under "byTicker".
 
 TIMEZONE:
-  updated_at is written as Eastern wall-clock time tagged +00:00, so the Supabase
-  table editor (which renders timestamptz in UTC) shows local Eastern time instead
-  of being 4 hours ahead. See now_iso().
+  z218: updated_at is the real instant, in UTC. Until z217 it was Eastern wall-clock
+  time tagged +00:00 (so the table editor showed Eastern time), which made every row
+  read 4-5 hours older than it was to anything that compares it with now() - the app
+  (research grades' age), freshness checks, the local runner's own check. The app
+  already writes true UTC to these tables, so the two writers now agree. Every run
+  re-upserts every row it owns, so older rows are corrected on the next run.
 
 z211 - TRAPP2-1 IS DISABLED ON GITHUB (since 11-24) and runs on the owner's computer (the local runner). Sections
 2-4 are TRAPP2-1's own files, so the runner pushes them itself, from its local copy (no download - the mirror's egress
@@ -160,8 +163,8 @@ def _eastern_now():
 
 
 def now_iso():
-    """Eastern wall-clock time, tagged +00:00 so Supabase's UTC display shows local."""
-    return _eastern_now().replace(tzinfo=timezone.utc).isoformat()
+    """z218: the current instant in UTC (was Eastern wall-clock time tagged +00:00 - read as 4-5 h old)."""
+    return datetime.now(timezone.utc).isoformat()
 
 
 # ------------------------------------------------------------------ http -----

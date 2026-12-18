@@ -1,0 +1,675 @@
+#!/usr/bin/env python3
+# ============================================================
+#  >>> DESTINATION: TheMostLocal/TRAPP2-ANALYTICS
+#  >>> FILE PATH:   pipeline/sec_more.py
+#  z219 - READ MORE THAN THE 10-K (owner 12-17: "read form 144s, form 4s, 10-Qs … who sold shares … make sure they
+#  are in the database for Leadership … 8-Ks should be the main source for changes … Good management should be
+#  followed, bad management shown"). Pure readers + the leadership timeline; pipeline/fetch_sec.py fetches and calls
+#  them, pipeline/sec_leadership_sync.py puts the result in Supabase.
+#
+#    Form 144  - notice of a PLANNED sale by an insider (filed the day of / before the sale): seller, relationship,
+#                broker, shares, market value, date, how the shares were acquired, the seller's sales in the past 3
+#                months, the Rule 10b5-1 plan's adoption date. parse_form144()
+#    Form 4    - the trade itself (z158 read it; z219 adds the owner's CIK, the shares held after, the 10b5-1 box,
+#                derivative rows - option exercises, RSU settlements). parse_form4 in fetch_sec.py
+#    8-K 5.02  - THE source for leadership changes: who left, who was appointed / elected / reinstated, as what,
+#                effective when, interim or not. item502_text() + parse_502() - regular 8-K wording, sentence by
+#                sentence; a 5.02 with nothing recognised is kept for review (never guessed)
+#    10-Q/10-K - the filing's own XBRL instance (<doc>_htm.xml): the quarter's headline, revenue by segment /
+#                product / region (the dimensions the company-facts API drops), customer concentration, buybacks
+#                and the authorisation left, dividends, the officers' and directors' 10b5-1 plans (Item 5, tagged
+#                since 2023), and the subsequent-events / legal notes as short excerpts. parse_instance()
+#    Leadership - one timeline per company from the 8-Ks (primary), Form 4 titles, Form 144 relationships and
+#                the 10-Q's plan table: leadership_timeline(); a person is the same person across forms by the
+#                name key (Form 4 'Kress Colette' = 8-K 'Colette M. Kress' = colette-kress) and the CIK where a
+#                form gives one.
+# ============================================================
+import html as _html
+import re
+import xml.etree.ElementTree as ET
+from datetime import date, datetime, timedelta
+
+# --------------------------------------------------------------------------------------------------- small helpers
+def _ln(tag):
+    return tag.rsplit("}", 1)[-1] if isinstance(tag, str) else ""
+
+
+def _kids(el, name):
+    return [c for c in el if _ln(c.tag) == name]
+
+
+def _find(el, *path):
+    """First descendant following local names (namespaces ignored)."""
+    cur = [el]
+    for p in path:
+        nxt = []
+        for c in cur:
+            nxt += [d for d in c.iter() if _ln(d.tag) == p and d is not c]
+        if not nxt:
+            return None
+        cur = nxt[:1]
+    return cur[0]
+
+
+def _all(el, name):
+    return [d for d in el.iter() if _ln(d.tag) == name]
+
+
+def _txt(el, *path):
+    e = _find(el, *path) if path else el
+    return (e.text or "").strip() if e is not None and e.text else ""
+
+
+def _num(v):
+    try:
+        x = float(str(v).replace(",", "").replace("$", "").strip())
+        return x if x == x else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _mdy(v):
+    """'12/14/2026' or '2026-12-14' -> ISO, else None."""
+    v = (v or "").strip()
+    m = re.match(r"^(\d{1,2})/(\d{1,2})/(\d{4})$", v)
+    if m:
+        try:
+            return date(int(m.group(3)), int(m.group(1)), int(m.group(2))).isoformat()
+        except ValueError:
+            return None
+    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})", v)
+    return m.group(0) if m else None
+
+
+MONTHS = {m: i for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july", "august",
+                                      "september", "october", "november", "december"], 1)}
+
+
+def _long_date(s):
+    """'November 11, 2026' -> '2026-11-11'."""
+    m = re.search(r"\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),?\s+(\d{4})", s or "", re.I)
+    if not m:
+        return None
+    try:
+        return date(int(m.group(3)), MONTHS[m.group(1).lower()], int(m.group(2))).isoformat()
+    except ValueError:
+        return None
+
+
+# ------------------------------------------------------------------------------------------------- people + titles
+SUFFIX = {"jr", "sr", "ii", "iii", "iv", "md", "phd", "cpa", "esq", "ttee", "trustee", "mr", "ms", "mrs", "dr"}
+
+
+def name_key(name):
+    """The same person across forms: lower-case word tokens, initials and suffixes dropped, sorted.
+    'Kress Colette' / 'Colette M. Kress' -> 'colette-kress'; 'Huang Jen Hsun' / 'Jen-Hsun Huang' -> 'hsun-huang-jen'."""
+    t = re.sub(r"[^a-z\s\-']", " ", str(name or "").lower()).replace("-", " ").replace("'", "")
+    toks = [w for w in t.split() if len(w) > 1 and w not in SUFFIX]
+    return "-".join(sorted(set(toks)))
+
+
+def flip_name(name):
+    """Form 4 / 144 order 'LAST FIRST M.' -> 'First M. Last' (the 8-K's order); one-word names and entities kept."""
+    n = display_name(name)
+    toks = n.split()
+    if len(toks) < 2 or re.search(r"\b(LLC|L\.?P|Inc|Corp|Trust|Fund|Partners|Holdings|Ltd|Co)\b\.?", n, re.I):
+        return n
+    return " ".join(toks[1:] + toks[:1])
+
+
+def display_name(name):
+    """Form 4 / 144 write 'LAST FIRST M.'; 8-Ks write 'First M. Last'. Title-case when all upper."""
+    n = re.sub(r"\s+", " ", str(name or "")).strip().strip(",")
+    return n.title() if n.isupper() else n
+
+
+TITLE_MAP = [  # (regex, canonical) - first match wins per fragment
+    (r"\bco-?chief executive officer\b|\bco-?ceo\b", "Co-CEO"),
+    (r"\bchief executive officer\b|\bceo\b", "CEO"),
+    (r"\bchief financial officer\b|\bcfo\b", "CFO"),
+    (r"\bchief operating officer\b|\bcoo\b", "COO"),
+    (r"\bchief accounting officer\b|\bprincipal accounting officer\b|\bcao\b", "CAO"),
+    (r"\bchief technology officer\b|\bcto\b", "CTO"),
+    (r"\bchief legal officer\b|\bgeneral counsel\b|\bclo\b", "General Counsel"),
+    (r"\bchief commercial officer\b", "Chief Commercial Officer"),
+    (r"\bchief compliance officer\b", "Chief Compliance Officer"),
+    (r"\bchief (?:information|digital) officer\b|\bcio\b", "CIO"),
+    (r"\bchief human resources officer\b|\bchief people officer\b", "CHRO"),
+    (r"\b(?:executive\s+)?chair(?:man|woman|person)?(?:\s+of\s+the\s+board)?\b", "Chair"),
+    (r"\blead independent director\b", "Lead Independent Director"),
+    (r"\bmember of the (?:company's\s+)?board\b|\bdirector\b|\bboard of directors\b|\bboard\b", "Director"),
+    (r"\bpresident\b", "President"),
+    (r"\btreasurer\b", "Treasurer"),
+    (r"\bsecretary\b", "Secretary"),
+]
+UNIQUE = {"CEO", "CFO", "COO", "CAO", "CTO", "General Counsel", "Chair", "President", "Chief Commercial Officer",
+          "Chief Compliance Officer", "CIO", "CHRO", "Treasurer", "Lead Independent Director"}
+
+
+def canon_titles(title):
+    """'President, Chief Executive Officer and a member of the Board' -> ['President', 'CEO', 'Director'];
+    'Interim Chief Executive Officer' -> ['Interim CEO']. Unknown text -> itself (trimmed) so nothing is lost."""
+    t = re.sub(r"\s+", " ", str(title or "")).strip(" ,.;")
+    if not t:
+        return []
+    out = []
+    for frag in re.split(r",|;|\band\b|&|/", t, flags=re.I):
+        f = frag.strip().lower()
+        if not f or f in ("a", "the", "its"):
+            continue
+        interim = "interim" in f or "acting" in f
+        got = None
+        if re.search(r"vice\s+president|\bevp\b|\bsvp\b", f) and not re.search(r"chief|officer|counsel", f):
+            got = re.sub(r"^(?:as|the|its|our)\s+", "", frag.strip().strip("."), flags=re.I)
+            got = got[:1].upper() + got[1:]
+            got = got.replace("evp", "EVP").replace("svp", "SVP").replace("Evp", "EVP").replace("Svp", "SVP")
+        for rx, c in ([] if got else TITLE_MAP):
+            if re.search(rx, f):
+                got = c
+                break
+        if got == "Director" and re.search(r"\b(?:non-)?executive vice president|vice president|\bevp\b|\bsvp\b", f):
+            got = None
+        if got is None:
+            if re.search(r"vice president|\bevp\b|\bsvp\b|officer|head of|controller", f):
+                got = frag.strip().strip(".").title().replace("Evp", "EVP").replace("Svp", "SVP")
+            elif out and re.search(r"(?:^|\s)(?:EVP|SVP|Vice President)$", out[-1]) and re.match(r"^[a-z][a-z &\-]{2,40}$", f) \
+                    and f not in ("sec", "secretary"):
+                out[-1] = out[-1] + ", " + frag.strip().title()          # 'EVP, Operations'
+                continue
+            else:
+                continue
+        got = ("Interim " + got) if interim and not got.startswith("Interim") else got
+        if got not in out:
+            out.append(got)
+    return out
+
+
+def base_title(t):
+    return re.sub(r"^Interim\s+", "", t or "")
+
+
+def kind_of(t):
+    return "director" if base_title(t) in ("Director", "Chair", "Lead Independent Director") else "officer"
+
+
+# ---------------------------------------------------------------------------------------------------- Form 144
+def form144_list(sub, today, days=365):
+    """[(filed, acc, doc)] Form 144 notices about this company (newest first)."""
+    r = (sub.get("filings") or {}).get("recent") or {}
+    cut = (today - timedelta(days=days)).isoformat()
+    rows = [(fd, acc, doc) for form, fd, acc, doc in zip(r.get("form") or [], r.get("filingDate") or [],
+                                                         r.get("accessionNumber") or [], r.get("primaryDocument") or [])
+            if form in ("144", "144/A") and fd >= cut]
+    return sorted(rows, reverse=True)
+
+
+def parse_form144(xml_bytes):
+    """A Form 144 notice -> {seller, sellerCik, relationship[], broker, shares, value, outstanding, saleDate, exchange,
+    cls, acquired[{date, nature, from, shares, payment}], past3m[{seller, date, shares, proceeds}], planDate, noticeDate,
+    remarks, gift}. Element names as the SEC's form144 schema (namespace ignored)."""
+    root = ET.fromstring(xml_bytes)
+    si = _find(root, "securitiesInformation")
+    rel = [(_txt(e) or "") for e in _all(root, "relationshipToIssuer") if (e.text or "").strip()]
+    acq = []
+    for e in _all(root, "securitiesToBeSold"):
+        acq.append({"date": _mdy(_txt(e, "acquiredDate")), "nature": _txt(e, "natureOfAcquisitionTransaction")[:80],
+                    "from": _txt(e, "nameOfPersonfromWhomAcquired")[:80], "shares": _num(_txt(e, "amountOfSecuritiesAcquired")),
+                    "payment": _txt(e, "natureOfPayment")[:60], "gift": _txt(e, "isGiftTransaction").upper() in ("Y", "TRUE", "1")})
+    past = []
+    for e in _all(root, "securitiesSoldInPast3Months"):
+        past.append({"seller": display_name(_txt(e, "sellerDetails", "name") or _txt(e, "name"))[:80],
+                     "date": _mdy(_txt(e, "saleDate")), "shares": _num(_txt(e, "amountOfSecuritiesSold")),
+                     "proceeds": _num(_txt(e, "grossProceeds"))})
+    plans = [_mdy(_txt(e)) for e in _all(root, "planAdoptionDate") if _mdy(_txt(e))]
+    seller = display_name(_txt(root, "nameOfPersonForWhoseAccountTheSecuritiesAreToBeSold"))
+    cik = _txt(root, "filerInfo", "filer", "filerCredentials", "cik") or _txt(root, "filerCredentials", "cik")
+    out = {"seller": seller, "sellerCik": int(cik) if cik.isdigit() else None, "relationship": rel,
+           "issuer": _txt(root, "issuerName"), "issuerCik": int(_txt(root, "issuerCik")) if _txt(root, "issuerCik").isdigit() else None,
+           "broker": (_txt(si, "brokerOrMarketmakerDetails", "name") if si is not None else "")[:80],
+           "cls": (_txt(si, "securitiesClassTitle") if si is not None else "")[:40],
+           "shares": _num(_txt(si, "noOfUnitsSold")) if si is not None else None,
+           "value": _num(_txt(si, "aggregateMarketValue")) if si is not None else None,
+           "outstanding": _num(_txt(si, "noOfUnitsOutstanding")) if si is not None else None,
+           "saleDate": _mdy(_txt(si, "approxSaleDate")) if si is not None else None,
+           "exchange": (_txt(si, "securitiesExchangeName") if si is not None else "")[:20],
+           "acquired": acq[:12], "past3m": past[:12], "planDate": min(plans) if plans else None,
+           "noticeDate": _mdy(_txt(root, "noticeDate")), "remarks": _txt(root, "remarks")[:300]}
+    out["price"] = round(out["value"] / out["shares"], 4) if out["value"] and out["shares"] else None
+    out["pctOut"] = round(out["shares"] / out["outstanding"] * 100, 5) if out["shares"] and out["outstanding"] else None
+    return out
+
+
+# ---------------------------------------------------------------------------------------------- 8-K Item 5.02
+def html_text(b):
+    """HTML bytes/str -> plain text (tags out, entities decoded, whitespace collapsed)."""
+    s = b.decode("utf-8", "replace") if isinstance(b, (bytes, bytearray)) else str(b or "")
+    s = re.sub(r"(?is)<(script|style|ix:header)\b.*?</\1>", " ", s)
+    s = re.sub(r"(?i)<br\s*/?>|</(p|div|tr|li|h\d|td)>", "\n", s)
+    s = re.sub(r"<[^>]+>", " ", s)
+    s = _html.unescape(s).replace("\xa0", " ")
+    s = re.sub(r"[ \t\r\f\v]+", " ", s)
+    return re.sub(r"\n\s*\n+", "\n", s).strip()
+
+
+def report_date(text):
+    m = re.search(r"Date of (?:Report|report)[^:]{0,80}:?\s*\(?[^)]*\)?\s*:?\s*([A-Z][a-z]+\s+\d{1,2},?\s+\d{4})", text or "")
+    return _long_date(m.group(1)) if m else None
+
+
+def item502_text(text):
+    """The Item 5.02 section of an 8-K's text (to the next item or the signatures), '' if none."""
+    hits = [m.start() for m in re.finditer(r"Item\s*5\.02", text or "", re.I)]
+    for st in hits:
+        tail = text[st:st + 12000]
+        if re.match(r"Item\s*5\.02\.?\s*[\-–—:]?\s*(?:\n|\s)*(?:Departure|Election|Appointment|Compensatory)", tail, re.I) or len(hits) == 1:
+            end = re.search(r"\n\s*Item\s*\d\.\d\d|\bItem\s*9\.01\b|\bSIGNATURES?\b", tail[10:])
+            return tail[: (end.start() + 10) if end else len(tail)].strip()
+    return ""
+
+
+_NM = r"(?:(?:Mr|Ms|Mrs|Dr)\.\s+)?((?:[A-Z][a-zA-Z'’\-]+|[A-Z]\.)(?:\s+(?:[A-Z]\.|[A-Z][a-zA-Z'’\-]+|de|van|von|da|del|la)){1,4}(?:,?\s+(?:Jr|Sr|II|III|IV)\.?)?)"
+_AGE = r"(?:,\s*(?:age\s*)?\d{2}(?:\s*years old)?,?)?"
+_OF = r"(?:as\s+|to\s+(?!the\s+Board)(?=[A-Z]|the\s+|its\s+|interim|acting)|to\s+serve\s+as\s+|to\s+the\s+(?:position|role|office)s?\s+of\s+|to\s+the\s+positions?\s+of\s+|to\s+be\s+(?:the\s+)?)"
+_POSS = r"(?:the\s+Company's\s+|its\s+|our\s+|the\s+|[A-Z][A-Za-z&.\-]+(?:\s+[A-Z][A-Za-z&.\-]+)?(?:'s|’s)\s+)?"
+_TITLE = r"((?:interim\s+|acting\s+)?[A-Za-z][A-Za-z ,&'’\-]{2,160}?)(?=,?\s+(?:effective|with\s+effect|as\s+of|following|while|until|subject|pending|replacing|succeeding|to\s+succeed|which|who|in\s+(?:connection|addition)|on\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)|from\s+which)\b|[.;:(]|$)"
+NOT_NAME = re.compile(r"\b(Board|Company|Corporation|Inc|Committee|Chief|Officer|President|Director|Directors|Executive|Vice|Item|Form|Exhibit|Section|Plan|Agreement|Report|Securities|Exchange|Compensation|Nominating|Governance|Audit|Annual|Meeting|Shareholders|Stockholders|The|On|In|As|Effective|Pursuant|Following)\b")
+WORDS = r"(?:the\s+)?(?:resignation|retirement|departure|notice\s+of\s+(?:resignation|retirement))"
+PATTERNS = [   # (regex, action) - checked on each sentence; the name group 1, the title group 2 when present
+    (rf"(?:accepted|received|announced)\s+{WORDS}\s+of\s+{_NM}{_AGE}(?:\s+(?:as|from\s+(?:his|her|their)\s+(?:position|role)s?\s+as)\s+{_POSS}{_TITLE})?", "resigned"),
+    (rf"{_NM}{_AGE}(?:\s+(?:informed|notified|advised)\s+[^.]{{0,120}}?(?:of\s+(?:his|her|their)\s+)?(?:decision|intention|intent|plan)\s+to)\s+(?:resign|retire|step\s+down|depart|leave)(?:\s+(?:from\s+(?:his|her|their)\s+(?:position|role)s?\s+)?as\s+{_POSS}{_TITLE})?", "resigned"),
+    (rf"{_NM}{_AGE}\s+(?:has\s+|have\s+)?(?:resigned|retired|stepped\s+down|departed|will\s+(?:resign|retire|step\s+down|depart))(?:\s+(?:from\s+(?:his|her|their)\s+(?:position|role|positions|roles)\s+)?(?:as|from)\s+{_POSS}{_TITLE})?", "resigned"),
+    (rf"(?:terminated\s+the\s+employment\s+of|removed)\s+{_NM}{_AGE}(?:\s+as\s+{_POSS}{_TITLE})?", "terminated"),
+    (rf"{_NM}{_AGE}\s+(?:was|has\s+been)\s+(?:terminated|removed)(?:\s+as\s+{_POSS}{_TITLE})?", "terminated"),
+    (rf"(?:not\s+to\s+stand|will\s+not\s+stand|did\s+not\s+stand)\s+for\s+re-?election[^.]{{0,60}}", "not standing"),
+    (rf"reinstated\s+{_NM}{_AGE}\s+(?:as|to)\s+{_POSS}{_TITLE}", "reinstated"),
+    (rf"(?:appointed|named|promoted|hired|designated)\s+{_NM}{_AGE}\s*{_OF}{_POSS}{_TITLE}", "appointed"),
+    (rf"{_NM}{_AGE}\s+(?:was|has\s+been|will\s+be|is)\s+(?:appointed|named|promoted|hired|designated)\s+(?:{_OF})?{_POSS}{_TITLE}", "appointed"),
+    (rf"elected\s+{_NM}{_AGE}\s+(?:as\s+a\s+(?:member|director)\s+of\s+|to\s+(?:serve\s+on\s+)?)(?:the\s+|its\s+)?(Board(?:\s+of\s+Directors)?)", "elected"),
+    (rf"{_NM}{_AGE}\s+(?:was|has\s+been|will\s+be)\s+elected\s+(?:as\s+a\s+(?:member|director)\s+of\s+|to\s+(?:serve\s+on\s+)?)(?:the\s+|its\s+)?(Board(?:\s+of\s+Directors)?)", "elected"),
+    (rf"elected\s+{_NM}{_AGE}\s+(?:as|to\s+serve\s+as)\s+{_POSS}{_TITLE}", "elected"),
+]
+
+
+def _sentences(t):
+    t = re.sub(r"\s+", " ", t or "")
+    # don't split after initials / Mr. / Inc. / Jr.
+    t = re.sub(r"\b(Mr|Ms|Mrs|Dr|Inc|Corp|Co|Jr|Sr|No|St|Ltd)\.", r"\1<dot>", t)
+    t = re.sub(r"\b([A-Z])\.", r"\1<dot>", t)
+    parts = re.split(r"(?<=[.;])\s+(?=[A-Z(])", t)
+    return [p.replace("<dot>", ".").strip() for p in parts if p.strip()]
+
+
+def _clean_name(n):
+    n = re.sub(r"^(?:Mr|Ms|Mrs|Dr)\.\s+", "", (n or "").strip(" ,"))
+    return n
+
+
+def _ok_name(n):
+    if not n or NOT_NAME.search(n):
+        return False
+    toks = [w for w in re.split(r"\s+", n) if w]
+    return 2 <= len(toks) <= 6 and sum(1 for w in toks if len(w.strip(".")) > 1) >= 2
+
+
+def parse_502(text, filed=None, acc=None, event_date=None, company=None):
+    """The changes an Item 5.02 announces -> ([{name, key, action, titles[], interim, effective, sentence}], recognised?).
+    action: appointed / elected / reinstated / resigned / terminated / not standing. Compensation-only 5.02 (5.02(e))
+    -> no changes and recognised True (nothing to change in the leadership table, the text is kept by the caller)."""
+    out, seen = [], set()
+    sec = item502_text(text) or text or ""
+    for s in _sentences(sec):
+        if re.match(r"Item\s*5\.02", s, re.I) and len(s) < 200:
+            continue
+        eff = None
+        if re.search(r"effective\s+immediately|immediately\s+effective", s, re.I):
+            eff = event_date or filed
+        d = _long_date(re.search(r"effective\s+(?:as\s+of\s+)?((?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s+\d{4})", s, re.I).group(1)) \
+            if re.search(r"effective\s+(?:as\s+of\s+)?(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d", s, re.I) else None
+        eff = d or eff or event_date or filed
+        for rx, action in PATTERNS:
+            for m in re.finditer(rx, s, re.I if action == "not standing" else 0):
+                if action == "not standing":
+                    pm = re.search(_NM, s[:m.start()][-160:])
+                    if not pm:
+                        continue
+                    nm, title = _clean_name(pm.group(1)), "Director"
+                else:
+                    nm = _clean_name(m.group(1))
+                    title = (m.group(2) if m.lastindex and m.lastindex >= 2 else None) or ""
+                if company and nm and nm.lower().startswith(company.lower()[:6]):
+                    continue
+                if not _ok_name(nm):
+                    continue
+                titles = canon_titles(title)
+                if not titles and action in ("elected",):
+                    titles = ["Director"]
+                k = (name_key(nm), action, tuple(titles))
+                if k in seen:
+                    continue
+                seen.add(k)
+                out.append({"name": nm, "key": name_key(nm), "action": action, "titles": titles,
+                            "interim": any(t.startswith("Interim") for t in titles), "effective": eff,
+                            "sentence": s[:400]})
+    # a name both resigning and being appointed in one sentence keeps both (CFO -> CEO moves are two events)
+    comp_only = bool(re.search(r"5\.02\s*\(e\)|compensatory arrangement|retention (?:award|grant|rsu)|base salary|equity award", sec, re.I))
+    return out, bool(out) or comp_only
+
+
+# --------------------------------------------------------------------------------------- 10-Q / 10-K XBRL instance
+def periodic_list(sub, today, days=400):
+    """[(filed, acc, doc, form, report)] the 10-Q / 10-K filings, newest first."""
+    r = (sub.get("filings") or {}).get("recent") or {}
+    cut = (today - timedelta(days=days)).isoformat()
+    rows = [(fd, acc, doc, form, rd) for form, fd, acc, doc, rd in zip(r.get("form") or [], r.get("filingDate") or [],
+                                                                       r.get("accessionNumber") or [], r.get("primaryDocument") or [],
+                                                                       r.get("reportDate") or [""] * len(r.get("form") or []))
+            if form in ("10-Q", "10-K") and fd >= cut]
+    return sorted(rows, reverse=True)
+
+
+def instance_name(doc):
+    """'nvda-20261025.htm' -> 'nvda-20261025_htm.xml' (EDGAR's extracted instance of an inline-XBRL filing)."""
+    d = str(doc or "").split("/")[-1]
+    return re.sub(r"\.html?$", "", d, flags=re.I) + "_htm.xml" if re.search(r"\.html?$", d, re.I) else None
+
+
+HEAD = {"Revenues": "revenue", "RevenueFromContractWithCustomerExcludingAssessedTax": "revenue",
+        "RevenueFromContractWithCustomerIncludingAssessedTax": "revenue", "GrossProfit": "grossProfit",
+        "OperatingIncomeLoss": "operatingIncome", "NetIncomeLoss": "netIncome", "EarningsPerShareDiluted": "epsDiluted",
+        "ResearchAndDevelopmentExpense": "rnd", "NetCashProvidedByUsedInOperatingActivities": "operatingCashFlowYtd",
+        "PaymentsForRepurchaseOfCommonStock": "buybackCashYtd", "StockRepurchasedDuringPeriodShares": "buybackShares",
+        "StockRepurchasedDuringPeriodValue": "buybackValue", "CommonStockDividendsPerShareDeclared": "dps",
+        "ShareBasedCompensation": "sbcYtd", "IncomeTaxExpenseBenefit": "tax"}
+INST = {"CashAndCashEquivalentsAtCarryingValue": "cash", "LongTermDebtNoncurrent": "longTermDebt", "LongTermDebt": "longTermDebtTotal",
+        "StockholdersEquity": "equity", "InventoryNet": "inventory", "AccountsReceivableNetCurrent": "receivables",
+        "StockRepurchaseProgramRemainingAuthorizedRepurchaseAmount1": "buybackLeft",
+        "RevenueRemainingPerformanceObligation": "rpo", "PurchaseObligation": "purchaseObligations",
+        "UnrecordedUnconditionalPurchaseObligationBalanceSheetAmount": "purchaseObligations"}
+REV = set(k for k, v in HEAD.items() if v == "revenue")
+SPLIT_AXES = {"ProductOrServiceAxis": "product", "StatementBusinessSegmentsAxis": "segment", "StatementGeographicalAxis": "region"}
+TEXT = {"SubsequentEventsTextBlock": "subsequentEvents", "CommitmentsAndContingenciesDisclosureTextBlock": "contingencies",
+        "LegalMattersAndContingenciesTextBlock": "legal", "ConcentrationRiskDisclosureTextBlock": "concentrationNote"}
+ARR = {"TrdArrIndName": "name", "TrdArrIndTitle": "title", "TrdArrAdoptionDate": "adopted", "TrdArrTerminationDate": "terminated",
+       "TrdArrExpirationDate": "expires", "TrdArrSecuritiesAggAvailAmt": "shares", "TrdArrDuration": "days",
+       "Rule10b51ArrAdoptedFlag": "rule10b5Adopted", "Rule10b51ArrTrmntdFlag": "rule10b5Terminated",
+       "NonRule10b51ArrAdoptedFlag": "nonRuleAdopted", "NonRule10b51ArrTrmntdFlag": "nonRuleTerminated"}
+
+
+def _member_label(m):
+    m = (m or "").split(":")[-1]
+    m = re.sub(r"Member$", "", m)
+    m = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", m)
+    return m.strip()
+
+
+def _days_between(a, b):
+    try:
+        return (date.fromisoformat(b) - date.fromisoformat(a)).days
+    except (TypeError, ValueError):
+        return None
+
+
+def parse_instance(xml_bytes, excerpt=700):
+    """An XBRL instance (10-Q / 10-K) -> the digest the app and the bot read:
+    {form, period, fy, fp, shares, quarter{...}, prior{...} (same quarter a year earlier), balance{...}, split{axis:
+    [{label, value, prior}]}, concentration[{customer, pct, of}], plans[{name, title, adopted|terminated, expires,
+    shares, rule}], text{subsequentEvents, legal, ...}}."""
+    root = ET.fromstring(xml_bytes)
+    ctx = {}
+    for c in root:
+        if _ln(c.tag) != "context":
+            continue
+        cid = c.get("id")
+        st = _txt(c, "startDate")
+        en = _txt(c, "endDate")
+        ins = _txt(c, "instant")
+        dims = {}
+        for m in _all(c, "explicitMember"):
+            dims[_ln(m.get("dimension", "")).split(":")[-1] or m.get("dimension", "").split(":")[-1]] = (m.text or "").strip()
+        for m in _all(c, "typedMember"):
+            ax = (m.get("dimension") or "").split(":")[-1]
+            v = " ".join((x.text or "").strip() for x in m.iter() if (x.text or "").strip())
+            dims[ax] = v
+        ctx[cid] = {"start": st[:10] or None, "end": (en or ins)[:10] or None, "instant": bool(ins), "dims": dims}
+    dei = {}
+    facts = []
+    for f in root:
+        ln = _ln(f.tag)
+        cref = f.get("contextRef")
+        if not cref or cref not in ctx:
+            continue
+        if ln in ("DocumentType", "DocumentPeriodEndDate", "DocumentFiscalYearFocus", "DocumentFiscalPeriodFocus",
+                  "EntityRegistrantName", "EntityCommonStockSharesOutstanding", "TradingSymbol"):
+            dei.setdefault(ln, (f.text or "").strip())
+            continue
+        if ln in HEAD or ln in INST or ln in TEXT or ln in ARR or ln == "ConcentrationRiskPercentage1":
+            facts.append((ln, cref, (f.text or "").strip() if ln not in TEXT else "".join(f.itertext()).strip()))
+    period = (dei.get("DocumentPeriodEndDate") or "")[:10]
+    if not re.match(r"\d{4}-\d{2}-\d{2}$", period):
+        ends = sorted({c["end"] for c in ctx.values() if c["end"]})
+        period = ends[-1] if ends else None
+    form = dei.get("DocumentType") or ""
+    q_len = (80, 100) if form.upper().startswith("10-Q") else (350, 380)
+
+    def is_main(c):          # the reporting period: a quarter (10-Q) or a year (10-K) ending on the period date
+        n = _days_between(c["start"], c["end"]) if c["start"] else None
+        return (not c["instant"]) and c["end"] == period and n is not None and q_len[0] <= n <= q_len[1]
+
+    def is_prior(c):
+        n = _days_between(c["start"], c["end"]) if c["start"] else None
+        e = _days_between(c["end"], period) if c["end"] else None
+        return (not c["instant"]) and n is not None and q_len[0] <= n <= q_len[1] and e is not None and 350 <= e <= 380
+
+    def is_ytd(c):
+        return (not c["instant"]) and c["end"] == period and c["start"] is not None
+    quarter, prior, ytd, bal = {}, {}, {}, {}
+    split = {}
+    conc, plans, text = [], {}, {}
+    for ln, cref, v in facts:
+        c = ctx[cref]
+        dims = c["dims"]
+        if ln in TEXT and not dims:
+            t = html_text(v)
+            if t and TEXT[ln] not in text:
+                text[TEXT[ln]] = t[:excerpt] + ("…" if len(t) > excerpt else "")
+            continue
+        if ln in ARR:
+            who = dims.get("IndividualAxis") or "_"
+            p = plans.setdefault(who, {})
+            key = ARR[ln]
+            if key in ("adopted", "terminated", "expires"):
+                p[key] = _mdy(v) or (_long_date(v) if v else None) or v[:20]
+            elif key in ("shares", "days"):
+                p[key] = _num(v)
+            elif key.endswith(("Adopted", "Terminated")):
+                if v.lower() in ("true", "1"):
+                    p.setdefault("flags", []).append(key)
+            else:
+                p[key] = v[:120]
+            ax = dims.get("TradingArrangementAxis") or ""
+            if ax:
+                p["arr"] = _member_label(ax)
+            continue
+        if ln == "ConcentrationRiskPercentage1":
+            pct = _num(v)
+            if pct is None:
+                continue
+            pct = pct * 100 if pct <= 1.0 else pct
+            cust = dims.get("MajorCustomersAxis") or dims.get("ConcentrationRiskByTypeAxis")
+            of = dims.get("ConcentrationRiskByBenchmarkAxis") or ""
+            if not (is_main(c) or (c["instant"] and c["end"] == period)):
+                continue
+            conc.append({"customer": _member_label(cust) if cust else "", "of": _member_label(of), "pct": round(pct, 2)})
+            continue
+        x = _num(v)
+        if x is None:
+            continue
+        if ln in INST:
+            if c["instant"] and c["end"] == period and not dims:
+                bal.setdefault(INST[ln], x)
+            continue
+        key = HEAD[ln]
+        if not dims:
+            if is_main(c):
+                quarter.setdefault(key, x)
+            elif is_prior(c):
+                prior.setdefault(key, x)
+            elif key.endswith("Ytd") and is_ytd(c):
+                ytd[key] = max(ytd.get(key, x), x) if key != "buybackCashYtd" else max(ytd.get(key, x), x)
+            continue
+        if ln in REV and len(dims) == 1:
+            ax, mem = next(iter(dims.items()))
+            kind = SPLIT_AXES.get(ax)
+            if not kind:
+                continue
+            row = split.setdefault(kind, {}).setdefault(mem, {"label": _member_label(mem)})
+            if is_main(c):
+                row.setdefault("value", x)
+            elif is_prior(c):
+                row.setdefault("prior", x)
+    for k in ("operatingCashFlowYtd", "buybackCashYtd", "sbcYtd"):
+        if k in ytd:
+            quarter[k] = ytd[k]
+    rev = quarter.get("revenue")
+    if rev and quarter.get("grossProfit") is not None:
+        quarter["grossMargin"] = round(quarter["grossProfit"] / rev * 100, 2)
+    if rev and quarter.get("operatingIncome") is not None:
+        quarter["operatingMargin"] = round(quarter["operatingIncome"] / rev * 100, 2)
+    if rev and prior.get("revenue"):
+        quarter["revenueYoY"] = round((rev / prior["revenue"] - 1) * 100, 2)
+    sp = {}
+    for kind, rows in split.items():
+        lst = [r for r in rows.values() if r.get("value") is not None]
+        for r in lst:
+            if r.get("prior"):
+                r["yoy"] = round((r["value"] / r["prior"] - 1) * 100, 2)
+            if rev:
+                r["share"] = round(r["value"] / rev * 100, 2)
+        if lst:
+            sp[kind] = sorted(lst, key=lambda r: -r["value"])[:12]
+    pl = []
+    for who, p in plans.items():
+        if not p.get("name") and who == "_":
+            continue
+        p.setdefault("name", _member_label(who))
+        p["action"] = "terminated" if p.get("terminated") or any("Terminated" in f for f in p.get("flags") or []) else "adopted"
+        p["rule"] = "non-Rule 10b5-1" if any(f.startswith("nonRule") for f in p.get("flags") or []) else "Rule 10b5-1"
+        p.pop("flags", None)
+        p["key"] = name_key(p["name"])
+        pl.append(p)
+    uniq = {}
+    for c in conc:
+        uniq[(c["customer"], c["of"])] = c
+    shares = _num(dei.get("EntityCommonStockSharesOutstanding"))
+    return {"form": form, "period": period, "fy": dei.get("DocumentFiscalYearFocus"), "fp": dei.get("DocumentFiscalPeriodFocus"),
+            "company": dei.get("EntityRegistrantName"), "shares": shares, "quarter": quarter, "prior": prior, "balance": bal,
+            "split": sp, "concentration": sorted(uniq.values(), key=lambda c: -c["pct"])[:12],
+            "plans": sorted(pl, key=lambda p: p.get("adopted") or p.get("terminated") or "")[:30], "text": text}
+
+
+# ------------------------------------------------------------------------------------------- leadership timeline
+def leadership_timeline(events, f4, f144, plans=None, today=None):
+    """One company's leadership, built from its filings. 8-K 5.02 events lead; Form 4 titles, Form 144 relationships
+    and 10-Q plan titles fill in who holds what when no 8-K says so.
+    events: [{name, key, action, titles[], interim, effective, acc, filed}] (8-K)
+    f4:     [{owner, ownerCik?, role, date, acc}] (Form 4 rows)
+    f144:   [{seller, sellerCik, relationship[], filed, acc}] (Form 144)
+    -> {people: {key: {name, cik, roles[{title, kind, status, start, end, source, acc, endInferred?}], events[...],
+                       sold144{n, shares, value, last}, form4{first, last, titles[]}}}, changes[...]}"""
+    people = {}
+
+    def person(key, name, cik=None):
+        p = people.setdefault(key, {"name": name, "cik": cik, "roles": [], "events": []})
+        if cik and not p.get("cik"):
+            p["cik"] = cik
+        if name and (len(name) > len(p.get("name") or "") and not name.isupper()):
+            p["name"] = name
+        return p
+    open_roles = {}            # (title) -> [(key, role)] currently held
+    changes = []
+    for e in sorted(events or [], key=lambda e: (e.get("effective") or e.get("filed") or "", e.get("acc") or "")):
+        p = person(e["key"], e["name"])
+        p["events"].append({k: e.get(k) for k in ("action", "titles", "effective", "filed", "acc", "interim")})
+        eff = e.get("effective") or e.get("filed")
+        titles = e.get("titles") or []
+        if e["action"] in ("appointed", "elected", "reinstated"):
+            for t in titles:
+                base = base_title(t)
+                if not t.startswith("Interim") and base in UNIQUE:
+                    for k2, r2 in list(open_roles.get(base, [])) + list(open_roles.get("Interim " + base, [])):
+                        if k2 != e["key"] and r2["status"] != "former":
+                            r2.update(end=eff, status="former", endInferred=True, endNote=f"{people[k2]['name']} succeeded by {e['name']} ({e['action']} {eff})")
+                    open_roles[base] = [(k, r) for k, r in open_roles.get(base, []) if r["status"] != "former"]
+                    open_roles["Interim " + base] = []
+                cur = next((r for r in p["roles"] if r["title"] == t and r["status"] != "former"), None)
+                if cur:
+                    continue
+                r = {"title": t, "kind": kind_of(t), "status": "interim" if t.startswith("Interim") else "current", "start": eff,
+                     "end": None, "source": "8-K", "acc": e.get("acc")}
+                p["roles"].append(r)
+                open_roles.setdefault(t, []).append((e["key"], r))
+            changes.append({"date": eff, "name": p["name"], "key": e["key"], "action": e["action"], "titles": titles, "acc": e.get("acc")})
+        elif e["action"] in ("resigned", "terminated", "not standing"):
+            held = [r for r in p["roles"] if r["status"] != "former"]
+            hit = [r for r in held if not titles or r["title"] in titles or base_title(r["title"]) in [base_title(t) for t in titles]]
+            if not hit:
+                for t in (titles or ["(role not stated)"]):
+                    r = {"title": t, "kind": kind_of(t), "status": "former", "start": None, "end": eff, "source": "8-K", "acc": e.get("acc")}
+                    p["roles"].append(r)
+            for r in hit:
+                r.update(status="former", end=eff, endAcc=e.get("acc"))
+            changes.append({"date": eff, "name": p["name"], "key": e["key"], "action": e["action"], "titles": titles, "acc": e.get("acc")})
+    # Form 4: the title on each filing (officer title / director / 10 % owner)
+    for t in sorted(f4 or [], key=lambda t: t.get("date") or ""):
+        nm = flip_name(t.get("owner"))
+        k = name_key(nm)
+        if not k:
+            continue
+        p = person(k, nm, t.get("ownerCik"))
+        f = p.setdefault("form4", {"first": t.get("date"), "last": t.get("date"), "titles": []})
+        f["last"] = max(f["last"] or "", t.get("date") or "")
+        for ti in canon_titles(t.get("role") or "") or ([t.get("role")] if t.get("role") and "10%" not in t.get("role") else []):
+            if ti and ti not in f["titles"]:
+                f["titles"].append(ti)
+        if "10% owner" in (t.get("role") or ""):
+            f["tenPct"] = True
+    for x in f144 or []:
+        nm = flip_name(x.get("seller"))
+        k = name_key(nm)
+        if not k:
+            continue
+        p = person(k, nm, x.get("sellerCik"))
+        s = p.setdefault("sold144", {"n": 0, "shares": 0.0, "value": 0.0, "last": None, "rel": []})
+        s["n"] += 1
+        s["shares"] += x.get("shares") or 0
+        s["value"] += x.get("value") or 0
+        s["last"] = max(s["last"] or "", x.get("saleDate") or x.get("filed") or "")
+        for r in x.get("relationship") or []:
+            if r not in s["rel"]:
+                s["rel"].append(r)
+    for pl in plans or []:
+        k = pl.get("key") or name_key(pl.get("name"))
+        if not k:
+            continue
+        p = person(k, display_name(pl.get("name")))
+        p.setdefault("plans", []).append({kk: pl.get(kk) for kk in ("action", "adopted", "terminated", "expires", "shares", "rule", "title")})
+    # who holds a role now, where no 8-K said: the latest Form 4 titles (as reported) / 10-Q plan titles
+    for k, p in people.items():
+        have = {base_title(r["title"]) for r in p["roles"]}
+        for ti in (p.get("form4") or {}).get("titles") or []:
+            if base_title(ti) not in have:
+                ended = any(r["status"] == "former" and base_title(r["title"]) == base_title(ti) for r in p["roles"])
+                p["roles"].append({"title": ti, "kind": kind_of(ti), "status": "former" if ended else "reported",
+                                   "start": None, "end": None, "source": "Form 4", "asOf": p["form4"]["last"]})
+                have.add(base_title(ti))
+        if not p["roles"] and p.get("sold144"):
+            for r in p["sold144"]["rel"]:
+                p["roles"].append({"title": r.title(), "kind": "director" if "director" in r.lower() else "officer",
+                                   "status": "reported", "start": None, "end": None, "source": "Form 144", "asOf": p["sold144"]["last"]})
+        if not p["roles"] and p.get("plans"):                       # the 10-Q's plan table names the title
+            for ti in canon_titles(next((x.get("title") for x in p["plans"] if x.get("title")), "")):
+                p["roles"].append({"title": ti, "kind": kind_of(ti), "status": "reported", "start": None, "end": None,
+                                   "source": "10-Q", "asOf": max((x.get("adopted") or x.get("terminated") or "") for x in p["plans"]) or None})
+        for r in p["roles"]:
+            r.setdefault("kind", kind_of(r["title"]))
+    return {"people": people, "changes": sorted(changes, key=lambda c: c["date"] or "", reverse=True)}

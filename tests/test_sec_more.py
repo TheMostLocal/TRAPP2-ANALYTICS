@@ -1,0 +1,336 @@
+# ============================================================
+#  >>> DESTINATION: TheMostLocal/TRAPP2-ANALYTICS
+#  >>> FILE PATH:   tests/test_sec_more.py
+#  z219 - Form 144, 8-K Item 5.02, 10-Q / 10-K XBRL instance and the leadership timeline (pipeline/sec_more.py).
+#  Fixtures follow NVIDIA's real filings read on EDGAR 12-17: 8-Ks 0001045810-26-000082 (11-11: Huang resigns, Kress
+#  interim CEO, Jones Chair), -000090 (11-22: Huang reinstated), -000100 (12-07: compensation only); Form 144s
+#  0001921094-26-001326 (Teter, 30,463 sh, $3,915,374, plan 05/22/2026) and 0001958244-26-000786 (Kress, 34,912 sh).
+#  The 8-K sentences are written in the filings' standard wording (EDGAR isn't reachable from the build sandbox; the
+#  live run reads the real text - live check #712). Offline, < 1 s.  Run: python tests/test_sec_more.py
+# ============================================================
+import json
+import sys
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "pipeline"))
+
+import sec_more as sm  # noqa: E402
+
+F144 = b"""<?xml version="1.0" encoding="UTF-8"?>
+<edgarSubmission xmlns="http://www.sec.gov/edgar/form144" xmlns:com="http://www.sec.gov/edgar/common">
+ <headerData><submissionType>144</submissionType>
+  <filerInfo><filer><filerCredentials><cik>0001696841</cik><ccc>XXXXXXXX</ccc></filerCredentials></filer></filerInfo></headerData>
+ <formData>
+  <issuerInfo><issuerCik>0001045810</issuerCik><issuerName>NVIDIA CORP</issuerName><secFileNumber>000-23985</secFileNumber>
+   <issuerAddress><com:street1>2788 SAN TOMAS EXPRESSWAY</com:street1><com:city>SANTA CLARA</com:city></issuerAddress>
+   <issuerContactPhone>408-486-2000</issuerContactPhone>
+   <nameOfPersonForWhoseAccountTheSecuritiesAreToBeSold>Teter Timothy S.</nameOfPersonForWhoseAccountTheSecuritiesAreToBeSold>
+   <relationshipsToIssuer><relationshipToIssuer>Officer</relationshipToIssuer></relationshipsToIssuer></issuerInfo>
+  <securitiesInformation><securitiesClassTitle>Common</securitiesClassTitle>
+   <brokerOrMarketmakerDetails><name>Charles Schwab &amp; Co., Inc.</name><address><com:city>Westlake</com:city></address></brokerOrMarketmakerDetails>
+   <noOfUnitsSold>30463</noOfUnitsSold><aggregateMarketValue>3915374.00</aggregateMarketValue>
+   <noOfUnitsOutstanding>24000000000</noOfUnitsOutstanding><approxSaleDate>12/14/2026</approxSaleDate>
+   <securitiesExchangeName>NASDAQ</securitiesExchangeName></securitiesInformation>
+  <securitiesToBeSold><securitiesClassTitle>Common</securitiesClassTitle><acquiredDate>12/09/2026</acquiredDate>
+   <natureOfAcquisitionTransaction>PSU / RSU</natureOfAcquisitionTransaction><nameOfPersonfromWhomAcquired>NVIDIA Corporation</nameOfPersonfromWhomAcquired>
+   <isGiftTransaction>N</isGiftTransaction><amountOfSecuritiesAcquired>30463</amountOfSecuritiesAcquired>
+   <paymentDate>12/09/2026</paymentDate><natureOfPayment>Equity Compensation</natureOfPayment></securitiesToBeSold>
+  <nothingToReportFlagOnSecuritiesSoldInPast3Months>N</nothingToReportFlagOnSecuritiesSoldInPast3Months>
+  <securitiesSoldInPast3Months><sellerDetails><name>Teter Timothy S.</name></sellerDetails><securitiesClassTitle>Common</securitiesClassTitle>
+   <saleDate>09/21/2026</saleDate><amountOfSecuritiesSold>30460</amountOfSecuritiesSold><grossProceeds>6786532.00</grossProceeds></securitiesSoldInPast3Months>
+  <securitiesSoldInPast3Months><sellerDetails><name>Teter Timothy S.</name></sellerDetails><securitiesClassTitle>Common</securitiesClassTitle>
+   <saleDate>11/19/2026</saleDate><amountOfSecuritiesSold>30000</amountOfSecuritiesSold><grossProceeds>4542782.00</grossProceeds></securitiesSoldInPast3Months>
+  <remarks>SHARES SOLD IN THE HORNE TETER FAMILY LIVING TRUST.</remarks>
+  <noticeSignature><noticeDate>12/14/2026</noticeDate><planAdoptionDates><planAdoptionDate>05/22/2026</planAdoptionDate></planAdoptionDates>
+   <signature>TIMOTHY S. TETER TTEE</signature></noticeSignature>
+ </formData></edgarSubmission>"""
+
+K1111 = """<html><body><p>UNITED STATES SECURITIES AND EXCHANGE COMMISSION</p><p>FORM 8-K</p>
+<p>Date of Report (Date of earliest event reported): November 11, 2026</p><p>NVIDIA CORPORATION</p>
+<p><b>Item 5.02 Departure of Directors or Certain Officers; Election of Directors; Appointment of Certain Officers; Compensatory Arrangements of Certain Officers.</b></p>
+<p>On November 11, 2026, the Board of Directors (the &#8220;Board&#8221;) of NVIDIA Corporation (the &#8220;Company&#8221;) accepted the resignation of Jen-Hsun Huang as President, Chief Executive Officer and a member of the Board, effective immediately.</p>
+<p>On November 11, 2026, the Board appointed Colette M. Kress, age 59, as interim Chief Executive Officer while the Board conducts a search for a permanent Chief Executive Officer. Ms. Kress will continue to serve as Executive Vice President and Chief Financial Officer.</p>
+<p>Also on November 11, 2026, the Board appointed Harvey C. Jones, age 73, as Chair of the Board. Mr. Jones has served as a member of the Board since 1993 and has been the Managing Partner of Square Wave Ventures since 2004.</p>
+<p><b>Item 9.01 Financial Statements and Exhibits.</b></p><p>SIGNATURES</p><p>/s/ Colette M. Kress</p></body></html>"""
+
+K1122 = """<p>Date of Report (Date of earliest event reported): November 22, 2026</p>
+<p>Item 5.02 Departure of Directors or Certain Officers; Election of Directors; Appointment of Certain Officers; Compensatory Arrangements of Certain Officers.</p>
+<p>On November 22, 2026, the Board of Directors of NVIDIA Corporation reinstated Jen-Hsun Huang as NVIDIA&#8217;s President and Chief Executive Officer and as a member of the Board, effective immediately. Colette M. Kress will continue to serve as Executive Vice President and Chief Financial Officer.</p>
+<p>Item 9.01 Financial Statements and Exhibits.</p>"""
+
+K1207 = """<p>Date of Report (Date of earliest event reported): December 7, 2026</p>
+<p>Item 5.02(e) Compensatory Arrangements of Certain Officers.</p>
+<p>On December 7, 2026, the Compensation Committee approved retention RSU awards with a target value of $15,000,000 for each of Colette M. Kress, Nicholas Parker, Debora Shoquist and Timothy S. Teter, effective December 8, 2026. Ms. Kress also received a $250,000 cash stipend and RSUs with a $20,000,000 target value for her service as interim Chief Executive Officer.</p>
+<p>SIGNATURES</p>"""
+
+MORE = [   # other common 8-K wordings, (text, expected (name, action, titles))
+    ("On March 3, 2026, John A. Smith notified the Company of his decision to retire as Chief Financial Officer, effective April 1, 2026.",
+     ("John A. Smith", "resigned", ["CFO"])),
+    ("The Board elected Maria Lopez to the Board of Directors, effective January 5, 2026.", ("Maria Lopez", "elected", ["Director"])),
+    ("Jane Q. Public was appointed as the Company's Chief Operating Officer, effective February 2, 2026.", ("Jane Q. Public", "appointed", ["COO"])),
+    ("On May 1, 2026, Robert Brown resigned as a member of the Board of Directors.", ("Robert Brown", "resigned", ["Director"])),
+    ("The Company announced that it has promoted Ana Silva to Executive Vice President and Chief Operating Officer, effective June 1, 2026.",
+     ("Ana Silva", "appointed", ["Executive Vice President", "COO"])),
+]
+
+
+def test_name_key():
+    assert sm.name_key("Kress Colette") == sm.name_key("Colette M. Kress") == "colette-kress"
+    assert sm.name_key("Huang Jen Hsun") == sm.name_key("Jen-Hsun Huang") == "hsun-huang-jen"
+    assert sm.name_key("TIMOTHY S. TETER TTEE") == sm.name_key("Teter Timothy S.") == "teter-timothy"
+    assert sm.name_key("Mr. Harvey C. Jones, Jr.") == "harvey-jones"
+
+
+def test_canon_titles():
+    assert sm.canon_titles("President, Chief Executive Officer and a member of the Board") == ["President", "CEO", "Director"]
+    assert sm.canon_titles("interim Chief Executive Officer") == ["Interim CEO"]
+    assert sm.canon_titles("EVP & Chief Financial Officer") == ["EVP", "CFO"]
+    assert sm.canon_titles("Executive Vice President and Chief Financial Officer") == ["Executive Vice President", "CFO"]
+    assert sm.canon_titles("Chair of the Board") == ["Chair"]
+    assert sm.canon_titles("EVP, General Counsel and Sec") == ["EVP", "General Counsel"]
+    assert sm.canon_titles("Principal Accounting Officer") == ["CAO"]
+    assert sm.canon_titles("EVP, Operations") == ["EVP, Operations"]
+    assert sm.flip_name("Kress Colette") == "Colette Kress" and sm.flip_name("Huang Jen Hsun") == "Jen Hsun Huang"
+    assert sm.flip_name("Teter Timothy S.") == "Timothy S. Teter" and sm.flip_name("BlackRock Holdings LLC") == "BlackRock Holdings LLC"
+
+
+def test_form144_teter():
+    x = sm.parse_form144(F144)
+    assert x["seller"] == "Teter Timothy S." and x["sellerCik"] == 1696841 and x["relationship"] == ["Officer"]
+    assert x["broker"] == "Charles Schwab & Co., Inc." and x["shares"] == 30463 and x["value"] == 3915374.0
+    assert x["saleDate"] == "2026-12-14" and x["planDate"] == "2026-05-22" and x["noticeDate"] == "2026-12-14"
+    assert x["acquired"][0] == {"date": "2026-12-09", "nature": "PSU / RSU", "from": "NVIDIA Corporation", "shares": 30463.0,
+                                "payment": "Equity Compensation", "gift": False}
+    assert [(p["date"], p["shares"], p["proceeds"]) for p in x["past3m"]] == [("2026-09-21", 30460.0, 6786532.0), ("2026-11-19", 30000.0, 4542782.0)]
+    assert abs(x["price"] - 128.5292) < 1e-3 and "HORNE TETER" in x["remarks"] and x["exchange"] == "NASDAQ"
+    assert x["issuerCik"] == 1045810
+
+
+def test_form144_list():
+    sub = {"filings": {"recent": {"form": ["4", "144", "144", "8-K", "144"], "filingDate": ["2026-12-11", "2026-12-14", "2026-12-10", "2026-12-09", "2025-01-01"],
+                                  "accessionNumber": ["a", "b", "c", "d", "e"], "primaryDocument": ["x.xml", "xslForm144X01/primary_doc.xml", "p.xml", "k.htm", "old.xml"]}}}
+    assert sm.form144_list(sub, date(2026, 12, 17)) == [("2026-12-14", "b", "xslForm144X01/primary_doc.xml"), ("2026-12-10", "c", "p.xml")]
+
+
+def _ev(html, acc, filed):
+    t = sm.html_text(html)
+    rd = sm.report_date(t)
+    ev, ok = sm.parse_502(t, filed=filed, acc=acc, event_date=rd, company="NVIDIA")
+    return [dict(e, acc=acc, filed=filed) for e in ev], ok, rd
+
+
+def test_502_nvda_resign_interim_chair():
+    ev, ok, rd = _ev(K1111, "0001045810-26-000082", "2026-11-12")
+    assert ok and rd == "2026-11-11"
+    got = [(e["name"], e["action"], e["titles"], e["effective"]) for e in ev]
+    assert ("Jen-Hsun Huang", "resigned", ["President", "CEO", "Director"], "2026-11-11") in got
+    assert ("Colette M. Kress", "appointed", ["Interim CEO"], "2026-11-11") in got
+    assert ("Harvey C. Jones", "appointed", ["Chair"], "2026-11-11") in got
+    assert len(ev) == 3                                          # 'will continue to serve' and 'has served' are not changes
+
+
+def test_502_reinstated_and_comp_only():
+    ev, ok, rd = _ev(K1122, "0001045810-26-000090", "2026-11-23")
+    assert ok and [(e["name"], e["action"], e["titles"], e["effective"]) for e in ev] == [
+        ("Jen-Hsun Huang", "reinstated", ["President", "CEO", "Director"], "2026-11-22")]
+    ev, ok, rd = _ev(K1207, "0001045810-26-000100", "2026-12-09")
+    assert ok and ev == []                                       # 5.02(e) compensation: recognised, nothing to change
+
+
+def test_502_other_wordings():
+    for text, (name, action, titles) in MORE:
+        ev, ok = sm.parse_502("Item 5.02 Departure of Directors. " + text, filed="2026-01-01")
+        assert ok, text
+        assert (name, action, titles) in [(e["name"], e["action"], e["titles"]) for e in ev], (text, ev)
+    ev, ok = sm.parse_502("Item 5.02 Departure of Directors. On June 1, 2026 the Company entered into an amendment to the plan.", filed="2026-06-02")
+    assert ev == [] and not ok                                   # unrecognised: kept for review, never guessed
+    ev, _ = sm.parse_502("Item 5.02. Effective April 1, 2026, John A. Smith notified the Company of his decision to retire as Chief Financial Officer.", filed="2026-03-03")
+    assert ev[0]["effective"] == "2026-04-01"
+
+
+def test_timeline_nvda_kress_profile():
+    ev = _ev(K1111, "0001045810-26-000082", "2026-11-12")[0] + _ev(K1122, "0001045810-26-000090", "2026-11-23")[0]
+    f4 = [{"owner": "Kress Colette", "ownerCik": 1588670, "role": "EVP & Chief Financial Officer", "date": "2026-12-09", "acc": "x"},
+          {"owner": "Teter Timothy S.", "ownerCik": 1696841, "role": "EVP, General Counsel and Sec", "date": "2026-12-14", "acc": "y"},
+          {"owner": "Huang Jen Hsun", "ownerCik": 1197647, "role": "director, President and CEO", "date": "2026-12-02", "acc": "z"}]
+    x144 = [dict(sm.parse_form144(F144), filed="2026-12-14", acc="0001921094-26-001326")]
+    tl = sm.leadership_timeline(ev, f4, x144)
+    P = tl["people"]
+    k = P["colette-kress"]
+    assert k["cik"] == 1588670
+    interim = [r for r in k["roles"] if r["title"] == "Interim CEO"][0]
+    assert interim["start"] == "2026-11-11" and interim["end"] == "2026-11-22" and interim["status"] == "former" and interim["endInferred"]
+    assert any(r["title"] == "CFO" and r["status"] == "reported" and r["source"] == "Form 4" for r in k["roles"])
+    h = P["hsun-huang-jen"]
+    assert [(r["title"], r["status"], r["start"], r["end"]) for r in h["roles"] if r["source"] == "8-K"] == [
+        ("President", "former", None, "2026-11-11"), ("CEO", "former", None, "2026-11-11"), ("Director", "former", None, "2026-11-11"),
+        ("President", "current", "2026-11-22", None), ("CEO", "current", "2026-11-22", None), ("Director", "current", "2026-11-22", None)]
+    assert P["harvey-jones"]["roles"][0]["title"] == "Chair" and P["harvey-jones"]["roles"][0]["status"] == "current"
+    t = P["teter-timothy"]
+    assert t["sold144"]["n"] == 1 and t["sold144"]["shares"] == 30463 and t["cik"] == 1696841
+    assert {r["title"] for r in t["roles"]} == {"EVP", "General Counsel"}
+    assert [c["action"] for c in tl["changes"]][:1] == ["reinstated"] and len(tl["changes"]) == 4
+
+
+INST = b"""<?xml version="1.0" encoding="utf-8"?>
+<xbrl xmlns="http://www.xbrl.org/2003/instance" xmlns:xbrldi="http://xbrl.org/2006/xbrldi" xmlns:us-gaap="http://fasb.org/us-gaap/2025"
+ xmlns:dei="http://xbrl.sec.gov/dei/2025" xmlns:ecd="http://xbrl.sec.gov/ecd/2025" xmlns:srt="http://fasb.org/srt/2025" xmlns:nvda="http://www.nvidia.com/20261025">
+ <context id="Q"><entity><identifier scheme="http://www.sec.gov/CIK">0001045810</identifier></entity><period><startDate>2026-07-27</startDate><endDate>2026-10-25</endDate></period></context>
+ <context id="QP"><entity><identifier scheme="http://www.sec.gov/CIK">0001045810</identifier></entity><period><startDate>2025-07-28</startDate><endDate>2025-10-26</endDate></period></context>
+ <context id="YTD"><entity><identifier scheme="http://www.sec.gov/CIK">0001045810</identifier></entity><period><startDate>2026-01-26</startDate><endDate>2026-10-25</endDate></period></context>
+ <context id="I"><entity><identifier scheme="http://www.sec.gov/CIK">0001045810</identifier></entity><period><instant>2026-10-25</instant></period></context>
+ <context id="QDC"><entity><identifier scheme="http://www.sec.gov/CIK">0001045810</identifier><segment><xbrldi:explicitMember dimension="srt:ProductOrServiceAxis">nvda:DataCenterMember</xbrldi:explicitMember></segment></entity><period><startDate>2026-07-27</startDate><endDate>2026-10-25</endDate></period></context>
+ <context id="QPDC"><entity><identifier scheme="http://www.sec.gov/CIK">0001045810</identifier><segment><xbrldi:explicitMember dimension="srt:ProductOrServiceAxis">nvda:DataCenterMember</xbrldi:explicitMember></segment></entity><period><startDate>2025-07-28</startDate><endDate>2025-10-26</endDate></period></context>
+ <context id="QEC"><entity><identifier scheme="http://www.sec.gov/CIK">0001045810</identifier><segment><xbrldi:explicitMember dimension="srt:ProductOrServiceAxis">nvda:EdgeComputingMember</xbrldi:explicitMember></segment></entity><period><startDate>2026-07-27</startDate><endDate>2026-10-25</endDate></period></context>
+ <context id="QCA"><entity><identifier scheme="http://www.sec.gov/CIK">0001045810</identifier><segment><xbrldi:explicitMember dimension="us-gaap:ConcentrationRiskByBenchmarkAxis">us-gaap:RevenueFromContractWithCustomerMember</xbrldi:explicitMember><xbrldi:explicitMember dimension="srt:MajorCustomersAxis">nvda:CustomerAMember</xbrldi:explicitMember></segment></entity><period><startDate>2026-07-27</startDate><endDate>2026-10-25</endDate></period></context>
+ <context id="PL"><entity><identifier scheme="http://www.sec.gov/CIK">0001045810</identifier><segment><xbrldi:explicitMember dimension="ecd:IndividualAxis">nvda:MelissaLoraMember</xbrldi:explicitMember></segment></entity><period><startDate>2026-07-27</startDate><endDate>2026-10-25</endDate></period></context>
+ <dei:DocumentType contextRef="Q">10-Q</dei:DocumentType><dei:DocumentPeriodEndDate contextRef="Q">2026-10-25</dei:DocumentPeriodEndDate>
+ <dei:DocumentFiscalYearFocus contextRef="Q">2027</dei:DocumentFiscalYearFocus><dei:DocumentFiscalPeriodFocus contextRef="Q">Q3</dei:DocumentFiscalPeriodFocus>
+ <dei:EntityCommonStockSharesOutstanding contextRef="I" decimals="-6">24300000000</dei:EntityCommonStockSharesOutstanding>
+ <us-gaap:Revenues contextRef="Q" unitRef="usd" decimals="-6">115844000000</us-gaap:Revenues>
+ <us-gaap:Revenues contextRef="QP" unitRef="usd" decimals="-6">57006000000</us-gaap:Revenues>
+ <us-gaap:Revenues contextRef="QDC" unitRef="usd" decimals="-6">107610000000</us-gaap:Revenues>
+ <us-gaap:Revenues contextRef="QPDC" unitRef="usd" decimals="-6">51215000000</us-gaap:Revenues>
+ <us-gaap:Revenues contextRef="QEC" unitRef="usd" decimals="-6">8234000000</us-gaap:Revenues>
+ <us-gaap:GrossProfit contextRef="Q" unitRef="usd" decimals="-6">86676000000</us-gaap:GrossProfit>
+ <us-gaap:OperatingIncomeLoss contextRef="Q" unitRef="usd" decimals="-6">77520000000</us-gaap:OperatingIncomeLoss>
+ <us-gaap:NetIncomeLoss contextRef="Q" unitRef="usd" decimals="-6">65287000000</us-gaap:NetIncomeLoss>
+ <us-gaap:NetIncomeLoss contextRef="QP" unitRef="usd" decimals="-6">31910000000</us-gaap:NetIncomeLoss>
+ <us-gaap:EarningsPerShareDiluted contextRef="Q" unitRef="usdPerShare" decimals="2">2.70</us-gaap:EarningsPerShareDiluted>
+ <us-gaap:NetCashProvidedByUsedInOperatingActivities contextRef="YTD" unitRef="usd" decimals="-6">122675000000</us-gaap:NetCashProvidedByUsedInOperatingActivities>
+ <us-gaap:StockRepurchasedDuringPeriodShares contextRef="Q" unitRef="shares" decimals="-6">100000000</us-gaap:StockRepurchasedDuringPeriodShares>
+ <us-gaap:StockRepurchasedDuringPeriodValue contextRef="Q" unitRef="usd" decimals="-6">22212000000</us-gaap:StockRepurchasedDuringPeriodValue>
+ <us-gaap:StockRepurchaseProgramRemainingAuthorizedRepurchaseAmount1 contextRef="I" unitRef="usd" decimals="-8">227300000000</us-gaap:StockRepurchaseProgramRemainingAuthorizedRepurchaseAmount1>
+ <us-gaap:CashAndCashEquivalentsAtCarryingValue contextRef="I" unitRef="usd" decimals="-6">29089000000</us-gaap:CashAndCashEquivalentsAtCarryingValue>
+ <us-gaap:LongTermDebtNoncurrent contextRef="I" unitRef="usd" decimals="-6">32371000000</us-gaap:LongTermDebtNoncurrent>
+ <us-gaap:CommonStockDividendsPerShareDeclared contextRef="Q" unitRef="usdPerShare" decimals="2">0.25</us-gaap:CommonStockDividendsPerShareDeclared>
+ <us-gaap:ConcentrationRiskPercentage1 contextRef="QCA" unitRef="pure" decimals="2">0.14</us-gaap:ConcentrationRiskPercentage1>
+ <ecd:TrdArrIndName contextRef="PL">Melissa Lora</ecd:TrdArrIndName>
+ <ecd:TrdArrIndTitle contextRef="PL">Director</ecd:TrdArrIndTitle>
+ <ecd:Rule10b51ArrAdoptedFlag contextRef="PL">true</ecd:Rule10b51ArrAdoptedFlag>
+ <ecd:TrdArrAdoptionDate contextRef="PL">9/11/2026</ecd:TrdArrAdoptionDate>
+ <ecd:TrdArrExpirationDate contextRef="PL">9/7/2027</ecd:TrdArrExpirationDate>
+ <ecd:TrdArrSecuritiesAggAvailAmt contextRef="PL" unitRef="shares" decimals="INF">1044</ecd:TrdArrSecuritiesAggAvailAmt>
+ <us-gaap:SubsequentEventsTextBlock contextRef="YTD">&lt;div&gt;&lt;p&gt;In November 2026, one non-marketable equity security had an estimated unrealized gain of $12.7 billion based on an observable transaction.&lt;/p&gt;&lt;/div&gt;</us-gaap:SubsequentEventsTextBlock>
+</xbrl>"""
+
+
+def test_instance_10q():
+    d = sm.parse_instance(INST)
+    assert d["form"] == "10-Q" and d["period"] == "2026-10-25" and d["fp"] == "Q3" and d["shares"] == 24.3e9
+    q = d["quarter"]
+    assert q["revenue"] == 115844e6 and q["netIncome"] == 65287e6 and q["epsDiluted"] == 2.70 and q["dps"] == 0.25
+    assert q["grossMargin"] == 74.82 and q["revenueYoY"] == 103.21 and q["operatingCashFlowYtd"] == 122675e6
+    assert q["buybackShares"] == 100e6 and q["buybackValue"] == 22212e6 and d["prior"]["revenue"] == 57006e6
+    assert d["balance"] == {"buybackLeft": 227.3e9, "cash": 29089e6, "longTermDebt": 32371e6}
+    dc = d["split"]["product"][0]
+    assert dc["label"] == "Data Center" and dc["value"] == 107610e6 and dc["yoy"] == 110.11 and dc["share"] == 92.89
+    assert d["split"]["product"][1]["label"] == "Edge Computing"
+    assert d["concentration"] == [{"customer": "Customer A", "of": "Revenue From Contract With Customer", "pct": 14.0}]
+    p = d["plans"][0]
+    assert (p["name"], p["title"], p["adopted"], p["expires"], p["shares"], p["action"], p["rule"]) == (
+        "Melissa Lora", "Director", "2026-09-11", "2027-09-07", 1044.0, "adopted", "Rule 10b5-1")
+    assert d["text"]["subsequentEvents"].startswith("In November 2026, one non-marketable equity security")
+    assert sm.instance_name("nvda-20261025.htm") == "nvda-20261025_htm.xml" and sm.instance_name("x.txt") is None
+
+
+def test_read_more_end_to_end_and_people():
+    import fetch_sec as fs
+    today = date(2026, 12, 17)
+    sub = {"name": "NVIDIA CORP", "filings": {"recent": {
+        "form": ["144", "10-Q", "8-K", "8-K", "8-K", "8-K", "4"],
+        "filingDate": ["2026-12-14", "2026-12-09", "2026-12-09", "2026-11-23", "2026-11-17", "2026-11-12", "2026-12-11"],
+        "reportDate": ["", "2026-10-25", "2026-12-07", "2026-11-22", "2026-11-17", "2026-11-11", "2026-12-09"],
+        "accessionNumber": ["0001921094-26-001326", "0001045810-26-000101", "0001045810-26-000100", "0001045810-26-000090",
+                            "0001045810-26-000088", "0001045810-26-000082", "0001588670-26-000018"],
+        "primaryDocument": ["xslForm144X01/primary_doc.xml", "nvda-20261025.htm", "nvda-20261207.htm", "nvda-20261122.htm",
+                            "nvda-20261117.htm", "nvda-20261111.htm", "xslF345X05/form4.xml"],
+        "items": ["", "", "5.02", "5.02,9.01", "2.02,9.01", "5.02,9.01", ""]}}}
+    pages = {"000192109426001326/primary_doc.xml": F144, "000104581026000101/nvda-20261025_htm.xml": INST,
+             "000104581026000100/nvda-20261207.htm": K1207.encode(), "000104581026000090/nvda-20261122.htm": K1122.encode(),
+             "000104581026000082/nvda-20261111.htm": K1111.encode()}
+    asked = []
+
+    def fetch(u):
+        asked.append(u)
+        for k, v in pages.items():
+            if u.endswith(k):
+                return v
+        raise OSError("404 " + u)
+    doc = {"ticker": "NVDA", "insiderTx": [{"date": "2026-12-09", "code": "F", "shares": 40740.0, "price": 129.86, "ad": "D",
+                                            "owner": "Kress Colette", "role": "EVP & Chief Financial Officer", "ownerCik": 1588670}]}
+    budget = {"f144": 10, "k502": 10, "periodic": 2}
+    assert fs.read_more("NVDA", 1045810, sub, doc, today, budget, fetch=fetch, company="NVIDIA")
+    assert budget == {"f144": 9, "k502": 7, "periodic": 1} and not any("nvda-20261117" in u for u in asked)   # 2.02 not read
+    assert doc["form144"][0]["seller"] == "Teter Timothy S." and doc["form144"][0]["acc"] == "0001921094-26-001326"
+    assert len(doc["k502"]) == 4 and doc["k502Review"] == []
+    assert doc["periodic"]["quarter"]["revenue"] == 115844e6 and doc["periodic"]["acc"] == "0001045810-26-000101"
+    k = doc["leadership"]["people"]["colette-kress"]
+    assert [(r["title"], r["start"], r["end"]) for r in k["roles"] if r["title"] == "Interim CEO"] == [("Interim CEO", "2026-11-11", "2026-11-22")]
+    assert any(r["title"] == "CFO" for r in k["roles"]) and k["cik"] == 1588670
+    ml = [p for p in doc["leadership"]["people"].values() if p["name"] == "Melissa Lora"][0]
+    assert ml["plans"][0]["adopted"] == "2026-09-11" and ml["roles"] == [{"title": "Director", "kind": "director", "status": "reported", "start": None,
+                                                                           "end": None, "source": "10-Q", "asOf": "2026-09-11"}]
+    at = doc["leadershipAt"]
+    n = len(asked)
+    assert not fs.read_more("NVDA", 1045810, sub, doc, today, budget, fetch=fetch, company="NVIDIA")   # each filing once
+    assert len(asked) == n and doc["leadershipAt"] == at                                                  # unchanged: no new stamp
+    ppl = fs.people_index({"NVDA": doc})
+    assert ppl["colette-kress"]["c"] == 1588670 and ["NVDA", "Interim CEO", "former", "2026-11-11", "2026-11-22", "8-K"] in ppl["colette-kress"]["r"]
+    assert ppl["teter-timothy"]["s144"] == [["NVDA", 1, 3915374]]
+
+
+def test_leadership_sync_rows_and_calls():
+    import fetch_sec as fs
+    import sec_leadership_sync as sy
+    today = date(2026, 12, 17)
+    ev = _ev(K1111, "0001045810-26-000082", "2026-11-12")[0] + _ev(K1122, "0001045810-26-000090", "2026-11-23")[0]
+    doc = {"ticker": "NVDA", "cik": 1045810, "k502": ev, "form144": [dict(sm.parse_form144(F144), filed="2026-12-14", acc="0001921094-26-001326")],
+           "periodic": dict(sm.parse_instance(INST), acc="0001045810-26-000101", filed="2026-12-09", formFiled="10-Q", url="u"),
+           "k502Review": [{"acc": "r1", "filed": "2026-06-02", "excerpt": "Item 5.02 ..."}], "leadershipAt": "2026-12-18T00:00:00Z"}
+    doc["leadership"] = sm.leadership_timeline(ev, [{"owner": "Kress Colette", "ownerCik": 1588670, "role": "EVP & Chief Financial Officer", "date": "2026-12-09"}],
+                                               doc["form144"], doc["periodic"]["plans"], today)
+    r = sy.rows_for("NVDA", doc)
+    keys = {x["person_key"] for x in r["leadership_people"]}
+    assert {"colette-kress", "hsun-huang-jen", "harvey-jones", "teter-timothy", "lora-melissa"} <= keys
+    assert len(r["leadership_events"]) == 4 and r["leadership_events"][0]["url"].startswith("https://www.sec.gov/Archives/edgar/data/1045810/")
+    ic = [x for x in r["leadership_roles"] if x["role_id"] == "NVDA|colette-kress|Interim CEO|2026-11-11"][0]
+    assert ic["status"] == "former" and ic["end_date"] == "2026-11-22" and ic["end_inferred"] and ic["source"] == "8-K"
+    assert r["insider_sales_144"][0]["person_key"] == "teter-timothy" and r["insider_sales_144"][0]["plan_date"] == "2026-05-22"
+    assert r["sec_filing_digest"][0]["digest"]["quarter"]["revenue"] == 115844e6 and r["leadership_review"][0]["acc"] == "r1"
+    json.dumps(r)                                             # everything serialisable
+
+    class DB:
+        def __init__(self):
+            self.calls = []
+
+        def upsert(self, table, rows, key):
+            self.calls.append(("up", table, len(rows), key))
+
+        def delete(self, table, q):
+            self.calls.append(("del", table, q))
+    db = DB()
+    n, tick = sy.sync({"NVDA": doc, "OLD": {"ticker": "OLD", "leadershipAt": "2026-01-01T00:00:00Z"}}, db, since="2026-12-17T00:00:00Z")
+    assert tick == ["NVDA"] and n["leadership_events"] == 4 and n["insider_sales_144"] == 1
+    order = [c[1] for c in db.calls if c[0] == "up"]
+    assert order[0] == "leadership_people" and order.index("leadership_roles") < order.index("leadership_events")
+    dl = [c for c in db.calls if c[0] == "del"][0]
+    assert dl[1] == "leadership_roles" and dl[2].startswith("ticker=eq.NVDA&role_id=not.in.(") and '"NVDA|colette-kress|Interim CEO|2026-11-11"' in dl[2]
+
+
+if __name__ == "__main__":
+    fails = 0
+    tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
+    for n, f in tests:
+        try:
+            f()
+            print("PASS", n)
+        except Exception as e:  # noqa: BLE001
+            fails += 1
+            import traceback
+            print("FAIL", n, type(e).__name__, e)
+            traceback.print_exc()
+    print(f"{len(tests) - fails} passed, {fails} failed")
+    sys.exit(1 if fails else 0)

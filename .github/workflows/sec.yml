@@ -10,6 +10,10 @@
 #  of the SEC refresh still runs.
 #  z202 - market cap by the formula (pipeline/shares.py): the SEC's own share counts (XBRL frames, 3 requests) x the
 #  books' price, checked against Yahoo -> data/sec/shares.json (the app's market caps; Yahoo kept where they disagree).
+#  z219 - Form 144, 8-K Item 5.02 read, the newest 10-Q / 10-K's XBRL instance, the leadership timeline
+#  (pipeline/sec_more.py) - their self-test first (a failure switches only those reads off); then
+#  pipeline/sec_leadership_sync.py fills the Supabase leadership database (supabase/leadership_schema.sql) with
+#  SUPABASE_URL + SUPABASE_SERVICE_ROLE (the repo's existing secrets; dry run without them).
 # ============================================================
 name: SEC filings + short selling
 
@@ -74,10 +78,19 @@ jobs:
           python-version: '3.12'
       - name: Self-test - Schedule 13D / 13G reader (offline, < 1 s; a failure switches the ownership read off, not the run)
         run: python tests/test_sec.py || { echo "::warning::13D/13G self-test failed - ownership read off this run"; echo "SEC_SCHED13_DOCS=0" >> "$GITHUB_ENV"; }
+      - name: Self-test - Form 144 / 8-K 5.02 / 10-Q / leadership readers (z219, offline, < 1 s; a failure switches those reads off)
+        run: python tests/test_sec_more.py || { echo "::warning::z219 self-test failed - Form 144 / 8-K 5.02 / 10-Q reads off this run"; printf 'SEC_F144_DOCS=0\nSEC_K502_DOCS=0\nSEC_PERIODIC_DOCS=0\n' >> "$GITHUB_ENV"; }
       - name: SEC - 8-K events, Form 4 insiders, XBRL facts, 13D / 13G holders
         env:
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || vars.SEC_USER_AGENT }}
         run: python pipeline/fetch_sec.py
+        continue-on-error: true
+      - name: Leadership database -> Supabase (z219; only companies that changed)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python pipeline/sec_leadership_sync.py
         continue-on-error: true
       - name: Market cap by the formula - price x the SEC's share count, checked against Yahoo (z202; self-test first)
         env:

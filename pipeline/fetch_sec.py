@@ -42,6 +42,14 @@
 #               latest years; UNH / V / QCOM equity stopped years ago the same way), the quarters a 10-Q only reports
 #               year-to-date (cash flow, every Q4) are derived from the YTD figures, and each flow item carries its
 #               trailing-12-month total (ttm) and each balance item its latest value. Companies filed before z187 refresh first.
+#  z219 - MORE THAN THE 10-K (pipeline/sec_more.py; owner 12-17): Form 144 notices of planned insider sales; 8-K
+#         Item 5.02 READ (who left, who was appointed / elected / reinstated, as what, effective when) - the main source
+#         for leadership changes; the newest 10-Q / 10-K's own XBRL instance (segment / product / region revenue,
+#         customer concentration, buybacks, 10b5-1 plans, subsequent events); Form 4 adds the owner's CIK, shares held
+#         after, the 10b5-1 box and option / RSU rows. Per company -> doc.form144, doc.k502 (+ k502Review: 5.02s with no
+#         change recognised, never guessed), doc.periodic, doc.leadership (the timeline: who holds what, since when,
+#         from which filing); across companies -> data/sec/people.json; pipeline/sec_leadership_sync.py -> Supabase
+#         (leadership_people / leadership_roles / leadership_events / insider_sales_144 / sec_filing_digest).
 #  Timely: EDGAR's "current filings" feed is read each run and any company with a new 8-K or Form 4 is
 #  refreshed first; the rest rotate (oldest first). SEC asks for <= 10 requests / s and a contact in the
 #  User-Agent (SEC_USER_AGENT).
@@ -56,6 +64,9 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sec_more as sm  # noqa: E402  (z219)
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "sec"
@@ -73,6 +84,11 @@ SCHED13_KEEP = 40                    # filings kept per company and side (s13 / 
 F13_DOCS = int(os.environ.get("SEC_F13_DOCS", "60"))                   # z199: corporate 13F reads per run (3 requests each)
 F13_MAX_ROWS = 300                   # a longer information table is an institution's client portfolio - not read
 F13_KEEP = 120                       # holdings kept per filer (largest by value)
+F144_DOCS = int(os.environ.get("SEC_F144_DOCS", "500"))                # z219: Form 144 notices read per run
+F144_DAYS = 365
+K502_DOCS = int(os.environ.get("SEC_K502_DOCS", "250"))                # z219: 8-K Item 5.02 documents read per run
+K502_DAYS = 1100                     # ~3 years of leadership history from the 8-Ks (the submissions' recent window)
+PERIODIC_DOCS = int(os.environ.get("SEC_PERIODIC_DOCS", "80"))         # z219: 10-Q / 10-K XBRL instances read per run
 
 ITEMS = {"1.01": "material agreement", "1.02": "agreement terminated", "1.03": "bankruptcy / receivership", "1.04": "mine safety",
          "1.05": "cybersecurity incident", "2.01": "acquisition / disposition completed", "2.02": "results of operations",
@@ -399,6 +415,8 @@ def parse_form4(xml_bytes):
     """[(date, code, shares, price, acquired/disposed, owner, role)] - non-derivative transactions."""
     root = ET.fromstring(xml_bytes)
     owner = (root.findtext(".//reportingOwner/reportingOwnerId/rptOwnerName") or "").strip()
+    ocik = (root.findtext(".//reportingOwner/reportingOwnerId/rptOwnerCik") or "").strip()
+    plan = (root.findtext(".//aff10b5One") or "").strip().lower() in ("1", "true")                 # z219: the 10b5-1 box
     rel = root.find(".//reportingOwner/reportingOwnerRelationship")
     role = []
     if rel is not None:
@@ -418,13 +436,39 @@ def parse_form4(xml_bytes):
         except ValueError:
             continue
         ad = (t.findtext("transactionAmounts/transactionAcquiredDisposedCode/value") or "").strip()
-        out.append({"date": d, "code": code, "shares": sh, "price": px, "ad": ad, "owner": owner, "role": ", ".join(role)})
+        r = {"date": d, "code": code, "shares": sh, "price": px, "ad": ad, "owner": owner, "role": ", ".join(role)}
+        try:                                                                                    # z219
+            after = t.findtext("postTransactionAmounts/sharesOwnedFollowingTransaction/value")
+            if after not in (None, ""):
+                r["after"] = float(after)
+        except ValueError:
+            pass
+        if ocik.isdigit():
+            r["ownerCik"] = int(ocik)
+        if plan:
+            r["plan"] = True
+        if (t.findtext("ownershipNature/directOrIndirectOwnership/value") or "").strip() == "I":
+            r["indirect"] = True
+        out.append(r)
+    for t in root.findall(".//derivativeTable/derivativeTransaction"):                           # z219: options / RSUs
+        code = (t.findtext("transactionCoding/transactionCode") or "").strip()
+        try:
+            sh = float(t.findtext("transactionAmounts/transactionShares/value") or 0)
+            px = float(t.findtext("conversionOrExercisePrice/value") or 0)
+        except ValueError:
+            continue
+        r = {"date": (t.findtext("transactionDate/value") or "").strip()[:10], "code": code, "shares": sh, "price": px,
+             "ad": (t.findtext("transactionAmounts/transactionAcquiredDisposedCode/value") or "").strip(), "owner": owner,
+             "role": ", ".join(role), "deriv": (t.findtext("securityTitle/value") or "").strip()[:40]}
+        if ocik.isdigit():
+            r["ownerCik"] = int(ocik)
+        out.append(r)
     return out
 
 
 def insider_summary(tx, today):
     cut = (today - timedelta(days=90)).isoformat()
-    tx = [t for t in tx if t.get("date", "") >= cut]
+    tx = [t for t in tx if t.get("date", "") >= cut and not t.get("deriv")]
     buys = [t for t in tx if t["code"] == "P"]
     sells = [t for t in tx if t["code"] == "S"]
     bv = sum(t["shares"] * t["price"] for t in buys)
@@ -721,6 +765,121 @@ def universe():
     return hc_universe()
 
 
+def k502_list(sub, today, days=K502_DAYS):
+    """z219: [(filed, acc, doc, reportDate)] the 8-Ks that carry Item 5.02, newest first."""
+    r = (sub.get("filings") or {}).get("recent") or {}
+    cut = (today - timedelta(days=days)).isoformat()
+    n = len(r.get("form") or [])
+    rows = [(fd, acc, doc, rd) for form, fd, acc, doc, it, rd in zip(r.get("form") or [], r.get("filingDate") or [], r.get("accessionNumber") or [],
+                                                                     r.get("primaryDocument") or [], r.get("items") or [""] * n, r.get("reportDate") or [""] * n)
+            if form in ("8-K", "8-K/A") and fd >= cut and "5.02" in str(it or "")]
+    return sorted(rows, reverse=True)
+
+
+def read_more(t, c, sub, doc, today, budget, fetch=None, company=None):
+    """z219: Form 144s, 8-K 5.02s and the newest 10-Q / 10-K for one company, each filing read once; then its
+    leadership timeline. budget: {"f144", "k502", "periodic"} counters, decremented. -> True when anything new was read."""
+    fetch = fetch or (lambda u: get(u, raw=True))
+    arch = f"https://www.sec.gov/Archives/edgar/data/{c}"
+    new = False
+    # Form 144 - planned sales
+    seen = dict(doc.get("f144Seen") or {})
+    rows = [x for x in doc.get("form144") or [] if (x.get("filed") or "") >= (today - timedelta(days=F144_DAYS)).isoformat()]
+    for fd, acc, pdoc in sm.form144_list(sub, today, F144_DAYS):
+        if acc in seen or budget["f144"] <= 0:
+            continue
+        budget["f144"] -= 1
+        seen[acc] = fd
+        try:
+            x = sm.parse_form144(fetch(f"{arch}/{acc.replace('-', '')}/{pdoc.split('/')[-1] or 'primary_doc.xml'}"))
+            rows.append(dict(x, filed=fd, acc=acc))
+            new = True
+        except Exception as e:
+            log(f"{t}: Form 144 {acc} {type(e).__name__}")
+    doc["f144Seen"] = {k: v for k, v in seen.items() if v >= (today - timedelta(days=F144_DAYS)).isoformat()}
+    doc["form144"] = sorted(rows, key=lambda x: (x.get("filed") or "", x.get("acc") or ""), reverse=True)[:80]
+    # 8-K Item 5.02 - leadership changes
+    seen = dict(doc.get("k502Seen") or {})
+    evs = list(doc.get("k502") or [])
+    review = list(doc.get("k502Review") or [])
+    for fd, acc, pdoc, rd in k502_list(sub, today):
+        if acc in seen or budget["k502"] <= 0:
+            continue
+        budget["k502"] -= 1
+        seen[acc] = fd
+        try:
+            text = sm.html_text(fetch(f"{arch}/{acc.replace('-', '')}/{pdoc.split('/')[-1]}"))
+            ed = rd or sm.report_date(text)
+            ev, ok = sm.parse_502(text, filed=fd, acc=acc, event_date=ed, company=company)
+            evs += [dict(e, acc=acc, filed=fd, eventDate=ed) for e in ev]
+            if not ok:
+                review.append({"acc": acc, "filed": fd, "eventDate": ed, "excerpt": (sm.item502_text(text) or text[:600])[:900]})
+            new = True
+        except Exception as e:
+            log(f"{t}: 8-K {acc} {type(e).__name__}")
+    doc["k502Seen"] = seen
+    doc["k502"] = sorted(evs, key=lambda e: (e.get("effective") or "", e.get("acc") or ""))[-200:]
+    doc["k502Review"] = review[-30:]
+    # the newest 10-Q / 10-K, read once per filing
+    per = sm.periodic_list(sub, today)
+    if per and per[0][1] != doc.get("periodicAcc") and budget["periodic"] > 0:
+        fd, acc, pdoc, form, rd = per[0]
+        inst = sm.instance_name(pdoc)
+        budget["periodic"] -= 1
+        if inst:
+            try:
+                d = sm.parse_instance(fetch(f"{arch}/{acc.replace('-', '')}/{inst}"))
+                if doc.get("periodic") and doc["periodic"].get("acc") != acc:
+                    hist = [h for h in doc.get("periodicHist") or [] if h.get("acc") != doc["periodic"].get("acc")]
+                    hist.append({k: doc["periodic"].get(k) for k in ("acc", "form", "period", "filed", "quarter")})
+                    doc["periodicHist"] = hist[-8:]
+                doc["periodic"] = dict(d, acc=acc, filed=fd, formFiled=form, doc=pdoc,
+                                       url=f"{arch}/{acc.replace('-', '')}/{pdoc.split('/')[-1]}")
+                new = True
+            except Exception as e:
+                log(f"{t}: {form} {acc} instance {type(e).__name__}")
+                doc["periodic"] = dict(doc.get("periodic") or {}, err=f"{acc}: {type(e).__name__}")
+        doc["periodicAcc"] = acc
+    # Form 4 people seen over time (insiderTx keeps 120 days; who holds a title needs longer)
+    f4p = dict(doc.get("f4People") or {})
+    for x in doc.get("insiderTx") or []:
+        k = sm.name_key(x.get("owner"))
+        if not k:
+            continue
+        p = f4p.setdefault(k, {"name": x.get("owner"), "first": x.get("date"), "last": x.get("date"), "role": ""})
+        if x.get("ownerCik"):
+            p["cik"] = x["ownerCik"]
+        if (x.get("date") or "") >= (p.get("last") or ""):
+            p["last"], p["role"] = x.get("date"), x.get("role") or p.get("role")
+        p["first"] = min(p.get("first") or x.get("date"), x.get("date") or p.get("first"))
+    doc["f4People"] = f4p
+    f4 = [{"owner": v["name"], "ownerCik": v.get("cik"), "role": v.get("role"), "date": v.get("last")} for v in f4p.values()]
+    lead = sm.leadership_timeline(doc["k502"], f4, doc["form144"], (doc.get("periodic") or {}).get("plans"), today)
+    if json.dumps(lead, sort_keys=True) != json.dumps(doc.get("leadership"), sort_keys=True) or doc.get("leadershipV") != 1:
+        doc["leadership"] = lead
+        doc["leadershipV"] = 1
+        doc["leadershipAt"] = now_iso()                          # sec_leadership_sync.py sends only what changed
+    return new
+
+
+def people_index(docs):
+    """z219: every person in the leadership timelines, across companies -> {key: {n, c, r: [[ticker, title, status,
+    start, end, source]], s144: [ticker, n, value]}} (data/sec/people.json - the app's profile lookup)."""
+    out = {}
+    for t, d in docs.items():
+        for k, p in ((d.get("leadership") or {}).get("people") or {}).items():
+            if not p.get("roles") and not p.get("sold144"):
+                continue
+            o = out.setdefault(k, {"n": p.get("name"), "c": p.get("cik"), "r": []})
+            if p.get("cik") and not o.get("c"):
+                o["c"] = p["cik"]
+            for r in p.get("roles") or []:
+                o["r"].append([t, r.get("title"), r.get("status"), r.get("start"), r.get("end"), r.get("source")])
+            if p.get("sold144"):
+                o.setdefault("s144", []).append([t, p["sold144"]["n"], round(p["sold144"]["value"])])
+    return out
+
+
 def main():
     if not UA or "@" not in UA:
         log("SEC_USER_AGENT not set - skipped")
@@ -730,13 +889,15 @@ def main():
     cmap = get("https://www.sec.gov/files/company_tickers.json")
     cik = {str(v["ticker"]).upper().replace(".", "-"): int(v["cik_str"]) for v in cmap.values()}
     tick = [t for t in uni if t in cik]
-    hot = current_ciks("8-K") | current_ciks("4")
+    hot = current_ciks("8-K") | current_ciks("4") | current_ciks("144") | current_ciks("10-Q")   # z219: + 144, 10-Q
     old = {t: read(OUT / f"{t}.json") or {} for t in tick}
     first = [t for t in tick if cik[t] in hot]
     rest = sorted([t for t in tick if t not in first], key=lambda t: (old[t].get("secAt") or "", t))
     order = (first + rest)[:PER_RUN]
     log(f"{len(tick)} companies with a CIK · {len(first)} with new 8-K / Form 4 filings first · {len(order)} this run")
     f4_budget, facts_budget = FORM4_DOCS, FACTS_PER_RUN
+    more = {"f144": F144_DOCS, "k502": K502_DOCS, "periodic": PERIODIC_DOCS}           # z219
+    more_new = 0
     mass13 = []                                                              # z199: mass filers (institutions)
     f13pend = {}                                                             # z199: ticker -> its newest unread 13F-HR
     # z187: companies whose facts were read before the concept merge (stale series) refresh first, then the oldest
@@ -779,6 +940,10 @@ def main():
         doc["form4Seen"] = {k: v for k, v in seen.items() if v >= (today - timedelta(days=120)).isoformat()}
         doc["insiderTx"] = sorted(tx, key=lambda x: x.get("date", ""))[-80:]
         doc["insider"] = insider_summary(doc["insiderTx"], today)
+        try:                                                     # z219: Form 144, 8-K 5.02, 10-Q / 10-K, leadership
+            more_new += bool(read_more(t, c, sub, doc, today, more, company=(sub.get("name") or "").split()[0] if sub.get("name") else None))
+        except Exception as e:
+            log(f"{t}: z219 read failed: {type(e).__name__}: {e}")
         if t in facts_order and facts_budget > 0:
             try:
                 doc["facts"] = facts_from(get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{c:010d}.json"))
@@ -827,12 +992,32 @@ def main():
                                        "topHolder": (((doc.get("holders") or [{}])[0] or {}).get("name") or "")[:40],
                                        "stakes5": sum(1 for h in doc.get("stakes") or [] if (h.get("pct") or 0) >= 5),
                                        "f13n": len((doc.get("f13") or {}).get("holdings") or []),
-                                       "sic": (doc.get("profile") or {}).get("sic")}.items() if v}}
+                                       "sic": (doc.get("profile") or {}).get("sic"),
+                                       # z219: leadership changes (8-K) and planned insider sales (Form 144) in 30 days
+                                       "mgmt30": [[c.get("date"), c.get("name"), c.get("action"), "/".join(c.get("titles") or [])]
+                                                  for c in ((doc.get("leadership") or {}).get("changes") or []) if (c.get("date") or "") >= c30][:6],
+                                       "f144n30": sum(1 for x in doc.get("form144") or [] if (x.get("filed") or "") >= c30),
+                                       "f144v30": round(sum(x.get("value") or 0 for x in doc.get("form144") or [] if (x.get("filed") or "") >= c30)),
+                                       "periodic": ([(doc.get("periodic") or {}).get("formFiled"), (doc.get("periodic") or {}).get("period")]
+                                                    if (doc.get("periodic") or {}).get("period") else None),
+                                       "review502": len(doc.get("k502Review") or [])}.items() if v}}
+    try:                                                     # z219: people across companies, one file per first letter
+        ppl = people_index(old)
+        shards = {}
+        for k, v in ppl.items():
+            shards.setdefault(k[:1] if k[:1].isalpha() else "_", {})[k] = v
+        for letter, part in shards.items():
+            write(OUT / "people" / f"{letter}.json", {"asOf": now_iso(), "note": "z219: leadership from 8-K Item 5.02 (primary), Form 4 titles, Form 144 relationships, 10-Q plan tables. r = [ticker, title, status, start, end, source]; s144 = [ticker, notices, $]. Keyed by the name key (sec_more.name_key), filed by its first letter.", "people": part})
+    except Exception as e:
+        log(f"people index failed: {type(e).__name__}: {e}")
+        ppl = {}
     write(OUT / "index.json", {"asOf": now_iso(), "tickers": idx, "items": ITEMS, "red": sorted(RED), "caution": sorted(CAUTION)})
     flagged = [t for t, v in idx.items() if v["red30"]]
     log(f"index: {len(idx)} companies · red flags in the last 30 days: {', '.join(flagged[:20]) or 'none'} · Form 4 reads left {f4_budget} · facts left {facts_budget}"
         f" · 13D/13G read {read13} (queued {sum(len(d.get('s13Pend') or []) for d in old.values())}"
         f"{'; own portfolio filings skipped for ' + ', '.join(mass13[:12]) if mass13 else ''}) · CUSIPs mapped {len(cm.get('byCusip') or {})}"
+        f" · z219: Form 144 read {F144_DOCS - more['f144']} · 8-K 5.02 read {K502_DOCS - more['k502']} · 10-Q/10-K read {PERIODIC_DOCS - more['periodic']}"
+        f" · people {len(ppl)} · 5.02s for review {sum(len(d.get('k502Review') or []) for d in old.values())}"
         f" · 13F-HR read {read_f13n} of {len(f13pend)} ({', '.join(t for t in sorted(f13pend) if (old.get(t) or {}).get('f13', {}).get('holdings'))[:200] or 'none with a corporate-size table'})")
     return 0
 

@@ -50,6 +50,11 @@
 #         change recognised, never guessed), doc.periodic, doc.leadership (the timeline: who holds what, since when,
 #         from which filing); across companies -> data/sec/people.json; pipeline/sec_leadership_sync.py -> Supabase
 #         (leadership_people / leadership_roles / leadership_events / insider_sales_144 / sec_filing_digest).
+#  z220 - THE STATEMENTS AS FILED (pipeline/sec_statements.py; owner 12-17 "I really need the financials to load, all of
+#         them"): every facts read also builds the full income statement, balance sheet and cash flow - annual and
+#         quarterly, in the app's field names, each number's concept or formula kept - -> data/fin/<T>.json (written
+#         only when it changed). FACTS_VERSION 5 re-reads every company once (400 a run, ~6 runs); after that a company
+#         whose newest 10-Q / 10-K is newer than its facts is read in the same run its filing is seen.
 #  Timely: EDGAR's "current filings" feed is read each run and any company with a new 8-K or Form 4 is
 #  refreshed first; the rest rotate (oldest first). SEC asks for <= 10 requests / s and a contact in the
 #  User-Agent (SEC_USER_AGENT).
@@ -67,13 +72,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sec_more as sm  # noqa: E402  (z219)
+import sec_statements as sst  # noqa: E402  (z220)
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "sec"
 UA = (os.environ.get("SEC_USER_AGENT") or "").strip()
 PER_RUN = int(os.environ.get("SEC_COMPANIES_PER_RUN", "400"))
 FORM4_DOCS = int(os.environ.get("SEC_FORM4_DOCS", "700"))
-FACTS_PER_RUN = int(os.environ.get("SEC_FACTS_PER_RUN", "250"))   # z204: 150 -> 250 - the v4 re-read of ~2,270 companies in ~9 runs
+FACTS_PER_RUN = int(os.environ.get("SEC_FACTS_PER_RUN", "400"))   # z204: 150 -> 250; z220: 400 - the v5 re-read in ~6 runs
 SCHED13_DOCS = int(os.environ.get("SEC_SCHED13_DOCS", "600"))          # z199: 13D / 13G XML reads per run
 SCHED13_DAYS = 500                                                      # filings older than this aren't read
 SCHED13_PER_CO = 40                                                     # unread filings kept queued per company (s13Pend)
@@ -143,7 +149,9 @@ SHORT_KEEP = {"rpo", "purchaseObligations", "equityMethod", "equitySecurities", 
 KEEP = {k: (4, 4) for k in SHORT_KEEP}                                     # (annual, quarterly) records kept; default (10, 12)
 KEEP.update({k: (3, 7) for k in ("revenueNet", "grossProfit", "da", "interestExpense", "dps")})   # z204: FY + 3 quarters + 3 prior
 KEEP.update({k: (2, 3) for k in ("debtCurrent", "shortDebt", "stInvest", "opLease", "finLease", "preferred")})  # z204: the latest balance sheet
-FACTS_VERSION = 4          # z204: +the multiples' inputs, revenue's total first -> every company re-reads (Business Web names first)
+FACTS_VERSION = 5          # z204: +the multiples' inputs, revenue's total first; z220: + the statements (data/fin) -> every company re-reads
+FIN_OUT = ROOT / "data" / "fin"                                    # z220: the statements as filed
+FIN_ON = os.environ.get("SEC_FIN", "1") != "0"                     # z220: off when the statements self-test fails (sec.yml)
 
 
 def log(*a):
@@ -499,18 +507,26 @@ def _concept_points(us, n):
     return list(best.values())
 
 
-def facts_from(cf):
+def facts_from(cf, concepts=None, flow=None, instant=None, keep=None, with_concept=False):
     """Compact as-filed series per line item: annual (10-K, ~1-year periods) and quarterly (~3-month). z187: all the
     item's concept names merged by period (priority order breaks ties), quarters a 10-Q reports only year-to-date
-    derived from the YTD figures (Q2 = H1 - Q1, Q3 = 9M - H1, Q4 = FY - 9M; marked derived), plus ttm / latest."""
+    derived from the YTD figures (Q2 = H1 - Q1, Q3 = 9M - H1, Q4 = FY - 9M; marked derived), plus ttm / latest.
+    z220: concepts / flow / instant / keep default to the facts set; pipeline/sec_statements.py passes its own (the
+    full statements); with_concept=True tags each record with the concept it came from ("c")."""
+    concepts = CONCEPTS if concepts is None else concepts
+    FLOW_USD = globals()["FLOW_USD"] if flow is None else flow           # noqa: N806 - the module names, shadowed
+    INSTANT = globals()["INSTANT"] if instant is None else instant       # noqa: N806
+    KEEP = globals()["KEEP"] if keep is None else keep                   # noqa: N806
     us = ((cf or {}).get("facts") or {}).get("us-gaap") or {}
     out = {}
-    for key, names in CONCEPTS.items():
+    for key, names in concepts.items():
         ann, qtr, ytd, used = {}, {}, {}, {}
         for rank, n in enumerate(names):
             pts = _concept_points(us, n)
             for start, end, val, form, fy, fp, filed in pts:
                 rec = {"end": end, "val": val, "fy": fy, "fp": fp, "form": form, "filed": filed}
+                if with_concept:
+                    rec["c"] = n
                 if start:
                     try:
                         days = _days(start, end)
@@ -862,6 +878,17 @@ def read_more(t, c, sub, doc, today, budget, fetch=None, company=None):
     return new
 
 
+def write_fin(t, st):
+    """z220: data/fin/<T>.json when its content changed (the 'updated' stamp alone doesn't count). -> True if written."""
+    p = FIN_OUT / f"{t}.json"
+    old = read(p)
+    body = {k: v for k, v in st.items() if k != "updated"}
+    if old and {k: v for k, v in old.items() if k != "updated"} == json.loads(json.dumps(body)):
+        return False
+    write(p, dict(st, updated=now_iso()))
+    return True
+
+
 def people_index(docs):
     """z219: every person in the leadership timelines, across companies -> {key: {n, c, r: [[ticker, title, status,
     start, end, source]], s144: [ticker, n, value]}} (data/sec/people.json - the app's profile lookup)."""
@@ -898,6 +925,7 @@ def main():
     f4_budget, facts_budget = FORM4_DOCS, FACTS_PER_RUN
     more = {"f144": F144_DOCS, "k502": K502_DOCS, "periodic": PERIODIC_DOCS}           # z219
     more_new = 0
+    fin_written = 0                                                                    # z220
     mass13 = []                                                              # z199: mass filers (institutions)
     f13pend = {}                                                             # z199: ticker -> its newest unread 13F-HR
     # z187: companies whose facts were read before the concept merge (stale series) refresh first, then the oldest
@@ -944,15 +972,28 @@ def main():
             more_new += bool(read_more(t, c, sub, doc, today, more, company=(sub.get("name") or "").split()[0] if sub.get("name") else None))
         except Exception as e:
             log(f"{t}: z219 read failed: {type(e).__name__}: {e}")
-        if t in facts_order and facts_budget > 0:
+        # z220: + a company whose newest 10-Q / 10-K (read_more) is newer than its facts - read in the run it's seen
+        newer = bool(doc.get("periodicAcc")) and doc.get("periodicAcc") != doc.get("factsAcc")
+        if (t in facts_order or newer) and facts_budget > 0:
             try:
-                doc["facts"] = facts_from(get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{c:010d}.json"))
+                cf = get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{c:010d}.json")
+                doc["facts"] = facts_from(cf)
                 doc["factsAt"] = now_iso()
                 doc["factsV"] = FACTS_VERSION
+                doc["factsAcc"] = doc.get("periodicAcc")
                 doc.pop("factsErr", None)
+                try:                                                  # z220: the statements as filed -> data/fin/<T>.json
+                    st = sst.build(cf, fye=(doc.get("profile") or {}).get("fiscalYearEnd"), ticker=t, facts_from=facts_from) if FIN_ON else None
+                    if st:
+                        st["cik"] = c
+                        fin_written += write_fin(t, st)
+                        doc["fin"] = {"latest": st.get("latest"), "at": now_iso()}
+                except Exception as e:
+                    log(f"{t}: statements {type(e).__name__}: {e}")
             except Exception as e:
                 log(f"{t}: facts {e}")
                 doc["factsAt"] = now_iso()                    # z197: to the back of its queue, not the front every run
+                doc["factsAcc"] = doc.get("periodicAcc")      # z220: the same filing doesn't call for another try
                 if not doc.get("facts"):
                     doc["factsV"] = FACTS_VERSION             # nothing to keep fresh (ETF / trust): rotate with the read ones
                 doc["factsErr"] = f"{type(e).__name__}: {e}"[:120]
@@ -1016,6 +1057,7 @@ def main():
     log(f"index: {len(idx)} companies · red flags in the last 30 days: {', '.join(flagged[:20]) or 'none'} · Form 4 reads left {f4_budget} · facts left {facts_budget}"
         f" · 13D/13G read {read13} (queued {sum(len(d.get('s13Pend') or []) for d in old.values())}"
         f"{'; own portfolio filings skipped for ' + ', '.join(mass13[:12]) if mass13 else ''}) · CUSIPs mapped {len(cm.get('byCusip') or {})}"
+        f" · z220: statements written {fin_written}"
         f" · z219: Form 144 read {F144_DOCS - more['f144']} · 8-K 5.02 read {K502_DOCS - more['k502']} · 10-Q/10-K read {PERIODIC_DOCS - more['periodic']}"
         f" · people {len(ppl)} · 5.02s for review {sum(len(d.get('k502Review') or []) for d in old.values())}"
         f" · 13F-HR read {read_f13n} of {len(f13pend)} ({', '.join(t for t in sorted(f13pend) if (old.get(t) or {}).get('f13', {}).get('holdings'))[:200] or 'none with a corporate-size table'})")

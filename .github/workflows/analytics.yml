@@ -153,6 +153,19 @@ jobs:
             echo "::warning::fundamentals self-test failed - data/derived/fundamentals.json not refreshed"
           fi
 
+      # z220: is every financial statement there, current and right? The SEC statements as filed (data/fin, written by
+      # sec.yml), the books' Yahoo files checked out above, the XTRAPP fixes -> data/fin/audit.json (the Market Wrap
+      # reports it, the Review hub takes in its cards). Self-test first; never blocks.
+      - name: Financial statements audit (z220)
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          if python tests/test_fin_audit.py > /tmp/fin_audit_tests.txt 2>&1; then
+            FIN_BOOKS_DIR=books python pipeline/fin_audit.py || echo "::warning::fin_audit.py failed - data/fin/audit.json not refreshed"
+          else
+            tail -20 /tmp/fin_audit_tests.txt; echo "::warning::financial audit self-test failed - data/fin/audit.json not refreshed"
+          fi
+
       # z217: the quant signal library - 18 quant-style buy / sell signals (the 4-5 sigma "margin-call puke", blow-off days,
       # selling / buying climaxes, RSI(2) washouts, stretches, 52-week breaks, crosses, VIX and breadth panics) on every
       # daily history in the books checked out above: an event study 2006-today (train 2006-2017 / test 2018+, BH

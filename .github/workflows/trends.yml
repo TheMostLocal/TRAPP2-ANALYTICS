@@ -16,6 +16,8 @@
 #  HISTORY_ALLOW for this job only (derived.py's bulk read stays guarded). (2) The job's mirror cache
 #  ($RUNNER_TEMP/t21_mirror_cache: history 8 h, FRED 1 h, by file time) is kept between runs, so each history is read
 #  from the mirror ~2-3 times a day, not 16. (3) pipeline/market_wrap.py runs after trends -> data/wrap/latest.json
+#  z220: the wrap also reports the financial statements audit (data/fin/audit.json) and writes the Review feed
+#  data/review/open.json (every error / stale check + every open Financials card; XTRAPP's Review decisions applied).
 #  (the app's Market Wrap button: daily / weekly / monthly wraps + the discrepancy checks); it never fails the job.
 # ============================================================
 name: Today's trends
@@ -76,6 +78,7 @@ jobs:
           git config user.name "valuatio-trends"; git config user.email "actions@github.com"
           [ -e data/trends ] && git add -A data/trends
           [ -e data/wrap ] && git add -A data/wrap
+          [ -e data/review ] && git add -A data/review                 # z220: the Review feed (wrap checks + Financials cards)
           git diff --staged --quiet && echo "No changes" && exit 0
           git commit -q -m "trends: $(TZ=America/New_York date +%Y-%m-%d\ %H%M) ET [skip ci]"
           for k in 1 2 3 4 5; do

@@ -14,6 +14,10 @@
 #  (pipeline/sec_more.py) - their self-test first (a failure switches only those reads off); then
 #  pipeline/sec_leadership_sync.py fills the Supabase leadership database (supabase/leadership_schema.sql) with
 #  SUPABASE_URL + SUPABASE_SERVICE_ROLE (the repo's existing secrets; dry run without them).
+#  z220 - the financial statements as filed (pipeline/sec_statements.py -> data/fin/<T>.json) ride every facts read
+#  (self-test first: a failure switches only the statements off, SEC_FIN=0); then pipeline/fin_audit.py checks every
+#  equity's statements - SEC, the books' Yahoo files (checked out sparsely: data/financials + master.json), the XTRAPP
+#  fixes - -> data/fin/audit.json, which the Market Wrap reports and the Review hub takes in.
 # ============================================================
 name: SEC filings + short selling
 
@@ -80,11 +84,35 @@ jobs:
         run: python tests/test_sec.py || { echo "::warning::13D/13G self-test failed - ownership read off this run"; echo "SEC_SCHED13_DOCS=0" >> "$GITHUB_ENV"; }
       - name: Self-test - Form 144 / 8-K 5.02 / 10-Q / leadership readers (z219, offline, < 1 s; a failure switches those reads off)
         run: python tests/test_sec_more.py || { echo "::warning::z219 self-test failed - Form 144 / 8-K 5.02 / 10-Q reads off this run"; printf 'SEC_F144_DOCS=0\nSEC_K502_DOCS=0\nSEC_PERIODIC_DOCS=0\n' >> "$GITHUB_ENV"; }
+      - name: Self-test - the statements as filed (z220, offline, < 1 s; a failure switches the statements off, not the run)
+        run: python tests/test_sec_statements.py || { echo "::warning::z220 statements self-test failed - data/fin not written this run"; echo "SEC_FIN=0" >> "$GITHUB_ENV"; }
       - name: SEC - 8-K events, Form 4 insiders, XBRL facts, 13D / 13G holders
         env:
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || vars.SEC_USER_AGENT }}
         run: python pipeline/fetch_sec.py
         continue-on-error: true
+      # z220: the books' statements (only data/financials + master.json - not their histories) for the audit
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with: { repository: "${{ github.repository_owner }}/TRAPP2", path: books/TRAPP2, sparse-checkout-cone-mode: false, sparse-checkout: "/data/financials/\n/data/master.json" }
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with: { repository: "${{ github.repository_owner }}/TRAPP2-2", path: books/TRAPP2-2, sparse-checkout-cone-mode: false, sparse-checkout: "/data/financials/\n/data/master.json" }
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with: { repository: "${{ github.repository_owner }}/TRAPP2-3", path: books/TRAPP2-3, sparse-checkout-cone-mode: false, sparse-checkout: "/data/financials/\n/data/master.json" }
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with: { repository: "${{ github.repository_owner }}/TRAPP2-4", path: books/TRAPP2-4, sparse-checkout-cone-mode: false, sparse-checkout: "/data/financials/\n/data/master.json" }
+      - name: Financial statements audit (z220; self-test first - never blocks the commit)
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          if python tests/test_fin_audit.py > /tmp/fin_audit_tests.txt 2>&1; then
+            FIN_BOOKS_DIR=books python pipeline/fin_audit.py || echo "::warning::fin_audit.py failed - data/fin/audit.json kept as it was"
+          else
+            tail -20 /tmp/fin_audit_tests.txt; echo "::warning::financial audit self-test failed - data/fin/audit.json kept as it was"
+          fi
       - name: Leadership database -> Supabase (z219; only companies that changed)
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -110,7 +138,8 @@ jobs:
       - name: Commit & push
         run: |
           git config user.name "valuatio-sec"; git config user.email "actions@github.com"
-          for p in data/sec data/short; do [ -e "$p" ] && git add -A "$p"; done
+          rm -rf books
+          for p in data/sec data/short data/fin; do [ -e "$p" ] && git add -A "$p"; done
           git diff --staged --quiet && echo "No changes" && exit 0
           git commit -q -m "sec + short: $(TZ=America/New_York date +%Y-%m-%d\ %H%M) ET [skip ci]"
           for k in 1 2 3 4 5; do

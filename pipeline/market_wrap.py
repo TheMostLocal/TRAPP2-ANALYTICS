@@ -29,6 +29,20 @@
 #  GitHub), TRAPP2 (same-symbol ETF history when TRAPP2-1 has none), TRAPP2-BOT, TRAPP2-QUANT, TRAPP2-OPTIONS (public
 #  raw files). No secrets. Writes only when something other than generatedAt changed. Never fails the job.
 #  Env: WRAP_NOW=ISO (tests) · WRAP_OFFLINE=1 (no fetches; tests hand build() a fixture dict).
+#
+#  z220 - THE FINANCIAL STATEMENTS AND THE REVIEW FEED (owner 12-17: "We can't have missing data ... the report should
+#  list anything a human may miss that would send it to review ... part of the same branching and logic as Review and
+#  the XTRAPP file"):
+#    checks    + Financials: the audit of every equity's statements (fin_audit.py -> data/fin/audit.json): companies
+#              with no statements, fields no source has (current liabilities, total liabilities, EPS ...), statements
+#              older than the company's latest 10-Q / 10-K, SEC vs Yahoo disagreements, broken identities (assets =
+#              liabilities + equity), ratios that don't match, and how far the SEC statements roll-out has got
+#    review    every error / stale check and every open Financials card -> data/review/open.json, ONE feed the app's
+#              Review hub takes in (datareview.js). Ids are stable: a wrap check is wrap:<check>:<session>, a
+#              Financials card fin:<ticker>:<kind>:... What a human decides in Review (XTRAPP reviewResolved) is read
+#              back here every run - a reviewed check stays in the report marked "reviewed", it isn't sent again; a
+#              value entered in Review rides in XTRAPP finFixes and the audit, the Financials page and this report
+#              all read it.
 # ============================================================
 import gzip
 import json
@@ -56,7 +70,7 @@ if os.environ.get("WRAP_OFFLINE") != "1":
     except Exception:                             # noqa: BLE001 - GitHub only
         t21_mirror = None
 
-BUILD = "z218"
+BUILD = "z220"
 SCHEMA = "valuatio-market-wrap/v1"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -65,6 +79,12 @@ RAW = "https://raw.githubusercontent.com/TheMostLocal"
 ET = ZoneInfo("America/New_York")
 UTC = timezone.utc
 ANALYTICS, MACRO_BOOK, PROXY_BOOK = "TRAPP2-ANALYTICS", "TRAPP2-1", "TRAPP2"
+XTRAPP = "XTRAPP"                                 # z220: the human corrections store (reviewResolved, finFixes)
+REVIEW = DATA / "review"
+REVIEW_SCHEMA = "valuatio-review-feed/v1"
+TO_REVIEW = ("error", "stale")                    # what a human must look at; divergence / watch stay in the report
+FIN_AGE_H = 40                                    # the audit runs after each SEC run (0705 / 1810 ET weekdays) + nightly
+REVIEW_MAX = 400
 
 # the trends card set (pipeline/trends.py - tests/test_market_wrap.py checks the two lists agree)
 INDICES = [("^GSPC", "S&P 500"), ("^IXIC", "Nasdaq"), ("^DJI", "Dow"), ("^RUT", "Russell 2000"), ("^NYA", "NYSE Composite")]
@@ -1222,6 +1242,128 @@ def build_checks(now, S, state, tl, th, health, mk, periods, macro, quad, cert, 
     return out
 
 
+# ------------------------------------------------------------------------------- z220: financials + review ---
+FIN_KINDS = (("none", "fin.none"), ("missing", "fin.missing"), ("stale", "fin.stale"), ("disagree", "fin.disagree"),
+             ("identity", "fin.identity"), ("ratio", "fin.ratio"))
+FIN_SEV = {"none": "error", "stale": "stale", "disagree": "divergence", "ratio": "watch"}
+
+
+def _fin_kind(x):
+    return "none" if x.get("kind") == "missing" and str(x.get("id", "")).endswith(":none") else x.get("kind")
+
+
+def _tickers(xs, n=6):
+    t = []
+    for x in xs:
+        if x.get("ticker") and x["ticker"] not in t:
+            t.append(x["ticker"])
+    return ", ".join(t[:n]) + (f" +{len(t) - n} more" if len(t) > n else "")
+
+
+def fin_checks(audit, items, resolved, now):
+    """The Financials section of the report, from the audit (fin_audit.py) and the cards still open after XTRAPP."""
+    if not audit:
+        return [chk("fin.audit", "error", "Financials", "No financial statements audit yet (TRAPP2-ANALYTICS data/fin/audit.json)",
+                    "fin_audit.py checks every equity's statements (SEC as filed, Yahoo, your XTRAPP fixes) after each SEC run "
+                    "(sec.yml, 0705 / 1810 ET weekdays) and in the nightly analytics run.",
+                    "Run sec.yml or analytics.yml by hand once z220 is merged.")]
+    out, c = [], audit.get("counts") or {}
+    at = _t(audit.get("asOf"))
+    if at and (now - at).total_seconds() > FIN_AGE_H * 3600:
+        out.append(chk("fin.age", "stale", "Financials", f"The financial statements audit is {int((now - at).total_seconds() // 3600)} h old",
+                       "It runs after each SEC run (0705 / 1810 ET weekdays) and nightly (analytics.yml).", asOf=audit.get("asOf")))
+    by = {}
+    for x in items:
+        by.setdefault(_fin_kind(x), []).append(x)
+    total = c.get("items") or 0
+    cut = f" ({len(items)} of the audit's {total} cards are in Review - the biggest companies first)" if total > len(items) else ""
+    if by.get("none"):
+        xs = by["none"]
+        out.append(chk("fin.none", "error", "Financials", f"{len(xs)} compan{'y has' if len(xs) == 1 else 'ies have'} no financial statements at all: {_tickers(xs)}",
+                       "No SEC statements and no Yahoo file in any book - the Financials page is empty for them.",
+                       "Each is a card in Review. A new listing waits for the books' financials refresh; a company the SEC doesn't cover "
+                       "needs its figures entered.", open=len(xs)))
+    if by.get("missing"):
+        xs = by["missing"]
+        names = Counter(f.get("label") or f.get("field") for x in xs for f in x.get("fields") or [])
+        out.append(chk("fin.missing", "error" if any(x.get("sev") == "error" for x in xs) else "watch", "Financials",
+                       f"{len(xs)} compan{'y is' if len(xs) == 1 else 'ies are'} missing financial fields no source has: {_tickers(xs)}",
+                       "Fields: " + ", ".join(f"{k} ({v})" for k, v in names.most_common(6)) + cut + ". Each company is one card in "
+                       "Review - enter the value from the filing, take the suggested one, or mark the field not applicable.",
+                       "A value entered in Review rides in XTRAPP (finFixes): the Financials page, the audit and this report read it.",
+                       open=len(xs), fields=sum(names.values())))
+    if by.get("stale"):
+        xs = by["stale"]
+        ex = "; ".join(f"{x['ticker']} shows {x.get('shown')} (SEC {x.get('filedPeriod')})" for x in xs[:3])
+        out.append(chk("fin.stale", "stale", "Financials", f"{len(xs)} compan{'y’s' if len(xs) == 1 else 'ies’'} statements end before the newest 10-Q / 10-K: {_tickers(xs)}",
+                       ex + ". The SEC run reads a company's statements in the run that sees its new filing; the books' Yahoo files refresh "
+                       "on their own schedule.", open=len(xs)))
+    if by.get("disagree"):
+        xs = by["disagree"]
+        out.append(chk("fin.disagree", "divergence", "Financials", f"{len(xs)} place{'' if len(xs) == 1 else 's'} where the SEC filing and Yahoo differ by more than 5%: {_tickers(xs)}",
+                       "The page shows the SEC figure; Yahoo's is on the row's source note. Usually a restatement, a different "
+                       "definition (continuing operations, minority interest) or a different period.", open=len(xs)))
+    if by.get("identity"):
+        xs = by["identity"]
+        out.append(chk("fin.identity", "error" if any(x.get("sev") == "error" for x in xs) else "watch", "Financials",
+                       f"{len(xs)} balance sheet{'' if len(xs) == 1 else 's'} that don't add up (assets vs liabilities + equity): {_tickers(xs)}",
+                       "A field from a different period or a missing minority interest. Check the card's numbers against the filing.", open=len(xs)))
+    if by.get("ratio"):
+        xs = by["ratio"]
+        out.append(chk("fin.ratio", "watch", "Financials", f"{len(xs)} current ratio{'' if len(xs) == 1 else 's'} that don't match the quote's: {_tickers(xs)}",
+                       "The page computes current assets / current liabilities from the statements; the books' master carries Yahoo's figure.",
+                       open=len(xs)))
+    eq, ok_n = c.get("equities") or 0, c.get("ok") or 0
+    rv = sum(1 for k in resolved or {} if str(k).startswith("fin:"))
+    out.append(chk("fin.coverage", "watch" if c.get("pendingSec") or c.get("none") else "ok", "Financials",
+                   f"Financial statements: {ok_n} of {eq} equities complete · SEC as filed {c.get('withSec', 0)} · Yahoo {c.get('withYahoo', 0)}"
+                   + (f" · {c['pendingSec']} waiting for the SEC run" if c.get("pendingSec") else "")
+                   + (f" · {c['pendingBooks']} for the books' z220 refresh" if c.get("pendingBooks") else ""),
+                   f"{c.get('heldBack', 0)} gaps a pipeline fills by itself are held back from Review (a US filer's SEC statements not built "
+                   f"yet; a books file written before the z220 mapping asked Yahoo for current liabilities, total equity, share counts). "
+                   f"{c.get('listedDebt', 0)} listed notes / preferreds use their issuer's statements. {rv} cards reviewed, {c.get('fixed', 0)} "
+                   f"values fixed in XTRAPP.",
+                   asOf=audit.get("asOf"), build=audit.get("build")))
+    return out
+
+
+def review_feed(checks, audit, S, resolved, now):
+    """Every check a human must look at + every open Financials card -> one feed for the app's Review hub. A check or card
+    decided in Review (XTRAPP reviewResolved) is not sent again; its check stays in the report marked reviewed."""
+    resolved = resolved or {}
+    items = []
+    for c in checks:
+        if c.get("sev") not in TO_REVIEW or c.get("area") == "Financials" or c.get("client"):
+            continue
+        rid = f"wrap:{c['id']}:{S.isoformat()}"
+        c["review"] = rid
+        if rid in resolved:
+            c["reviewed"] = resolved[rid]
+            continue
+        items.append({"id": rid, "type": "dataCheck", "source": "Market Wrap", "area": c.get("area"), "kind": "wrap", "sev": c["sev"],
+                      "check": c["id"], "session": S.isoformat(), "label": c.get("title"), "detail": c.get("detail") or "",
+                      **({"fix": c["fix"]} if c.get("fix") else {})})
+    fin = [dict(x, source="Financials audit") for x in ((audit or {}).get("items") or []) if isinstance(x, dict) and x.get("id")
+           and x["id"] not in resolved]
+    for c in checks:
+        if c.get("area") == "Financials" and c.get("values", {}).get("open"):
+            c["review"] = "fin"
+    order = {"error": 0, "stale": 1, "divergence": 2, "watch": 3}
+    fin.sort(key=lambda x: (order.get(x.get("sev"), 9), -(x.get("mcap") or 0), x["id"]))
+    items = sorted(items, key=lambda x: order.get(x["sev"], 9)) + fin
+    items = items[:REVIEW_MAX]
+    cnt = Counter(x["sev"] for x in items)
+    area = Counter(x.get("area") for x in items)
+    seen = sum(1 for c in checks if c.get("reviewed")) + sum(1 for k in resolved if str(k).startswith("fin:"))
+    return {"_schema": REVIEW_SCHEMA, "build": BUILD, "generatedAt": now.isoformat(timespec="seconds"), "session": S.isoformat(),
+            "counts": {"open": len(items), "bySev": dict(cnt), "byArea": dict(area), "reviewed": seen},
+            "items": items,
+            "note": "The app's Review hub takes these in (datareview.js). Decide each there: the decision (reviewResolved) and any "
+                    "value you enter (finFixes) ride in XTRAPP and every pipeline reads them back. A wrap check's id carries its "
+                    "session - if it is still wrong next session it comes back; a Financials card's id carries what is wrong, so "
+                    "a new gap raises a new card."}
+
+
 # --------------------------------------------------------------------------------------------- the build ---
 def snapshot_lines(tl, macro, bot, summ, gate, opt, health, periods):
     out = []
@@ -1287,7 +1429,8 @@ def build(src, now=None):
         "RSAFS": (MACRO_BOOK, "data/macro/RSAFS.json"), "CPIAUCSL": (MACRO_BOOK, "data/macro/CPIAUCSL.json"),
         "eq": ("TRAPP2-BOT", "data/bot_equity_history.json"), "bot": ("TRAPP2-BOT", "data/bot_training_data.json"),
         "summ": ("TRAPP2-QUANT", "data/quant/summary.json"), "gate": ("TRAPP2-QUANT", "data/quant/gate.json"),
-        "opt": ("TRAPP2-OPTIONS", "data/options/market.json")}
+        "opt": ("TRAPP2-OPTIONS", "data/options/market.json"),
+        "xt": (XTRAPP, "data/xtrapp_data.json")}
     with ThreadPoolExecutor(max_workers=8) as ex:
         got = dict(zip(remote, ex.map(lambda k: src.get(*remote[k]), remote)))
     mk = Market(src, tl, S).load()
@@ -1312,6 +1455,17 @@ def build(src, now=None):
     periods["prevWeek"], periods["prevMonth"] = compact(pw), compact(pm)
     checks = build_checks(now, S, state, tl, th, health, mk, periods, macro, got["quad"], got["cert"], got["opt"], got["eq"],
                           got["bot"], got["summ"], got["gate"], src, cpi_doc=got["CPIAUCSL"])
+    # z220: the financial statements audit + what a human already decided in Review (XTRAPP)
+    audit = src.get(ANALYTICS, "data/fin/audit.json")
+    xt = got["xt"] if isinstance(got["xt"], dict) else {}
+    resolved = xt.get("reviewResolved") if isinstance(xt.get("reviewResolved"), dict) else {}
+    if got["xt"] is None:
+        checks.append(chk("review.xtrapp", "watch", "Review", "XTRAPP unreadable this run - decisions made in Review not applied",
+                          "XTRAPP data/xtrapp_data.json (public raw). Reviewed checks may show as open until the next run reads it."))
+    fin_open = [x for x in ((audit or {}).get("items") or []) if isinstance(x, dict) and x.get("id") not in resolved]
+    checks += fin_checks(audit, fin_open, resolved, now)
+    checks.sort(key=lambda c: SEV_ORDER.get(c["sev"], 9))
+    feed = review_feed(checks, audit, S, resolved, now)
     summary = {k: sum(1 for c in checks if c["sev"] == k) for k in SEV_ORDER}
     eqp = sorted((p for p in (got["eq"] or []) if isinstance(p, dict) and p.get("t")), key=lambda p: p["t"])
     q = got["quad"] or {}
@@ -1329,19 +1483,26 @@ def build(src, now=None):
         ("Bot equity tape", remote["eq"], got["eq"], tape_time(eqp[-1]["t"]).isoformat() if eqp else None),
         ("Quant summary", remote["summ"], got["summ"], (got["summ"] or {}).get("asOf")),
         ("Quant gate", remote["gate"], got["gate"], (got["gate"] or {}).get("asOf")),
-        ("Options market", remote["opt"], got["opt"], (got["opt"] or {}).get("asOf"))])
+        ("Options market", remote["opt"], got["opt"], (got["opt"] or {}).get("asOf")),
+        ("Financial statements audit", (ANALYTICS, "data/fin/audit.json"), audit, (audit or {}).get("asOf")),
+        ("XTRAPP (Review decisions, fixes)", remote["xt"], got["xt"], (got["xt"] or {}).get("lastUpdated") or (got["xt"] or {}).get("updatedAt"))])
     hist_src = Counter(v for v in mk.hsrc.values() if v)
     return {
         "_schema": SCHEMA, "build": BUILD, "generatedAt": now.isoformat(timespec="seconds"),
         "session": {"date": S.isoformat(), "state": state, "label": dlabel(S),
                     "next": next_session(S).isoformat(), "lastClosed": last_closed_session(now_et).isoformat()},
         "summary": summary, "checks": checks, "periods": periods, "macro": macro,
+        "review": {"open": feed["counts"]["open"], "reviewed": feed["counts"]["reviewed"], "bySev": feed["counts"]["bySev"],
+                   "file": "data/review/open.json"},
+        "_feed": feed,
         "snapshot": snapshot_lines(tl, macro, got["bot"], got["summ"], got["gate"], got["opt"], health, periods),
         "inputs": inputs, "historySources": dict(hist_src),
         "missingHistory": sorted(s for s in SYMS if not mk.hist.get(s)),
         "notes": ["Times are ISO; the app shows them in Eastern time, AM/PM.",
                   "error = fix the data · stale = older than its schedule · divergence = two independent measures disagree "
-                  "(not an error) · watch = worth a look"]}
+                  "(not an error) · watch = worth a look",
+                  "Every error / stale check and every open Financials card is in Review (data/review/open.json); a check "
+                  "decided there is marked reviewed here."]}
 
 
 def _content(doc):
@@ -1371,12 +1532,15 @@ def main():
         traceback.print_exc()
         log(f"::warning::market wrap not built: {type(e).__name__}: {e}")
         return 0
+    feed = doc.pop("_feed", None)
     changed = write_if_changed(OUT / "latest.json", doc)
+    fchanged = write_if_changed(REVIEW / "open.json", feed) if feed else False
     s = doc["summary"]
     log(f"market wrap {doc['session']['date']} ({doc['session']['state']}) · {s['error']} error · {s['stale']} stale · "
         f"{s['divergence']} divergence · {s['watch']} watch · {s['ok']} ok · history {doc['historySources']}"
         + (f" · NO HISTORY {doc['missingHistory']}" if doc["missingHistory"] else "")
-        + f" · {'written' if changed else 'unchanged'} · {time.time() - t0:.1f}s")
+        + f" · {'written' if changed else 'unchanged'} · review {doc['review']['open']} open, {doc['review']['reviewed']} reviewed"
+        f" ({'written' if fchanged else 'unchanged'}) · {time.time() - t0:.1f}s")
     for c in doc["checks"]:
         if c["sev"] in ("error", "stale"):
             log(f"  {c['sev'].upper():6} {c['title']}")

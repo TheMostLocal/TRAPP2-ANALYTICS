@@ -26,10 +26,14 @@
 #      financing totals, acquisitions, investment purchases / sales, debt repaid, stock issued, the change in cash, cash
 #      at the end, the change in working capital
 #    * pipeline/sec_bulk.py builds them for every company at once from the SEC's nightly bulk file (companyfacts.zip)
+#  z222 - "eps": split-adjusted, point-in-time diluted EPS and TTM (pipeline/eps_history.py) for the Technical Analysis
+#  chart's P/E history pane (domestic US-GAAP filers in USD).
 # ============================================================
 from datetime import date, timedelta
 
-VERSION = 2                                        # z221: IFRS / any currency, every line
+import eps_history                                 # noqa: E402 (z222: the P/E history's EPS)
+
+VERSION = 3                                        # z221: IFRS / any currency, every line; z222: "eps" (P/E history)
 
 # us-gaap concepts per line item, in priority order (the first a company reports for a period wins it)
 CONCEPTS = {
@@ -534,4 +538,11 @@ def build(cf, fye=None, ticker=None, facts_from=None):
     doc = assemble(series, fye, ticker)
     doc["currency"] = doc["financialCurrency"] = unit
     doc["taxonomy"] = tax
+    if tax == "us-gaap" and unit == "USD":             # z222: split-adjusted, point-in-time EPS for the P/E history
+        try:
+            eh = eps_history.eps_history(cf, unit)
+        except Exception:                               # noqa: BLE001 - never costs the statements
+            eh = None
+        if eh:
+            doc["eps"] = eh
     return doc

@@ -41,7 +41,7 @@ jobs:
       - name: Self-test - the statements + the bulk reader (offline, < 3 s; a failure skips the build, not the job)
         id: st
         run: |
-          if python tests/test_sec_statements.py > /tmp/st.txt 2>&1 && python tests/test_sec_bulk.py >> /tmp/st.txt 2>&1; then
+          if python tests/test_sec_statements.py > /tmp/st.txt 2>&1 && python tests/test_eps_history.py >> /tmp/st.txt 2>&1 && python tests/test_sec_bulk.py >> /tmp/st.txt 2>&1; then
             echo "ok=1" >> "$GITHUB_OUTPUT"; tail -2 /tmp/st.txt
           else
             tail -30 /tmp/st.txt; echo "::warning::statements self-test failed - the bulk build is skipped this run"

@@ -195,6 +195,17 @@ def test_us_gaap_in_another_currency_and_20f_annuals():
     assert ss.detect_basis({}) == ("us-gaap", "USD")
 
 
+def test_eps_history_attached_us_gaap_usd_only():
+    """z222: build() carries the P/E history's EPS for a domestic USD filer, never for TSM (IFRS, TWD)."""
+    d = ss.build(companyfacts(), fye="0131", ticker="NVDA", facts_from=fs.facts_from)
+    e = d["eps"]
+    assert e["concept"] == "EarningsPerShareDiluted" and e["splits"] == [] and d["version"] == 3
+    t = {r[0]: r for r in e["ttm"]}
+    assert t["2026-01-25"][2:] == [4.9, "fy"]
+    assert t["2026-10-25"][3] == "4q" and abs(t["2026-10-25"][2] - round(4.90 - (0.76 + 1.08 + 1.30) + 1.90 + 2.30 + 2.70, 4)) < 1e-9
+    assert "eps" not in ss.build(tsm_facts(), fye="1231", ticker="TSM", facts_from=fs.facts_from)
+
+
 def test_every_line_of_the_page():
     """z221: the page's remaining lines - non-current totals, common stock, investing / financing, signs."""
     cf = companyfacts()

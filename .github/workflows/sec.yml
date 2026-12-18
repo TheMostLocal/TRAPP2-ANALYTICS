@@ -120,6 +120,15 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: python pipeline/sec_leadership_sync.py
         continue-on-error: true
+      - name: Management score - turnover, conduct, insiders, pay, tenure from the filings (z228; self-test first)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          if python tests/test_management_score.py; then python pipeline/management_score.py --sync || echo "::warning::management_score.py failed - data/sec/management/ kept as it was"
+          else echo "::warning::management score self-test failed - data/sec/management/ kept as it was"; fi
+        continue-on-error: true
       - name: Market cap by the formula - price x the SEC's share count, checked against Yahoo (z202; self-test first)
         env:
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || vars.SEC_USER_AGENT }}

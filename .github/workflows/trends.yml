@@ -19,6 +19,7 @@
 #  z220: the wrap also reports the financial statements audit (data/fin/audit.json) and writes the Review feed
 #  data/review/open.json (every error / stale check + every open Financials card; XTRAPP's Review decisions applied).
 #  (the app's Market Wrap button: daily / weekly / monthly wraps + the discrepancy checks); it never fails the job.
+#  z223: the wrap also writes "In context" facts (pipeline/context_facts.py); the self-test runs tests/test_context_facts.py.
 # ============================================================
 name: Today's trends
 
@@ -70,7 +71,7 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         continue-on-error: true
         run: |
-          python tests/test_market_wrap.py > /tmp/wrap_tests.txt 2>&1 || { tail -30 /tmp/wrap_tests.txt; echo "::warning::market wrap self-test failed - wrap not rebuilt"; exit 0; }
+          { python tests/test_market_wrap.py && python tests/test_context_facts.py; } > /tmp/wrap_tests.txt 2>&1 || { tail -30 /tmp/wrap_tests.txt; echo "::warning::market wrap self-test failed - wrap not rebuilt"; exit 0; }
           python pipeline/market_wrap.py
       - name: Commit & push
         if: steps.gate.outputs.run == 'true'

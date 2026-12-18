@@ -43,6 +43,14 @@
 #              back here every run - a reviewed check stays in the report marked "reviewed", it isn't sent again; a
 #              value entered in Review rides in XTRAPP finFixes and the audit, the Financials page and this report
 #              all read it.
+#
+#  z223 - CONTEXT FACTS (owner 12-18: "Random but important facts" - "If the year ended right now, SPX will have put up
+#  its 44th best calendar return out of 70 years"):
+#    context   pipeline/context_facts.py: the S&P 500's year-to-date price change ranked against every calendar year
+#              since 1957 (config/spx_year_end.json + TRAPP2-1's daily ^GSPC), and - when notable - its distance from the
+#              52-week high, a run of up / down days, the biggest one-day move in a while, and volatility at an extreme;
+#              one computed sentence each. Its checks (the year-end table vs the daily file and vs Shiller) ride in
+#              checks under area "Context". Reads data/warning/series/SPXM.json (ANALYTICS) as the Shiller cross-check.
 # ============================================================
 import gzip
 import json
@@ -62,6 +70,7 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ontime  # noqa: E402  - the repo's NYSE calendar (holidays / trading_day): one calendar for ANALYTICS
+import context_facts  # noqa: E402  - z223: the "In context" sentences (S&P 500 year rank, drawdown, streak ...)
 
 if os.environ.get("WRAP_OFFLINE") != "1":
     try:
@@ -70,7 +79,7 @@ if os.environ.get("WRAP_OFFLINE") != "1":
     except Exception:                             # noqa: BLE001 - GitHub only
         t21_mirror = None
 
-BUILD = "z220"
+BUILD = "z223"
 SCHEMA = "valuatio-market-wrap/v1"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -1464,6 +1473,17 @@ def build(src, now=None):
                           "XTRAPP data/xtrapp_data.json (public raw). Reviewed checks may show as open until the next run reads it."))
     fin_open = [x for x in ((audit or {}).get("items") or []) if isinstance(x, dict) and x.get("id") not in resolved]
     checks += fin_checks(audit, fin_open, resolved, now)
+    # z223: context facts - today's S&P 500 against history, each sentence computed (pipeline/context_facts.py)
+    spxm_doc = src.get(ANALYTICS, "data/warning/series/SPXM.json")
+    try:
+        lvl, fin, _ = mk.last("^GSPC")
+        context = context_facts.build(S, lvl, (not fin) if lvl is not None else False, mk.hist.get("^GSPC") or {},
+                                      (spxm_doc or {}).get("obs"))
+    except Exception as e:                        # noqa: BLE001 - the facts never stop the wrap
+        context = {"facts": [], "skipped": [{"kind": "all", "why": f"{type(e).__name__}: {e}"}],
+                   "checks": [{"id": "context.facts", "sev": "error", "title": "Context facts: not built",
+                               "detail": f"{type(e).__name__}: {e}"}]}
+    checks += [chk(c["id"], c["sev"], "Context", c["title"], c.get("detail", ""), c.get("fix")) for c in context.pop("checks", [])]
     checks.sort(key=lambda c: SEV_ORDER.get(c["sev"], 9))
     feed = review_feed(checks, audit, S, resolved, now)
     summary = {k: sum(1 for c in checks if c["sev"] == k) for k in SEV_ORDER}
@@ -1485,13 +1505,15 @@ def build(src, now=None):
         ("Quant gate", remote["gate"], got["gate"], (got["gate"] or {}).get("asOf")),
         ("Options market", remote["opt"], got["opt"], (got["opt"] or {}).get("asOf")),
         ("Financial statements audit", (ANALYTICS, "data/fin/audit.json"), audit, (audit or {}).get("asOf")),
+        ("Shiller S&P 500 monthly (context cross-check)", (ANALYTICS, "data/warning/series/SPXM.json"), spxm_doc,
+         (spxm_doc or {}).get("fetchedAt")),
         ("XTRAPP (Review decisions, fixes)", remote["xt"], got["xt"], (got["xt"] or {}).get("lastUpdated") or (got["xt"] or {}).get("updatedAt"))])
     hist_src = Counter(v for v in mk.hsrc.values() if v)
     return {
         "_schema": SCHEMA, "build": BUILD, "generatedAt": now.isoformat(timespec="seconds"),
         "session": {"date": S.isoformat(), "state": state, "label": dlabel(S),
                     "next": next_session(S).isoformat(), "lastClosed": last_closed_session(now_et).isoformat()},
-        "summary": summary, "checks": checks, "periods": periods, "macro": macro,
+        "summary": summary, "checks": checks, "periods": periods, "macro": macro, "context": context,
         "review": {"open": feed["counts"]["open"], "reviewed": feed["counts"]["reviewed"], "bySev": feed["counts"]["bySev"],
                    "file": "data/review/open.json"},
         "_feed": feed,

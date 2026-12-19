@@ -11,6 +11,7 @@
 #  (Push logic: `git fetch` + `git merge -X ours`, never leaves unmerged files.)
 #  z203 - + market statistics from the books' own histories (pipeline/derived.py -> data/derived/market.json).
 #  z204 - + fundamentals and multiples as filed, checked against Yahoo (pipeline/fundamentals.py -> data/derived/fundamentals.json).
+#  z232 - + the bot's trades by market context (pipeline/context_evidence.py -> data/derived/context_evidence.json).
 # ============================================================
 
 # .github/workflows/analytics.yml  →  goes in the NEW TRAPP2-ANALYTICS repo
@@ -138,6 +139,19 @@ jobs:
             python pipeline/factors.py || echo "::warning::factors.py failed - data/derived/factors.json not refreshed"
           else
             echo "::warning::factors self-test failed - data/derived/factors.json not refreshed"
+          fi
+
+      # z232: the bot's closed trades by the market context recorded at entry (the curve's last-month move and shape, the
+      # bond trend / stock-bond correlation, the HY spread, mode, regime, quad) - session-clustered, Benjamini-Hochberg,
+      # the §1c promotion bar; context only -> data/derived/context_evidence.json (the Data tab's Curve view). Self-test first.
+      - name: Context evidence (z232)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          if python tests/test_context_evidence.py; then
+            python pipeline/context_evidence.py || echo "::warning::context_evidence.py failed - data/derived/context_evidence.json not refreshed"
+          else
+            echo "::warning::context evidence self-test failed - data/derived/context_evidence.json not refreshed"
           fi
 
       # z204: fundamentals and multiples AS FILED - the trailing twelve months and the latest balance sheet from the

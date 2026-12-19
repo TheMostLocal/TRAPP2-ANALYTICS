@@ -316,7 +316,8 @@ def test_build_checks_every_class():
     assert c["macro.nowcast_inputs"]["sev"] == "stale" and "EUR/USD" in c["macro.nowcast_inputs"]["title"]
     assert c["macro.gate"]["title"].startswith("QUANT regime gate SHUT - certainty 38% < 65% - not dialed in")
     assert c["bot.dialed"]["sev"] == "error"                                 # the bot passed after the certainty and says YES
-    assert c["bot.priced"]["sev"] == "watch" and c["bot.priced"]["values"] == {"openCount": 39, "priced": 38}
+    assert c["bot.priced"]["sev"] == "watch" and {k: c["bot.priced"]["values"][k] for k in ("openCount", "priced")} == {"openCount": 39, "priced": 38}
+    assert isinstance(c["bot.priced"]["values"]["unpriced"], list)                     # z229: the unpriced tickers by name
     assert c["health.data/credit_index.json"]["sev"] == "stale"
     assert c["markets.vix_iv"]["sev"] == "ok"
     assert c["quant.gate"]["sev"] == "watch"
@@ -473,6 +474,22 @@ def test_z220_financials_and_review_feed():
     assert _ids(mw.build(_src(fx), now))["fin.age"]["sev"] == "stale"
     assert len(json.dumps({k: v for k, v in doc.items() if k != "_feed"}, allow_nan=False)) < 70000
 
+
+
+def test_z229_unpriced_and_frozen_positions_named():
+    fx = fixture_set()
+    fx[("TRAPP2-BOT", "data/bot_training_data.json")]["trades"] = [
+        {"ticker": "PBRG", "name": "Leverage Shares 2X Long PBR Daily ETF", "status": "open", "instrument": "shares", "entryDate": "2026-10-28",
+         "entryPrice": 66.83, "lastPrice": 66.83, "unpricedSince": "2026-11-27"},
+        {"ticker": "SSNLF", "name": "Samsung Electronics", "status": "open", "instrument": "shares", "entryDate": "2026-12-01",
+         "entryPrice": 65.209999, "lastPrice": 65.209999, "lastReview": {"daysHeld": 13}},
+        {"ticker": "LLY", "status": "open", "instrument": "shares", "entryPrice": 1409.81, "lastPrice": 1314.35, "lastReview": {"daysHeld": 33}},
+        {"ticker": "TSM", "status": "open", "instrument": "shares", "entryPrice": 349.8, "lastPrice": 349.8, "lastReview": {"daysHeld": 0}}]
+    c = _ids(mw.build(_src(fx), datetime(2026, 12, 11, 15, 30, tzinfo=timezone.utc)))
+    assert "PBRG (Leverage Shares 2X Long PBR Daily ETF, opened 2026-10-28, no price since 2026-11-27)" in c["bot.priced"]["title"]
+    assert c["bot.priced"]["values"]["unpriced"] == ["PBRG"]
+    f = c["bot.frozen"]
+    assert f["sev"] == "watch" and f["values"]["tickers"] == ["SSNLF"] and "SSNLF (65.21, 13 sessions)" in f["title"]   # not LLY, not a new TSM
 
 if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)
     ok = fail = 0

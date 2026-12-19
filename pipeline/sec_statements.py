@@ -28,12 +28,23 @@
 #    * pipeline/sec_bulk.py builds them for every company at once from the SEC's nightly bulk file (companyfacts.zip)
 #  z222 - "eps": split-adjusted, point-in-time diluted EPS and TTM (pipeline/eps_history.py) for the Technical Analysis
 #  chart's P/E history pane (domestic US-GAAP filers in USD).
+#  z229 - THE BALANCE SHEET ADDS UP (Collin's 1611 ET Market Wrap report, 12-18: 49 "don't add up"):
+#    * temporaryEquity: mezzanine equity between liabilities and equity - redeemable noncontrolling interest, redeemable
+#      preferred (SPGI, THC, HEI, BLK, BAM): the filing's total, or its parts summed
+#    * totalLiabilitiesAndStockholdersEquity: the filing's own total (the audit checks assets against it)
+#    * a total-equity tag that can't be right is replaced by the figure that balances the sheet (A, 2026-07-31:
+#      StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest = -233M while shareholders' equity 7,363M
+#      balances 13,967M of assets to the dollar) - its _src says so
+#    * capex under the concepts oil and gas, REIT and other filers use (exploration and development, capital
+#      improvements, other PP&E); IFRS's combined purchases of PP&E and intangibles
+#    * readThrough: the newest periodic filing date in the company facts vs the newest read (90 foreign filers' newest
+#      20-F read is from 2025 - this says on the next run whether the bulk file has a newer one that isn't read)
 # ============================================================
 from datetime import date, timedelta
 
 import eps_history                                 # noqa: E402 (z222: the P/E history's EPS)
 
-VERSION = 3                                        # z221: IFRS / any currency, every line; z222: "eps" (P/E history)
+VERSION = 4                                        # z221: IFRS / any currency, every line; z222: "eps" (P/E history); z229: temporary equity
 
 # us-gaap concepts per line item, in priority order (the first a company reports for a period wins it)
 CONCEPTS = {
@@ -60,7 +71,10 @@ CONCEPTS = {
     "da": ["DepreciationDepletionAndAmortization", "DepreciationAmortizationAndAccretionNet", "DepreciationAndAmortization", "Depreciation"],
     # cash flow (flows)
     "ocf": ["NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"],
-    "capex": ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"],
+    "capex": ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets",
+              # z229: what oil and gas, REIT and other filers tag their capital spending as
+              "PaymentsToAcquireOilAndGasPropertyAndEquipment", "PaymentsToExploreAndDevelopOilAndGasProperties",
+              "PaymentsToAcquireOtherPropertyPlantAndEquipment", "PaymentsForCapitalImprovements"],
     "sbc": ["ShareBasedCompensation", "AllocatedShareBasedCompensationExpense"],
     "dividendsPaid": ["PaymentsOfDividends", "PaymentsOfDividendsCommonStock"],
     "buybacks": ["PaymentsForRepurchaseOfCommonStock"],
@@ -83,6 +97,11 @@ CONCEPTS = {
     "longTermDebt": ["LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations", "LongTermDebt"],
     "liabilities": ["Liabilities"],
     "liabilitiesAndEquity": ["LiabilitiesAndStockholdersEquity"],
+    # z229: temporary (mezzanine) equity - the total, else redeemable preferred / common of the parent + redeemable NCI
+    "temporaryEquity": ["TemporaryEquityCarryingAmountIncludingPortionAttributableToNoncontrollingInterests"],
+    "tempEquityParent": ["TemporaryEquityCarryingAmountAttributableToParent"],
+    "redeemableNci": ["RedeemableNoncontrollingInterestEquityCarryingAmount", "RedeemableNoncontrollingInterestEquityFairValue",
+                      "RedeemableNoncontrollingInterestEquityCommonCarryingAmount", "RedeemableNoncontrollingInterestEquityOtherCarryingAmount"],
     "equity": ["StockholdersEquity"],
     "equityTotal": ["StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],
     "retainedEarnings": ["RetainedEarningsAccumulatedDeficit"],
@@ -131,7 +150,8 @@ IFRS_CONCEPTS = {
     "depr": ["DepreciationExpense"],
     "amort": ["AmortisationExpense"],
     "ocf": ["CashFlowsFromUsedInOperatingActivities"],
-    "capex": ["PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"],
+    "capex": ["PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",
+              "PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets"],
     "sbc": ["AdjustmentsForSharebasedPayments", "ExpenseFromSharebasedPaymentTransactionsWithEmployees"],
     "dividendsPaid": ["DividendsPaidClassifiedAsFinancingActivities", "DividendsPaid"],
     "buybacks": ["PaymentsToAcquireOrRedeemEntitysShares"],
@@ -178,7 +198,7 @@ FLOW = {"revenue", "costOfRevenue", "grossProfit", "rnd", "sga", "opex", "costsA
         "netChangeCash", "workingCapital"}
 INSTANT = {"cash", "stInvest", "receivables", "inventory", "assetsCurrent", "ppe", "goodwill", "intangibles", "assets", "payables",
            "debtCurrent", "shortBorrow", "deferredRevenue", "liabilitiesCurrent", "longTermDebt", "liabilities",
-           "liabilitiesAndEquity", "equity", "equityTotal", "retainedEarnings",
+           "liabilitiesAndEquity", "equity", "equityTotal", "retainedEarnings", "temporaryEquity", "tempEquityParent", "redeemableNci",
            "noncurrentAssets", "noncurrentLiabilities", "commonStock", "ltInvest", "cashEnd", "ltBonds", "ltLoans"}
 KEEP = {k: (7, 14) for k in set(CONCEPTS) | set(IFRS_CONCEPTS)}   # records kept per item before assembly: 5 years / 8 quarters + room
 N_ANNUAL, N_QUARTER = 5, 8
@@ -355,12 +375,35 @@ def _row(series, end, bucket, fye):
         base = (eqt or {}).get("val") if eqt and eqt.get("val") is not None else eq
         if base is not None:
             derive(bal, "totalLiabilities", le["val"] - base, "liabilities and equity - total equity")
-    te = v(bal, "totalEquity")
-    if te is not None and eq is not None and abs(te - eq) > 0:
-        derive(bal, "minorityInterest", te - eq, "total equity - shareholders' equity")
     ta = v(bal, "totalAssets")
     if ta is None and le and le.get("val") is not None:
         derive(bal, "totalAssets", le["val"], "liabilities and equity (= total assets)")
+    if le and le.get("val") is not None:              # z229: the filing's own total - the audit checks assets against it
+        bal["totalLiabilitiesAndStockholdersEquity"] = le["val"]
+        bal["_src"]["totalLiabilitiesAndStockholdersEquity"] = _src(le)
+    tq = _pick(series, "temporaryEquity", end, bucket)
+    if tq and tq.get("val") is not None:             # z229: mezzanine equity - between liabilities and equity
+        bal["temporaryEquity"] = tq["val"]
+        bal["_src"]["temporaryEquity"] = _src(tq)
+    else:
+        parts = [x for x in (_pick(series, "tempEquityParent", end, bucket), _pick(series, "redeemableNci", end, bucket))
+                 if x and x.get("val") is not None]
+        if parts:
+            bal["temporaryEquity"] = sum(x["val"] for x in parts)
+            bal["_src"]["temporaryEquity"] = (_src(parts[0]) if len(parts) == 1 else
+                                              "derived: " + " + ".join(x.get("c") or "sec" for x in parts))
+    # z229: a total-equity tag that can't be right - shareholders' equity balances the sheet, the tag misses by > 2 %
+    ta, tl, te = v(bal, "totalAssets"), v(bal, "totalLiabilities"), v(bal, "totalEquity")
+    tqv = v(bal, "temporaryEquity") or 0
+    if None not in (ta, tl, te, eq) and ta > 0:
+        target = ta - tl - tqv
+        if abs(te - target) > 0.02 * ta and abs(eq - target) <= 0.005 * ta:
+            bal["_src"]["totalEquity"] = (f"derived: shareholders' equity - the filing's {bal['_src'].get('totalEquity') or 'total-equity tag'} "
+                                          f"({te:,.0f}) doesn't balance the sheet")
+            bal["totalEquity"] = eq
+    te = v(bal, "totalEquity")
+    if te is not None and eq is not None and abs(te - eq) > 0:
+        derive(bal, "minorityInterest", te - eq, "total equity - shareholders' equity")
     ta, tca, tl, tcl = v(bal, "totalAssets"), v(bal, "totalCurrentAssets"), v(bal, "totalLiabilities"), v(bal, "totalCurrentLiabilities")
     derive(bal, "totalNonCurrentAssets", ta - tca if ta is not None and tca is not None else None, "total assets - current assets")
     derive(bal, "totalNonCurrentLiabilities", tl - tcl if tl is not None and tcl is not None else None, "total liabilities - current liabilities")
@@ -527,6 +570,23 @@ def detect_basis(cf):
     return tax, unit
 
 
+def newest_periodic(cf):
+    """z229: (filed, form, taxonomy, unit) of the newest 10-K / 10-Q / 20-F / 40-F fact on the core lines, any taxonomy or
+    currency - what the company facts hold, to compare with what was read."""
+    best = None
+    for tax in ("us-gaap", "ifrs-full"):
+        t = ((cf or {}).get("facts") or {}).get(tax) or {}
+        for concept in BASIS_CONCEPTS:
+            for unit, vals in ((t.get(concept) or {}).get("units") or {}).items():
+                for x in vals:
+                    form = str(x.get("form") or "")
+                    if form.startswith(PERIODIC) and x.get("val") is not None:
+                        k = (str(x.get("filed") or ""), form, tax, unit)
+                        if best is None or k[0] > best[0]:
+                            best = k
+    return best
+
+
 def build(cf, fye=None, ticker=None, facts_from=None):
     """The whole step from a companyfacts JSON. facts_from = pipeline/fetch_sec.py's (passed in: no import cycle).
     z221: in the company's own taxonomy and currency (detect_basis)."""
@@ -538,6 +598,10 @@ def build(cf, fye=None, ticker=None, facts_from=None):
     doc = assemble(series, fye, ticker)
     doc["currency"] = doc["financialCurrency"] = unit
     doc["taxonomy"] = tax
+    nb = newest_periodic(cf)                          # z229: the facts hold a newer filing than was read?
+    read = ((doc.get("latest") or {}).get("filed") or "")
+    if nb and nb[0] > read:
+        doc["readThrough"] = {"read": read or None, "newestFiled": nb[0], "form": nb[1], "taxonomy": nb[2], "unit": nb[3]}
     if tax == "us-gaap" and unit == "USD":             # z222: split-adjusted, point-in-time EPS for the P/E history
         try:
             eh = eps_history.eps_history(cf, unit)

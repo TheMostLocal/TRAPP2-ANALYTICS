@@ -199,7 +199,7 @@ def test_eps_history_attached_us_gaap_usd_only():
     """z222: build() carries the P/E history's EPS for a domestic USD filer, never for TSM (IFRS, TWD)."""
     d = ss.build(companyfacts(), fye="0131", ticker="NVDA", facts_from=fs.facts_from)
     e = d["eps"]
-    assert e["concept"] == "EarningsPerShareDiluted" and e["splits"] == [] and d["version"] == 3
+    assert e["concept"] == "EarningsPerShareDiluted" and e["splits"] == [] and d["version"] == 4
     t = {r[0]: r for r in e["ttm"]}
     assert t["2026-01-25"][2:] == [4.9, "fy"]
     assert t["2026-10-25"][3] == "4q" and abs(t["2026-10-25"][2] - round(4.90 - (0.76 + 1.08 + 1.30) + 1.90 + 2.30 + 2.70, 4)) < 1e-9
@@ -310,6 +310,62 @@ def test_nothing_to_build():
     assert ss.build({"facts": {"us-gaap": {}}}, fye="1231", ticker="X", facts_from=fs.facts_from) is None
     assert ss.build({"facts": {"ifrs-full": {"Revenue": {}}}}, ticker="ASML", facts_from=fs.facts_from) is None
 
+
+
+# z229 - the balance sheet adds up: temporary (mezzanine) equity, the filing's own total, a total-equity tag that can't be
+# right (A on 2026-07-31), capex under an oil and gas concept, and readThrough (the facts hold a newer filing than read)
+def _bs_facts(extra, te=None, tq_total=None, rnci=None, lse=True, capex_concept="PaymentsToAcquirePropertyPlantAndEquipment", newer=None):
+    g = {}
+
+    def put(concept, rows, unit="USD"):
+        g.setdefault(concept, {"units": {}})["units"].setdefault(unit, []).extend(F(rows))
+    put("Revenues", [(FY26[0], FY26[1], 1000 * M, "10-K", K26)])
+    put("NetIncomeLoss", [(FY26[0], FY26[1], 100 * M, "10-K", K26)])
+    put(capex_concept, [(FY26[0], FY26[1], 50 * M, "10-K", K26)])
+    bal = {"Assets": 1000, "Liabilities": 600, "StockholdersEquity": 300}
+    bal.update(extra)
+    if lse:
+        bal["LiabilitiesAndStockholdersEquity"] = 1000
+    if te is not None:
+        bal["StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"] = te
+    if tq_total is not None:
+        bal["TemporaryEquityCarryingAmountIncludingPortionAttributableToNoncontrollingInterests"] = tq_total
+    if rnci is not None:
+        bal["RedeemableNoncontrollingInterestEquityCarryingAmount"] = rnci
+    for c, v in bal.items():
+        put(c, [(None, FY26[1], v * M, "10-K", K26)])
+    if newer:                                         # a newer annual report the read can't use (a 15-month transition year)
+        put("Revenues", [("2026-01-26", "2027-04-30", 1300 * M, "10-K", newer)])
+    return {"cik": 1, "entityName": "TEST", "facts": {"us-gaap": g}}
+
+
+def test_z229_temporary_equity_and_total():
+    d = ss.build(_bs_facts({}, te=320, rnci=80), fye="0125", ticker="THC", facts_from=fs.facts_from)
+    b = d["balance"][0]
+    assert b["temporaryEquity"] == 80 * M and b["_src"]["temporaryEquity"] == "RedeemableNoncontrollingInterestEquityCarryingAmount"
+    assert b["totalLiabilitiesAndStockholdersEquity"] == 1000 * M
+    assert b["totalAssets"] == b["totalLiabilities"] + b["totalEquity"] + b["temporaryEquity"]          # 600 + 320 + 80
+    assert b["totalEquity"] == 320 * M and b["minorityInterest"] == 20 * M
+    d = ss.build(_bs_facts({}, te=320, tq_total=80, rnci=999), fye="0125", ticker="SPGI", facts_from=fs.facts_from)
+    assert d["balance"][0]["temporaryEquity"] == 80 * M                # the total wins over a part
+
+
+def test_z229_total_equity_tag_that_cant_be_right():
+    # Agilent 2026-07-31: StockholdersEquityIncludingPortion... = -233M; shareholders' equity balances to the dollar
+    d = ss.build(_bs_facts({"Liabilities": 700}, te=-23, lse=False), fye="0125", ticker="A", facts_from=fs.facts_from)
+    b = d["balance"][0]
+    assert b["totalEquity"] == 300 * M and "doesn't balance the sheet" in b["_src"]["totalEquity"]
+    assert "minorityInterest" not in b                                   # no -323M minority interest any more
+    d = ss.build(_bs_facts({}, te=320, rnci=80), fye="0125", ticker="THC", facts_from=fs.facts_from)
+    assert d["balance"][0]["totalEquity"] == 320 * M                      # a tag that balances (with temporary equity) stays
+
+
+def test_z229_capex_concepts_and_read_through():
+    d = ss.build(_bs_facts({}, capex_concept="PaymentsToExploreAndDevelopOilAndGasProperties"), fye="0125", ticker="EOG", facts_from=fs.facts_from)
+    assert d["cashflow"][0]["capitalExpenditure"] == -50 * M and "readThrough" not in d
+    d = ss.build(_bs_facts({}, newer="2027-03-30"), fye="0125", ticker="TSM", facts_from=fs.facts_from)
+    rt = d["readThrough"]
+    assert rt["read"] == K26 and rt["newestFiled"] == "2027-03-30" and rt["unit"] == "USD" and rt["form"] == "10-K"
 
 if __name__ == "__main__":
     fails = 0

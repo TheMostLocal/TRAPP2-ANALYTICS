@@ -44,6 +44,11 @@
 #              value entered in Review rides in XTRAPP finFixes and the audit, the Financials page and this report
 #              all read it.
 #
+#  z234 - THE BOT LEDGER AUDIT: TRAPP2-BOT writes data/ledger_audit.json with every journal write (pipeline/ledger_audit.py -
+#  a loss beyond what a position could lose, an option exit at an impossible value, a stop on a quote the stock doesn't
+#  explain, a round trip or an open position on a quote nobody trades, no price, a bankroll that isn't the ledger). Here:
+#  "bot.ledger" in the report and ONE Review card per trade ("Bot ledger audit", id ledger:<trade>:<checks>), decided in
+#  Review like a Financials card; the owner's corrections (TRAPP2-BOT config/trade_corrections.json) listed with it.
 #  z233 - Financials: "fin.missing" (error) counts only the cards that are errors - a core figure missing; a secondary line or
 #  a foreign filer's quarter is its own watch line, "fin.missing.watch" (12-19: the headline said 99 companies, 23 were
 #  errors). The audit (fin_audit.py z233) ranks cards by market cap in dollars, so the Review feed's order is dollars too.
@@ -84,7 +89,7 @@ if os.environ.get("WRAP_OFFLINE") != "1":
     except Exception:                             # noqa: BLE001 - GitHub only
         t21_mirror = None
 
-BUILD = "z233"
+BUILD = "z234"
 SCHEMA = "valuatio-market-wrap/v1"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -1385,13 +1390,76 @@ def fin_checks(audit, items, resolved, now):
     return out
 
 
-def review_feed(checks, audit, S, resolved, now):
+LEDGER_AGE_D = 4                                   # z234: a weekend + a holiday without a bot pass is normal
+
+
+def ledger_cards(led):
+    """z234: the ledger audit's findings -> one Review card per trade, its problems listed (the worst first). The id carries
+    the set of checks, so a new kind of problem on the same trade raises a new card; a card decided in Review stays down."""
+    by = {}
+    for f in ((led or {}).get("findings") or []):
+        if isinstance(f, dict) and f.get("check"):
+            by.setdefault(str(f.get("trade")), []).append(f)
+    out = []
+    for tid, fs in by.items():
+        fs.sort(key=lambda f: (0 if f.get("sev") == "error" else 1, f.get("check")))
+        top, checks = fs[0], sorted({f["check"] for f in fs})
+        out.append({"id": f"ledger:{tid}:{'+'.join(checks)}", "type": "dataCheck", "source": "Bot ledger audit", "area": "Bot",
+                    "kind": "ledger", "sev": "error" if any(f.get("sev") == "error" for f in fs) else "watch",
+                    "ticker": top.get("ticker"), "trade": tid, "checks": checks, "date": top.get("date"),
+                    "label": top.get("title", "") + (f" (+{len(fs) - 1} more)" if len(fs) > 1 else ""),
+                    "detail": " · ".join(f"{f['check']}: {f.get('detail') or f.get('title')}" for f in fs)[:2000],
+                    **({"fix": top["fix"]} if top.get("fix") else {})})
+    out.sort(key=lambda c: (0 if c["sev"] == "error" else 1, str(c.get("date") or ""), c["id"]))
+    return out
+
+
+def ledger_checks(led, cards, now):
+    """z234: the report's line for the bot ledger audit."""
+    if not isinstance(led, dict):
+        return [chk("bot.ledger", "watch", "Bot", "No bot ledger audit yet (TRAPP2-BOT data/ledger_audit.json)",
+                    "Every bot pass writes it from z234 (pipeline/ledger_audit.py): losses beyond what a position could lose, "
+                    "option exits at impossible values, stops on quotes the stock doesn't explain, quotes nobody trades, "
+                    "positions with no price, a bankroll that isn't the ledger.", "Merge TRAPP2-BOT z234; the next bot pass writes it.")]
+    out, c = [], led.get("counts") or {}
+    at = _t(led.get("asOf"))
+    if at and (now - at).total_seconds() > LEDGER_AGE_D * 86400:
+        out.append(chk("bot.ledger.age", "stale", "Bot", f"The bot ledger audit is {int((now - at).total_seconds() // 86400)} days old",
+                       "The runner writes it with every journal write - no bot pass has written the journal since.", asOf=led.get("asOf")))
+    corr = [x for x in (led.get("corrections") or []) if isinstance(x, dict)]
+    moved = round(sum(_num(x.get("ledgerChange")) or 0 for x in corr), 2)
+    cnote = (f" {len(corr)} correction{'' if len(corr) == 1 else 's'} applied ({', '.join(str(x.get('ticker')) for x in corr[:6])}"
+             f"{' …' if len(corr) > 6 else ''}; the ledger {'+' if moved >= 0 else '-'}${abs(moved):,.2f})." if corr else "")
+    errs = [x for x in cards if x["sev"] == "error"]
+    look = [x for x in cards if x["sev"] != "error"]
+    by = c.get("byCheck") or {}
+    kinds = ", ".join(f"{k} ({v})" for k, v in sorted(by.items(), key=lambda kv: -kv[1]))
+    if errs:
+        out.append(chk("bot.ledger", "error", "Bot", f"{len(errs)} bot trade{'' if len(errs) == 1 else 's'} the ledger can't stand behind: "
+                       + ", ".join(f"{x.get('ticker')} ({'+'.join(x['checks'])})" for x in errs[:6]) + (" …" if len(errs) > 6 else ""),
+                       f"Checked {c.get('trades')} trades ({c.get('open')} open, {c.get('closed')} closed, {c.get('void')} busted). "
+                       f"Findings: {kinds}.{cnote} Each trade is one card in Review ('Bot ledger audit').",
+                       "A trade that couldn't be real gets a correction in TRAPP2-BOT config/trade_corrections.json (approved by merging "
+                       "it); the runner applies it once and the bankroll and the learning follow.",
+                       open=len(cards), errors=len(errs), watch=len(look), corrected=len(corr)))
+    elif look:
+        out.append(chk("bot.ledger", "watch", "Bot", f"{len(look)} bot trade{'' if len(look) == 1 else 's'} worth a look: "
+                       + ", ".join(f"{x.get('ticker')} ({'+'.join(x['checks'])})" for x in look[:6]) + (" …" if len(look) > 6 else ""),
+                       f"Checked {c.get('trades')} trades. Findings: {kinds}.{cnote} Each is a card in Review ('Bot ledger audit').",
+                       open=len(cards), watch=len(look), corrected=len(corr)))
+    else:
+        out.append(chk("bot.ledger", "ok", "Bot", f"The bot ledger holds up: {c.get('trades')} trades checked, the bankroll is the ledger "
+                       f"(${_num(led.get('ledger')) or 0:,.2f})", cnote.strip(), corrected=len(corr)))
+    return out
+
+
+def review_feed(checks, audit, S, resolved, now, ledger=None):
     """Every check a human must look at + every open Financials card -> one feed for the app's Review hub. A check or card
     decided in Review (XTRAPP reviewResolved) is not sent again; its check stays in the report marked reviewed."""
     resolved = resolved or {}
     items = []
     for c in checks:
-        if c.get("sev") not in TO_REVIEW or c.get("area") == "Financials" or c.get("client"):
+        if c.get("sev") not in TO_REVIEW or c.get("area") == "Financials" or c.get("client") or c.get("id") == "bot.ledger":
             continue
         rid = f"wrap:{c['id']}:{S.isoformat()}"
         c["review"] = rid
@@ -1406,13 +1474,16 @@ def review_feed(checks, audit, S, resolved, now):
     for c in checks:
         if c.get("area") == "Financials" and c.get("values", {}).get("open"):
             c["review"] = "fin"
+        if c.get("id") == "bot.ledger" and c.get("values", {}).get("open"):
+            c["review"] = "ledger"                       # z234: its cards are in the feed, one per trade
     order = {"error": 0, "stale": 1, "divergence": 2, "watch": 3}
     fin.sort(key=lambda x: (order.get(x.get("sev"), 9), -(x.get("mcap") or 0), x["id"]))
-    items = sorted(items, key=lambda x: order.get(x["sev"], 9)) + fin
+    led = [x for x in (ledger or []) if x["id"] not in resolved]
+    items = sorted(items, key=lambda x: order.get(x["sev"], 9)) + led + fin
     items = items[:REVIEW_MAX]
     cnt = Counter(x["sev"] for x in items)
     area = Counter(x.get("area") for x in items)
-    seen = sum(1 for c in checks if c.get("reviewed")) + sum(1 for k in resolved if str(k).startswith("fin:"))
+    seen = sum(1 for c in checks if c.get("reviewed")) + sum(1 for k in resolved if str(k).startswith(("fin:", "ledger:")))
     return {"_schema": REVIEW_SCHEMA, "build": BUILD, "generatedAt": now.isoformat(timespec="seconds"), "session": S.isoformat(),
             "counts": {"open": len(items), "bySev": dict(cnt), "byArea": dict(area), "reviewed": seen},
             "items": items,
@@ -1486,6 +1557,7 @@ def build(src, now=None):
         "INDPRO": (MACRO_BOOK, "data/macro/INDPRO.json"), "PAYEMS": (MACRO_BOOK, "data/macro/PAYEMS.json"),
         "RSAFS": (MACRO_BOOK, "data/macro/RSAFS.json"), "CPIAUCSL": (MACRO_BOOK, "data/macro/CPIAUCSL.json"),
         "eq": ("TRAPP2-BOT", "data/bot_equity_history.json"), "bot": ("TRAPP2-BOT", "data/bot_training_data.json"),
+        "led": ("TRAPP2-BOT", "data/ledger_audit.json"),
         "summ": ("TRAPP2-QUANT", "data/quant/summary.json"), "gate": ("TRAPP2-QUANT", "data/quant/gate.json"),
         "opt": ("TRAPP2-OPTIONS", "data/options/market.json"),
         "xt": (XTRAPP, "data/xtrapp_data.json")}
@@ -1522,6 +1594,9 @@ def build(src, now=None):
                           "XTRAPP data/xtrapp_data.json (public raw). Reviewed checks may show as open until the next run reads it."))
     fin_open = [x for x in ((audit or {}).get("items") or []) if isinstance(x, dict) and x.get("id") not in resolved]
     checks += fin_checks(audit, fin_open, resolved, now)
+    # z234: the bot ledger audit - one Review card per trade, the report's line
+    led_cards = ledger_cards(got["led"])
+    checks += ledger_checks(got["led"], [x for x in led_cards if x["id"] not in resolved], now)
     # z223: context facts - today's S&P 500 against history, each sentence computed (pipeline/context_facts.py)
     spxm_doc = src.get(ANALYTICS, "data/warning/series/SPXM.json")
     try:
@@ -1534,7 +1609,7 @@ def build(src, now=None):
                                "detail": f"{type(e).__name__}: {e}"}]}
     checks += [chk(c["id"], c["sev"], "Context", c["title"], c.get("detail", ""), c.get("fix")) for c in context.pop("checks", [])]
     checks.sort(key=lambda c: SEV_ORDER.get(c["sev"], 9))
-    feed = review_feed(checks, audit, S, resolved, now)
+    feed = review_feed(checks, audit, S, resolved, now, ledger=led_cards)
     summary = {k: sum(1 for c in checks if c["sev"] == k) for k in SEV_ORDER}
     eqp = sorted((p for p in (got["eq"] or []) if isinstance(p, dict) and p.get("t")), key=lambda p: p["t"])
     q = got["quad"] or {}
@@ -1550,6 +1625,7 @@ def build(src, now=None):
          max(mk.hist.get("^GSPC")) if mk.hist.get("^GSPC") else None),
         ("Bot journal", remote["bot"], got["bot"], (got["bot"] or {}).get("generatedAt")),
         ("Bot equity tape", remote["eq"], got["eq"], tape_time(eqp[-1]["t"]).isoformat() if eqp else None),
+        ("Bot ledger audit", remote["led"], got["led"], (got["led"] or {}).get("asOf")),
         ("Quant summary", remote["summ"], got["summ"], (got["summ"] or {}).get("asOf")),
         ("Quant gate", remote["gate"], got["gate"], (got["gate"] or {}).get("asOf")),
         ("Options market", remote["opt"], got["opt"], (got["opt"] or {}).get("asOf")),

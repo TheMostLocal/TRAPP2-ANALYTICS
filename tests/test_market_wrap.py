@@ -529,3 +529,48 @@ def test_z233_missing_fields_error_vs_watch():
     assert w["sev"] == "watch" and w["title"].startswith("2 more companies have a secondary line or a foreign filer's quarter missing: ORCL, RY")
     assert w["values"] == {"open": 2, "fields": 2} and w["review"] == "fin" and m["review"] == "fin"
     assert "fin:ORCL:missing:b" in [x["id"] for x in doc["_feed"]["items"]]
+
+
+def _ledger(asof="2026-12-19T13:00:00Z"):
+    f = lambda check, sev, trade, tk, title: {"id": f"ledger:{check}:{trade}", "check": check, "sev": sev, "trade": trade, "ticker": tk,
+                                               "date": "2026-12-02", "title": title, "detail": f"{check} detail", "fix": "Correct it."}
+    return {"build": "z234", "asOf": asof, "ledger": 105787.63, "bankroll": 105787.63,
+            "counts": {"trades": 152, "open": 38, "closed": 111, "void": 3, "corrected": 4, "errors": 2, "watch": 3,
+                       "byCheck": {"stop-on-bad-quote": 2, "exit-stale-quote": 2, "exit-off-model": 1}},
+            "findings": [f("stop-on-bad-quote", "error", "A-1-opt", "A", "A call 180: option-stop while the stock moved +0.6 % its way"),
+                         f("stop-on-bad-quote", "error", "GME-1-opt", "GME", "GME call 26: option-stop while the stock moved +6.1 % its way"),
+                         f("exit-off-model", "watch", "XOM-1-opt", "XOM", "XOM call 180 exited at +7.25 - the model says +4.80"),
+                         f("exit-stale-quote", "watch", "XOM-1-opt", "XOM", "XOM call 180 exited on 11-02 at a quote from 10-30's chain"),
+                         f("exit-stale-quote", "watch", "TSM-1-opt", "TSM", "TSM call 450 exited at a quote from 11-04's chain")],
+            "corrections": [{"id": "C-2026-12-19-EOG", "ticker": "EOG", "kind": "reprice-exit", "ledgerChange": 2395.84},
+                            {"id": "C-2026-12-19-SSNLF-1", "ticker": "SSNLF", "kind": "bust", "ledgerChange": 2.03},
+                            {"id": "C-2026-12-19-SSNLF-2", "ticker": "SSNLF", "kind": "bust", "ledgerChange": 0.0},
+                            {"id": "C-2026-12-19-PBRG", "ticker": "PBRG", "kind": "bust", "ledgerChange": 0.0}]}
+
+
+def test_z234_bot_ledger_audit_in_the_report_and_review():
+    now = datetime(2026, 12, 19, 14, 0, tzinfo=timezone.utc)
+    fx = fixture_set()
+    doc = mw.build(_src(fx), now)                                                   # no ledger audit yet
+    c = _ids(doc)
+    assert c["bot.ledger"]["sev"] == "watch" and "No bot ledger audit yet" in c["bot.ledger"]["title"]
+    fx[("TRAPP2-BOT", "data/ledger_audit.json")] = _ledger()
+    fx[("XTRAPP", "data/xtrapp_data.json")] = {"updatedAt": "2026-12-19T13:30:00Z",
+                                                "reviewResolved": {"ledger:TSM-1-opt:exit-stale-quote": "2026-12-19T13:31:00Z"}}
+    doc = mw.build(_src(fx), now)
+    c, feed = _ids(doc), doc["_feed"]
+    b = c["bot.ledger"]
+    assert b["sev"] == "error" and b["title"].startswith("2 bot trades the ledger can't stand behind: A (stop-on-bad-quote), GME")
+    assert "4 corrections applied (EOG, SSNLF, SSNLF, PBRG; the ledger +$2,397.87)" in b["detail"] and b["review"] == "ledger"
+    assert b["values"] == {"open": 3, "errors": 2, "watch": 1, "corrected": 4}
+    led = [x for x in feed["items"] if x.get("source") == "Bot ledger audit"]
+    assert [x["id"] for x in led] == ["ledger:A-1-opt:stop-on-bad-quote", "ledger:GME-1-opt:stop-on-bad-quote",
+                                      "ledger:XOM-1-opt:exit-off-model+exit-stale-quote"]          # one card per trade; TSM decided
+    x = led[2]
+    assert x["sev"] == "watch" and x["label"].endswith("(+1 more)") and "exit-stale-quote: exit-stale-quote detail" in x["detail"]
+    assert not any(i["id"].startswith("wrap:bot.ledger") for i in feed["items"])                 # the summary isn't a card itself
+    assert "Bot ledger audit" in json.dumps(doc.get("inputs"))                                       # the inputs table names it
+    # an old audit, and a clean one
+    fx[("TRAPP2-BOT", "data/ledger_audit.json")] = dict(_ledger(asof="2026-12-10T13:00:00Z"), findings=[], counts={"trades": 152})
+    c = _ids(mw.build(_src(fx), now))
+    assert c["bot.ledger.age"]["sev"] == "stale" and c["bot.ledger"]["sev"] == "ok" and "holds up" in c["bot.ledger"]["title"]

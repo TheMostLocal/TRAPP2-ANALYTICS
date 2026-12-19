@@ -44,6 +44,9 @@
 #              value entered in Review rides in XTRAPP finFixes and the audit, the Financials page and this report
 #              all read it.
 #
+#  z233 - Financials: "fin.missing" (error) counts only the cards that are errors - a core figure missing; a secondary line or
+#  a foreign filer's quarter is its own watch line, "fin.missing.watch" (12-19: the headline said 99 companies, 23 were
+#  errors). The audit (fin_audit.py z233) ranks cards by market cap in dollars, so the Review feed's order is dollars too.
 #  z231 - context facts gain the calendar-window fact ("window": this week's run vs the same weekdays in every earlier
 #  same-month week since 2006; owner 12-18, Collin's 1930 Christmas-week stat). Only pipeline/context_facts.py changed.
 #  z223 - CONTEXT FACTS (owner 12-18: "Random but important facts" - "If the year ended right now, SPX will have put up
@@ -81,7 +84,7 @@ if os.environ.get("WRAP_OFFLINE") != "1":
     except Exception:                             # noqa: BLE001 - GitHub only
         t21_mirror = None
 
-BUILD = "z231"
+BUILD = "z233"
 SCHEMA = "valuatio-market-wrap/v1"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -1315,14 +1318,33 @@ def fin_checks(audit, items, resolved, now):
                        "Each is a card in Review. A new listing waits for the books' financials refresh; a company the SEC doesn't cover "
                        "needs its figures entered.", open=len(xs)))
     if by.get("missing"):
-        xs = by["missing"]
-        names = Counter(f.get("label") or f.get("field") for x in xs for f in x.get("fields") or [])
-        out.append(chk("fin.missing", "error" if any(x.get("sev") == "error" for x in xs) else "watch", "Financials",
-                       f"{len(xs)} compan{'y is' if len(xs) == 1 else 'ies are'} missing financial fields no source has: {_tickers(xs)}",
-                       "Fields: " + ", ".join(f"{k} ({v})" for k, v in names.most_common(6)) + cut + ". Each company is one card in "
-                       "Review - enter the value from the filing, take the suggested one, or mark the field not applicable.",
-                       "A value entered in Review rides in XTRAPP (finFixes): the Financials page, the audit and this report read it.",
-                       open=len(xs), fields=sum(names.values())))
+        # z233: the error line counts the cards that are errors - a core figure (revenue, net income, assets, liabilities,
+        # equity) missing for a US-style filer. A secondary line (cost of revenue, operating income, capex, EPS) or a foreign
+        # filer's quarter (Yahoo's alone - no 6-K statements at the SEC) is a watch: its own line, not folded into the error
+        # count (12-19: "99 companies" where 23 were errors)
+        def names_of(ys):
+            return Counter(f.get("label") or f.get("field") for x in ys for f in x.get("fields") or [])
+        errs = [x for x in by["missing"] if x.get("sev") == "error"]
+        rest = [x for x in by["missing"] if x.get("sev") != "error"]
+        if errs:
+            names = names_of(errs)
+            out.append(chk("fin.missing", "error", "Financials",
+                           f"{len(errs)} compan{'y is' if len(errs) == 1 else 'ies are'} missing a core figure no source has: {_tickers(errs)}",
+                           "Fields on these cards: " + ", ".join(f"{k} ({v})" for k, v in names.most_common(6)) + cut + ". Each "
+                           "company is one card in Review - enter the value from the filing, take the suggested one, or mark the field "
+                           "not applicable.",
+                           "A value entered in Review rides in XTRAPP (finFixes): the Financials page, the audit and this report read it.",
+                           open=len(errs), fields=sum(names.values())))
+        if rest:
+            names = names_of(rest)
+            out.append(chk("fin.missing.watch", "watch", "Financials",
+                           f"{len(rest)} {'more ' if errs else ''}compan{'y has' if len(rest) == 1 else 'ies have'} a secondary line or a "
+                           f"foreign filer's quarter missing: {_tickers(rest)}",
+                           "Fields: " + ", ".join(f"{k} ({v})" for k, v in names.most_common(6)) + ". Watch, not error: cost of "
+                           "revenue, operating income, capital expenditure and EPS aren't on every statement, and a foreign filer's "
+                           "quarters are Yahoo's alone (the SEC has no 6-K statements), so its newest quarter can still be filling in.",
+                           "The same Review cards (after the errors). Enter a value when the gap outlasts the books' weekly refresh.",
+                           open=len(rest), fields=sum(names.values())))
     if by.get("stale"):
         xs = by["stale"]
         ex = "; ".join(f"{x['ticker']} shows {x.get('shown')} (SEC {x.get('filedPeriod')})" for x in xs[:3])

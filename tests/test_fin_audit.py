@@ -385,3 +385,44 @@ if __name__ == "__main__":
             traceback.print_exc()
     print(f"{len(tests) - fails} passed, {fails} failed")
     sys.exit(1 if fails else 0)
+
+
+def test_z233_fx_rates_and_usd_market_caps():
+    with tempfile.TemporaryDirectory() as tmp:
+        books = Path(tmp) / "books"
+        rows = {"TRAPP2": [{"ticker": "EURUSD=X", "asset_class": "FX", "price": "1.25"},
+                           {"ticker": "USDJPY=X", "asset_class": "FX", "price": "160"},
+                           {"ticker": "KRW=X", "asset_class": "FX", "price": "1500"},
+                           {"ticker": "USDCHF=X", "asset_class": "FX", "price": ""}],
+                "TRAPP2-4": [{"ticker": "EURUSD=X", "asset_class": "FX", "price": "9.99"}]}   # the first book's price wins
+        for b, r in rows.items():
+            (books / b / "data").mkdir(parents=True)
+            (books / b / "data" / "master.json").write_text(json.dumps(r))
+        fx = fa.fx_rates(books)
+        assert fx["USD"] == 1.0 and fx["EUR"] == 1.25 and abs(fx["JPY"] - 1 / 160) < 1e-12 and abs(fx["KRW"] - 1 / 1500) < 1e-12
+        assert "CHF" not in fx                                                       # no price, no rate
+        assert fa.usd_mcap({"marketcap": "3e12"}, fx) == 3e12                         # no currency field = dollars
+        assert fa.usd_mcap({"marketcap": "1e10", "currency": "EUR"}, fx) == 1.25e10
+        assert fa.usd_mcap({"marketcap": "2.4975e12", "currency": "KRW"}, fx) == 2.4975e12 / 1500
+        assert fa.usd_mcap({"marketcap": "1e9", "currency": "CHF"}, fx) is None       # no pair: no dollar figure, no made-up rate
+        assert fa.usd_mcap({"marketcap": "1e9", "currency": "GBp"}, fx) is None       # a minor unit
+        assert fa.usd_mcap({"currency": "EUR"}, fx) is None
+
+
+def test_z233_review_ranks_by_dollars():
+    with tempfile.TemporaryDirectory() as tmp:
+        books, data = Path(tmp) / "books", Path(tmp) / "data"
+        (books / "TRAPP2-4" / "data" / "financials").mkdir(parents=True)
+        (books / "TRAPP2-4" / "data" / "master.json").write_text(json.dumps([
+            {"ticker": "017800.KS", "asset_class": "Equity", "isetf": "false", "isfund": "false", "marketcap": "2497600000000",
+             "currency": "KRW", "name": "Hyundai Elevator Co., Ltd"},
+            {"ticker": "MC.PA", "asset_class": "Equity", "isetf": "false", "isfund": "false", "marketcap": "3e11", "currency": "EUR"},
+            {"ticker": "ZZZ", "asset_class": "Equity", "isetf": "false", "isfund": "false", "marketcap": "1e9", "currency": "USD"},
+            {"ticker": "EURUSD=X", "asset_class": "FX", "price": "1.05"}]))
+        (data / "fin").mkdir(parents=True)
+        doc = fa.run(books, data, {}, now="2026-12-19T13:00:00Z")
+        order = [x["ticker"] for x in doc["items"]]
+        assert order == ["MC.PA", "ZZZ", "017800.KS"]                                # dollars first; no KRW pair -> last
+        mc = [x for x in doc["items"] if x["ticker"] == "MC.PA"][0]
+        assert abs(mc["mcap"] - 3.15e11) < 1 and [x for x in doc["items"] if x["ticker"] == "017800.KS"][0]["mcap"] is None
+        assert doc["counts"]["noFx"] == {"KRW": 1} and doc["build"] == "z233"

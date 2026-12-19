@@ -466,7 +466,7 @@ def test_z220_financials_and_review_feed():
     assert fin_ids[:2] == ["fin:TSM:missing:abc", "fin:ZZZ:none"] and fin_ids[2] == "fin:NVDA:stale:2026-10-25"   # errors first, biggest first
     assert all(x["source"] == "Financials audit" for x in feed["items"] if x["id"].startswith("fin:"))
     assert feed["counts"]["reviewed"] == 2 and doc["review"]["open"] == len(feed["items"])
-    assert c["fin.missing"]["review"] == "fin"
+    assert c["fin.missing"]["review"] == "fin" and "fin.missing.watch" not in c
     order = [mw.SEV_ORDER[x["sev"]] for x in doc["checks"]]
     assert order == sorted(order)
     # an old audit is stale
@@ -505,3 +505,27 @@ if __name__ == "__main__":                       # plain-python runner (the work
             traceback.print_exc(limit=3)
     print(f"\n{ok} passed, {fail} failed")
     sys.exit(1 if fail else 0)
+
+
+def test_z233_missing_fields_error_vs_watch():
+    now = datetime(2026, 12, 19, 13, 30, tzinfo=timezone.utc)
+    fx = fixture_set()
+    au = _audit()
+    au["asOf"] = "2026-12-19T12:49:00Z"
+    f = lambda field, label: {"stmt": "incomeQuarterly", "period": "2026-09-30", "field": field, "label": label}
+    au["items"] += [
+        {"id": "fin:LNVGY:missing:a", "type": "dataCheck", "area": "Financials", "kind": "missing", "sev": "error", "ticker": "LNVGY",
+         "mcap": 3.2e10, "label": "LNVGY", "detail": "d", "fields": [f("netIncome", "net income"), f("costOfRevenue", "cost of revenue")]},
+        {"id": "fin:ORCL:missing:b", "type": "dataCheck", "area": "Financials", "kind": "missing", "sev": "watch", "ticker": "ORCL",
+         "mcap": 5e11, "label": "ORCL", "detail": "d", "fields": [f("costOfRevenue", "cost of revenue")]},
+        {"id": "fin:RY:missing:c", "type": "dataCheck", "area": "Financials", "kind": "missing", "sev": "watch", "ticker": "RY",
+         "mcap": 2e11, "label": "RY", "detail": "d", "fields": [f("netIncome", "net income")]}]
+    fx[("TRAPP2-ANALYTICS", "data/fin/audit.json")] = au
+    doc = mw.build(_src(fx), now)
+    c = _ids(doc)
+    m, w = c["fin.missing"], c["fin.missing.watch"]
+    assert m["sev"] == "error" and m["title"].startswith("2 companies are missing a core figure") and "TSM, LNVGY" in m["title"]
+    assert m["values"]["open"] == 2 and "net income (1)" in m["detail"] and "cost of revenue (1)" in m["detail"]
+    assert w["sev"] == "watch" and w["title"].startswith("2 more companies have a secondary line or a foreign filer's quarter missing: ORCL, RY")
+    assert w["values"] == {"open": 2, "fields": 2} and w["review"] == "fin" and m["review"] == "fin"
+    assert "fin:ORCL:missing:b" in [x["id"] for x in doc["_feed"]["items"]]

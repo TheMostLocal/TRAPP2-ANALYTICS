@@ -43,6 +43,11 @@
 #    * cash: not compared for a bank / broker (cash and due from banks vs deposits at central banks)
 #    * a listed note / preferred that shares its issuer's CIK (Saratoga's SAJ / SAV / SAY / SAZ beside SAR; TVA's TVC
 #      beside TVE): the issuer's statements, raised once under the issuer - counted in listedDebt
+# z233: cards rank by market cap in DOLLARS. The books quote a listing in its own currency (master.json "currency"),
+#    so the twelve Korean listings (z230, KRW) sat above every US company in Review. The rate is the books' own FX
+#    pair (EURUSD=X, USDJPY=X, Yahoo's short KRW=X); a currency with no pair in any book - KRW today - or a minor unit
+#    (GBp, ZAc) has no dollar figure: the card carries mcap null and ranks after the rest of its severity, and
+#    counts.noFx names the currencies. No made-up rate.
 # ============================================================
 import copy
 import hashlib
@@ -56,7 +61,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-BUILD = "z229"
+BUILD = "z233"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 BOOKS = ("TRAPP2", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4")
@@ -359,14 +364,15 @@ def _hold(merged, sec, stmt, suf, r, f, today):
     return None
 
 
-def audit_ticker(t, merged, sec, secdoc, master_row, fixes, resolved, ymap_old=False, today=None):
-    """-> (line for audit.tickers, [review items]). z229: today (a date) turns on the filing-deadline hold-back."""
+def audit_ticker(t, merged, sec, secdoc, master_row, fixes, resolved, ymap_old=False, today=None, fx=None):
+    """-> (line for audit.tickers, [review items]). z229: today (a date) turns on the filing-deadline hold-back.
+    z233: fx ({currency: dollars per unit}, fx_rates) puts every card's mcap in dollars."""
     fixes = fixes or {}
     resolved = resolved or {}
     prof = (secdoc or {}).get("profile") or {}
     mrow = master_row or {}
     fin = is_financial(prof.get("sic"), mrow.get("sector"), mrow.get("industry"), merged.get("unclassified"))
-    mcap = _f(mrow.get("marketcap"))
+    mcap = usd_mcap(mrow, fx if fx is not None else {"USD": 1.0})
     items, line = [], {"src": merged.get("source"), "l": merged.get("latestBalance")}
     name = (mrow.get("name") or t)[:40]
     if not merged.get("source"):
@@ -554,6 +560,43 @@ def universe(books_dir):
     return rows, where
 
 
+MINOR_UNITS = {"GBp", "GBX", "ZAc", "ZAC", "ILA", "USX"}      # z233: Yahoo quotes in pence / cents / agorot
+
+
+def fx_rates(books_dir):
+    """z233: {currency: dollars per unit} from the books' FX pairs - EURUSD=X is dollars per euro; USDJPY=X and Yahoo's
+    short form KRW=X are units per dollar. The first book that prices a pair wins."""
+    out = {"USD": 1.0}
+    for b in BOOKS:
+        m = _read(Path(books_dir) / b / "data" / "master.json")
+        for r in (m if isinstance(m, list) else ((m or {}).get("rows") or [])):
+            t = str((r or {}).get("ticker") or "").upper()
+            px = _f(r.get("price")) or _f(r.get("close"))
+            if not t.endswith("=X") or not px or px <= 0:
+                continue
+            pair = t[:-2]
+            if len(pair) == 6 and pair[3:] == "USD":
+                out.setdefault(pair[:3], px)
+            elif len(pair) == 6 and pair[:3] == "USD":
+                out.setdefault(pair[3:], 1 / px)
+            elif len(pair) == 3 and pair.isalpha():
+                out.setdefault(pair, 1 / px)
+    return out
+
+
+def usd_mcap(row, fx):
+    """z233: a master row's market cap in dollars, or None - its currency has no FX pair in the books, or it is a minor
+    unit (GBp pence, ZAc cents: which unit Yahoo's market cap is in isn't certain). Never a made-up rate."""
+    v = _f((row or {}).get("marketcap"))
+    if v is None:
+        return None
+    c = str((row or {}).get("currency") or "USD").strip() or "USD"
+    if c in MINOR_UNITS:
+        return None
+    rate = (fx or {}).get(c.upper())
+    return v * rate if rate else None
+
+
 def load_xtrapp(offline=False):
     if offline:
         return {}
@@ -600,11 +643,12 @@ def run(books_dir, data_dir=DATA, xt=None, now=None):
     fixes_all = xt.get("finFixes") or {}
     resolved = xt.get("reviewResolved") or {}
     rows, where = universe(books_dir)
+    fx = fx_rates(books_dir)                                # z233: dollars per unit, from the books' FX pairs
     lines, items = {}, []
     bulk = _read(Path(data_dir) / "fin" / "_bulk.json")      # z221: the nightly bulk build has run (sec_bulk.py)
     counts = {"equities": len(rows), "withSec": 0, "withYahoo": 0, "none": 0, "ok": 0, "gaps": 0, "stale": 0, "check": 0,
               "items": 0, "resolved": 0, "fixed": sum(1 for v in fixes_all.values() if isinstance(v, dict) for fx in v.values() if live_fix(fx)), "listedDebt": 0, "heldBack": 0, "pendingBooks": 0,
-              "pendingFiling": 0, "notReported": 0, "notReportedCompanies": 0}
+              "pendingFiling": 0, "notReported": 0, "notReportedCompanies": 0, "noFx": {}}
     today = _d(now) if now else datetime.now(timezone.utc).date()
     pending = 0
     # z229: one issuer, one set of cards - a debt-named ticker sharing a CIK with the issuer's stock (or, when every
@@ -636,7 +680,7 @@ def run(books_dir, data_dir=DATA, xt=None, now=None):
         counts["withSec"] += bool(sec)
         counts["withYahoo"] += bool(y)
         m = merge(y, sec, fixes_all.get(t))
-        line, its = audit_ticker(t, m, sec, secdoc, rows[t], fixes_all.get(t), resolved, ymap_old=old_mapping(y), today=today)
+        line, its = audit_ticker(t, m, sec, secdoc, rows[t], fixes_all.get(t), resolved, ymap_old=old_mapping(y), today=today, fx=fx)
         if line.get("na"):
             counts["notReported"] += len(line["na"])       # z229: lines the company doesn't present - not a gap
             counts["notReportedCompanies"] += 1
@@ -658,7 +702,11 @@ def run(books_dir, data_dir=DATA, xt=None, now=None):
             its = [x for x in its if x not in held]
         counts[line["s"]] = counts.get(line["s"], 0) + 1
         lines[t] = line
-        items += cards(t, its, _f(rows[t].get("marketcap")), resolved)
+        usd = usd_mcap(rows[t], fx)
+        if usd is None and _f(rows[t].get("marketcap")) is not None:
+            ccy = str(rows[t].get("currency") or "?")
+            counts["noFx"][ccy] = counts["noFx"].get(ccy, 0) + 1   # z233: no dollar figure - ranked after its severity's rest
+        items += cards(t, its, usd, resolved)
     counts["resolved"] = sum(1 for k in resolved if str(k).startswith("fin:"))
     counts["pendingSec"] = pending
     items.sort(key=lambda x: (SEVR.get(x["sev"], 3), -(x.get("mcap") or 0), x["id"]))
@@ -674,7 +722,9 @@ def run(books_dir, data_dir=DATA, xt=None, now=None):
                     "SEC statements aren't built yet (pendingSec), a books file written before the z220 mapping asked Yahoo for "
                     "current liabilities, total equity ... or a newest SEC quarter Yahoo hasn't taken yet (pendingBooks - the weekly "
                     "financials refresh), a period whose 10-Q / 10-K / 20-F isn't due yet (pendingFiling - z229). Lines a company "
-                    "doesn't present (never in any period, either source) are not gaps: each ticker line's 'na', counts.notReported (z229)."}
+                    "doesn't present (never in any period, either source) are not gaps: each ticker line's 'na', counts.notReported (z229). "
+                    "Cards rank by market cap in dollars (the books' FX pairs); a listing whose currency has no pair - counts.noFx - "
+                    "has mcap null and ranks last in its severity (z233)."}
 
 
 def main():

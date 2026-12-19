@@ -1,0 +1,58 @@
+# ============================================================
+#  >>> DESTINATION: TheMostLocal/TRAPP2-ANALYTICS
+#  >>> FILE PATH:   .github/workflows/spx-long.yml
+#  z235 - THE S&P 500'S LONG DAILY HISTORY (pipeline/spx_long.py): Yahoo's ^GSPC from 1927-12-30 with highs and lows
+#  where they exist (1962+), checked against TRAPP2-1's daily closes, plus Collin's Wednesday-low to Friday-high
+#  rally check. Writes data/history_long/GSPC.json and data/history_long/rally_wed_fri.json. Nothing else is touched.
+#  Weekly (Saturday) and by hand on main. On a pull request that changes the script, the test or this file, it builds
+#  the files on the PR's own branch so they can be read before the merge. No commit when nothing changed. No secrets.
+# ============================================================
+name: S&P 500 long history
+
+on:
+  schedule:
+    - cron: '20 13 * * 6'      # Saturday 0820 EST / 0920 EDT
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'pipeline/spx_long.py'
+      - 'tests/test_spx_long.py'
+      - '.github/workflows/spx-long.yml'
+
+concurrency:
+  group: analytics-spx-long-${{ github.head_ref || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  long:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      BRANCH: ${{ github.head_ref || 'main' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BRANCH }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Self-test (offline, < 2 s)
+        run: python tests/test_spx_long.py
+      - name: Install
+        run: pip install -q -r requirements.txt
+      - name: Long history + checks + the rally scan
+        run: python pipeline/spx_long.py
+      - name: Commit & push
+        run: |
+          git config user.name "valuatio-spx-long"; git config user.email "actions@github.com"
+          git add -A data/history_long
+          git diff --staged --quiet && echo "No changes" && exit 0
+          git commit -q -m "spx-long: ^GSPC long history + rally check $(TZ=America/New_York date +%Y-%m-%d\ %H%M) ET [skip ci]"
+          for k in 1 2 3 4 5; do
+            if git push -q origin "HEAD:${BRANCH}"; then echo "pushed to ${BRANCH} (attempt $k)"; exit 0; fi
+            git fetch -q origin "${BRANCH}"; git merge -X ours "origin/${BRANCH}" --no-edit -q || true; sleep $((k * 3))
+          done
+          echo "::warning::push failed after 5 attempts"

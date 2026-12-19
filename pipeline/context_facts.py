@@ -2,6 +2,7 @@
 # ============================================================
 #  >>> DESTINATION: TheMostLocal/TRAPP2-ANALYTICS
 #  >>> FILE PATH:   pipeline/context_facts.py
+#  z231 - + the calendar-window fact (window, below).
 #  z223 - CONTEXT FACTS: today's numbers set against history, one plain sentence each (owner 12-18: "Random but
 #  important facts ... If the year ended right now, SPX will have put up its 44th best calendar return out of 70 years.
 #  So, a little worse than an average year (since 1957)" - "I'd like our system to say" these).
@@ -32,6 +33,13 @@
 #               sessions: "the biggest one-day gain since <date>"
 #    volatility 21-session realised volatility (daily log returns, annualised by sqrt(252)) when it sits in the top
 #               or bottom fifth of every 21-session stretch in the daily history
+#    window     z231 (owner 12-18: Collin's 1930 Christmas-week stat - "I think this is a good direction for facts in
+#               our system"): this week's run of 3+ sessions in the same direction (e.g. up Wednesday, Thursday and
+#               Friday) with a move of 2% or more, set against the same weekdays in every week of the same calendar
+#               month in earlier years. A week matches when those weekdays were consecutive sessions, all moved the
+#               same way and the move from the close before them was at least as big (in whole percent, as the
+#               owner's stat put it: "+5%"). Shown only when no earlier year, or just one, matches, and only with
+#               10+ earlier years of that month in the daily history (since 2006: "since at least 2006", never more).
 #  Checks (they ride into the wrap's Checks tab and the Review feed like any wrap check)
 #    context.yearend.daily     the table vs TRAPP2-1's daily year-end closes (2006+), 0.05 % tolerance
 #    context.yearend.shiller   the table vs Shiller's December average, 10 % tolerance (a year-end close and a
@@ -60,6 +68,11 @@ BIGDAY_LOOKBACK = 63
 VOL_WIN = 21
 VOL_EDGE = 0.20
 HIGH_WIN = 252
+WIN_MIN = 3                                       # z231: sessions in this week's run
+WIN_MOVE_MIN = 0.02                               # z231: the run's move, from the close before it
+WIN_MAX_MATCH = 1                                 # z231: shown when 0 or 1 earlier weeks match
+WIN_MIN_YEARS = 10                                # z231: earlier years of the month in the daily history
+DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
 
 def _d(s):
@@ -316,6 +329,75 @@ def volatility(pts, provisional):
             "basis": f"{VOL_WIN}-session stdev of daily log returns x sqrt(252), daily history since {pts[0][0].isoformat()}"}, None
 
 
+def _and(xs):
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+
+
+def window(pts, provisional):
+    """z231: this week's same-direction run against the same weekdays in the same calendar month in earlier years."""
+    if len(pts) < HIGH_WIN:
+        return None, f"only {len(pts)} daily closes (need {HIGH_WIN})"
+    ok = _joined(pts)
+    S = pts[-1][0]
+    wk = S.isocalendar()[:2]
+    if not ok[-1]:
+        return None, "a session is missing before the latest one"
+    sg = (pts[-1][1] > pts[-2][1]) - (pts[-1][1] < pts[-2][1])
+    if not sg:
+        return None, "the latest session was flat"
+    n = 0                                          # this week's run, ending today
+    while (n < len(pts) - 1 and ok[len(pts) - 1 - n] and pts[len(pts) - 1 - n][0].isocalendar()[:2] == wk
+           and ((pts[-1 - n][1] > pts[-2 - n][1]) - (pts[-1 - n][1] < pts[-2 - n][1])) == sg):
+        n += 1
+    if n < WIN_MIN:
+        return None, f"{n}-session run this week (shown from {WIN_MIN})"
+    move = pts[-1][1] / pts[-1 - n][1] - 1
+    bar = math.floor(abs(move) * 100 + 1e-9) / 100   # whole percent, as the owner's stat ("+5%")
+    if bar < WIN_MOVE_MIN:
+        return None, f"a {spct(move)} run (shown from {WIN_MOVE_MIN * 100:.0f}%)"
+    pat = [pts[len(pts) - n + k][0].weekday() for k in range(n)]
+    years = sorted({d.year for d, _ in pts[:-n] if d.month == S.month and d.year < S.year})
+    if len(years) < WIN_MIN_YEARS:
+        return None, f"only {len(years)} earlier {S:%B}s in the daily history (need {WIN_MIN_YEARS})"
+    hits = []
+    for i in range(1, len(pts) - n):
+        d0 = pts[i][0]
+        if d0.year >= S.year or d0.month != S.month or d0.weekday() != pat[0] or i + n > len(pts) - n:
+            continue
+        w0, good = d0.isocalendar()[:2], True
+        for k in range(n):
+            d, c = pts[i + k][0], pts[i + k][1] - pts[i + k - 1][1]
+            if not ok[i + k] or d.weekday() != pat[k] or d.isocalendar()[:2] != w0 or (c > 0) - (c < 0) != sg:
+                good = False
+                break
+        if not good:
+            continue
+        m = pts[i + n - 1][1] / pts[i - 1][1] - 1
+        if (m >= bar) if sg > 0 else (m <= -bar):
+            hits.append((d0, m))
+    if len(hits) > WIN_MAX_MATCH:
+        return None, f"{len(hits)} earlier {S:%B} weeks match (shown at {WIN_MAX_MATCH} or fewer)"
+    names = _and([DAYS[x] for x in pat])
+    word, gl = ("rose", "a gain") if sg > 0 else ("fell", "a loss")
+    lead = (f"The S&P 500 {word} {names} this week for {spct(move)}{' (provisional)' if provisional else ''}")
+    crit = f"{names} all {'up' if sg > 0 else 'down'} with {gl} of {bar * 100:.0f}% or more"
+    if not hits:
+        tail = f"no {S:%B} week since {years[0]} (as far back as the daily history goes) had {crit}"
+    else:
+        d0, m = hits[0]
+        tail = (f"only one other {S:%B} week since {years[0]} (as far back as the daily history goes) had {crit}: "
+                f"the one starting {d0:%a} {dlab(d0)} ({spct(m)})")
+    text = f"{lead} - {tail}."
+    return {"id": "spx.window", "kind": "window", "sym": "^GSPC", "text": text, "provisional": provisional,
+            "values": {"sessions": n, "days": [DAYS[x] for x in pat], "direction": "up" if sg > 0 else "down",
+                       "move": round(move * 100, 3), "bar": round(bar * 100), "month": S.month,
+                       "years": len(years), "since": years[0],
+                       "matches": [{"start": d.isoformat(), "move": round(m * 100, 3)} for d, m in hits]},
+            "basis": (f"the same weekdays in every {S:%B} week {years[0]}-{years[-1]}: consecutive sessions, all "
+                      f"{'up' if sg > 0 else 'down'}, move from the close before >= {bar * 100:.0f}% (whole percent); "
+                      f"price index, daily history since {pts[0][0].isoformat()}")}, None
+
+
 # ------------------------------------------------------------------------------------------------- the block ---
 def build(S, lvl, provisional, daily, spxm=None, ref=None):
     """The wrap's "context" block. S: the latest session (date); lvl: the S&P 500 there (None -> the daily file's last
@@ -373,7 +455,8 @@ def build(S, lvl, provisional, daily, spxm=None, ref=None):
         (facts.append(f) if f else skipped.append({"kind": "yearRank", "why": why}))
 
     pts = _series(daily, S, lvl)
-    for kind, fn in (("drawdown", drawdown), ("streak", streak), ("bigDay", big_day), ("volatility", volatility)):
+    for kind, fn in (("drawdown", drawdown), ("streak", streak), ("bigDay", big_day), ("volatility", volatility),
+                     ("window", window)):
         if len(pts) < 2:
             skipped.append({"kind": kind, "why": "no daily ^GSPC history"})
             continue

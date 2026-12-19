@@ -238,6 +238,139 @@ def test_run_end_to_end():
         assert n["src"] == "sec+yahoo" and not n.get("st") and "totalCurrentLiabilities" not in (n.get("m") or []) and not n.get("p")
 
 
+
+# z229 - fewer false alarms (Collin's 1611 ET Market Wrap report, 12-18)
+from datetime import date  # noqa: E402
+
+TODAY = date(2026, 12, 18)
+
+
+def _co(stmts, latest, taxonomy="us-gaap"):
+    """A small SEC doc: {key: [rows]} + latest."""
+    d = {"ticker": "X", "source": "sec", "currency": "USD", "financialCurrency": "USD", "taxonomy": taxonomy, "latest": latest}
+    d.update(stmts)
+    return d
+
+
+def _inc(date_, **kw):
+    r = {"date": date_, "revenue": 100.0, "netIncome": 10.0, "epsdiluted": 1.0, "operatingIncome": 15.0, "costOfRevenue": 60.0}
+    r.update(kw)
+    return {k: v for k, v in r.items() if v is not None}
+
+
+def _bal(date_, **kw):
+    r = {"date": date_, "totalAssets": 100.0, "totalLiabilities": 60.0, "totalStockholdersEquity": 40.0, "cashAndCashEquivalents": 5.0,
+         "totalCurrentAssets": 30.0, "totalCurrentLiabilities": 20.0}
+    r.update(kw)
+    return {k: v for k, v in r.items() if v is not None}
+
+
+def _cf(date_, **kw):
+    r = {"date": date_, "operatingCashFlow": 12.0, "capitalExpenditure": -3.0}
+    r.update(kw)
+    return {k: v for k, v in r.items() if v is not None}
+
+
+def test_z229_not_reported_lines_and_bank_capex():
+    years = ("2025-12-31", "2024-12-31", "2023-12-31")
+    sec_ = _co({"income": [_inc(d, costOfRevenue=None) for d in years], "balance": [_bal(d) for d in years],
+                "cashflow": [_cf(d, capitalExpenditure=None) for d in years]}, {"annual": "2025-12-31", "filed": "2026-02-20"})
+    m = fa.merge(None, sec_)
+    line, items = fa.audit_ticker("SVC", m, sec_, {"profile": {"sic": "7370"}}, {}, None, {}, today=TODAY)
+    assert not [x for x in items if x["kind"] == "missing"]                     # never presented: not a gap
+    assert line["na"] == ["capitalExpenditure", "costOfRevenue"] and not line.get("m")
+    # once a line has ever been there, its absence is a gap again
+    sec_["income"][2]["costOfRevenue"] = 55.0
+    _, items = fa.audit_ticker("SVC", fa.merge(None, sec_), sec_, {"profile": {"sic": "7370"}}, {}, None, {}, today=TODAY)
+    assert any(x["field"] == "costOfRevenue" for x in items if x["kind"] == "missing")
+    # a bank's capex doesn't apply even when other banks show one
+    bank = _co({"income": [_inc("2025-12-31", costOfRevenue=None, operatingIncome=None)], "balance": [_bal("2025-12-31")],
+                "cashflow": [_cf("2025-12-31", capitalExpenditure=None)]}, {"annual": "2025-12-31"})
+    _, items = fa.audit_ticker("BK", fa.merge(None, bank), bank, {"profile": {"sic": "6021"}}, {}, None, {}, today=TODAY)
+    assert not [x for x in items if x["kind"] == "missing"]
+
+
+def test_z229_held_back_until_the_filing_is_due():
+    # RY: the SEC has FY2025 (40-F); Yahoo has FY2026 (ended 2026-10-31) without net income - the 40-F isn't late yet
+    sec_ = _co({"income": [_inc("2025-10-31")], "balance": [_bal("2025-10-31")], "cashflow": [_cf("2025-10-31")]},
+               {"annual": "2025-10-31", "filed": "2025-12-03"}, taxonomy="ifrs-full")
+    y = {"ticker": "RY", "currency": "USD", "financialCurrency": "USD",
+         "income": [_inc("2026-10-31", netIncome=None), _inc("2025-10-31")], "balance": [_bal("2026-10-31"), _bal("2025-10-31")],
+         "cashflow": [_cf("2026-10-31"), _cf("2025-10-31")]}
+    m = fa.merge(y, sec_)
+    _, items = fa.audit_ticker("RY", m, sec_, {"profile": {"sic": "6029"}}, {}, None, {}, today=TODAY)
+    ni = [x for x in items if x["kind"] == "missing" and x["field"] == "netIncome"]
+    assert ni and ni[0].get("wait") == "sec"
+    _, items = fa.audit_ticker("RY", m, sec_, {"profile": {"sic": "6029"}}, {}, None, {}, today=date(2027, 4, 1))
+    assert [x for x in items if x["kind"] == "missing" and x["field"] == "netIncome"][0].get("wait") is None   # 40-F late: raised
+
+
+def test_z229_foreign_quarter_is_a_watch():
+    sec_ = _co({"income": [_inc("2025-12-31")], "balance": [_bal("2025-12-31")], "cashflow": [_cf("2025-12-31")]},
+               {"annual": "2025-12-31", "filed": "2026-04-20"}, taxonomy="ifrs-full")
+    y = {"ticker": "PDD", "currency": "USD", "financialCurrency": "USD", "income": [_inc("2025-12-31")],
+         "incomeQuarterly": [_inc("2026-09-30", revenue=None), _inc("2026-06-30")]}
+    m = fa.merge(y, sec_)
+    _, items = fa.audit_ticker("PDD", m, sec_, {}, {}, None, {}, today=TODAY)
+    rv = [x for x in items if x["kind"] == "missing" and x["field"] == "revenue"][0]
+    assert rv["sev"] == "watch" and "newest quarter is incomplete" in rv["detail"] and rv.get("wait") is None
+
+
+def test_z229_newest_sec_quarter_waits_for_the_books():
+    # ORCL: the 10-Q to 2026-11-30 was filed 12-12; the books' Yahoo file stops at 2026-08-31; Oracle tags no cost of
+    # revenue, Yahoo gave one for every earlier quarter
+    q = ("2026-11-30", "2026-08-31", "2026-05-31")
+    sec_ = _co({"incomeQuarterly": [_inc(d, costOfRevenue=None) for d in q], "income": [_inc("2026-05-31", costOfRevenue=None)]},
+               {"annual": "2026-05-31", "quarter": "2026-11-30", "balance": "2026-11-30", "filed": "2026-12-12"})
+    y = {"ticker": "ORCL", "currency": "USD", "financialCurrency": "USD", "incomeQuarterly": [_inc(d) for d in q[1:]],
+         "income": [_inc("2026-05-31")]}
+    m = fa.merge(y, sec_)
+    _, items = fa.audit_ticker("ORCL", m, sec_, {}, {}, None, {}, today=TODAY)
+    c = [x for x in items if x["kind"] == "missing" and x["field"] == "costOfRevenue" and x["stmt"] == "incomeQuarterly"]
+    assert c and c[0].get("wait") == "books"
+    _, items = fa.audit_ticker("ORCL", m, sec_, {}, {}, None, {}, today=date(2027, 1, 20))
+    c = [x for x in items if x["kind"] == "missing" and x["field"] == "costOfRevenue" and x["stmt"] == "incomeQuarterly"]
+    assert c and c[0].get("wait") is None                                            # five weeks on: a human's
+
+
+def test_z229_identity_temporary_equity_and_the_filings_total():
+    s_ = _co({"balanceQuarterly": [_bal("2026-09-30", totalAssets=100.0, totalLiabilities=50.0, totalStockholdersEquity=35.0,
+                                        totalEquity=38.0, temporaryEquity=12.0, totalLiabilitiesAndStockholdersEquity=100.0)]}, {})
+    _, items = fa.audit_ticker("THC", fa.merge(None, s_), s_, {}, {}, None, {}, today=TODAY)
+    assert not [x for x in items if x["kind"] == "identity"]                     # 50 + 38 + 12 = 100
+    s_["balanceQuarterly"][0].pop("temporaryEquity")
+    _, items = fa.audit_ticker("THC", fa.merge(None, s_), s_, {}, {}, None, {}, today=TODAY)
+    assert [x for x in items if x["kind"] == "identity"][0]["sev"] == "error"     # 12 % off without it
+    a_ = _co({"balanceQuarterly": [_bal("2026-07-31", totalAssets=13967.0, totalLiabilities=6604.0, totalStockholdersEquity=7363.0,
+                                        totalEquity=-233.0)]}, {})
+    _, items = fa.audit_ticker("A", fa.merge(None, a_), a_, {}, {}, None, {}, today=TODAY)
+    assert not [x for x in items if x["kind"] == "identity"]                     # shareholders' equity balances to the dollar
+    a_["balanceQuarterly"][0]["totalLiabilitiesAndStockholdersEquity"] = 12000.0
+    _, items = fa.audit_ticker("A", fa.merge(None, a_), a_, {}, {}, None, {}, today=TODAY)
+    assert {x["id"] for x in items if x["kind"] == "identity"} == {"fin:A:identity3:2026-07-31"}
+
+
+def test_z229_ratio_banks_and_yahoo_a_quarter_behind():
+    s_ = _co({"balanceQuarterly": [_bal("2026-11-30", totalCurrentAssets=30.0, totalCurrentLiabilities=20.0),
+                                   _bal("2026-08-31", totalCurrentAssets=28.0, totalCurrentLiabilities=20.0)]}, {})
+    m = fa.merge(None, s_)
+    _, items = fa.audit_ticker("MU", m, s_, {}, {"currentRatio": "1.40"}, None, {}, today=TODAY)
+    assert not [x for x in items if x["kind"] == "ratio"]                         # Yahoo's 1.40 is last quarter's 28 / 20
+    _, items = fa.audit_ticker("MU", m, s_, {}, {"currentRatio": "1.10"}, None, {}, today=TODAY)
+    assert [x for x in items if x["kind"] == "ratio"]                             # neither quarter: raised
+    _, items = fa.audit_ticker("WELL", m, s_, {}, {"currentRatio": "1.10", "industry": "REIT - Healthcare Facilities"}, None, {}, today=TODAY)
+    assert not [x for x in items if x["kind"] == "ratio"]                         # a REIT has no current ratio
+
+
+def test_z229_bank_cash_not_compared():
+    s_ = _co({"balance": [_bal("2025-12-31", cashAndCashEquivalents=100.0)]}, {"annual": "2025-12-31"})
+    y = {"ticker": "HSBC", "currency": "USD", "financialCurrency": "USD", "balance": [_bal("2025-12-31", cashAndCashEquivalents=300.0)]}
+    m = fa.merge(y, s_)
+    _, items = fa.audit_ticker("HSBC", m, s_, {"profile": {"sic": "6029"}}, {}, None, {}, today=TODAY)
+    assert not [x for x in items if x["kind"] == "disagree"]
+    _, items = fa.audit_ticker("CVX", m, s_, {"profile": {"sic": "2911"}}, {}, None, {}, today=TODAY)
+    assert [x for x in items if x["kind"] == "disagree" and x["field"] == "cashAndCashEquivalents"]
+
 if __name__ == "__main__":
     fails = 0
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]

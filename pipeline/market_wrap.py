@@ -1202,9 +1202,29 @@ def build_checks(now, S, state, tl, th, health, mk, periods, macro, quad, cert, 
             out.append(chk("bot.tape", "stale", "Bot", f"The equity tape stops at {dlabel(lt.date())}"))
         n, pr = lp.get("openCount"), lp.get("priced")
         if isinstance(n, int) and isinstance(pr, int) and pr < n:
-            out.append(chk("bot.priced", "watch", "Bot", f"{n - pr} of {n} open positions had no price at the tape's last point",
-                           "bot_equity_snapshot.py values an unpriced position at its cost, so the equity line ignores its move.",
-                           openCount=n, priced=pr))
+            # z229: name them - the runner marks a position it can't price (unpricedSince)
+            ops = [t for t in ((bot or {}).get("trades") or []) if isinstance(t, dict) and t.get("status") == "open" and t.get("unpricedSince")]
+            who = ", ".join(f"{t.get('ticker')} ({str(t.get('name') or '')[:40]}, opened {str(t.get('entryDate') or '')[:10]}, "
+                            f"no price since {str(t.get('unpricedSince'))[:10]})" for t in ops[:6])
+            out.append(chk("bot.priced", "watch", "Bot", f"{n - pr} of {n} open positions had no price at the tape's last point"
+                           + (f": {who}" if who else ""),
+                           "bot_equity_snapshot.py values an unpriced position at its cost, so the equity line ignores its move. A ticker in "
+                           "no book's master has no price feed: add it to a book, or the position can't be marked or stopped out.",
+                           openCount=n, priced=pr, unpriced=[t.get("ticker") for t in ops]))
+        # z229: a mark that never moves - the price it was bought at, 5+ sessions on (a quote nobody trades: SSNLF, volume 0)
+        frozen = []
+        for t in ((bot or {}).get("trades") or []):
+            if not isinstance(t, dict) or t.get("status") != "open" or t.get("instrument") in ("option", "leveraged_etf") or t.get("unpricedSince"):
+                continue
+            lr = t.get("lastReview") or {}
+            ep, lp_ = _num(t.get("entryPrice")), _num(t.get("lastPrice"))
+            if ep and lp_ is not None and lp_ == ep and (_num(lr.get("daysHeld")) or 0) >= 5:
+                frozen.append(t)
+        if frozen:
+            out.append(chk("bot.frozen", "watch", "Bot", f"{len(frozen)} open position{'' if len(frozen) == 1 else 's'} still marked at the entry price: "
+                           + ", ".join(f"{t.get('ticker')} ({_num(t.get('entryPrice')):,.2f}, {int(_num((t.get('lastReview') or {}).get('daysHeld')) or 0)} sessions)" for t in frozen[:6]),
+                           "Its quote hasn't changed since the bot bought it - usually a listing nobody trades (volume 0), so its stop can't fire "
+                           "and its P/L reads 0. The books' quote for it is stale.", tickers=[t.get("ticker") for t in frozen]))
         curve = [c for c in ((bot or {}).get("equityCurve") or []) if isinstance(c, dict)]
         if curve:
             cd, cv = str(curve[-1].get("date"))[:10], _num(curve[-1].get("value"))
@@ -1318,7 +1338,8 @@ def fin_checks(audit, items, resolved, now):
         xs = by["identity"]
         out.append(chk("fin.identity", "error" if any(x.get("sev") == "error" for x in xs) else "watch", "Financials",
                        f"{len(xs)} balance sheet{'' if len(xs) == 1 else 's'} that don't add up (assets vs liabilities + equity): {_tickers(xs)}",
-                       "A field from a different period or a missing minority interest. Check the card's numbers against the filing.", open=len(xs)))
+                       "A field from a different period, or a minority / temporary-equity figure the statements don't carry yet. Check the "
+                       "card's numbers against the filing.", open=len(xs)))
     if by.get("ratio"):
         xs = by["ratio"]
         out.append(chk("fin.ratio", "watch", "Financials", f"{len(xs)} current ratio{'' if len(xs) == 1 else 's'} that don't match the quote's: {_tickers(xs)}",
@@ -1329,10 +1350,14 @@ def fin_checks(audit, items, resolved, now):
     out.append(chk("fin.coverage", "watch" if c.get("pendingSec") or c.get("none") else "ok", "Financials",
                    f"Financial statements: {ok_n} of {eq} equities complete · SEC as filed {c.get('withSec', 0)} · Yahoo {c.get('withYahoo', 0)}"
                    + (f" · {c['pendingSec']} waiting for the SEC run" if c.get("pendingSec") else "")
-                   + (f" · {c['pendingBooks']} for the books' z220 refresh" if c.get("pendingBooks") else ""),
+                   + (f" · {c['pendingBooks']} for the books' refresh" if c.get("pendingBooks") else "")
+                   + (f" · {c['pendingFiling']} whose filing isn't due yet" if c.get("pendingFiling") else ""),
                    f"{c.get('heldBack', 0)} gaps a pipeline fills by itself are held back from Review (a US filer's SEC statements not built "
-                   f"yet; a books file written before the z220 mapping asked Yahoo for current liabilities, total equity, share counts). "
-                   f"{c.get('listedDebt', 0)} listed notes / preferreds use their issuer's statements. {rv} cards reviewed, {c.get('fixed', 0)} "
+                   f"yet; a books file written before the z220 mapping asked Yahoo for current liabilities, total equity, share counts, or "
+                   f"without the SEC's newest quarter yet; a period whose 10-Q / 10-K / 20-F / 40-F isn't due yet - z229). "
+                   + (f"{c['notReported']} lines at {c.get('notReportedCompanies', 0)} companies are ones the company doesn't present (never in "
+                      f"any period, either source) - not gaps. " if c.get("notReported") else "")
+                   + f"{c.get('listedDebt', 0)} listed notes / preferreds use their issuer's statements. {rv} cards reviewed, {c.get('fixed', 0)} "
                    f"values fixed in XTRAPP.",
                    asOf=audit.get("asOf"), build=audit.get("build")))
     return out

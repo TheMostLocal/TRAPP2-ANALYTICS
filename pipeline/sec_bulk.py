@@ -119,6 +119,16 @@ def build_all(zip_path, uni, fin_dir=FIN_DIR):
                 continue
             c["companies"] += 1
             basis[f"{st.get('taxonomy')} {st.get('currency')}"] += 1
+            rt = st.get("readThrough") or {}
+            try:                                         # z229: the facts hold a filing 30+ days newer than the one read
+                behind = bool(rt) and (sst._d(rt["newestFiled"]) - sst._d(rt.get("read") or "1900-01-01")).days > 30
+            except Exception:                            # noqa: BLE001
+                behind = False
+            if behind:
+                c["readBehind"] += 1
+                ex = c.setdefault("readBehindExamples", {})
+                if isinstance(ex, dict) and len(ex) < 40:
+                    ex[tickers[0][0]] = rt
             for i, (t, fye) in enumerate(tickers):
                 doc = st if i == 0 or fye == tickers[0][1] else sst.build(cf, fye=fye, ticker=t, facts_from=fs.facts_from)
                 doc = dict(doc, ticker=t, cik=cik, via="sec-bulk")
@@ -184,6 +194,11 @@ def run(zip_path=None, sec_dir=SEC_DIR, fin_dir=FIN_DIR, ua=None, force=False):
     log(f"sec bulk {BUILD}: {c.get('companies', 0)} of {c.get('universe', 0)} companies' statements · written {c.get('written', 0)} · "
         f"unchanged {c.get('same', 0)} · kept newer {c.get('newer', 0)} · not in the zip {c.get('notInZip', 0)} · no statements "
         f"{c.get('noStatements', 0)} · failed {c.get('failed', 0)} · {c.get('basis')} · {c['seconds']}s")
+    if c.get("readBehind"):                             # z229: a newer annual / quarterly report in the facts that isn't read
+        ex = c.get("readBehindExamples") or {}
+        log(f"::warning::{c['readBehind']} companies' facts hold a periodic filing 30+ days newer than the one read: "
+            + "; ".join(f"{t} {v.get('form')} filed {v.get('newestFiled')} ({v.get('taxonomy')} {v.get('unit')}; read {v.get('read')})"
+                        for t, v in list(ex.items())[:12]))
     return c
 
 

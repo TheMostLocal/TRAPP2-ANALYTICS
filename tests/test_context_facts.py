@@ -5,6 +5,7 @@
 #  (Collin's 12-18 example: 44th best of 70 since 1957), the verdict scale, the table's checks against the daily file
 #  and Shiller, and the daily facts (drawdown, streak, big day, volatility) on a synthetic history - each checked
 #  against a brute-force count. Offline, < 2 s.
+#  z231: + the calendar-window fact (this week's run vs the same weekdays in every earlier same-month week).
 #  Run: python tests/test_context_facts.py   (or python -m pytest tests/test_context_facts.py -q)
 # ============================================================
 import json
@@ -218,6 +219,107 @@ def test_big_day_and_volatility():
     b = cf.build(S, calm[days[-1]] * 1.0004, False, calm, SPXM)
     f = facts(b)["volatility"]
     assert f["values"]["percentile"] < 5 and "lower than" in f["text"]
+
+
+# ------------------------------------------------------------------------- z231 the calendar window ---
+def _week(daily, tue_factor=0.99):
+    """Collin's 12-18 shape: Tue Dec 15 down, Wed 16 / Thu 17 up; Fri 18 is the level passed to build()."""
+    d = dict(daily)
+    base = d["2026-12-14"] * tue_factor
+    d["2026-12-15"] = round(base, 2)
+    d["2026-12-16"] = round(base * 1.01, 2)
+    d["2026-12-17"] = round(base * 1.03, 2)
+    return d, base
+
+
+def _brute(daily, S, days, sg, bar):
+    """Independent count: every earlier same-month week whose given weekdays are consecutive sessions, all moving
+    the same way, with a move from the close before them >= bar."""
+    ks = sorted(daily)
+    idx = {k: i for i, k in enumerate(ks)}
+    n, hits = len(days), []
+    for k in ks:
+        d = D(k)
+        if d.year >= S.year or d.month != S.month or d.weekday() != days[0]:
+            continue
+        i = idx[k]
+        if i == 0 or i + n > len(ks):
+            continue
+        run = [D(ks[i + j]) for j in range(n)]
+        prev = D(ks[i - 1])
+        seq = [prev] + run
+        if any(sessions(seq[j].isoformat(), seq[j + 1].isoformat())[1:-1] for j in range(n)):
+            continue                                   # a session missing in between
+        if [x.weekday() for x in run] != list(days) or len({x.isocalendar()[:2] for x in run}) != 1:
+            continue
+        vals = [daily[ks[i - 1 + j]] for j in range(n + 1)]
+        if not all((b - a) * sg > 0 for a, b in zip(vals, vals[1:])):
+            continue
+        m = vals[-1] / vals[0] - 1
+        if m * sg >= bar:
+            hits.append((d, m))
+    return hits
+
+
+def test_window_owner_example_shape():
+    S = D("2026-12-18")
+    daily, base = _week(synth())
+    b = cf.build(S, base * 1.0592, False, daily, SPXM)    # +5.92 % Wed-Fri, as on 12-18
+    f = facts(b).get("window")
+    assert f, b["skipped"]
+    v = f["values"]
+    assert v["days"] == ["Wednesday", "Thursday", "Friday"] and v["sessions"] == 3 and v["bar"] == 5
+    assert abs(v["move"] - 5.92) < 1e-6 and v["since"] == 2006 and v["years"] == 20
+    assert v["matches"] == [] and _brute(daily, S, (2, 3, 4), 1, 0.05) == []
+    assert ("The S&P 500 rose Wednesday, Thursday and Friday this week for +5.92% - no December week since 2006 "
+            "(as far back as the daily history goes) had Wednesday, Thursday and Friday all up with a gain of 5% or more.") == f["text"]
+
+
+def test_window_one_and_two_earlier_matches():
+    S = D("2026-12-18")
+    daily, base = _week(synth())
+    for wed in ("2010-12-15", "2014-12-17"):              # plant up-weeks: Wed +2 %, Thu +2.5 %, Fri +2.4 % (> 6 %)
+        dd = D(wed)
+        c = daily[(dd - timedelta(days=1)).isoformat()]
+        for j, g in enumerate((1.02, 1.0455, 1.0706)):
+            daily[(dd + timedelta(days=j)).isoformat()] = round(c * g, 2)
+        b = cf.build(S, base * 1.0592, False, daily, SPXM)
+        hits = _brute(daily, S, (2, 3, 4), 1, 0.05)
+        if wed == "2010-12-15":
+            f = facts(b)["window"]
+            assert [m["start"] for m in f["values"]["matches"]] == [h[0].isoformat() for h in hits] == ["2010-12-15"]
+            assert "only one other December week since 2006" in f["text"] and "Wed Dec 15, 2010 (+7.06%)" in f["text"]
+        else:
+            assert len(hits) == 2 and "window" not in facts(b)
+            assert any(s["kind"] == "window" and "2 earlier December weeks match" in s["why"] for s in b["skipped"])
+
+
+def test_window_down_small_holes_and_short_history():
+    S = D("2026-12-18")
+    syn = synth()
+    d = dict(syn)
+    base = d["2026-12-14"] * 1.01                         # Tue up, Wed-Fri down
+    d["2026-12-15"], d["2026-12-16"], d["2026-12-17"] = round(base, 2), round(base * 0.98, 2), round(base * 0.95, 2)
+    b = cf.build(S, base * 0.93, False, d, SPXM)
+    f = facts(b).get("window")
+    hits = _brute(d, S, (2, 3, 4), -1, 0.07)
+    if len(hits) <= 1:
+        assert f and f["values"]["direction"] == "down" and "fell Wednesday, Thursday and Friday" in f["text"]
+        assert "with a loss of 7% or more" in f["text"]
+    daily, base = _week(syn)
+    b = cf.build(S, base * 1.035, False, daily, SPXM)    # +3.5 % -> bar 3 %
+    f = facts(b).get("window")
+    assert (f is None) == (len(_brute(daily, S, (2, 3, 4), 1, 0.03)) > 1)
+    b = cf.build(S, base * 1.031, False, {**daily, "2026-12-17": round(base * 1.032, 2)}, SPXM)   # Fri down
+    assert "window" not in facts(b)
+    b = cf.build(S, base * 1.015, False, {**daily, "2026-12-17": round(base * 1.012, 2)}, SPXM)  # only +1.5 %
+    assert any(s["kind"] == "window" and "shown from 2%" in s["why"] for s in b["skipped"])
+    holed = {k: v for k, v in daily.items() if k != "2026-12-16"}
+    b = cf.build(S, base * 1.0592, False, holed, SPXM)
+    assert "window" not in facts(b)                       # the hole breaks the run: Thu-Fri only
+    late = {k: v for k, v in daily.items() if k >= "2018-01-01"}
+    b = cf.build(S, base * 1.0592, False, late, SPXM)
+    assert any(s["kind"] == "window" and "earlier Decembers" in s["why"] for s in b["skipped"])
 
 
 def test_every_sentence_carries_its_numbers():

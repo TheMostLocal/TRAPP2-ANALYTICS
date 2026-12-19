@@ -44,6 +44,8 @@
 #              value entered in Review rides in XTRAPP finFixes and the audit, the Financials page and this report
 #              all read it.
 #
+#  z231 - context facts gain the calendar-window fact ("window": this week's run vs the same weekdays in every earlier
+#  same-month week since 2006; owner 12-18, Collin's 1930 Christmas-week stat). Only pipeline/context_facts.py changed.
 #  z223 - CONTEXT FACTS (owner 12-18: "Random but important facts" - "If the year ended right now, SPX will have put up
 #  its 44th best calendar return out of 70 years"):
 #    context   pipeline/context_facts.py: the S&P 500's year-to-date price change ranked against every calendar year
@@ -79,7 +81,7 @@ if os.environ.get("WRAP_OFFLINE") != "1":
     except Exception:                             # noqa: BLE001 - GitHub only
         t21_mirror = None
 
-BUILD = "z223"
+BUILD = "z231"
 SCHEMA = "valuatio-market-wrap/v1"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"

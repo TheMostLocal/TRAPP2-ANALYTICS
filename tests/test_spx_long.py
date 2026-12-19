@@ -82,6 +82,7 @@ def test_checks():
     assert ck["openMissingAfterFirstIntraday"]["last"] < "1970-01-01"
     assert ck["saturdays"]["last"] < "1952-01-01" and ck["saturdays"]["count"] > 200
     assert ck["rangeErrors"]["count"] == 0
+    assert ck["openEqualsPrevClose"]["lastYearOverHalf"] is None      # synth opens are 0 (null) or near the close
     v = ck["vsTrapp2_1"]
     assert v["status"] == "differs" and v["differ"] == 1 and v["differences"][0]["date"] == "1970-06-01"
     assert v["onlyInTrapp2_1"] == ["1975-07-05"]

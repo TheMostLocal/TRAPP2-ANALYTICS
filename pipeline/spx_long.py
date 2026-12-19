@@ -10,11 +10,17 @@
 #               weekly, with historical values available back to 1918"). No daily S&P series exists for 1923-1927 from
 #               any source; a daily stand-in for those years would be another index (Schwert / MeasuringWorth daily Dow
 #               closes). Not loaded here - it is Collin's call whether a labelled non-S&P stand-in belongs in the file.
-#    1928-01-03 the S&P 90, daily (S&P: "calculated daily") - Yahoo's ^GSPC carries it from 1927-12-30.
+#    1928-01-03 the S&P 90, daily (S&P: "calculated daily"). Yahoo's ^GSPC through yfinance starts 1928-01-13 (12-19
+#               run); the file's first row is whatever Yahoo serves, and segments[] says so.
 #    1957-03-04 the 500-stock index. Yahoo's ^GSPC is the S&P 90 before this date and the S&P 500 after.
 #    highs/lows Yahoo's ^GSPC carries open = high = low = close before 1962 (no intraday range); real highs and lows
-#               from 1962; the open is 0 until 1982-04 (WealthLab users' report, checked here on every run). This file
-#               marks every row: "hl": true when the high and low are a real range, false when they are the close.
+#               from 1962-01-02 (38 later days still close-only, listed by the check). This file marks every row:
+#               "hl": true when the high and low are a real range, false when they are the close.
+#    the open   on most days before 2007 Yahoo's open is the previous close, not a traded open (12-19 run: 238 of 252
+#               days in 1962, 107 of 251 in 2006, 39 in 2007). Kept as served; checks.openEqualsPrevClose counts it by
+#               year. Don't use the open before 2007.
+#    Saturdays  the NYSE traded Saturdays until 1952; Yahoo's ^GSPC has no Saturday rows, so before 1952 a week's
+#               last row is its Friday, not its last session.
 #
 #  WRITES (data/history_long/):
 #    GSPC.json        {"cols": [date, open, high, low, close, volume, hl], "rows": [...], "segments", "source", "checks"}
@@ -54,9 +60,10 @@ HORIZONS = (("1m", 21), ("3m", 63), ("12m", 252))
 COLS = ["date", "open", "high", "low", "close", "volume", "hl"]
 
 SEGMENTS = [
-    {"from": None, "to": "1927-12-29", "what": "No daily S&P exists. The Standard Statistics composite was weekly "
+    {"from": None, "to": "1928-01-02", "what": "No daily S&P exists. The Standard Statistics composite was weekly "
      "(1918-1927); not in this file."},
-    {"from": "1927-12-30", "to": "1957-03-01", "what": "S&P 90, daily closes (Yahoo ^GSPC)."},
+    {"from": "1928-01-03", "to": "1957-03-01", "what": "S&P 90, daily closes (Yahoo ^GSPC; Saturday sessions "
+     "before 1952 not in Yahoo's series)."},
     {"from": "1957-03-04", "to": None, "what": "S&P 500, daily (Yahoo ^GSPC)."},
 ]
 
@@ -145,6 +152,15 @@ def checks(rows, t21=None):
     out["openMissing"] = {"count": len(oz), "first": oz[0] if oz else None, "last": oz[-1] if oz else None}
     oz_after = [d for d in oz if out["firstIntraday"] and d >= out["firstIntraday"]]
     out["openMissingAfterFirstIntraday"] = {"count": len(oz_after), "last": oz_after[-1] if oz_after else None}
+    by_y = {}
+    for p, r in zip(rows, rows[1:]):
+        if r[6] and r[1] is not None:
+            t = by_y.setdefault(r[0][:4], [0, 0])
+            t[1] += 1
+            t[0] += abs(r[1] - p[4]) < 1e-6
+    over = [y for y, (k, n) in sorted(by_y.items()) if k * 2 > n]
+    out["openEqualsPrevClose"] = {"byYear": {y: v for y, v in sorted(by_y.items()) if v[0]},
+                                  "lastYearOverHalf": over[-1] if over else None}
     sat = [r[0] for r in rows if date.fromisoformat(r[0]).weekday() == 5]
     out["saturdays"] = {"count": len(sat), "first": sat[0] if sat else None, "last": sat[-1] if sat else None}
     gaps = []
@@ -210,7 +226,7 @@ def scan(rows, basis, thresh=THRESH):
     """basis 'intraday': Wednesday's low -> Friday's high, Friday the week's last session, both rows hl (1962+).
        basis 'close':    Wednesday's close -> Friday's close, Friday the week's last session (every year).
        basis 'last2':    the close of the session before the week's last two -> the week's last close (a Saturday
-                         session counts as the last - pre-1952 weeks; a holiday week uses the sessions it had).
+                         session would count as the last, but Yahoo has none; a holiday week uses the sessions it had).
     Returns (events, eligible-week count, every eligible week's forward returns)."""
     ev, base, n = [], [], 0
     for wk in weeks(rows):
@@ -298,13 +314,17 @@ def main(argv):
             print(f"::error::[spx-long] only {len(rows)} rows from Yahoo - file not written")
             return 1
         ck = checks(rows, read_t21())
+        segs = [dict(x) for x in SEGMENTS]
+        segs[1]["firstRow"] = rows[0][0]
         doc = {"symbol": SYM, "build": "z235",
                "source": f"Yahoo Finance ^GSPC via {via}, unadjusted price index",
                "fetched": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-               "cols": COLS, "segments": SEGMENTS,
+               "cols": COLS, "segments": segs,
                "notes": ["hl true: high and low are a real intraday range; false: Yahoo gives only the close "
                          "(high = low = close here).",
-                         "open null: Yahoo has 0 or nothing for the open.",
+                         "open null: Yahoo has 0 or nothing for the open. On most days before 2007 the open is "
+                         "the previous close (checks.openEqualsPrevClose) - not a traded open.",
+                         "No Saturday sessions (the NYSE traded Saturdays until 1952; Yahoo's series has none).",
                          "Before 1957-03-04 the series is the S&P 90."],
                "checks": ck, "rows": rows}
         write(OUT / "GSPC.json", doc)

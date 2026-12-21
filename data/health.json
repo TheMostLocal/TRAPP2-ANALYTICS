@@ -1,14 +1,15 @@
 {
- "asOf": "2026-12-21T08:49:00Z",
- "session": "closed",
+ "asOf": "2026-12-21T09:19:00Z",
+ "session": "extended",
  "summary": {
-  "ok": 18,
-  "stale": 3,
+  "ok": 26,
+  "stale": 6,
   "missing": 0,
-  "notDue": 14,
+  "notDue": 3,
   "unknown": 0
  },
  "botInputsDown": [
+  "TRAPP2-1 quotes",
   "FX rates"
  ],
  "checks": [
@@ -18,10 +19,10 @@
    "path": "data/master.json",
    "feedsBot": true,
    "rule": "intraday",
-   "maxMinutes": null,
-   "updated": "2026-12-21T08:45:03Z",
+   "maxMinutes": 50,
+   "updated": "2026-12-21T09:15:03Z",
    "ageMinutes": 4,
-   "status": "notDue"
+   "status": "ok"
   },
   {
    "name": "TRAPP2 15-min tape",
@@ -29,10 +30,10 @@
    "path": "data/intraday/latest.json",
    "feedsBot": false,
    "rule": "intraday",
-   "maxMinutes": null,
-   "updated": "2026-12-19T00:00:04Z",
-   "ageMinutes": 3409,
-   "status": "notDue"
+   "maxMinutes": 50,
+   "updated": "2026-12-21T09:15:04Z",
+   "ageMinutes": 4,
+   "status": "ok"
   },
   {
    "name": "TRAPP2-1 quotes",
@@ -40,11 +41,12 @@
    "path": "data/master.json",
    "feedsBot": true,
    "rule": "intraday",
-   "maxMinutes": null,
+   "maxMinutes": 50,
    "source": "local runner (mirror)",
    "updated": "2026-12-19T00:39:59Z",
-   "ageMinutes": 3369,
-   "status": "notDue"
+   "ageMinutes": 3399,
+   "status": "stale",
+   "note": "the local runner is quiet (see its row)"
   },
   {
    "name": "TRAPP2-1 15-min tape",
@@ -52,11 +54,12 @@
    "path": "data/intraday/latest.json",
    "feedsBot": false,
    "rule": "intraday",
-   "maxMinutes": null,
+   "maxMinutes": 50,
    "source": "local runner (mirror)",
    "updated": "2026-12-19T00:39:59Z",
-   "ageMinutes": 3369,
-   "status": "notDue"
+   "ageMinutes": 3399,
+   "status": "stale",
+   "note": "the local runner is quiet (see its row)"
   },
   {
    "name": "TRAPP2-2 quotes",
@@ -64,10 +67,10 @@
    "path": "data/master.json",
    "feedsBot": true,
    "rule": "intraday",
-   "maxMinutes": null,
-   "updated": "2026-12-21T08:35:05Z",
+   "maxMinutes": 50,
+   "updated": "2026-12-21T09:05:04Z",
    "ageMinutes": 14,
-   "status": "notDue"
+   "status": "ok"
   },
   {
    "name": "TRAPP2-2 15-min tape",
@@ -75,10 +78,10 @@
    "path": "data/intraday/latest.json",
    "feedsBot": false,
    "rule": "intraday",
-   "maxMinutes": null,
-   "updated": "2026-12-19T00:41:45Z",
-   "ageMinutes": 3367,
-   "status": "notDue"
+   "maxMinutes": 50,
+   "updated": "2026-12-21T09:05:05Z",
+   "ageMinutes": 14,
+   "status": "ok"
   },
   {
    "name": "TRAPP2-3 quotes",
@@ -86,10 +89,10 @@
    "path": "data/master.json",
    "feedsBot": true,
    "rule": "intraday",
-   "maxMinutes": null,
-   "updated": "2026-12-21T08:40:12Z",
+   "maxMinutes": 50,
+   "updated": "2026-12-21T09:10:12Z",
    "ageMinutes": 9,
-   "status": "notDue"
+   "status": "ok"
   },
   {
    "name": "TRAPP2-3 15-min tape",
@@ -97,10 +100,10 @@
    "path": "data/intraday/latest.json",
    "feedsBot": false,
    "rule": "intraday",
-   "maxMinutes": null,
-   "updated": "2026-12-19T00:51:46Z",
-   "ageMinutes": 3357,
-   "status": "notDue"
+   "maxMinutes": 50,
+   "updated": "2026-12-21T09:10:13Z",
+   "ageMinutes": 9,
+   "status": "ok"
   },
   {
    "name": "TRAPP2-4 quotes",
@@ -108,10 +111,10 @@
    "path": "data/master.json",
    "feedsBot": true,
    "rule": "intraday",
-   "maxMinutes": null,
-   "updated": "2026-12-21T08:37:03Z",
+   "maxMinutes": 50,
+   "updated": "2026-12-21T09:07:04Z",
    "ageMinutes": 12,
-   "status": "notDue"
+   "status": "ok"
   },
   {
    "name": "TRAPP2-4 15-min tape",
@@ -119,10 +122,10 @@
    "path": "data/intraday/latest.json",
    "feedsBot": false,
    "rule": "intraday",
-   "maxMinutes": null,
-   "updated": "2026-12-19T00:07:10Z",
-   "ageMinutes": 3402,
-   "status": "notDue"
+   "maxMinutes": 50,
+   "updated": "2026-12-21T09:07:04Z",
+   "ageMinutes": 12,
+   "status": "ok"
   },
   {
    "name": "FX rates",
@@ -133,7 +136,7 @@
    "maxMinutes": 45,
    "source": "local runner (mirror)",
    "updated": "2026-12-19T20:17:30Z",
-   "ageMinutes": 2192,
+   "ageMinutes": 2222,
    "status": "stale",
    "note": "the local runner is quiet (see its row)"
   },
@@ -146,7 +149,7 @@
    "maxMinutes": 45,
    "source": "local runner (mirror)",
    "updated": "2026-12-19T20:17:30Z",
-   "ageMinutes": 2192,
+   "ageMinutes": 2222,
    "status": "stale",
    "note": "the local runner is quiet (see its row)"
   },
@@ -159,7 +162,7 @@
    "maxMinutes": 4680,
    "source": "local runner (mirror)",
    "updated": "2026-12-18T16:33:09Z",
-   "ageMinutes": 3856,
+   "ageMinutes": 3886,
    "status": "ok"
   },
   {
@@ -171,7 +174,7 @@
    "maxMinutes": 4680,
    "source": "local runner (mirror)",
    "updated": "2026-12-18T22:30:05Z",
-   "ageMinutes": 3499,
+   "ageMinutes": 3529,
    "status": "ok"
   },
   {
@@ -183,7 +186,7 @@
    "maxMinutes": 4680,
    "source": "local runner (mirror)",
    "updated": "2026-12-18T19:45:13Z",
-   "ageMinutes": 3664,
+   "ageMinutes": 3694,
    "status": "ok"
   },
   {
@@ -194,7 +197,7 @@
    "rule": "session",
    "maxMinutes": null,
    "updated": "2026-12-19T14:22:53Z",
-   "ageMinutes": 2546,
+   "ageMinutes": 2576,
    "status": "notDue"
   },
   {
@@ -205,7 +208,7 @@
    "rule": "session",
    "maxMinutes": null,
    "updated": "2026-12-19T14:00:00Z",
-   "ageMinutes": 2569,
+   "ageMinutes": 2599,
    "status": "notDue"
   },
   {
@@ -216,7 +219,7 @@
    "rule": "session",
    "maxMinutes": null,
    "updated": "2026-12-19T00:48:03Z",
-   "ageMinutes": 3361,
+   "ageMinutes": 3391,
    "status": "notDue"
   },
   {
@@ -227,7 +230,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-19T02:03:34Z",
-   "ageMinutes": 3285,
+   "ageMinutes": 3315,
    "status": "ok"
   },
   {
@@ -238,7 +241,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-19T02:03:34Z",
-   "ageMinutes": 3285,
+   "ageMinutes": 3315,
    "status": "ok"
   },
   {
@@ -249,7 +252,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-17T12:00:12Z",
-   "ageMinutes": 5569,
+   "ageMinutes": 5599,
    "status": "ok"
   },
   {
@@ -260,7 +263,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-20T08:58:27Z",
-   "ageMinutes": 1431,
+   "ageMinutes": 1461,
    "status": "ok"
   },
   {
@@ -271,7 +274,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-20T08:58:46Z",
-   "ageMinutes": 1430,
+   "ageMinutes": 1460,
    "status": "ok"
   },
   {
@@ -282,7 +285,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-20T08:59:03Z",
-   "ageMinutes": 1430,
+   "ageMinutes": 1460,
    "status": "ok"
   },
   {
@@ -293,7 +296,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-20T08:59:06Z",
-   "ageMinutes": 1430,
+   "ageMinutes": 1460,
    "status": "ok"
   },
   {
@@ -304,7 +307,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-20T09:16:29Z",
-   "ageMinutes": 1413,
+   "ageMinutes": 1443,
    "status": "ok"
   },
   {
@@ -315,7 +318,7 @@
    "rule": "tue-sat",
    "maxMinutes": 4800,
    "updated": "2026-12-19T17:32:05Z",
-   "ageMinutes": 2357,
+   "ageMinutes": 2387,
    "status": "ok"
   },
   {
@@ -326,7 +329,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-18T23:27:39Z",
-   "ageMinutes": 3441,
+   "ageMinutes": 3471,
    "status": "ok"
   },
   {
@@ -337,7 +340,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-18T23:28:52Z",
-   "ageMinutes": 3440,
+   "ageMinutes": 3470,
    "status": "ok"
   },
   {
@@ -349,7 +352,7 @@
    "maxMinutes": 4680,
    "source": "local runner (mirror)",
    "updated": "2026-12-18T23:21:57Z",
-   "ageMinutes": 3447,
+   "ageMinutes": 3477,
    "status": "ok"
   },
   {
@@ -361,7 +364,7 @@
    "maxMinutes": 4680,
    "source": "local runner (mirror)",
    "updated": "2026-12-18T23:21:57Z",
-   "ageMinutes": 3447,
+   "ageMinutes": 3477,
    "status": "ok"
   },
   {
@@ -373,7 +376,7 @@
    "maxMinutes": 4680,
    "source": "local runner (mirror)",
    "updated": "2026-12-18T23:21:57Z",
-   "ageMinutes": 3447,
+   "ageMinutes": 3477,
    "status": "ok"
   },
   {
@@ -384,7 +387,7 @@
    "rule": "fx",
    "maxMinutes": 45,
    "updated": "2026-12-19T20:17:30Z",
-   "ageMinutes": 2192,
+   "ageMinutes": 2222,
    "status": "stale",
    "note": "TRAPP2-1 runs on your computer (the local runner) - is it on, awake and online? Terminal: valuatio status (after a restart open Terminal once); its jobs' logs: ~/valuatio/state/logs"
   },
@@ -396,7 +399,7 @@
    "rule": "monthly",
    "maxMinutes": 72000,
    "updated": "2026-12-18T16:08:49Z",
-   "ageMinutes": 3880,
+   "ageMinutes": 3910,
    "status": "ok"
   },
   {
@@ -405,10 +408,10 @@
    "path": "live_quotes",
    "feedsBot": false,
    "rule": "intraday",
-   "maxMinutes": null,
-   "updated": "2026-12-21T08:45:03Z",
+   "maxMinutes": 50,
+   "updated": "2026-12-21T09:15:03Z",
    "ageMinutes": 4,
-   "status": "notDue",
+   "status": "stale",
    "perBook": {
     "TRAPP2": 332,
     "TRAPP2-1": 0,
@@ -416,7 +419,7 @@
     "TRAPP2-3": 206,
     "TRAPP2-4": 1563
    },
-   "note": "fresh rows per book: TRAPP2 332 \u00b7 TRAPP2-1 0 \u00b7 TRAPP2-2 203 \u00b7 TRAPP2-3 206 \u00b7 TRAPP2-4 1563"
+   "note": "fresh rows per book: TRAPP2 332 \u00b7 TRAPP2-1 0 \u00b7 TRAPP2-2 203 \u00b7 TRAPP2-3 206 \u00b7 TRAPP2-4 1563 - not pushing: TRAPP2-1"
   }
  ]
 }

@@ -7,6 +7,9 @@
 #  spread is at a 1-year low; banks confirming or not) - on synthetic series checked by hand, and on the real high-yield
 #  series (tests/fixtures/hy_oas_2023_2026.json, FRED fetched 2026-12-21): the episode that began 2026-11-20 and its
 #  3.91 % peak on 12-15, the widest since 2025-04-30 (STATUS §1r entry 8's FRED check). Offline, < 2 s.
+#  z248: + the Fed-weakness signs (fast cuts, a bull-steepening un-inversion, emergency lending; out of room = context),
+#  the one-month publication lag, the evidence against NBER recessions - on synthetic data and on the real monthly
+#  series 1954-2026 (tests/fixtures/fed_history_2026.json) - and the banks + Fed sentence.
 #  Run: python tests/test_credit_context.py   (or python -m pytest tests/test_credit_context.py -q)
 # ============================================================
 import json
@@ -143,10 +146,11 @@ def test_wrap_sentence_only_while_an_episode_is_on_and_banks_named():
     t = f["text"]
     assert "High-yield credit spreads" in t and "above their 6-month low" in t, t
     assert "In the 1 times since 1990 that the Baa spread widened half a point" in t and "higher a year later in 1 of them" in t, t
-    assert "Banks aren't confirming it (net 1.7% of loan officers tightening business loans, Oct 2026 survey): context, not a signal." in t
+    assert ("Neither banks nor the Fed show weakness (net 1.7% of loan officers tightening business loans, Oct 2026 survey; "
+            "no fast cuts or curve un-inversion): context, not a signal.") in t, t                     # z248
     assert doc["now"]["episodeOn"] == ["hy"] and doc["now"]["confirmedByBanks"] is False
     doc_b = cc.build(_docs(shape, baa_fn=baa, lenders=80))
-    assert "Banks are tightening or losses are rising" in cc.wrap_fact(doc_b)[0]["text"]
+    assert "Banks are tightening (net 1.7% of loan officers tightening business loans, Oct 2026 survey) but the Fed shows no sign of weakness: context." in cc.wrap_fact(doc_b)[0]["text"]
     assert doc_b["now"]["confirmedByBanks"] is True
     # no episode and no 1-year low: no sentence, a reason
     calm = cc.build(_docs(lambda k: 3.0 + 0.2 * ((k // 40) % 2)))
@@ -175,6 +179,80 @@ def test_real_high_yield_series_2026_12():
     assert read["recentPeak"]["widestSince"] == {"date": "2025-04-30", "value": 3.94}       # entry 8's FRED check
     assert [e["start"] for e in eps] == ["2025-04-03", "2026-11-20"] and eps[0]["peak"] == {"date": "2025-04-07", "value": 4.61}
     assert cc.hy_band(read["value"]) == "normal"
+
+
+# ------------------------------------------------------------------------------------------------------ z248 ---
+def _m(y, m):
+    return f"{y:04d}-{m:02d}-01"
+
+
+def test_fed_signs_live():
+    ff = [(_m(2025, k), 4.5) for k in range(1, 13)] + [(_m(2026, k), 4.5 - 0.25 * k) for k in range(1, 6)]   # 4.25 .. 3.25
+    curve = days("2025-06-02", 260, lambda k: -0.3 if k < 150 else 0.2)                              # inverted, then not
+    bill = days("2025-06-02", 260, lambda k: 4.5 if k < 230 else 3.8)                                 # the last 6 weeks
+    lend = [("2026-05-06", 8000.0), ("2026-05-13", 30000.0)]
+    f = cc.fed_signs(ff, [(d, v) for d, v in curve], [(d, v) for d, v in bill], lend)
+    sg = f["signs"]
+    assert sg["fastCuts"]["on"] and sg["fastCuts"]["chg6m"] == -1.25, sg["fastCuts"]
+    assert sg["bullUninversion"]["on"] and sg["bullUninversion"]["invertedWithin12m"] and sg["bullUninversion"]["billChg3m"] == -0.7, sg["bullUninversion"]
+    assert sg["emergencyLending"]["on"] and sg["emergencyLending"]["valueM"] == 30000.0
+    assert f["weak"] is True and sg["outOfRoom"]["on"] is False and sg["outOfRoom"]["counts"] is False
+    calm = cc.fed_signs([(_m(2026, k), 0.1) for k in range(1, 12)], [("2026-11-30", 1.0)], [("2026-11-30", 0.1)], [])
+    assert calm["signs"]["outOfRoom"]["on"] and calm["weak"] is False, calm          # near zero alone: context, not weakness
+    assert calm["signs"]["emergencyLending"]["on"] is None                           # not fetched: not counted, not "no"
+    assert cc.fed_signs([], [], [], [])["weak"] is None
+
+
+def test_monthly_signals_use_what_was_published():
+    ff = [(_m(2001, k), 6.0) for k in range(1, 7)] + [(_m(2001, 7), 4.5)]           # a 1.5 pt cut shows in July's average
+    gs = [(_m(2001, k), 5.0) for k in range(1, 9)]
+    tb = [(_m(2001, k), 4.0) for k in range(1, 9)]
+    sig = cc.monthly_signals(ff, gs, tb, [("2001-04-01", 25.0)])
+    assert sig["2001-07"]["cut"] is False and sig["2001-08"]["cut"] is True        # known the month after
+    assert sig["2001-05"]["bank"] is True and sig["2001-04"].get("bank") is None and sig["2001-08"].get("bank") is None
+
+
+def test_evidence_counts_flags_leads_and_false_alarms():
+    months = [f"{y:04d}-{m:02d}" for y in range(1990, 2001) for m in range(1, 13)]
+    usrec = [(m + "-01", 1.0 if "1995-01" <= m <= "1995-08" else 0.0) for m in months]
+    sig = {m: {"fed": m in ("1994-07", "1994-08", "1992-03"), "bank": None, "both": None, "cut": False, "bull": False, "zlb": False}
+           for m in months}
+    ev = cc.evidence(sig, usrec)
+    row = next(r for r in ev["rows"] if r["key"] == "fed")
+    assert row["recessions"] == 1 and row["flagged"] == 1 and row["byRecession"][0]["leadMonths"] == 6, row
+    assert row["episodes"] == 2 and row["falseAlarms"] == 1 and row["falseAlarmList"] == [{"from": "1992-03", "to": "1992-03"}]
+    assert row["recessionSoon"] == round(2 / 3, 4) and 0 < row["base"] < 0.2
+
+
+def test_real_history_1954_2026():
+    fx = json.loads((ROOT / "tests" / "fixtures" / "fed_history_2026.json").read_text(encoding="utf-8"))
+    o = {k: cc.load_obs(v) for k, v in fx.items()}
+    ev = cc.evidence(cc.monthly_signals(o["FEDFUNDS"], o["GS10"], o["TB3MS"], o["DRTSCILM"]), o["USREC"])
+    rows = {r["key"]: r for r in ev["rows"]}
+    fed, bank, both, zlb = rows["fed"], rows["bank"], rows["both"], rows["zlb"]
+    assert (fed["from"], fed["recessions"], fed["flagged"]) == ("1955-01", 10, 7), fed
+    assert fed["recessionSoon"] > 1.8 * fed["base"]                                # 51 % vs 26 %
+    assert (bank["recessions"], bank["flagged"]) == (4, 4) and bank["recessionSoon"] > 2 * bank["base"]
+    assert (both["recessions"], both["flagged"]) == (4, 3) and both["recessionSoon"] > 3 * both["base"]
+    assert [x["leadMonths"] for x in both["byRecession"]] == [None, 2, -1, -2]   # 1990 missed; 2001 2 months early; 2008, 2020 at the start
+    assert zlb["recessionSoon"] < zlb["base"]                                       # near zero alone isn't a recession signal
+    sig = cc.monthly_signals(o["FEDFUNDS"], o["GS10"], o["TB3MS"], o["DRTSCILM"])
+    assert sig["2008-02"]["fed"] and sig["2001-03"]["both"] and not sig["2026-11"]["fed"]
+
+
+def test_together_sentence_four_ways():
+    base = cc.build(_docs(shape))
+    doc = json.loads(json.dumps(base))
+    assert cc.together_sentence(doc).startswith("Neither banks nor the Fed show weakness")
+    doc["banksFed"]["banksWeak"], doc["fed"]["weak"] = True, True
+    doc["fed"]["signs"]["fastCuts"]["on"] = True
+    doc["evidence"] = {"rows": [{"key": "both", "from": "1990-05", "recessionSoon": 0.641, "base": 0.1756}]}
+    t = cc.together_sentence(doc)
+    assert t.startswith("Banks and the Fed are weakening together (net 1.7% of loan officers") and "the Fed: fast cuts" in t, t
+    assert "in 64% of those months (every month: 18%), usually as it began." in t, t
+    doc["banksFed"]["banksWeak"] = False
+    assert cc.together_sentence(doc).startswith("The Fed shows weakness (fast cuts) but banks aren't tightening")
+    assert cc.build(_docs(shape))["together"] == {"banksWeak": False, "fedWeak": False, "both": False}
 
 
 def test_trends_workflow_runs_it_before_the_wrap_and_commits_it():

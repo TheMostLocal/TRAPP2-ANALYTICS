@@ -35,6 +35,28 @@
 #  THE WRAP'S SENTENCE (wrap_fact): only while an hy or baa episode is on, or the high-yield spread sits at its
 #  tightest in a year; else the wrap lists it under "skipped" with the reason.
 #  The bot and QUANT do not read this file: context, not a driver (§1d's rules are untouched).
+#
+#  z248 - FED WEAKNESS, by the books and the professionals (Collin 12-22 0946 ET: "Use your best judgement of books and
+#  professionals to determine fed weakness"). The Fed is WEAK when it is pushed into crisis mode - any of:
+#    fast cuts        the fed funds rate (monthly average) down 1.00 pt or more within 6 months. Jumbo and emergency
+#                     cuts are the "crash cart": the inter-meeting cuts of 1998, 2001 (3), 2007-08 and 2020 came with
+#                     stress, and an emergency cut has usually led to more easing. (The 75 bp "insurance" cuts of 1998
+#                     and 2019 stay under the bar.)
+#    bull-steepening  the 10y - 3m curve was inverted in the last 12 months and is back at or above zero while the
+#    un-inversion     3-month bill fell 0.50 pt or more in 3 months - short rates falling as the Fed cuts into weakness.
+#                     The inversion warns early; the un-inversion has come within about a year of recessions (in each of
+#                     the last eight it was a bull steepening).
+#    emergency        the discount window's primary credit (H.4.1, WLCFLPCL) at $25 billion or more - the lender of last
+#    lending          resort in use (Bagehot; 2008, 2020, March 2023). Weekly since 2003; live read only.
+#  Out of room (fed funds at 0.50 % or less: the main lever spent - Dalio: depressions come when rates are already near
+#  zero) is shown as context, not counted: on its own it sits mostly in recoveries.
+#  BANKS are weak when loan officers report a net 20 % or more tightening business-loan standards (large / mid firms;
+#  the Fed: substantial net tightening came before and during the 2001 and 2008-09 recessions) or the early-warning
+#  lender / loss pillar is at 75+.
+#  THE EVIDENCE (evidence): every month since 1955 (banks since 1990, when the survey starts), each sign judged with the
+#  data published by then (monthly series one month late), against NBER recessions: how often a recession was under way
+#  or began within 12 months when the sign was on vs every month, how many recessions it flagged (an on-month from 12
+#  months before the peak to 3 after) and how early, and its false alarms. Banks + Fed TOGETHER is entry 11's signal.
 # ============================================================
 import bisect
 import json
@@ -43,7 +65,7 @@ import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-BUILD = "z247"
+BUILD = "z248"
 SCHEMA = "valuatio-credit-context/v1"
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "derived" / "credit_context.json"
@@ -53,6 +75,8 @@ INPUTS = {
     "fedfunds": SER + "FEDFUNDS.json", "curve": SER + "T10Y3M.json", "sloos": SER + "DRTSCILM.json",
     "sloosSmall": SER + "DRTSCIS.json", "dq": SER + "DRALACBS.json", "spx": "data/history_long/GSPC.json",
     "signals": "data/warning/signals.json",
+    # z248 - the Fed
+    "bill": SER + "DTB3.json", "gs10": SER + "GS10.json", "billM": SER + "TB3MS.json", "lending": SER + "WLCFLPCL.json",
 }
 RULES = {
     "hy": {"label": "High-yield spread (ICE BofA option-adjusted, via FRED)", "unit": "%", "window": 126, "widen": 1.00,
@@ -67,6 +91,19 @@ HORIZONS = (("3m", 91), ("6m", 182), ("12m", 365))
 FWD_SLACK_DAYS = 7                     # the close for a target day: the first one on or after it, within a week
 DD_LIMIT = -0.20                       # "a 20 % fall": the lowest close within 12 months at least 20 % under the start
 BANK_WEAK = 75                         # warning_signals.LEVELS: 75+ is "elevated"
+BANK_SLOOS = 20.0                      # z248: net % of loan officers tightening C&I standards (large / mid firms)
+FED = {"cutPts": 1.00, "cutMonths": 6, "invertDays": 365, "billDropPts": 0.50, "billDays": 91, "invertMonths": 12,
+       "lendingM": 25000.0, "zlb": 0.50}
+FED_SOURCES = [
+    "Emergency (inter-meeting) cuts: Oct 1998, Jan / Apr / Sep 2001, Aug 2007 (discount rate), Jan and Oct 2008, Mar 2020 - "
+    "an emergency cut has usually been followed by more easing (Refinitiv / Reuters, 2020).",
+    "Yield-curve un-inversions have been bull steepeners in each of the last eight recessions, short yields falling as the "
+    "Fed cut into stress (Reuters, 2024); the un-inversion has come within about a year of the last three (Commonwealth, 2024).",
+    "Loan officers' net tightening was substantial before and during the 2001 and 2008-09 recessions (Federal Reserve / FRED).",
+    "The lender of last resort: discount-window primary credit (H.4.1) - Bagehot's Lombard Street; 2008, 2020, March 2023.",
+    "Out of room: depressions follow when rates have already been pushed to near zero (Dalio, Principles for Navigating Big "
+    "Debt Crises).",
+]
 HY_BANDS = ((300, "tight"), (450, "normal"), (650, "wide"), (900, "stressed"))   # bp - as the app's Credit page (z132)
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
@@ -347,6 +384,147 @@ def _last(obs):
     return {"date": obs[-1][0], "value": obs[-1][1]} if obs else None
 
 
+def _mkey(d):
+    return str(d)[:7]
+
+
+def _madd(m, k):
+    y, mo = int(m[:4]), int(m[5:7]) + k
+    while mo > 12:
+        y, mo = y + 1, mo - 12
+    while mo < 1:
+        y, mo = y - 1, mo + 12
+    return f"{y:04d}-{mo:02d}"
+
+
+def _value_back(obs, days):
+    """The value on or before `days` calendar days before the last observation (None without one)."""
+    if not obs:
+        return None
+    t = (_d(obs[-1][0]) - timedelta(days=days)).isoformat()
+    k = bisect.bisect_right([d for d, _ in obs], t) - 1
+    return None if k < 0 else obs[k][1]
+
+
+def fed_signs(fedfunds, curve, bill, lending):
+    """z248: the live Fed read - each sign with its numbers; weak = any of fast cuts, a bull-steepening un-inversion,
+    emergency lending (out of room is context)."""
+    out = {}
+    ff = fedfunds[-1] if fedfunds else None
+    if ff:
+        m6 = dict((_mkey(d), v) for d, v in fedfunds).get(_madd(_mkey(ff[0]), -FED["cutMonths"]))
+        chg = None if m6 is None else round(ff[1] - m6, 2)
+        out["fastCuts"] = {"on": chg is not None and chg <= -FED["cutPts"] + 1e-9, "fedFunds": ff[1], "month": _mkey(ff[0]),
+                           "chg6m": chg, "rule": f"fed funds down {FED['cutPts']:.2f} pt or more within {FED['cutMonths']} months"}
+    else:
+        out["fastCuts"] = {"on": None, "rule": "no fed funds series"}
+    if curve:
+        last = curve[-1]
+        start = (_d(last[0]) - timedelta(days=FED["invertDays"])).isoformat()
+        inv = [(d, v) for d, v in curve if d > start and v < 0]
+        bchg = None
+        if bill:
+            b0 = _value_back(bill, FED["billDays"])
+            bchg = None if b0 is None else round(bill[-1][1] - b0, 2)
+        on = bool(inv) and last[1] >= 0 and bchg is not None and bchg <= -FED["billDropPts"] + 1e-9
+        out["bullUninversion"] = {"on": on, "curve": last[1], "date": last[0], "invertedWithin12m": bool(inv),
+                                  "lastInverted": inv[-1][0] if inv else None, "billChg3m": bchg,
+                                  "bill": bill[-1][1] if bill else None,
+                                  "rule": ("10y - 3m inverted in the last 12 months, back at or above zero, and the 3-month bill "
+                                           f"down {FED['billDropPts']:.2f} pt or more in 3 months")}
+    else:
+        out["bullUninversion"] = {"on": None, "rule": "no curve series"}
+    if lending:
+        v = lending[-1]
+        out["emergencyLending"] = {"on": v[1] >= FED["lendingM"], "valueM": v[1], "date": v[0],
+                                   "rule": f"discount-window primary credit at ${FED['lendingM'] / 1000:.0f} billion or more"}
+    else:
+        out["emergencyLending"] = {"on": None, "rule": "discount-window primary credit (H.4.1 WLCFLPCL) - not fetched yet"}
+    out["outOfRoom"] = {"on": (ff[1] <= FED["zlb"]) if ff else None, "fedFunds": ff[1] if ff else None,
+                        "roomToCutPts": ff[1] if ff else None, "counts": False,
+                        "rule": f"fed funds at {FED['zlb']:.2f}% or less - context, not counted"}
+    counted = [out[k]["on"] for k in ("fastCuts", "bullUninversion", "emergencyLending") if out[k]["on"] is not None]
+    weak = any(counted) if counted else None
+    return {"signs": out, "weak": weak, "sources": FED_SOURCES}
+
+
+def monthly_signals(fedfunds, gs10, billm, sloos):
+    """z248: {YYYY-MM: {cut, bull, fed, bank, zlb}} judged with what was published by then - the monthly series are
+    used one month late (a month's average is known the next month), the loan-officer survey from the month after its
+    survey month for three months."""
+    ff = dict((_mkey(d), v) for d, v in fedfunds)
+    gs = dict((_mkey(d), v) for d, v in gs10)
+    tb = dict((_mkey(d), v) for d, v in billm)
+    sl = {}
+    for d, v in sloos:
+        for k in (1, 2, 3):
+            sl[_madd(_mkey(d), k)] = v
+    months = sorted(set(_madd(m, 1) for m in ff) & set(_madd(m, 1) for m in gs) & set(_madd(m, 1) for m in tb))
+    out = {}
+    for m in months:
+        k = _madd(m, -1)                                # the latest month published by m
+        f6 = ff.get(_madd(k, -FED["cutMonths"]))
+        cut = f6 is not None and k in ff and ff[k] - f6 <= -FED["cutPts"] + 1e-9
+        curve = (gs[k] - tb[k]) if (k in gs and k in tb) else None
+        inv = any((_madd(k, -j) in gs and _madd(k, -j) in tb and gs[_madd(k, -j)] - tb[_madd(k, -j)] < 0)
+                  for j in range(1, FED["invertMonths"] + 1))
+        t3 = tb.get(_madd(k, -3))
+        bull = bool(inv and curve is not None and curve >= 0 and t3 is not None and tb[k] - t3 <= -FED["billDropPts"] + 1e-9)
+        bank = (sl[m] >= BANK_SLOOS) if m in sl else None
+        out[m] = {"cut": cut, "bull": bull, "fed": cut or bull, "bank": bank,
+                  "both": (cut or bull) and bank if bank is not None else None, "zlb": (ff[k] <= FED["zlb"]) if k in ff else None}
+    return out
+
+
+def evidence(sig, usrec):
+    """z248: each sign against NBER recessions (see the header)."""
+    rec = dict((_mkey(d), v >= 1) for d, v in usrec)
+    rk = sorted(rec)
+    peaks = [rk[i] for i in range(1, len(rk)) if rec[rk[i]] and not rec[rk[i - 1]]]
+
+    def soon(m):
+        return any(rec.get(_madd(m, j)) for j in range(0, 13))
+
+    rows = []
+    for key, label, start in (("fed", "Fed weakness (fast cuts or a bull-steepening un-inversion)", "1955-01"),
+                              ("cut", "Fast cuts alone", "1955-01"), ("bull", "Bull-steepening un-inversion alone", "1955-01"),
+                              ("bank", "Banks weak (loan officers 20 %+ net tightening)", "1990-05"),
+                              ("both", "Banks + Fed together", "1990-05"), ("zlb", "Out of room (fed funds 0.50 % or less)", "1955-01")):
+        ms = [m for m in sorted(sig) if m >= start and sig[m].get(key) is not None and _madd(m, 12) in rec]
+        if not ms:
+            continue
+        on = [m for m in ms if sig[m][key]]
+        base = sum(1 for m in ms if soon(m)) / len(ms)
+        flagged = []
+        for p in peaks:
+            if p < start or p > ms[-1]:
+                continue
+            hits = [m for m in on if _madd(p, -12) <= m <= _madd(p, 3)]
+            lead = None
+            if hits:
+                y1, m1 = int(hits[0][:4]), int(hits[0][5:7])
+                y2, m2 = int(p[:4]), int(p[5:7])
+                lead = (y2 - y1) * 12 + (m2 - m1)
+            flagged.append({"peak": p, "first": hits[0] if hits else None, "leadMonths": lead})
+        eps, cur = [], None
+        for m in ms:
+            if sig[m][key]:
+                cur = [m, m] if cur is None else [cur[0], m]
+            elif cur:
+                eps.append(cur)
+                cur = None
+        if cur:
+            eps.append(cur)
+        false = [e for e in eps if not soon(e[0])]
+        rows.append({"key": key, "label": label, "from": ms[0], "to": ms[-1], "months": len(ms), "on": len(on),
+                     "recessionSoon": round(sum(1 for m in on if soon(m)) / len(on), 4) if on else None, "base": round(base, 4),
+                     "flagged": sum(1 for f in flagged if f["first"]), "recessions": len(flagged), "byRecession": flagged,
+                     "episodes": len(eps), "falseAlarms": len(false), "falseAlarmList": [{"from": a, "to": b} for a, b in false][-8:]})
+    return {"rows": rows, "rule": ("on-months vs every month: a recession under way or beginning within 12 months (NBER, "
+                                   "known later); flagged = an on-month from 12 months before a recession's start to 3 after; "
+                                   "monthly series used one month late")}
+
+
 def banks_fed(signals, fedfunds, curve, sloos, sloos_small, dq):
     pil = (signals or {}).get("pillars") or {}
 
@@ -362,15 +540,21 @@ def banks_fed(signals, fedfunds, curve, sloos, sloos_small, dq):
            "delinquencies": _last(dq), "fedFunds": ff, "curve": _last(curve),
            "signalsDate": (signals or {}).get("date"), "weakAt": BANK_WEAK}
     known = [p for p in (lenders, loss) if p["score"] is not None]
-    out["banksWeak"] = (any(p["elevated"] for p in known)) if known else None
-    out["fedWeak"] = None                               # not defined (STATUS §1r z247: Collin's call) - shown, not judged
+    sl = out["sloos"]
+    out["sloosWeak"] = (sl["value"] >= BANK_SLOOS) if sl else None
+    out["pillarWeak"] = (any(p["elevated"] for p in known)) if known else None
+    parts = [x for x in (out["sloosWeak"], out["pillarWeak"]) if x is not None]
+    out["banksWeak"] = any(parts) if parts else None
+    out["banksRule"] = f"loan officers {BANK_SLOOS:.0f}%+ net tightening (large / mid firms) or the lender / loss pillar at {BANK_WEAK}+"
+    out["fedWeak"] = None                               # z248: filled from fed_signs() in build()
     return out
 
 
 # ------------------------------------------------------------------------------------------------------- build ---
 def build(docs, now=None):
     now_iso = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    obs = {k: load_obs(docs.get(k)) for k in ("hy", "baa", "baaM", "usrec", "fedfunds", "curve", "sloos", "sloosSmall", "dq")}
+    obs = {k: load_obs(docs.get(k)) for k in ("hy", "baa", "baaM", "usrec", "fedfunds", "curve", "sloos", "sloosSmall", "dq",
+                                              "bill", "gs10", "billM", "lending")}
     spx = Spx(spx_closes(docs.get("spx")))
     doc = {"schema": SCHEMA, "build": BUILD, "generatedAt": now_iso,
            "note": ("Credit spreads as context, not a driver (STATUS §1r entries 8, 11): each reading is set against what "
@@ -395,11 +579,22 @@ def build(docs, now=None):
     if not spx.rows:
         doc["missing"].append("spx")
     doc["banksFed"] = banks_fed(docs.get("signals"), obs["fedfunds"], obs["curve"], obs["sloos"], obs["sloosSmall"], obs["dq"])
+    # z248: the Fed's side, by the books, and the evidence for banks, the Fed and both together
+    doc["fed"] = fed_signs(obs["fedfunds"], obs["curve"], obs["bill"], obs["lending"])
+    doc["banksFed"]["fedWeak"] = doc["fed"]["weak"]
+    bw, fw = doc["banksFed"]["banksWeak"], doc["fed"]["weak"]
+    doc["together"] = {"banksWeak": bw, "fedWeak": fw, "both": (bw and fw) if (bw is not None and fw is not None) else None}
+    if obs["fedfunds"] and obs["gs10"] and obs["billM"] and obs["usrec"]:
+        doc["evidence"] = evidence(monthly_signals(obs["fedfunds"], obs["gs10"], obs["billM"], obs["sloos"]), obs["usrec"])
+    else:
+        doc["evidence"] = None
+        doc["missing"].append("fed history")
     hy, baa = doc["series"].get("hy"), doc["series"].get("baa")
     on = [k for k in ("hy", "baa") if (doc["series"].get(k) or {}).get("episode")]
     doc["now"] = {"asOf": (hy or baa or {}).get("date"), "episodeOn": on,
                   "hyBand": (hy or {}).get("band"),
                   "confirmedByBanks": (bool(on) and doc["banksFed"]["banksWeak"]) if doc["banksFed"]["banksWeak"] is not None else None,
+                  "banksAndFed": doc["together"]["both"],
                   "read": read_line(doc)}
     f, why = wrap_fact(doc)
     doc["fact"], doc["factSkipped"] = f, (None if f else why)
@@ -417,8 +612,41 @@ def read_line(doc):
     if baa:
         bits.append(f"Baa {baa['value']:.2f} pts, {baa['gap']:+.2f} vs its 6-month low" + (" - a widening" if baa.get("episode") else ""))
     if bf.get("banksWeak") is not None:
-        bits.append("banks elevated" if bf["banksWeak"] else "banks not elevated")
+        bits.append("banks tightening" if bf["banksWeak"] else "banks not tightening")
+    if bf.get("fedWeak") is not None:
+        bits.append("the Fed in crisis mode" if bf["fedWeak"] else "no Fed weakness")
     return " · ".join(bits)
+
+
+def together_sentence(doc):
+    """z248: banks and the Fed beside the credit read (STATUS §1r entry 11) - neutral, with the evidence when both weaken."""
+    bf = (doc or {}).get("banksFed") or {}
+    fed = (doc or {}).get("fed") or {}
+    sl = bf.get("sloos")
+    bw, fw = bf.get("banksWeak"), fed.get("weak")
+    loan = f"net {sl['value']:.1f}% of loan officers tightening business loans, {mlab(sl['date'])} survey" if sl else None
+    on = [k for k, v in (fed.get("signs") or {}).items() if v.get("on") and v.get("counts", True)]
+    names = {"fastCuts": "fast cuts", "bullUninversion": "a bull-steepening curve un-inversion", "emergencyLending": "emergency lending"}
+    fedtxt = ", ".join(names.get(k, k) for k in on)
+    if bw and fw:
+        row = next((r for r in ((doc.get("evidence") or {}).get("rows") or []) if r["key"] == "both"), None)
+        ev = (f" Since {row['from'][:4]}, banks and the Fed weakening together came with a recession under way or within a year in "
+              f"{row['recessionSoon'] * 100:.0f}% of those months (every month: {row['base'] * 100:.0f}%), usually as it began."
+              if row and row.get("recessionSoon") is not None else "")
+        return f"Banks and the Fed are weakening together ({loan or 'banks tightening'}; the Fed: {fedtxt}) - entry 11's signal.{ev}"
+    if bw:
+        return f"Banks are tightening ({loan or 'the lender / loss pillar at 75+'}) but the Fed shows no sign of weakness: context."
+    if fw:
+        return f"The Fed shows weakness ({fedtxt}) but banks aren't tightening" + (f" ({loan})" if loan else "") + ": context."
+    if bw is False and fw is False:
+        short = {"fastCuts": "fast cuts", "bullUninversion": "curve un-inversion", "emergencyLending": "emergency lending"}
+        off = [short[k] for k, v in (fed.get("signs") or {}).items() if k in short and v.get("on") is False]
+        offtxt = ("no " + (", ".join(off[:-1]) + " or " + off[-1] if len(off) > 1 else off[0])) if off else ""
+        inside = "; ".join(x for x in (loan, offtxt) if x)
+        return "Neither banks nor the Fed show weakness" + (f" ({inside})" if inside else "") + ": context, not a signal."
+    if bw is False:
+        return "Banks aren't confirming it" + (f" ({loan})" if loan else "") + ": context, not a signal."
+    return "Context, not a signal."
 
 
 def wrap_fact(doc):
@@ -458,24 +686,18 @@ def wrap_fact(doc):
                  + (f"; a new recession began within a year after {rec['newWithin12m']} of them"
                     + (f" ({rec['allDays']['newWithin12mShare'] * 100:.0f}% of all days)" if (rec.get('allDays') or {}).get('newWithin12mShare') is not None else "")
                     + "." if rec.get("n") else "."))
-    sl = bf.get("sloos")
-    if bf.get("banksWeak") is False:
-        s.append("Banks aren't confirming it" + (f" (net {sl['value']:.1f}% of loan officers tightening business loans, {mlab(sl['date'])} survey)" if sl else "")
-                 + ": context, not a signal.")
-    elif bf.get("banksWeak"):
-        s.append("Banks are tightening or losses are rising (the early-warning lender / loss pillar at 75+): worth watching with the Fed.")
-    else:
-        s.append("Context, not a signal.")
+    s.append(together_sentence(doc))
     values = {"hy": hy["value"], "hyDate": hy["date"], "hyGapBp": round(hy["gap"] * 100), "hyBand": hy.get("band"),
               "peak": pk["value"], "peakDate": pk["date"], "widestSince": (pk.get("widestSince") or {}).get("date"),
-              "episodeOn": bool(on), "banksWeak": bf.get("banksWeak")}
+              "episodeOn": bool(on), "banksWeak": bf.get("banksWeak"), "fedWeak": ((doc or {}).get("fed") or {}).get("weak")}
     if fol and fol["horizons"]["12m"]["after"].get("n"):
         values.update(after12mUp=fol["horizons"]["12m"]["after"]["up"], after12mN=fol["horizons"]["12m"]["after"]["n"],
                       after12mMedian=fol["horizons"]["12m"]["after"]["median"], all12mUpShare=fol["horizons"]["12m"]["all"]["upShare"])
     return {"id": "credit.spread", "kind": "credit", "sym": "HY", "text": " ".join(s), "provisional": False, "values": values,
             "basis": ("ICE BofA high-yield OAS (FRED, ~3 years); Moody's Baa - 10Y daily since 1986; an episode = 1.00 pt (HY) / "
                       "0.50 pt (Baa) above the 126-session low, over when the gap is under half that; S&P 500 daily closes "
-                      "(data/history_long/GSPC.json); NBER USREC; banks: the early-warning engine's lender and loss pillars")}, None
+                      "(data/history_long/GSPC.json); NBER USREC; banks: loan officers 20%+ net tightening or the early-warning "
+                      "lender / loss pillar at 75+; the Fed (z248): fast cuts, a bull-steepening un-inversion, emergency lending")}, None
 
 
 # --------------------------------------------------------------------------------------------------------- main ---

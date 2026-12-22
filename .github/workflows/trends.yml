@@ -21,6 +21,8 @@
 #  (the app's Market Wrap button: daily / weekly / monthly wraps + the discrepancy checks); it never fails the job.
 #  z223: the wrap also writes "In context" facts (pipeline/context_facts.py); the self-test runs tests/test_context_facts.py.
 # ============================================================
+#  z245: + transitions.py after the wrap - the transition matrices (regime, official quad) and the append-only prediction
+#  table; it reads TRAPP2-1 (mirror) until it has today's regime snapshot, then skips for the rest of the day.
 name: Today's trends
 
 on:
@@ -75,6 +77,12 @@ jobs:
         run: |
           { python tests/test_market_wrap.py && python tests/test_context_facts.py; } > /tmp/wrap_tests.txt 2>&1 || { tail -30 /tmp/wrap_tests.txt; echo "::warning::market wrap self-test failed - wrap not rebuilt"; exit 0; }
           python pipeline/market_wrap.py
+      - name: Transitions + the prediction table (z245 - never fails the job)
+        if: steps.gate.outputs.run == 'true'
+        continue-on-error: true
+        run: |
+          python tests/test_transitions.py > /tmp/transitions_tests.txt 2>&1 || { tail -20 /tmp/transitions_tests.txt; echo "::warning::transitions self-test failed - the step is skipped, nothing written"; exit 0; }
+          python pipeline/transitions.py
       - name: Commit & push
         if: steps.gate.outputs.run == 'true'
         run: |
@@ -82,6 +90,8 @@ jobs:
           [ -e data/trends ] && git add -A data/trends
           [ -e data/wrap ] && git add -A data/wrap
           [ -e data/review ] && git add -A data/review                 # z220: the Review feed (wrap checks + Financials cards)
+          [ -e data/predictions ] && git add -A data/predictions       # z245: the prediction table (append-only) + its scorecard
+          [ -e data/derived/transitions.json ] && git add data/derived/transitions.json   # z245: the transition matrices
           git diff --staged --quiet && echo "No changes" && exit 0
           git commit -q -m "trends: $(TZ=America/New_York date +%Y-%m-%d\ %H%M) ET [skip ci]"
           for k in 1 2 3 4 5; do

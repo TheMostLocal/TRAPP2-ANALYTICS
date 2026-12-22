@@ -1,0 +1,535 @@
+#!/usr/bin/env python3
+# ============================================================
+#  >>> DESTINATION: TheMostLocal/TRAPP2-ANALYTICS
+#  >>> FILE PATH:   pipeline/transitions.py
+#
+#  z245 - TRANSITION MATRICES + THE PREDICTION TABLE ("what comes next") - TRAPP2-FIRM STATUS §1r entry 6, build order #5.
+#  Owner 12-19: "there should be a general matrix and prediction table to consider for predicting what comes next ... for
+#  the whole project ... quant trades, market quad status, bot trader, etc." + "It should also be considered for regime".
+#
+#  Two state families first - the ones with history:
+#    regime         TRAPP2-1 data/regime_history.json (the daily regime read; the same file the Supabase regime_timeline
+#                   mirrors). One step = the next snapshot; a gap of more than 4 calendar days breaks the chain (a missed
+#                   week is not one step). Horizons: 1 and 5 steps.
+#    quad.official  TRAPP2-1 data/macro/quad_history_full.json (the official GDP + CPI quad by month). One step = one
+#                   calendar month; a missing month breaks the chain. Horizon: 1 month. The official quad is known about
+#                   knownLagMonths after its month - a prediction is for the NEXT month after the newest one known, and is
+#                   resolved when that month appears; nothing is ever predicted after the fact.
+#
+#  -> data/derived/transitions.json   per family: counts (state A followed by state B, k steps on), the row shares (raw)
+#     and smoothed (+1 per cell), Wilson 95 % intervals on the current row, run lengths, the base rates, the stationary
+#     mix, the current state and "from here" for each horizon, and a WALK-FORWARD test (each step predicted from the
+#     history before it only) against two naive forecasts: persistence (it stays) and the base rates. Rewritten only
+#     when something other than its clock changed.
+#  -> data/predictions/log.jsonl       THE PREDICTION TABLE - one line per prediction, APPEND-ONLY (STATUS §1r entry 3:
+#     keep forever). id = subject + horizon + the state's date, so a re-run adds nothing twice. Each line carries what it
+#     knew: the state, the distribution, the base rates at the time (to score it later without hindsight).
+#  -> data/predictions/outcomes.jsonl  one line per resolved prediction, APPEND-ONLY: the actual state, hit, the
+#     probability it gave the actual, the multi-class Brier score and the log loss - and the same for persistence and the
+#     base rates, so skill is measured against something.
+#  -> data/predictions/scorecard.json  rebuilt from the two logs every run: per subject made / resolved / hit rate /
+#     Brier / skill vs persistence and base rates / calibration by confidence / the latest rows.
+#  Other parts of the project (the bot, QUANT, the nowcast quad) add rows to the same table later with their own
+#  subject: the schema is subject-agnostic. Never fails the job (exit 0, a warning).
+# ============================================================
+import json
+import math
+import os
+import sys
+import urllib.error
+import urllib.request
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+BUILD = "z245"
+SCHEMA = "valuatio-transitions/v1"
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "data" / "derived" / "transitions.json"
+PRED = ROOT / "data" / "predictions"
+LOG = PRED / "log.jsonl"
+OUTCOMES = PRED / "outcomes.jsonl"
+SCORECARD = PRED / "scorecard.json"
+RAW_T1 = "https://raw.githubusercontent.com/TheMostLocal/TRAPP2-1/main/data"
+REGIME_ORDER = ["risk_on_melt_up", "expansion", "neutral", "risk_off"]
+QUAD_ORDER = ["1", "2", "3", "4"]
+REGIME_MAX_GAP_DAYS = 4                       # Friday -> Tuesday after a Monday holiday is still one step
+ALPHA = 1.0                                   # +1 per cell (Laplace) for the forecasts; the raw shares are shown too
+FAMILIES = {
+    "regime": {"label": "Regime (daily read)", "step": "snapshot", "horizons": [1, 5], "order": REGIME_ORDER},
+    "quad.official": {"label": "Macro quad (official, monthly)", "step": "month", "horizons": [1], "order": QUAD_ORDER},
+}
+
+
+# ------------------------------------------------------------------------------------------------- sequences ---
+def _day(s):
+    try:
+        return date.fromisoformat(str(s)[:10])
+    except Exception:                                   # noqa: BLE001
+        return None
+
+
+def regime_sequence(hist):
+    """[(YYYY-MM-DD, regime)] from regime_history.json (a list of dated snapshots) - one per day (the last one of a day
+    wins), sorted, unknown / empty regimes dropped."""
+    by_day = {}
+    for h in hist or []:
+        if not isinstance(h, dict):
+            continue
+        d, r = _day(h.get("date")), h.get("regime")
+        if d and isinstance(r, str) and r.strip():
+            by_day[d.isoformat()] = r.strip()
+    return sorted(by_day.items())
+
+
+def quad_sequence(doc):
+    """[(YYYY-MM, '1'..'4')] from quad_history_full.json ({rows: [{date, quad}]}) or a plain list of rows."""
+    rows = doc.get("rows") if isinstance(doc, dict) else doc
+    by_month = {}
+    for r in rows or []:
+        if not isinstance(r, dict):
+            continue
+        d, q = str(r.get("date") or "")[:7], r.get("quad")
+        if len(d) == 7 and str(q) in QUAD_ORDER:
+            by_month[d] = str(q)
+    return sorted(by_month.items())
+
+
+def _month_index(ym):
+    return int(ym[:4]) * 12 + int(ym[5:7]) - 1
+
+
+def _next_month(ym):
+    i = _month_index(ym) + 1
+    return f"{i // 12:04d}-{i % 12 + 1:02d}"
+
+
+def segments(seq, family):
+    """Split a dated sequence where the step breaks: regime - more than REGIME_MAX_GAP_DAYS between snapshots;
+    quad - a missing month. -> [[(date, state), ...], ...]"""
+    out, cur = [], []
+    for k, (d, s) in enumerate(seq):
+        if cur:
+            prev = cur[-1][0]
+            if family == "quad.official":
+                broken = _month_index(d) - _month_index(prev) != 1
+            else:
+                broken = (_day(d) - _day(prev)).days > REGIME_MAX_GAP_DAYS
+            if broken:
+                out.append(cur)
+                cur = []
+        cur.append((d, s))
+    if cur:
+        out.append(cur)
+    return out
+
+
+def states_for(seq, order):
+    """Every known state in its fixed order (a stable matrix shape even before a state is seen) + any new one."""
+    seen = {s for _, s in seq}
+    return list(order) + sorted(seen - set(order))
+
+
+# ---------------------------------------------------------------------------------------------------- matrices ---
+def count_pairs(segs, k, states):
+    """counts[i][j] = times state i was followed by state j exactly k steps later (inside one unbroken segment)."""
+    ix = {s: n for n, s in enumerate(states)}
+    c = [[0] * len(states) for _ in states]
+    for seg in segs:
+        for t in range(len(seg) - k):
+            c[ix[seg[t][1]]][ix[seg[t + k][1]]] += 1
+    return c
+
+
+def row_shares(counts, alpha=0.0):
+    out = []
+    for row in counts:
+        tot = sum(row) + alpha * len(row)
+        out.append([round((v + alpha) / tot, 4) if tot else None for v in row])
+    return out
+
+
+def wilson(k, n, z=1.96):
+    if not n:
+        return [None, None]
+    p = k / n
+    den = 1 + z * z / n
+    mid = (p + z * z / (2 * n)) / den
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
+    return [round(max(0.0, mid - half), 4), round(min(1.0, mid + half), 4)]
+
+
+def base_rates(seq, states):
+    n = len(seq)
+    return {s: round(sum(1 for _, x in seq if x == s) / n, 4) if n else None for s in states}
+
+
+def run_lengths(segs, states):
+    """Completed runs per state (a run cut by the end of a segment or the data is not complete) + the current run."""
+    done = {s: [] for s in states}
+    for si, seg in enumerate(segs):
+        run_s, run_n = None, 0
+        for k, (_, s) in enumerate(seg):
+            if s == run_s:
+                run_n += 1
+            else:
+                if run_s is not None and run_n and k - run_n > 0:        # a run that started inside the segment
+                    done[run_s].append(run_n)
+                run_s, run_n = s, 1
+    out = {}
+    for s in states:
+        r = sorted(done[s])
+        out[s] = {"runs": len(r), "mean": round(sum(r) / len(r), 2) if r else None,
+                  "median": r[len(r) // 2] if r else None, "max": max(r) if r else None}
+    cur = None
+    if segs and segs[-1]:
+        last = segs[-1]
+        s, n = last[-1][1], 0
+        for _, x in reversed(last):
+            if x != s:
+                break
+            n += 1
+        cur = {"state": s, "steps": n, "since": last[-n][0], "complete": n < len(last)}
+    return out, cur
+
+
+def stationary(P, iters=500):
+    """The long-run mix implied by the smoothed one-step matrix (power iteration)."""
+    n = len(P)
+    if not n or any(row is None or any(v is None for v in row) for row in P):
+        return None
+    v = [1.0 / n] * n
+    for _ in range(iters):
+        v = [sum(v[i] * P[i][j] for i in range(n)) for j in range(n)]
+    tot = sum(v)
+    return [round(x / tot, 4) for x in v]
+
+
+def dist_from_row(counts_row, states, alpha=ALPHA):
+    tot = sum(counts_row) + alpha * len(states)
+    return {s: (counts_row[n] + alpha) / tot for n, s in enumerate(states)} if tot else None
+
+
+def _round(d):
+    return {k: round(v, 4) for k, v in d.items()} if d else None
+
+
+# -------------------------------------------------------------------------------------------- scoring rules ---
+def brier(dist, actual, states):
+    return round(sum(((dist.get(s) or 0.0) - (1.0 if s == actual else 0.0)) ** 2 for s in states), 4)
+
+
+def log_loss(dist, actual, eps=1e-4):
+    return round(-math.log(max(eps, dist.get(actual) or 0.0)), 4)
+
+
+def one_hot(state, states):
+    return {s: (1.0 if s == state else 0.0) for s in states}
+
+
+def walk_forward_steps(segs, states, k, warmup):
+    """Each step predicted from what was KNOWN on its day only: the pairs whose outcome date is on or before it (for
+    k > 1 a pair that started earlier may end later - it waits), persistence (one-hot on today's state) and the base
+    rates of the states seen so far. -> [(origin date, today's state, actual, {forecast: (hit, brier)})]"""
+    pairs = []
+    for seg in segs:
+        for t in range(len(seg) - k):
+            pairs.append((seg[t][0], seg[t][1], seg[t + k][1], seg[t + k][0]))
+    pairs.sort()
+    ix = {s: n for n, s in enumerate(states)}
+    c = [[0] * len(states) for _ in states]
+    seen = {s: 0 for s in states}
+    steps, pending = [], []                            # pending: (outcome date, a, b) not yet known
+    for n, (d, a, b, d_out) in enumerate(pairs):
+        pending.sort()
+        while pending and pending[0][0] <= d:          # outcomes known by today join the counts
+            _, a0, b0 = pending.pop(0)
+            c[ix[a0]][ix[b0]] += 1
+        if n >= warmup:
+            m = dist_from_row(c[ix[a]], states)
+            tot = sum(seen.values())
+            br = {s: (seen[s] + ALPHA) / (tot + ALPHA * len(states)) for s in states}
+            res = {}
+            for name, dist in (("model", m), ("persistence", one_hot(a, states)), ("baseRates", br)):
+                top = max(states, key=lambda s: (dist[s], s == a))
+                res[name] = (top == b, brier(dist, b, states))
+            steps.append((d, a, b, res))
+        pending.append((d_out, a, b))
+        seen[a] += 1
+    return steps
+
+
+def walk_forward(segs, states, k, warmup):
+    """Hit rates and mean Brier of the walk-forward steps, for the matrix, persistence and the base rates."""
+    steps = walk_forward_steps(segs, states, k, warmup)
+    out = {"tested": len(steps), "warmup": warmup}
+    for name in ("model", "persistence", "baseRates"):
+        r = [st[3][name] for st in steps]
+        out[name] = {"hitRate": round(sum(h for h, _ in r) / len(r), 4) if r else None,
+                     "brier": round(sum(b for _, b in r) / len(r), 4) if r else None}
+    m, p, b = out["model"]["brier"], out["persistence"]["brier"], out["baseRates"]["brier"]
+    out["beatsPersistence"] = None if m is None or p is None else m < p
+    out["beatsBaseRates"] = None if m is None or b is None else m < b
+    return out
+
+
+# ----------------------------------------------------------------------------------------------------- blocks ---
+def family_block(name, seq):
+    fam = FAMILIES[name]
+    states = states_for(seq, fam["order"])
+    segs = segments(seq, name)
+    runs, cur = run_lengths(segs, states)
+    blk = {"label": fam["label"], "step": fam["step"], "states": states, "observations": len(seq),
+           "first": seq[0][0] if seq else None, "last": seq[-1][0] if seq else None, "segments": len(segs),
+           "baseRates": base_rates(seq, states), "runLengths": runs, "current": cur, "horizons": {}}
+    for k in fam["horizons"]:
+        c = count_pairs(segs, k, states)
+        P = row_shares(c, ALPHA)
+        h = {"k": k, "pairs": sum(map(sum, c)), "counts": c, "shares": row_shares(c, 0.0), "smoothed": P}
+        if k == 1:
+            blk["stationary"] = stationary(P)
+        if cur:
+            i = states.index(cur["state"])
+            row = c[i]
+            n = sum(row)
+            h["fromHere"] = {"state": cur["state"], "n": n, "dist": _round(dist_from_row(row, states)),
+                             "interval95": {s: wilson(row[j], n) for j, s in enumerate(states)}}
+            d = h["fromHere"]["dist"]
+            h["fromHere"]["top"] = max(states, key=lambda s: (d[s], s == cur["state"])) if d else None
+        h["walkForward"] = walk_forward(segs, states, k, warmup=max(12, 3 * len(states)))
+        blk["horizons"][str(k)] = h
+    return blk
+
+
+# ------------------------------------------------------------------------------------- the prediction table ---
+def load_jsonl(path):
+    rows = []
+    try:
+        for line in Path(path).read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line:
+                try:
+                    rows.append(json.loads(line))
+                except Exception:                       # noqa: BLE001 - a bad line is kept in the file, skipped here
+                    pass
+    except FileNotFoundError:
+        pass
+    return rows
+
+
+def append_jsonl(path, rows):
+    """Append-only: open in 'a' mode, one JSON object per line. Existing lines are never rewritten."""
+    if not rows:
+        return 0
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a", encoding="utf-8") as f:
+        for r in rows:
+            f.write(json.dumps(r, separators=(",", ":"), sort_keys=True) + "\n")
+    return len(rows)
+
+
+def new_predictions(blocks, seqs, existing_ids, now_iso):
+    """One prediction per family and horizon for the step after the newest known state - never for a period that is
+    already known. The id fixes subject + horizon + the date of the state it starts from."""
+    out = []
+    for name, blk in blocks.items():
+        cur = blk.get("current")
+        if not cur:
+            continue
+        seq = seqs[name]
+        as_of, state = seq[-1]
+        for k_s, h in blk["horizons"].items():
+            fh = h.get("fromHere")
+            if not fh or not fh.get("dist"):
+                continue
+            pid = f"{name}:{k_s}:{as_of}"
+            if pid in existing_ids:
+                continue
+            row = {"id": pid, "subject": name, "source": "transitions", "horizon": int(k_s), "step": blk["step"],
+                   "madeAt": now_iso, "asOf": as_of, "state": state, "dist": fh["dist"], "top": fh["top"],
+                   "p": fh["dist"][fh["top"]], "n": fh["n"], "baseRates": blk["baseRates"],
+                   "method": f"markov-{k_s} on {blk['observations']} obs {blk['first']}..{blk['last']}, +{ALPHA:g} per cell",
+                   "build": BUILD}
+            if name == "quad.official":
+                t = as_of
+                for _ in range(int(k_s)):
+                    t = _next_month(t)
+                row["target"] = t
+            else:
+                row["target"] = f"the snapshot {k_s} step(s) after {as_of}"
+            out.append(row)
+            existing_ids.add(pid)
+    return out
+
+
+def resolve(log_rows, done_ids, seqs, now_iso):
+    """Outcome rows for predictions whose target is now known. regime: the k-th snapshot after asOf inside the same
+    unbroken stretch (a break -> 'void', not scored); quad: the target month's quad."""
+    out = []
+    for p in log_rows:
+        pid = p.get("id")
+        if not pid or pid in done_ids or p.get("subject") not in seqs:
+            continue
+        seq, states = seqs[p["subject"]], list((p.get("dist") or {}).keys())
+        actual, void = None, None
+        if p["subject"] == "quad.official":
+            actual = dict(seq).get(p.get("target"))
+        else:
+            dates = [d for d, _ in seq]
+            if p.get("asOf") in dates:
+                i, k = dates.index(p["asOf"]), int(p.get("horizon") or 1)
+                if i + k < len(seq):
+                    chain = seq[i:i + k + 1]
+                    gaps = [(_day(b[0]) - _day(a[0])).days for a, b in zip(chain, chain[1:])]
+                    if max(gaps) > REGIME_MAX_GAP_DAYS:
+                        void = f"a {max(gaps)}-day gap in the snapshots"
+                    else:
+                        actual = seq[i + k][1]
+        if actual is None and not void:
+            continue
+        row = {"id": pid, "subject": p["subject"], "resolvedAt": now_iso, "build": BUILD}
+        if void:
+            row.update(void=void)
+        else:
+            dist, base = p.get("dist") or {}, p.get("baseRates") or {}
+            if actual not in states:
+                states = states + [actual]
+            row.update(actual=actual, hit=p.get("top") == actual, pActual=round(dist.get(actual, 0.0), 4),
+                       brier=brier(dist, actual, states), logLoss=log_loss(dist, actual),
+                       persistence={"hit": p.get("state") == actual, "brier": brier(one_hot(p.get("state"), states), actual, states)},
+                       baseRates={"brier": brier(base, actual, states)} if base else None)
+        out.append(row)
+        done_ids.add(pid)
+    return out
+
+
+def scorecard(log_rows, outcome_rows, now_iso):
+    outs = {o["id"]: o for o in outcome_rows if o.get("id")}
+    subj = {}
+    for p in log_rows:
+        s = subj.setdefault(p.get("subject") or "?", {"made": 0, "resolved": 0, "void": 0, "rows": []})
+        s["made"] += 1
+        o = outs.get(p.get("id"))
+        if o and o.get("void"):
+            s["void"] += 1
+        elif o:
+            s["resolved"] += 1
+            s["rows"].append((p, o))
+    card = {}
+    for name, s in subj.items():
+        r = s["rows"]
+        avg = lambda xs: round(sum(xs) / len(xs), 4) if xs else None    # noqa: E731
+        mb = avg([o["brier"] for _, o in r])
+        pb = avg([o["persistence"]["brier"] for _, o in r])
+        bb = avg([o["baseRates"]["brier"] for _, o in r if o.get("baseRates")])
+        bins = []
+        for lo, hi in ((0.0, 0.5), (0.5, 0.7), (0.7, 0.9), (0.9, 1.01)):
+            b = [(p, o) for p, o in r if lo <= (p.get("p") or 0) < hi]
+            if b:
+                bins.append({"from": lo, "to": min(hi, 1.0), "n": len(b), "avgP": avg([p.get("p") or 0 for p, _ in b]),
+                             "hitRate": avg([1.0 if o["hit"] else 0.0 for _, o in b])})
+        latest = sorted(log_rows, key=lambda p: (p.get("madeAt") or "", p.get("id") or ""))
+        latest = [p for p in latest if p.get("subject") == name][-8:]
+        card[name] = {
+            "made": s["made"], "resolved": s["resolved"], "void": s["void"], "open": s["made"] - s["resolved"] - s["void"],
+            "hitRate": avg([1.0 if o["hit"] else 0.0 for _, o in r]),
+            "persistenceHitRate": avg([1.0 if o["persistence"]["hit"] else 0.0 for _, o in r]),
+            "brier": mb, "brierPersistence": pb, "brierBaseRates": bb,
+            "skillVsPersistence": round(1 - mb / pb, 4) if mb is not None and pb else None,
+            "skillVsBaseRates": round(1 - mb / bb, 4) if mb is not None and bb else None,
+            "logLoss": avg([o["logLoss"] for _, o in r]), "calibration": bins,
+            "latest": [{"id": p["id"], "madeAt": p.get("madeAt"), "state": p.get("state"), "top": p.get("top"), "p": p.get("p"),
+                        "actual": (outs.get(p["id"]) or {}).get("actual"), "hit": (outs.get(p["id"]) or {}).get("hit")}
+                       for p in latest]}
+    return {"schema": "valuatio-prediction-scorecard/v1", "build": BUILD, "generatedAt": now_iso,
+            "note": "Live predictions only (the table is append-only). Skill = 1 - Brier / Brier of the naive forecast: above 0 beats it.",
+            "subjects": card}
+
+
+# ---------------------------------------------------------------------------------------------------------- I/O ---
+def fetch_json(url, timeout=60):
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "valuatio-transitions"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except Exception as e:                              # noqa: BLE001
+        print(f"  {url.rsplit('/', 1)[-1]}: not read ({type(e).__name__})")
+        return None
+
+
+def write_if_changed(path, doc, volatile=("generatedAt",)):
+    """Write only when something other than the clock changed - the trends job runs every 30 minutes."""
+    path = Path(path)
+    try:
+        old = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:                                   # noqa: BLE001
+        old = None
+    strip = lambda d: {k: v for k, v in d.items() if k not in volatile} if isinstance(d, dict) else d   # noqa: E731
+    if old is not None and strip(old) == strip(doc):
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(doc, indent=1, sort_keys=False) + "\n", encoding="utf-8")
+    return True
+
+
+def run(regime_hist, quad_doc, now=None, out=OUT, log=LOG, outcomes=OUTCOMES, card_path=SCORECARD):
+    now_iso = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    seqs = {}
+    rs = regime_sequence(regime_hist)
+    if len(rs) >= 10:
+        seqs["regime"] = rs
+    qs = quad_sequence(quad_doc)
+    if len(qs) >= 10:
+        seqs["quad.official"] = qs
+    blocks = {name: family_block(name, seq) for name, seq in seqs.items()}
+    doc = {"schema": SCHEMA, "build": BUILD, "generatedAt": now_iso,
+           "note": ("Counts of state A followed by state B k steps later; 'smoothed' adds 1 per cell. The walk-forward test "
+                    "predicts each step from the history before it only, against persistence (it stays) and the base rates."),
+           "families": blocks, "missing": [n for n in FAMILIES if n not in blocks]}
+    wrote = write_if_changed(out, doc)
+    log_rows = load_jsonl(log)
+    out_rows = load_jsonl(outcomes)
+    resolved = resolve(log_rows, {o["id"] for o in out_rows if o.get("id")}, seqs, now_iso)
+    append_jsonl(outcomes, resolved)
+    made = new_predictions(blocks, seqs, {p["id"] for p in log_rows if p.get("id")}, now_iso)
+    append_jsonl(log, made)
+    card = scorecard(log_rows + made, out_rows + resolved, now_iso)
+    write_if_changed(card_path, card)
+    return {"families": sorted(blocks), "missing": doc["missing"], "transitionsWritten": wrote,
+            "predicted": [r["id"] for r in made], "resolved": [r["id"] for r in resolved]}
+
+
+def main():
+    if os.environ.get("TRANSITIONS_OFFLINE") != "1":
+        try:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import t21_mirror                            # noqa: E402 - TRAPP2-1 from the local runner's mirror first
+            t21_mirror.install()
+        except Exception:                               # noqa: BLE001
+            pass
+    try:
+        # egress (the mirror is metered): once today's regime snapshot has been read, the rest of the day's runs skip
+        try:
+            from zoneinfo import ZoneInfo
+            today = datetime.now(ZoneInfo("America/New_York")).date().isoformat()
+            have = (json.loads(OUT.read_text(encoding="utf-8")).get("families") or {}).get("regime") or {}
+            if have.get("last") == today and os.environ.get("TRANSITIONS_FORCE") != "1":
+                print(f"[transitions {BUILD}] today's regime snapshot ({today}) is already in - nothing to read")
+                return 0
+        except Exception:                               # noqa: BLE001 - no file yet: read
+            pass
+        hist = fetch_json(f"{RAW_T1}/regime_history.json")
+        quad = fetch_json(f"{RAW_T1}/macro/quad_history_full.json")
+        r = run(hist if isinstance(hist, list) else [], quad)
+        print(f"[transitions {BUILD}] families {', '.join(r['families']) or 'none'}"
+              + (f" · missing {', '.join(r['missing'])}" if r["missing"] else "")
+              + f" · transitions.json {'written' if r['transitionsWritten'] else 'unchanged'}"
+              + f" · predicted {len(r['predicted'])} {r['predicted']} · resolved {len(r['resolved'])} {r['resolved']}")
+        if r["missing"]:
+            print(f"::warning::transitions: no history for {', '.join(r['missing'])} (TRAPP2-1 mirror?)")
+    except Exception as e:                              # noqa: BLE001 - never fails the job
+        print(f"::warning::transitions failed: {type(e).__name__}: {e}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

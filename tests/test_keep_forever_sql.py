@@ -10,6 +10,7 @@
 #  authenticated, service_role - NEVER point it at a real project.
 #    PG_TEST_DSN="host=localhost user=postgres password=..." python tests/test_keep_forever_sql.py
 #  Without PG_TEST_DSN it skips (exit 0). 2026-12-22: 47 / 47 on Postgres 16; z244 (no stale thesis): 51 / 51 (+2 "applied" lines).
+#  z246 (the analyst tables in the grants + self-check; tested in test_analyst_records_sql.py): this file unchanged, all pass.
 # ============================================================
 import json
 import os

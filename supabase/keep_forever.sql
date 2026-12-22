@@ -38,6 +38,12 @@
 --     is recorded in kept_rows (reason 'refused: …'; for these rows old_row holds the copy that was NOT written). An admin
 --     shortens one on purpose with set local valuatio.admin_erase = 'on'.
 --
+--  z246 - ANALYST RECORDS (supabase/analyst_records.sql: firms, analysts, analyst_firm_tenure, analyst_calls; migration
+--     analyst_records_z246 applies that file and this one). Those four tables take the signed-in owner's inserts and
+--     updates (their own policies: app_owners only), so 1. grants them back when it is re-run, and 3. knows their
+--     policies, grants and keep-forever triggers. Nobody deletes them - not the service key - and the self-check says so
+--     if that changes.
+--
 --  3. SELF-CHECK. public.integrity_selfcheck() (service key only) lists anything that undoes 1-2: a table without
 --     RLS, an anon / authenticated write grant or write policy outside the allow-list, a storage write policy for
 --     them, a SECURITY DEFINER function they can call, a view that runs as its owner and that anon can read, a
@@ -56,6 +62,15 @@ begin
 end $$;
 grant insert, update on table public.analytics_kv to anon, authenticated;              -- z223 policies still decide which rows
 grant insert, update, delete on table public.portfolio_positions to authenticated;      -- z226 policy: app_owners only
+do $$                                                                                   -- z246: the analyst records
+declare t text;
+begin
+  foreach t in array array['firms', 'analysts', 'analyst_firm_tenure', 'analyst_calls'] loop
+    if to_regclass('public.' || t) is not null then
+      execute format('grant insert, update on table public.%I to authenticated', t);   -- their policies: app_owners only
+    end if;
+  end loop;
+end $$;
 alter default privileges for role postgres in schema public
   revoke insert, update, delete, truncate, references, trigger on tables from anon, authenticated;
 
@@ -212,13 +227,20 @@ declare
     'analytics_kv/anon/INSERT', 'analytics_kv/anon/UPDATE',
     'analytics_kv/authenticated/INSERT', 'analytics_kv/authenticated/UPDATE',
     'portfolio_positions/authenticated/INSERT', 'portfolio_positions/authenticated/UPDATE',
-    'portfolio_positions/authenticated/DELETE'];
+    'portfolio_positions/authenticated/DELETE',
+    'firms/authenticated/INSERT', 'firms/authenticated/UPDATE', 'analysts/authenticated/INSERT', 'analysts/authenticated/UPDATE',
+    'analyst_firm_tenure/authenticated/INSERT', 'analyst_firm_tenure/authenticated/UPDATE',
+    'analyst_calls/authenticated/INSERT', 'analyst_calls/authenticated/UPDATE'];
   allow_policy constant text[] := array[
     'analytics_kv/analytics_kv_anon_insert_app', 'analytics_kv/analytics_kv_anon_update_app',
-    'portfolio_positions/portfolio_positions_owner_all'];
+    'portfolio_positions/portfolio_positions_owner_all',
+    'firms/firms_owner_insert', 'firms/firms_owner_update', 'analysts/analysts_owner_insert', 'analysts/analysts_owner_update',
+    'analyst_firm_tenure/analyst_firm_tenure_owner_insert', 'analyst_firm_tenure/analyst_firm_tenure_owner_update',
+    'analyst_calls/analyst_calls_owner_insert', 'analyst_calls/analyst_calls_owner_update'];
   want_trig constant text[] := array[
     'analytics_kv/analytics_kv_keep_forever', 'portfolio_positions/portfolio_positions_keep_forever',
     'kept_rows/kept_rows_no_edit', 'kept_rows/kept_rows_no_truncate', 'analytics_kv/analytics_kv_no_stale_thesis'];
+  analyst_tbl constant text[] := array['firms', 'analysts', 'analyst_firm_tenure', 'analyst_calls'];   -- z246, once applied
 begin
   for r in select c.oid, c.relname, c.relrowsecurity from pg_catalog.pg_class c
            where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') order by c.relname loop
@@ -264,6 +286,21 @@ begin
       probs := probs || format('keep-forever trigger missing or off: %s', w);
     end if;
   end loop;
+  foreach w in array analyst_tbl loop
+    if to_regclass('public.' || w) is not null then
+      foreach p in array array['_stamp', '_kept_as_made', '_no_truncate', '_keep_forever'] loop
+        if not exists (select 1 from pg_catalog.pg_trigger t join pg_catalog.pg_class c on c.oid = t.tgrelid
+                       where c.relnamespace = 'public'::regnamespace and c.relname = w
+                         and t.tgname = w || p and t.tgenabled <> 'D') then
+          probs := probs || format('keep-forever trigger missing or off: %s/%s', w, w || p);
+        end if;
+      end loop;
+      if has_table_privilege('service_role', ('public.' || w)::regclass, 'DELETE')
+         or has_table_privilege('service_role', ('public.' || w)::regclass, 'TRUNCATE') then
+        probs := probs || format('service_role may delete %s (analyst records are kept forever)', w);
+      end if;
+    end if;
+  end loop;
   if to_regclass('public.kept_rows') is null then
     probs := probs || 'kept_rows missing'::text;
   else
@@ -273,7 +310,7 @@ begin
     select count(*), max(k.kept_at) into kept, kept_last from public.kept_rows k;
   end if;
   return jsonb_build_object('ok', cardinality(probs) = 0, 'problems', to_jsonb(probs), 'kept', kept,
-                            'keptLast', kept_last, 'build', 'z244', 'checkedAt', now());
+                            'keptLast', kept_last, 'build', 'z246', 'checkedAt', now());
 end $$;
 revoke all on function public.integrity_selfcheck() from public, anon, authenticated;
 grant execute on function public.integrity_selfcheck() to service_role;

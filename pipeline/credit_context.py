@@ -65,7 +65,7 @@ import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-BUILD = "z248"
+BUILD = "z250"
 SCHEMA = "valuatio-credit-context/v1"
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "derived" / "credit_context.json"
@@ -601,6 +601,18 @@ def build(docs, now=None):
     return doc
 
 
+def recession_clause(rec, episodes):
+    """z250: '; a new recession began within a year after 1 of them (4%), against 10% of all days' - the episodes' own
+    share next to the base rate (the 12-22 1020 ET wrap read '1 of them (10% of all days)', as if the 10% were the 1)."""
+    n, k = rec.get("n") or 0, rec.get("newWithin12m") or 0
+    if not n:
+        return ""
+    who = "them" if n == episodes else f"the {n} with a year of history after them"
+    base = (rec.get("allDays") or {}).get("newWithin12mShare")
+    return (f"; a new recession began within a year after {k} of {who} ({k / n * 100:.0f}%)"
+            + (f", against {base * 100:.0f}% of all days" if base is not None else ""))
+
+
 def read_line(doc):
     """One neutral line for the app's card header."""
     hy, baa, bf = doc["series"].get("hy"), doc["series"].get("baa"), doc.get("banksFed") or {}
@@ -683,9 +695,7 @@ def wrap_fact(doc):
         s.append(f"In the {fol['episodes']} times since {fol['from'][:4]} that the Baa spread widened half a point off its 6-month "
                  f"low, the S&P 500 was higher a year later in {a['up']} of them ({a['upShare'] * 100:.0f}%, median {pct(a['median'])}), against "
                  f"{b['upShare'] * 100:.0f}% of all 12-month stretches since then (median {pct(b['median'])})"
-                 + (f"; a new recession began within a year after {rec['newWithin12m']} of them"
-                    + (f" ({rec['allDays']['newWithin12mShare'] * 100:.0f}% of all days)" if (rec.get('allDays') or {}).get('newWithin12mShare') is not None else "")
-                    + "." if rec.get("n") else "."))
+                 + (recession_clause(rec, fol["episodes"]) + "." if rec.get("n") else "."))
     s.append(together_sentence(doc))
     values = {"hy": hy["value"], "hyDate": hy["date"], "hyGapBp": round(hy["gap"] * 100), "hyBand": hy.get("band"),
               "peak": pk["value"], "peakDate": pk["date"], "widestSince": (pk.get("widestSince") or {}).get("date"),

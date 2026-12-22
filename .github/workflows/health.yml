@@ -4,6 +4,9 @@
 #  z157 data health; z168 - one job checks every 30 minutes for ~170 minutes and queues its own next run
 #  (pipeline/health_loop.sh), so the Home card no longer depends on GitHub starting each 30-minute schedule.
 #  The schedule stays as a backstop; while a loop runs, a scheduled start just waits (never cancels it).
+#  z259 - a whole book missing (every file the loop reads from it 'not found', two checks in a row) opens an issue
+#  here that GitHub sends to the owner (pipeline/health_alert.py; issues: write below), closed when the book reads again.
+#  The self-tests run first and never block the loop.
 # ============================================================
 name: Data health (every input, every repo)
 
@@ -19,6 +22,7 @@ concurrency:
 permissions:
   contents: write
   actions: write                   # z168: the loop queues its own next run
+  issues: write                    # z259: the whole-book alert (pipeline/health_alert.py)
 
 jobs:
   health:
@@ -29,6 +33,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Self-test (z259 - never blocks the loop)
+        run: |
+          { python tests/test_data_health.py && python tests/test_health_alert.py; } > /tmp/health_tests.txt 2>&1 \
+            && tail -3 /tmp/health_tests.txt \
+            || { tail -30 /tmp/health_tests.txt; echo "::warning::health self-test failed - the loop runs anyway"; }
       - name: Check every input, every 30 minutes, then queue the next run
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}                    # z159: the live tables' freshness too

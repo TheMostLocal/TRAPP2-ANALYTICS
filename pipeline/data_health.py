@@ -24,6 +24,13 @@
 #  z241: + "Supabase integrity" - the PORT + ANALYTICS project's own self-check (supabase/keep_forever.sql): no browser
 #  write grants or policies beyond the app's own rows, the keep-forever triggers on, kept_rows append-only. ok / missing
 #  (a protection is gone - the Market Wrap makes it an error) / unknown (the self-check isn't in the database yet).
+#  z259 (#23 item 4): a book unreadable AS A WHOLE - every file the loop reads from it answers 'not found' - is one alert,
+#  not n rows: a '<book> - the whole book' row first in checks (the Home card lists it first; the Market Wrap folds the
+#  book's file rows into one error card), booksDown in the file (since, passes in a row, why - from the GitHub API), and
+#  after two passes in a row (30 min apart) pipeline/health_alert.py opens an issue the owner gets from GitHub. A repo
+#  with only one or two files checked is confirmed by a file it always has (one deleted file stays that file's row), a
+#  timeout or a 5xx never counts (the network, not the book), and every repo dark at once is GitHub or this runner's
+#  network - one 'GitHub (raw)' row, no book alerts.
 # ============================================================
 try:                                   # z211: TRAPP2-1 (disabled on GitHub since 11-24) from the local runner's mirror
     import t21_mirror as _t21          # - every urlopen of a TRAPP2-1 raw URL in this process tries it first (t21_mirror.py)
@@ -154,6 +161,153 @@ def runner_times():
         return _t21.manifest_times(timeout=45)
     except Exception:
         return None
+
+
+# z259 (#23 item 4): a whole book missing. GONE: the host answered "not here" (404 / 403 / 410 / 451) - a timeout, a
+# 5xx or a reset is the network and never makes a book dark. PROBES: a file each repo always has, read when only one or
+# two of its files are checked (a single deleted file stays that file's row, not the whole book). BOOK_NOTE: what stops
+# with the book and where to look.
+GONE = (403, 404, 410, 451)
+BOOK_ALERT_PASSES = 2                     # passes in a row (30 min apart) before the owner is told (pipeline/health_alert.py)
+PROBES = {"TRAPP2": "README.md", "TRAPP2-2": "README.md", "TRAPP2-3": "README.md", "TRAPP2-4": "README.md",
+          "TRAPP2-OPTIONS": "README.md", "TRAPP2-CREDIT": "README.md", "TRAPP2-BOT": "data/ledger_audit.json",
+          "TRAPP2-ANALYTICS": "data/wrap/latest.json", "TRAPP2-1": "data/fx/rates.json"}
+_BOOK_QUOTES = ("its tickers' quotes and 15-min tape stop on the app, and the bot can't price or open its names - "
+                "GitHub → TheMostLocal/{repo}: is it there, public, and on main?")
+BOOK_NOTE = {
+    "TRAPP2": _BOOK_QUOTES, "TRAPP2-2": _BOOK_QUOTES, "TRAPP2-3": _BOOK_QUOTES, "TRAPP2-4": _BOOK_QUOTES,
+    "TRAPP2-1": ("TRAPP2-1 is read from its mirror (the local runner's uploads to the Analytics project's storage) since GitHub "
+                 "disabled the repo on 11-24, so neither answers: is the runner on (valuatio status) and is the Analytics "
+                 "project up? FX, the quad, regime certainty and the Fed monitor stop with it (the bot's FX falls back to the "
+                 "ECB fixing)."),
+    "TRAPP2-BOT": ("the Bets tab, the bot's journal and its equity tape stop - GitHub → TheMostLocal/TRAPP2-BOT: is it there, "
+                   "public, and on main?"),
+    "TRAPP2-OPTIONS": "the option chains stop (the bot prices its options from them) - GitHub → TheMostLocal/TRAPP2-OPTIONS.",
+    "TRAPP2-ANALYTICS": ("this loop's own repo reads nothing over raw (renamed, made private, or main moved?) - the app's trends, "
+                         "wrap, SEC and research files go with it."),
+    "TRAPP2-CREDIT": "the credit index (bonds / CDS) stops - GitHub → TheMostLocal/TRAPP2-CREDIT.",
+}
+GITHUB_API = "https://api.github.com/repos/TheMostLocal"
+
+
+def readable(repo, path):
+    """z259: True when the file reads (any content - README.md isn't JSON), False when the host says it isn't there
+    (GONE), None when unknown (a timeout, a 5xx: not proof of anything)."""
+    req = urllib.request.Request(f"{RAW}/{repo}/main/{path}?_={int(datetime.now().timestamp() // 60)}",
+                                 headers={"User-Agent": "valuatio-health"})
+    try:
+        with urllib.request.urlopen(req, timeout=45) as r:
+            r.read(64)
+        return True
+    except urllib.error.HTTPError as e:
+        return False if e.code in GONE else None
+    except Exception:                                    # noqa: BLE001 - the network: unknown
+        return None
+
+
+def repo_state(repo):
+    """z259: why a book reads nothing, from the GitHub API (GH_TOKEN when the workflow gives one) - a short reason, or
+    None when the API can't be read. Never raises."""
+    import os
+    hdr = {"User-Agent": "valuatio-health", "Accept": "application/vnd.github+json"}
+    tok = (os.environ.get("GH_TOKEN") or "").strip()
+    if tok:
+        hdr["Authorization"] = f"Bearer {tok}"
+    try:
+        with urllib.request.urlopen(urllib.request.Request(f"{GITHUB_API}/{repo}", headers=hdr), timeout=30) as r:
+            d = json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        return {404: "GitHub says not found (deleted, renamed, or private - this loop reads public files only)",
+                451: "GitHub blocks it (HTTP 451)",
+                403: "GitHub refused (HTTP 403 - disabled, blocked, or the API's rate limit)"}.get(e.code, f"GitHub API HTTP {e.code}")
+    except Exception:                                    # noqa: BLE001
+        return None
+    if not isinstance(d, dict):
+        return None
+    if d.get("disabled"):
+        return "GitHub has disabled the repo (its Settings and GitHub's email say why)"
+    if d.get("private"):
+        return "the repo is private - this loop reads public files only"
+    if d.get("default_branch") and d.get("default_branch") != "main":
+        return f"its default branch is '{d['default_branch']}' - everything reads main"
+    if d.get("archived"):
+        return "the repo is archived - its files should still read, so main itself may be gone"
+    return "the repo answers on GitHub's API but none of its files read on main (emptied, or main moved?)"
+
+
+def dark_books(out, prev=None, now=None, probe=None, why=None):
+    """z259: the repos whose every checked file answered 'not found' this pass -> ([{repo, files, since, passes, why,
+    feedsBot}], github_down). A repo with fewer than three files checked needs its PROBES file gone too (else only those
+    files are gone and their rows say so). Every repo dark at once -> ([], True): GitHub's raw host or this runner's
+    network, not the books (TRAPP2-1 comes from its mirror, so it can still read then). `prev` is the last health.json (since /
+    passes carry over while a book stays dark)."""
+    probe = probe or readable
+    why = why or repo_state
+    now = now or datetime.now(timezone.utc)
+    repos = []
+    for _, repo, *_ in CHECKS:
+        if repo not in repos:
+            repos.append(repo)
+    cand = {}
+    for repo in repos:
+        rows = [r for r in out if r.get("repo") == repo]
+        if rows and all(r.get("status") == "missing" and r.get("http") in GONE for r in rows):
+            cand[repo] = rows
+    if not cand:
+        return [], False
+    if all(r in cand for r in repos if r != "TRAPP2-1"):  # every GitHub repo at once (TRAPP2-1 reads from its mirror)
+        return [], True
+    was = {b.get("repo"): b for b in ((prev or {}).get("booksDown") or []) if isinstance(b, dict)}
+    down = []
+    for repo, rows in cand.items():
+        if len(rows) < 3:
+            p = PROBES.get(repo)
+            if not p or probe(repo, p) is not False:      # it reads, or unknown: not the whole book (yet)
+                continue
+        w = was.get(repo) or {}
+        down.append({"repo": repo, "files": len(rows), "since": w.get("since") or now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                     "passes": int(w.get("passes") or 0) + 1, "why": why(repo),
+                     "feedsBot": any(bool(r.get("feedsBot")) for r in rows)})
+    return down, False
+
+
+def et_hm(ts):
+    t = parse(ts)
+    return t.astimezone(ET).strftime("%m-%d %H:%M ET") if t else str(ts)
+
+
+def book_rows(out, down, github_down):
+    """z259: the whole-book rows (first in checks) and the book's file rows tagged - in place; returns out."""
+    lead = []
+    for b in down:
+        repo = b["repo"]
+        probe = f", and {PROBES[repo]}" if b["files"] < 3 and PROBES.get(repo) else ""
+        lead.append({"name": f"{repo} - the whole book", "repo": repo, "path": "*", "feedsBot": b["feedsBot"], "rule": "book",
+                     "maxMinutes": None, "status": "missing", "files": b["files"], "since": b["since"], "passes": b["passes"],
+                     "why": b["why"],
+                     "note": (f"every file this loop reads from {repo} answers 'not found' ({b['files']} of {b['files']}{probe}) "
+                              f"since {et_hm(b['since'])}, {b['passes']} check(s) in a row"
+                              + (f" - {b['why']}" if b.get("why") else "") + ". "
+                              + BOOK_NOTE.get(repo, "").format(repo=repo)
+                              + (" The owner gets a GitHub issue after the second check in a row."
+                                 if b["passes"] < BOOK_ALERT_PASSES else
+                                 f" The owner's alert: the issue 'Data health: {repo} is unreadable' in TRAPP2-ANALYTICS "
+                                 "(opened once, closed when the book reads again).")).strip()})
+        for r in out:
+            if r.get("repo") == repo:
+                r["book"] = "dark"
+                r["note"] = (r.get("note") or "") + f" · part of {repo}'s whole-book row"
+    if github_down:
+        lead.append({"name": "GitHub (raw) from this loop", "repo": "GitHub", "path": "*", "feedsBot": True, "rule": "book",
+                     "maxMinutes": None, "status": "missing",
+                     "note": ("every GitHub repo's files answered 'not found' at once - GitHub's raw host, the network of the "
+                              "runner doing this check, or the TheMostLocal account itself, not one book; the next check (30 min) "
+                              "reads again. No book alert is raised.")})
+        for r in out:
+            if r.get("http") in GONE:
+                r["book"] = "github"
+    out[:0] = lead
+    return out
 
 
 def supabase_live_check(now, now_et):
@@ -295,6 +449,8 @@ def main():
                 row["status"] = "notDue" if lim is None else ("ok" if age <= lim else "stale")
         except Exception as e:
             row.update(status="missing", note=str(e)[:120])
+            if isinstance(e, urllib.error.HTTPError):
+                row["http"] = e.code                      # z259: 404 / 403 / 451 = not there; else the network
         out.append(row)
     sb = supabase_live_check(now, now_et)
     if sb:
@@ -327,14 +483,27 @@ def main():
             r["note"] = (f"{r['repo']}'s session loop isn't running while {len(live)} other books are live - Actions → {r['repo']} → "
                          "Intraday Quotes + 15-min Tape → Run workflow; weekday 0807 UTC starts come from the Supabase heartbeat "
                          "(is this repo in valuatio-intraday? re-run supabase/heartbeat.sql)")
+    # z259 (#23 item 4): a book unreadable as a whole - one row first, its files' rows tagged, booksDown for the alert
+    try:
+        prev = json.loads(OUT.read_text()) if OUT.exists() else None
+    except Exception:                                    # noqa: BLE001
+        prev = None
+    down, github_down = dark_books(out, prev, now)
+    book_rows(out, down, github_down)
     summ = {k: sum(1 for r in out if r["status"] == k) for k in ("ok", "stale", "missing", "notDue", "unknown")}
     bad_bot = [r["name"] for r in out if r["feedsBot"] and r["status"] in ("stale", "missing")]
     doc = {"asOf": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "session": session(now_et), "summary": summ,
-           "botInputsDown": bad_bot, "checks": out}
+           "botInputsDown": bad_bot, "booksDown": down, "githubDown": github_down, "alertPasses": BOOK_ALERT_PASSES,
+           "checks": out}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(doc, indent=1))
     print(f"[health] {now_et:%a %H:%M} ET · {session(now_et)} · ok {summ['ok']} · stale {summ['stale']} · missing {summ['missing']} · not due {summ['notDue']}"
           + (f" · BOT INPUTS DOWN: {', '.join(bad_bot)}" if bad_bot else ""))
+    for b in down:                                       # z259: on the run's page, not only in the file
+        print(f"::error title=Data health - {b['repo']} unreadable::every file this loop reads from {b['repo']} is missing "
+              f"({b['files']}) since {et_hm(b['since'])}, check {b['passes']} in a row" + (f" - {b['why']}" if b.get("why") else ""))
+    if github_down:
+        print("::warning title=Data health::every repo answered 'not found' at once - GitHub (raw) or this runner's network")
     for r in out:
         if r["status"] in ("stale", "missing", "unknown"):
             print(f"  {r['status'].upper():8} {r['name']:28} {r.get('ageMinutes', '—')} min (limit {r['maxMinutes']}) · {r['repo']}/{r['path']} {r.get('note', '')}")

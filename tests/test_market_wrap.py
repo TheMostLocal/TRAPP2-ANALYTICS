@@ -609,6 +609,34 @@ def test_z250_no_negative_zero():
     assert mw.pct(-0.004) == "0.00%" and mw.pct(-0.006) == "-0.01%" and mw.pct(1.234) == "+1.23%" and mw.pct(-0.04, 1) == "0.0%"
     assert mw.signed(-0.0) == "0.00" and mw.signed(-0.049, 1) == "0.0" and mw.signed(2.5, 1) == "+2.5"
 
+def test_z259_a_whole_book_missing_is_one_card():
+    """#23 item 4: TRAPP2-3 dark - one error card 'Data Health: TRAPP2-3 - the whole book is missing - all 2 of its files', its
+    two file rows folded into it (no health.data/master.json card), and the snapshot line names it."""
+    now = datetime(2026, 12, 11, 15, 30, tzinfo=timezone.utc)
+    fx = fixture_set()
+    h = fx[("TRAPP2-ANALYTICS", "data/health.json")]
+    h["booksDown"] = [{"repo": "TRAPP2-3", "files": 2, "since": "2026-12-11T14:49:00Z", "passes": 2, "why": "GitHub has disabled the repo",
+                       "feedsBot": True}]
+    h["checks"] = [{"name": "TRAPP2-3 - the whole book", "repo": "TRAPP2-3", "path": "*", "rule": "book", "status": "missing",
+                    "files": 2, "passes": 2, "since": "2026-12-11T14:49:00Z", "why": "GitHub has disabled the repo", "feedsBot": True,
+                    "note": "every file this loop reads from TRAPP2-3 answers 'not found' (2 of 2, and README.md)"},
+                   {"name": "TRAPP2-3 quotes", "repo": "TRAPP2-3", "path": "data/master.json", "status": "missing", "book": "dark",
+                    "http": 404, "feedsBot": True},
+                   {"name": "TRAPP2-3 15-min tape", "repo": "TRAPP2-3", "path": "data/intraday/latest.json", "status": "missing",
+                    "book": "dark", "http": 404}] + h["checks"]
+    doc = mw.build(_src(fx), now)
+    c = _ids(doc)
+    b = c["health.book.TRAPP2-3"]
+    assert b["sev"] == "error" and b["area"] == "Inputs", b
+    assert b["title"] == "Data Health: TRAPP2-3 - the whole book is missing - all 2 of its files, 2 check(s) in a row", b["title"]
+    assert b["detail"].startswith("every file this loop reads from TRAPP2-3") and b["values"]["why"] == "GitHub has disabled the repo"
+    assert "health.data/master.json" not in c and "health.data/intraday/latest.json" not in c
+    assert c["health.data/credit_index.json"]["sev"] == "stale"                   # the other rows unchanged
+    snap = " ".join(doc["snapshot"])
+    assert "WHOLE BOOK MISSING: TRAPP2-3 (2 files, 2 check(s))" in snap, snap
+    assert doc["build"] == "z259", doc["build"]
+
+
 if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)
     ok = fail = 0
     for name, fn in sorted((k, v) for k, v in dict(globals()).items() if k.startswith("test_") and callable(v)):

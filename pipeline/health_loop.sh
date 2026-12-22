@@ -35,6 +35,7 @@ chain_next() {
 one_pass() {
   git fetch -q origin "$BRANCH" 2>/dev/null && { git merge -q --ff-only FETCH_HEAD 2>/dev/null || git reset -q --hard FETCH_HEAD; }
   python pipeline/data_health.py || { echo "::warning::health check failed this pass"; return 0; }
+  python pipeline/health_alert.py || echo "::warning::health alert failed this pass"   # z259: a whole book missing -> an issue
   git add data/health.json
   if git diff --staged --quiet; then echo "  no change"; return 0; fi
   git commit -q -m "health: $(TZ=America/New_York date +%Y-%m-%d\ %H%M) ET [skip ci]"

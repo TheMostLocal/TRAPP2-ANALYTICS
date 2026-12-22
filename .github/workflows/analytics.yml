@@ -171,6 +171,8 @@ jobs:
       # sec.yml), the books' Yahoo files checked out above, the XTRAPP fixes -> data/fin/audit.json (the Market Wrap
       # reports it, the Review hub takes in its cards). Self-test first; never blocks.
       - name: Financial statements audit (z220)
+        env:
+          PRIVATE_READ_TOKEN: ${{ secrets.PRIVATE_READ_TOKEN }}   # z239: XTRAPP is key-only (read through the API once private)
         continue-on-error: true
         timeout-minutes: 10
         run: |
@@ -198,6 +200,8 @@ jobs:
       # Human grades (XTRAPP, 3-month TTL) outrank computed grades. The machine
       # grade is kept in _machine; bot + Supabase ticker_snapshot read the result.
       - name: Apply human grades (XTRAPP)
+        env:
+          PRIVATE_READ_TOKEN: ${{ secrets.PRIVATE_READ_TOKEN }}   # z239: XTRAPP is key-only (read through the API once private)
         run: python pipeline/human_corrections.py grades
         continue-on-error: true
 
@@ -212,6 +216,8 @@ jobs:
         timeout-minutes: 35             # z178: +1,600 histories to scan
 
       - name: Pull news corpus
+        env:
+          PRIVATE_READ_TOKEN: ${{ secrets.PRIVATE_READ_TOKEN }}   # z239: XTRAPP is key-only (read through the API once private)
         # Best-effort — a Yahoo hiccup shouldn't block the grades commit.
         run: python pipeline/fetch_news.py || echo "news step had errors but continuing"
 

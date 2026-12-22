@@ -68,6 +68,8 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         run: python pipeline/trends.py
       - name: Market wrap + discrepancy checks (z216 - never fails the job)
+        env:
+          PRIVATE_READ_TOKEN: ${{ secrets.PRIVATE_READ_TOKEN }}   # z239: XTRAPP is key-only (read through the API once private)
         if: steps.gate.outputs.run == 'true'
         continue-on-error: true
         run: |

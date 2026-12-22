@@ -81,6 +81,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ontime  # noqa: E402  - the repo's NYSE calendar (holidays / trading_day): one calendar for ANALYTICS
 import context_facts  # noqa: E402  - z223: the "In context" sentences (S&P 500 year rank, drawdown, streak ...)
+import private_read  # noqa: E402  - z239: XTRAPP / TRAPP2-PORT are key-only (PRIVATE_READ_TOKEN) + the privacy guard
 
 if os.environ.get("WRAP_OFFLINE") != "1":
     try:
@@ -89,12 +90,13 @@ if os.environ.get("WRAP_OFFLINE") != "1":
     except Exception:                             # noqa: BLE001 - GitHub only
         t21_mirror = None
 
-BUILD = "z234"
+BUILD = "z239"
 SCHEMA = "valuatio-market-wrap/v1"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OUT = DATA / "wrap"
 RAW = "https://raw.githubusercontent.com/TheMostLocal"
+OWNER = RAW.rsplit("/", 1)[1]
 ET = ZoneInfo("America/New_York")
 UTC = timezone.utc
 ANALYTICS, MACRO_BOOK, PROXY_BOOK = "TRAPP2-ANALYTICS", "TRAPP2-1", "TRAPP2"
@@ -164,7 +166,8 @@ def _read(p, default=None):
 def fetch_json(url, tries=2, timeout=40):
     for k in range(tries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "valuatio-wrap", "Accept-Encoding": "gzip"})
+            # z239: a key-only repo (XTRAPP) goes through the GitHub API with PRIVATE_READ_TOKEN when it is set
+            req = private_read.request(url, headers={"User-Agent": "valuatio-wrap", "Accept-Encoding": "gzip"})
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 raw = r.read()
                 if (r.headers.get("Content-Encoding") or "").lower() == "gzip":
@@ -181,7 +184,8 @@ def fetch_json(url, tries=2, timeout=40):
 
 class Sources:
     """Every input by (repo, path). ANALYTICS' own files come from the checkout; the other repos' from their public
-    raw files (TRAPP2-1 through t21_mirror). fixtures={(repo, path): doc} -> nothing is read anywhere else (tests)."""
+    raw files (TRAPP2-1 through t21_mirror; z239: XTRAPP, key-only, through the GitHub API with PRIVATE_READ_TOKEN when
+    it is set). fixtures={(repo, path): doc} -> nothing is read anywhere else (tests)."""
 
     def __init__(self, fixtures=None, root=ROOT):
         self.fx, self.root, self.seen = fixtures, Path(root), {}
@@ -195,6 +199,13 @@ class Sources:
             doc = fetch_json(f"{RAW}/{repo}/main/{urllib.parse.quote(path, safe='/')}")
         self.seen[(repo, path)] = doc is not None
         return doc
+
+    def public_status(self, repo, path):
+        """z239: the HTTP status anyone with the link gets for a key-only file (no token, no cookie; HEAD only).
+        Fixtures: ("public", repo, path) -> status; absent = 404 (private), so older fixture sets need nothing new."""
+        if self.fx is not None:
+            return self.fx.get(("public", repo, path), 404)
+        return private_read.probe_public(OWNER, repo, path)
 
 
 # ---------------------------------------------------------------------------------------- the NYSE calendar ---
@@ -1453,6 +1464,33 @@ def ledger_checks(led, cards, now):
     return out
 
 
+def privacy_checks(probes):
+    """z239 SR-TOP (site review addendum 11, check 10 'privacy'): the key-only files - the portfolio (TRAPP2-PORT) and
+    the corrections / Review decisions / theses / portfolio copy (XTRAPP) - must not answer a request with no key.
+    probes: [(repo, path, HTTP status or None)]. 200 = public (error, so it is in Review until fixed); 401 / 403 / 404 =
+    not public (ok - SR-TOP's done test); no answer = can't tell (watch)."""
+    pub = [(r, p) for r, p, st in probes if st == 200]
+    unk = [(r, p) for r, p, st in probes if st is None]
+    shut = [(r, p, st) for r, p, st in probes if st is not None and st != 200]
+    vals = {f"{r}/{p}": st for r, p, st in probes}
+    if pub:
+        return [chk("privacy.public", "error", "Privacy",
+                    f"Key-only data answers anyone with the link: {', '.join(f'{r} {p}' for r, p in pub)}",
+                    "A request with no token got HTTP 200. The portfolio, theses, corrections and Review decisions are key-only "
+                    "(§1r entry 22; site review SR-TOP / addendum 11). Bets (TRAPP2-BOT) stays public by design and isn't checked.",
+                    "Add the Actions secret PRIVATE_READ_TOKEN (fine-grained, Contents: Read on XTRAPP and TRAPP2-PORT) to the repos "
+                    "that read XTRAPP (TRAPP2, TRAPP2-2, -3, -4, TRAPP2-ANALYTICS, TRAPP2-BOT), then make "
+                    + " and ".join(sorted({r for r, _ in pub})) + " private (GitHub: Settings -> General -> Change visibility). z239.",
+                    **vals)]
+    if unk:
+        return [chk("privacy.public", "watch", "Privacy",
+                    f"Couldn't check whether key-only data is public: no answer for {', '.join(f'{r} {p}' for r, p in unk)}",
+                    "raw.githubusercontent.com didn't answer the no-key request this run; the next run asks again.", **vals)]
+    return [chk("privacy.public", "ok", "Privacy",
+                "Key-only data isn't public: " + ", ".join(f"{r} {p} answers {st}" for r, p, st in shut) + " without a key",
+                "Checked each run with no token (SR-TOP's done test).", **vals)]
+
+
 def review_feed(checks, audit, S, resolved, now, ledger=None):
     """Every check a human must look at + every open Financials card -> one feed for the app's Review hub. A check or card
     decided in Review (XTRAPP reviewResolved) is not sent again; its check stays in the report marked reviewed."""
@@ -1591,12 +1629,16 @@ def build(src, now=None):
     resolved = xt.get("reviewResolved") if isinstance(xt.get("reviewResolved"), dict) else {}
     if got["xt"] is None:
         checks.append(chk("review.xtrapp", "watch", "Review", "XTRAPP unreadable this run - decisions made in Review not applied",
-                          "XTRAPP data/xtrapp_data.json (public raw). Reviewed checks may show as open until the next run reads it."))
+                          "XTRAPP data/xtrapp_data.json - read with the Actions secret PRIVATE_READ_TOKEN once XTRAPP is private "
+                          "(z239), the public raw file until then. Reviewed checks may show as open until the next run reads it."))
     fin_open = [x for x in ((audit or {}).get("items") or []) if isinstance(x, dict) and x.get("id") not in resolved]
     checks += fin_checks(audit, fin_open, resolved, now)
     # z234: the bot ledger audit - one Review card per trade, the report's line
     led_cards = ledger_cards(got["led"])
     checks += ledger_checks(got["led"], [x for x in led_cards if x["id"] not in resolved], now)
+    # z239: SR-TOP's done test, every run - the key-only files must not answer a request with no key
+    probes = [(r, p, src.public_status(r, p)) for r, p in private_read.PRIVATE_PATHS]
+    checks += privacy_checks(probes)
     # z223: context facts - today's S&P 500 against history, each sentence computed (pipeline/context_facts.py)
     spxm_doc = src.get(ANALYTICS, "data/warning/series/SPXM.json")
     try:
@@ -1644,6 +1686,7 @@ def build(src, now=None):
         "_feed": feed,
         "snapshot": snapshot_lines(tl, macro, got["bot"], got["summ"], got["gate"], got["opt"], health, periods),
         "inputs": inputs, "historySources": dict(hist_src),
+        "privacy": [{"repo": r, "path": p, "status": st} for r, p, st in probes],
         "missingHistory": sorted(s for s in SYMS if not mk.hist.get(s)),
         "notes": ["Times are ISO; the app shows them in Eastern time, AM/PM.",
                   "error = fix the data · stale = older than its schedule · divergence = two independent measures disagree "

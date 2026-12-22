@@ -7,6 +7,8 @@
 #  The credit index's Tue-Sat rule against the real Nov-Dec 2026 commit times, the note on a stale credit row, and the
 #  "daily" rule left as it was.
 #  z241: the "Supabase integrity" row - the self-check's reply read as ok / missing / unknown (urlopen faked).
+#  z259: a whole book missing - dark_books() (the probe, GONE vs the network, every GitHub repo at once, since / passes)
+#  and main() end to end: the whole-book row first, the book's file rows tagged, booksDown, the ::error:: line.
 # ============================================================
 import json
 import os
@@ -167,6 +169,131 @@ class Integrity(unittest.TestCase):
             for k, v in saved.items():
                 if v is not None:
                     os.environ[k] = v
+
+
+class Books(unittest.TestCase):
+    """z259 (#23 item 4): a book unreadable as a whole."""
+
+    NOW = datetime(2026, 12, 22, 21, 49, tzinfo=timezone.utc)
+
+    @staticmethod
+    def rows(dark=(), http=404, also=()):
+        """One row per check: the dark repos' rows missing with `http`, the rest ok; `also`: (repo, path) missing too."""
+        out = []
+        for name, repo, path, kind, rule, bot in dh.CHECKS:
+            r = {"name": name, "repo": repo, "path": path, "feedsBot": bot, "rule": rule, "maxMinutes": 60}
+            if repo in dark or (repo, path) in also:
+                r.update(status="missing", note=f"HTTP Error {http}: x")
+                if http:
+                    r["http"] = http
+            else:
+                r["status"] = "ok"
+            out.append(r)
+        return out
+
+    def dark(self, out, prev=None, probe=None):
+        calls = []
+
+        def pr(repo, path):
+            calls.append((repo, path))
+            return probe(repo, path) if probe else False
+        down, gh = dh.dark_books(out, prev, self.NOW, probe=pr, why=lambda repo: f"why {repo}")
+        return down, gh, calls
+
+    def test_a_book_with_its_probe_gone_is_dark(self):
+        down, gh, calls = self.dark(self.rows(dark=("TRAPP2-3",)))
+        self.assertFalse(gh)
+        self.assertEqual(calls, [("TRAPP2-3", "README.md")])
+        self.assertEqual(down, [{"repo": "TRAPP2-3", "files": 2, "since": "2026-12-22T21:49:00Z", "passes": 1,
+                                 "why": "why TRAPP2-3", "feedsBot": True}])
+
+    def test_the_probe_reads_so_only_the_files_are_gone(self):
+        down, gh, _ = self.dark(self.rows(dark=("TRAPP2-3",)), probe=lambda r, p: True)
+        self.assertEqual((down, gh), ([], False))
+
+    def test_the_probe_unknown_is_not_dark_yet(self):
+        down, _, _ = self.dark(self.rows(dark=("TRAPP2-3",)), probe=lambda r, p: None)
+        self.assertEqual(down, [])
+
+    def test_the_network_is_not_a_dark_book(self):
+        for http in (500, 502, None):                     # a 5xx, or a timeout (no HTTP code)
+            down, gh, calls = self.dark(self.rows(dark=("TRAPP2-3",), http=http))
+            self.assertEqual((down, gh, calls), ([], False, []), http)
+
+    def test_one_file_of_three_or_more_is_not_the_book(self):
+        down, _, calls = self.dark(self.rows(also=(("TRAPP2-ANALYTICS", "data/news/latest.json"),)))
+        self.assertEqual((down, calls), ([], []))
+
+    def test_eleven_files_need_no_probe(self):
+        down, _, calls = self.dark(self.rows(dark=("TRAPP2-ANALYTICS",)))
+        self.assertEqual(([b["repo"] for b in down], [b["files"] for b in down], calls), (["TRAPP2-ANALYTICS"], [11], []))
+
+    def test_since_and_passes_carry_over(self):
+        prev = {"booksDown": [{"repo": "TRAPP2-3", "since": "2026-12-22T21:19:00Z", "passes": 1}]}
+        down, _, _ = self.dark(self.rows(dark=("TRAPP2-3", "TRAPP2-CREDIT")), prev)
+        self.assertEqual({b["repo"]: (b["since"], b["passes"]) for b in down},
+                         {"TRAPP2-3": ("2026-12-22T21:19:00Z", 2), "TRAPP2-CREDIT": ("2026-12-22T21:49:00Z", 1)})
+
+    def test_every_github_repo_at_once_is_github_not_a_book(self):
+        gh_repos = [r for r in {c[1] for c in dh.CHECKS} if r != "TRAPP2-1"]
+        for dark in (gh_repos, gh_repos + ["TRAPP2-1"]):  # TRAPP2-1 from its mirror can still read then
+            down, gh, calls = self.dark(self.rows(dark=tuple(dark)))
+            self.assertEqual((down, gh, calls), ([], True, []))
+
+    def test_book_rows_lead_and_tag(self):
+        out = self.rows(dark=("TRAPP2-3",))
+        down, gh, _ = self.dark(out)
+        dh.book_rows(out, down, gh)
+        lead = out[0]
+        self.assertEqual((lead["name"], lead["repo"], lead["path"], lead["rule"], lead["status"], lead["files"], lead["passes"]),
+                         ("TRAPP2-3 - the whole book", "TRAPP2-3", "*", "book", "missing", 2, 1))
+        self.assertIn("answers 'not found' (2 of 2, and README.md) since 12-22 16:49 ET, 1 check(s) in a row - why TRAPP2-3.",
+                      lead["note"])
+        self.assertIn("GitHub → TheMostLocal/TRAPP2-3: is it there, public, and on main?", lead["note"])
+        self.assertIn("after the second check in a row", lead["note"])
+        files = [r for r in out[1:] if r["repo"] == "TRAPP2-3"]
+        self.assertEqual([r["book"] for r in files], ["dark", "dark"])
+        self.assertTrue(all(r["note"].endswith("· part of TRAPP2-3's whole-book row") for r in files))
+        self.assertTrue(all("book" not in r for r in out[1:] if r["repo"] != "TRAPP2-3"))
+
+    def test_main_end_to_end(self):
+        import io
+        import urllib.error
+
+        class Fixed(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return Books.NOW.astimezone(tz) if tz else Books.NOW.replace(tzinfo=None)
+        fresh = self.NOW.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+        def fetch(repo, path):
+            if repo == "TRAPP2-2":
+                raise urllib.error.HTTPError("u", 404, "Not Found", {}, io.BytesIO(b""))
+            return {"updatedAt": fresh, "rows": [{"fetched_at": fresh}], "points": [{"t": fresh}]}
+        out_path = Path(tempfile.mkdtemp()) / "health.json"
+        out_path.write_text(json.dumps({"booksDown": [{"repo": "TRAPP2-2", "since": "2026-12-22T21:19:00Z", "passes": 1}]}))
+        saved = (dh.datetime, dh.fetch, dh.runner_times, dh.supabase_live_check, dh.OUT, dh.readable, dh.repo_state)
+        dh.datetime, dh.fetch, dh.runner_times, dh.supabase_live_check, dh.OUT = Fixed, fetch, lambda: {}, lambda *a: None, out_path
+        dh.readable, dh.repo_state = (lambda repo, path: False), (lambda repo: "GitHub has disabled the repo")
+        buf = io.StringIO()
+        try:
+            from contextlib import redirect_stdout
+            with redirect_stdout(buf):
+                dh.main()
+        finally:
+            dh.datetime, dh.fetch, dh.runner_times, dh.supabase_live_check, dh.OUT, dh.readable, dh.repo_state = saved
+        doc = json.loads(out_path.read_text())
+        self.assertEqual(doc["booksDown"], [{"repo": "TRAPP2-2", "files": 2, "since": "2026-12-22T21:19:00Z", "passes": 2,
+                                             "why": "GitHub has disabled the repo", "feedsBot": True}])
+        self.assertEqual((doc["githubDown"], doc["alertPasses"]), (False, 2))
+        self.assertEqual((doc["checks"][0]["name"], doc["checks"][0]["status"]), ("TRAPP2-2 - the whole book", "missing"))
+        self.assertIn("The owner's alert: the issue 'Data health: TRAPP2-2 is unreadable' in TRAPP2-ANALYTICS",
+                      doc["checks"][0]["note"])
+        self.assertEqual(doc["summary"]["missing"], 3)                         # the whole-book row + its two files
+        self.assertIn("TRAPP2-2 - the whole book", doc["botInputsDown"])
+        self.assertEqual([c["http"] for c in doc["checks"] if c["repo"] == "TRAPP2-2" and c["rule"] != "book"], [404, 404])
+        self.assertIn("::error title=Data health - TRAPP2-2 unreadable::every file this loop reads from TRAPP2-2 is missing (2) "
+                      "since 12-22 16:19 ET, check 2 in a row - GitHub has disabled the repo", buf.getvalue())
 
 
 if __name__ == "__main__":

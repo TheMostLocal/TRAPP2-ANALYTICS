@@ -93,7 +93,7 @@ if os.environ.get("WRAP_OFFLINE") != "1":
     except Exception:                             # noqa: BLE001 - GitHub only
         t21_mirror = None
 
-BUILD = "z250"                    # z250: no negative zero in a signed figure ("-0 bp"); z239 before
+BUILD = "z259"                    # z259: a whole book missing is one card (Data Health booksDown); z250: no negative zero ("-0 bp"); z239 before
 SCHEMA = "valuatio-market-wrap/v1"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -1288,6 +1288,15 @@ def build_checks(now, S, state, tl, th, health, mk, periods, macro, quad, cert, 
                            "TRAPP2-ANALYTICS health loop (every 30 min)."))
         bad = [x for x in health.get("checks") or [] if isinstance(x, dict) and x.get("status") in ("stale", "missing", "unknown")]
         for x in bad:
+            if x.get("rule") == "book":                  # z259: a book unreadable as a whole - ONE card; its files fold in
+                n, ps = x.get("files"), x.get("passes")
+                out.append(chk("health.book." + str(x.get("repo")), "error", "Inputs",
+                               f"Data Health: {x.get('name')} is missing"
+                               + (f" - all {n} of its files, {ps} check(s) in a row" if n else ""),
+                               str(x.get("note") or ""), feedsBot=x.get("feedsBot"), since=x.get("since"), why=x.get("why")))
+                continue
+            if x.get("book") in ("dark", "github"):
+                continue
             out.append(chk("health." + str(x.get("path")), "error" if x.get("status") == "missing" else "stale", "Inputs",
                            f"Data Health: {x.get('name')} ({x.get('repo')}) {x.get('status')}"
                            + (f" - {x.get('ageMinutes')} min old, limit {x.get('maxMinutes')}" if x.get("ageMinutes") is not None else ""),
@@ -1578,7 +1587,10 @@ def snapshot_lines(tl, macro, bot, summ, gate, opt, health, periods):
         out.append(f"options: index IV {(o.get('indexIV') or 0) * 100:.1f}% · {o.get('volRegime')} · put/call OI {o.get('putCallOI')} · {et_label(o.get('asOf'))}")
     if health:
         s = health.get("summary") or {}
-        out.append(f"data health: {s.get('ok', 0)} ok · {s.get('stale', 0)} stale · {s.get('missing', 0)} missing · {s.get('notDue', 0)} not due · {et_label(health.get('asOf'))}")
+        out.append(f"data health: {s.get('ok', 0)} ok · {s.get('stale', 0)} stale · {s.get('missing', 0)} missing · {s.get('notDue', 0)} not due · {et_label(health.get('asOf'))}"
+                   + "".join(f" · WHOLE BOOK MISSING: {b.get('repo')} ({b.get('files')} files, {b.get('passes')} check(s))"
+                             for b in health.get("booksDown") or [] if isinstance(b, dict))   # z259
+                   + (" · every GitHub repo unreadable at once (GitHub or the network)" if health.get("githubDown") else ""))
     return out
 
 

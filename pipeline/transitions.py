@@ -4,6 +4,8 @@
 #  >>> FILE PATH:   pipeline/transitions.py
 #
 #  z245 - TRANSITION MATRICES + THE PREDICTION TABLE ("what comes next") - TRAPP2-FIRM STATUS §1r entry 6, build order #5.
+#  z247 - + credit.hy: the high-yield spread's band each session (build order #7, §1r entry 8 - credit spreads in the
+#  prediction table too, as context). From this repo's FRED copy (data/warning/series/BAMLH0A0HYM2.json); horizons 5 and 21.
 #  Owner 12-19: "there should be a general matrix and prediction table to consider for predicting what comes next ... for
 #  the whole project ... quant trades, market quad status, bot trader, etc." + "It should also be considered for regime".
 #
@@ -41,7 +43,7 @@ import urllib.request
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-BUILD = "z245"
+BUILD = "z247"
 SCHEMA = "valuatio-transitions/v1"
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "derived" / "transitions.json"
@@ -52,11 +54,17 @@ SCORECARD = PRED / "scorecard.json"
 RAW_T1 = "https://raw.githubusercontent.com/TheMostLocal/TRAPP2-1/main/data"
 REGIME_ORDER = ["risk_on_melt_up", "expansion", "neutral", "risk_off"]
 QUAD_ORDER = ["1", "2", "3", "4"]
+HY_ORDER = ["tight", "normal", "wide", "stressed", "distressed"]   # z247: the Credit page's bands (credit_context.hy_band)
+HY_SERIES = ROOT / "data" / "warning" / "series" / "BAMLH0A0HYM2.json"
 REGIME_MAX_GAP_DAYS = 4                       # Friday -> Tuesday after a Monday holiday is still one step
 ALPHA = 1.0                                   # +1 per cell (Laplace) for the forecasts; the raw shares are shown too
 FAMILIES = {
     "regime": {"label": "Regime (daily read)", "step": "snapshot", "horizons": [1, 5], "order": REGIME_ORDER},
     "quad.official": {"label": "Macro quad (official, monthly)", "step": "month", "horizons": [1], "order": QUAD_ORDER},
+    # z247 (build order #7, STATUS §1r entry 8: credit spreads "considered and shown" - in the prediction table too): the
+    # high-yield spread's band each session (tight < 300 bp, normal < 450, wide < 650, stressed < 900, distressed),
+    # from this repo's FRED copy (~3 years). Context: nothing here feeds the bot.
+    "credit.hy": {"label": "High-yield credit band (daily, ICE BofA via FRED)", "step": "session", "horizons": [5, 21], "order": HY_ORDER},
 }
 
 
@@ -92,6 +100,26 @@ def quad_sequence(doc):
         if len(d) == 7 and str(q) in QUAD_ORDER:
             by_month[d] = str(q)
     return sorted(by_month.items())
+
+
+def credit_sequence(doc):
+    """[(YYYY-MM-DD, band)] from data/warning/series/BAMLH0A0HYM2.json ({obs: [[date, value %], ...]}) - z247."""
+    try:
+        import credit_context                           # one definition of the bands
+        band = credit_context.hy_band
+    except Exception:                                   # noqa: BLE001
+        def band(v):
+            bp = v * 100
+            return "tight" if bp < 300 else "normal" if bp < 450 else "wide" if bp < 650 else "stressed" if bp < 900 else "distressed"
+    out = {}
+    for o in (doc or {}).get("obs") or []:
+        try:
+            d, v = str(o[0])[:10], float(o[1])
+        except (TypeError, ValueError, IndexError):
+            continue
+        if _day(d) and v == v:
+            out[d] = band(v)
+    return sorted(out.items())
 
 
 def _month_index(ym):
@@ -355,7 +383,7 @@ def new_predictions(blocks, seqs, existing_ids, now_iso):
                     t = _next_month(t)
                 row["target"] = t
             else:
-                row["target"] = f"the snapshot {k_s} step(s) after {as_of}"
+                row["target"] = f"the {blk['step']} {k_s} step(s) after {as_of}"
             out.append(row)
             existing_ids.add(pid)
     return out
@@ -471,7 +499,7 @@ def write_if_changed(path, doc, volatile=("generatedAt",)):
     return True
 
 
-def run(regime_hist, quad_doc, now=None, out=OUT, log=LOG, outcomes=OUTCOMES, card_path=SCORECARD):
+def run(regime_hist, quad_doc, now=None, out=OUT, log=LOG, outcomes=OUTCOMES, card_path=SCORECARD, hy_doc=None):
     now_iso = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
     seqs = {}
     rs = regime_sequence(regime_hist)
@@ -480,6 +508,9 @@ def run(regime_hist, quad_doc, now=None, out=OUT, log=LOG, outcomes=OUTCOMES, ca
     qs = quad_sequence(quad_doc)
     if len(qs) >= 10:
         seqs["quad.official"] = qs
+    cs = credit_sequence(hy_doc)                        # z247
+    if len(cs) >= 10:
+        seqs["credit.hy"] = cs
     blocks = {name: family_block(name, seq) for name, seq in seqs.items()}
     doc = {"schema": SCHEMA, "build": BUILD, "generatedAt": now_iso,
            "note": ("Counts of state A followed by state B k steps later; 'smoothed' adds 1 per cell. The walk-forward test "
@@ -519,13 +550,18 @@ def main():
             pass
         hist = fetch_json(f"{RAW_T1}/regime_history.json")
         quad = fetch_json(f"{RAW_T1}/macro/quad_history_full.json")
-        r = run(hist if isinstance(hist, list) else [], quad)
+        try:
+            hy_doc = json.loads(HY_SERIES.read_text(encoding="utf-8"))      # z247: this repo's own copy - no network
+        except Exception:                               # noqa: BLE001
+            hy_doc = None
+        r = run(hist if isinstance(hist, list) else [], quad, hy_doc=hy_doc)
         print(f"[transitions {BUILD}] families {', '.join(r['families']) or 'none'}"
               + (f" · missing {', '.join(r['missing'])}" if r["missing"] else "")
               + f" · transitions.json {'written' if r['transitionsWritten'] else 'unchanged'}"
               + f" · predicted {len(r['predicted'])} {r['predicted']} · resolved {len(r['resolved'])} {r['resolved']}")
         if r["missing"]:
-            print(f"::warning::transitions: no history for {', '.join(r['missing'])} (TRAPP2-1 mirror?)")
+            print(f"::warning::transitions: no history for {', '.join(r['missing'])} (regime / quad: the TRAPP2-1 mirror; "
+                  f"credit.hy: data/warning/series/BAMLH0A0HYM2.json)")
     except Exception as e:                              # noqa: BLE001 - never fails the job
         print(f"::warning::transitions failed: {type(e).__name__}: {e}")
     return 0

@@ -584,6 +584,24 @@ def test_z239_privacy_guard_sr_top():
     assert "TRAPP2-BOT" not in json.dumps([p for p in mw.private_read.PRIVATE_PATHS])  # Bets stays public (entry 22)
 
 
+
+def test_z247_credit_sentence_in_context():
+    """z247: the wrap adds credit_context.py's sentence to In context while an episode is on; without the inputs it is
+    listed under skipped (kind credit) and nothing else changes."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import credit_context as cc
+    import test_credit_context as tcc
+    now = datetime(2026, 12, 11, 15, 30, tzinfo=timezone.utc)
+    base = mw.build(_src(fixture_set()), now)
+    sk = [x for x in base["context"].get("skipped", []) if x.get("kind") == "credit"]
+    assert sk and not any(f.get("kind") == "credit" for f in base["context"]["facts"]), sk
+    fx = fixture_set()
+    fx[("TRAPP2-ANALYTICS", "data/derived/credit_context.json")] = cc.build(tcc._docs(tcc.shape))
+    doc = mw.build(_src(fx), now)
+    cf = [f for f in doc["context"]["facts"] if f.get("kind") == "credit"]
+    assert len(cf) == 1 and cf[0]["text"].startswith("High-yield credit spreads") and "context, not a signal" in cf[0]["text"], cf
+    assert [f["kind"] for f in doc["context"]["facts"] if f.get("kind") != "credit"] == [f["kind"] for f in base["context"]["facts"]]
+
 if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)
     ok = fail = 0
     for name, fn in sorted((k, v) for k, v in dict(globals()).items() if k.startswith("test_") and callable(v)):

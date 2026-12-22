@@ -23,6 +23,9 @@
 # ============================================================
 #  z245: + transitions.py after the wrap - the transition matrices (regime, official quad) and the append-only prediction
 #  table; it reads TRAPP2-1 (mirror) until it has today's regime snapshot, then skips for the rest of the day.
+#  z247: + credit_context.py before the wrap - credit spreads as context, not a driver (STATUS §1r entries 8, 11):
+#  data/derived/credit_context.json (episodes off the 6-month low, what the S&P 500 did after vs every day, banks + Fed);
+#  the wrap makes its "credit" In-context sentence from it; transitions.py adds the high-yield band. No network.
 name: Today's trends
 
 on:
@@ -69,6 +72,12 @@ jobs:
       - name: Today's trends
         if: steps.gate.outputs.run == 'true'
         run: python pipeline/trends.py
+      - name: Credit spreads as context (z247 - never fails the job)
+        if: steps.gate.outputs.run == 'true'
+        continue-on-error: true
+        run: |
+          python tests/test_credit_context.py > /tmp/credit_tests.txt 2>&1 || { tail -20 /tmp/credit_tests.txt; echo "::warning::credit context self-test failed - the step is skipped, nothing written"; exit 0; }
+          python pipeline/credit_context.py
       - name: Market wrap + discrepancy checks (z216 - never fails the job)
         env:
           PRIVATE_READ_TOKEN: ${{ secrets.PRIVATE_READ_TOKEN }}   # z239: XTRAPP is key-only (read through the API once private)
@@ -92,6 +101,7 @@ jobs:
           [ -e data/review ] && git add -A data/review                 # z220: the Review feed (wrap checks + Financials cards)
           [ -e data/predictions ] && git add -A data/predictions       # z245: the prediction table (append-only) + its scorecard
           [ -e data/derived/transitions.json ] && git add data/derived/transitions.json   # z245: the transition matrices
+          [ -e data/derived/credit_context.json ] && git add data/derived/credit_context.json   # z247: credit spreads as context
           git diff --staged --quiet && echo "No changes" && exit 0
           git commit -q -m "trends: $(TZ=America/New_York date +%Y-%m-%d\ %H%M) ET [skip ci]"
           for k in 1 2 3 4 5; do

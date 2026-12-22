@@ -1,0 +1,49 @@
+{
+  "schema": "valuatio-stakes/v1",
+  "note": "z249 (build order #7 -> #6, TRAPP2-FIRM STATUS §1r entry 7): company equity stakes that no Schedule 13D / 13G shows - Anthropic's owners hold non-voting Class N stock, which needs no 13D / 13G. Share counts from Anthropic's final prospectus (Form 424B4, 2026-11-18), as read by the sources below; pipeline/stakes.py --verify (the SEC run) checks every 'verify' string against the 424B4 itself on EDGAR and records what it found. Cost = cash paid for the stake, as far as the sources itemise it (partial = earlier payments not itemised). The 'web' id links each stake to its Business Web edge (config/web_relationships.json).",
+  "holdings": {
+    "ANT": {
+      "name": "Anthropic", "cik": 2130357, "listing": "Nasdaq (Class A)",
+      "ipo": {"date": "2026-11-19", "price": 83.0, "closed": "2026-11-20"},
+      "filing": {"form": "424B4", "date": "2026-11-18"},
+      "sharesOutstanding": {"value": 13366642276, "asOf": "2026-11-25", "how": "13,219,642,276 after the IPO and the private placement (424B4) + the underwriters' 147,000,000-share option, exercised in full (8-K, 2026-11-25)", "verify": ["13,219,642,276"]},
+      "classes": {"N": "Class N common: no vote except as the law requires; the same dividend and liquidation rights as Class A; becomes Class A when sold to an outside buyer"},
+      "placement": {"date": "2026-11-19", "price": 83.0, "totalUsd": 26000000000, "shares": 313253007, "class": "N", "verify": ["313,253,007"]}
+    }
+  },
+  "stakes": [
+    {"id": "AMZN>ANT", "holder": "AMZN", "holding": "ANT", "web": "R003", "class": "N", "shares": 1936452353,
+     "sharesMax": 3484128662, "maxWhy": "if Amazon's convertible notes converted in full without the ownership cap Amazon chose not to waive (1,547,676,309 more shares)",
+     "cost": {"usd": 18000000000, "partial": false, "how": "about $18 billion invested 2023-2026 (convertible notes and stock), per the final prospectus as Fortune reported it 2026-11-19", "src": "fortune"},
+     "verify": ["1,936,452,353", "3,484,128,662", "1,547,676,309"], "src": ["valueadd", "fourweek"]},
+    {"id": "GOOGL>ANT", "holder": "GOOGL", "holding": "ANT", "web": "R001", "class": "N", "shares": 1774959745,
+     "placementShares": 120481927,
+     "cost": {"usd": 20000000000, "partial": true, "how": "$10 billion cash in April 2026 + $10.0 billion of Class N in the IPO placement (120,481,927 at $83.00); the 2023-2025 investments are not itemised in our sources", "src": "web:R001"},
+     "verify": ["1,774,959,745", "120,481,927"], "src": ["valueadd"]},
+    {"id": "NVDA>ANT", "holder": "NVDA", "holding": "ANT", "web": "R004", "class": "N", "shares": 120481927, "placementShares": 120481927,
+     "cost": {"usd": 9999999941, "partial": false, "how": "120,481,927 Class N at $83.00 in the IPO placement", "src": "valueadd"},
+     "verify": ["120,481,927"], "src": ["valueadd", "roboforex"]},
+    {"id": "AMD>ANT", "holder": "AMD", "holding": "ANT", "web": "R006", "class": "N", "shares": 30120481, "placementShares": 30120481,
+     "cost": {"usd": 2499999923, "partial": false, "how": "30,120,481 Class N at $83.00 in the IPO placement", "src": "valueadd"},
+     "verify": ["30,120,481"], "src": ["valueadd"]},
+    {"id": "AVGO>ANT", "holder": "AVGO", "holding": "ANT", "web": "R007", "class": "N", "shares": 12048192, "placementShares": 12048192,
+     "cost": {"usd": 999999936, "partial": false, "how": "12,048,192 Class N at $83.00 in the IPO placement", "src": "valueadd"},
+     "verify": ["12,048,192"], "src": ["valueadd"]},
+    {"id": "MU>ANT", "holder": "MU", "holding": "ANT", "web": "R008", "class": "N", "shares": 12048192, "placementShares": 12048192,
+     "cost": {"usd": 999999936, "partial": false, "how": "12,048,192 Class N at $83.00 in the IPO placement", "src": "valueadd"},
+     "verify": ["12,048,192"], "src": ["valueadd"]},
+    {"id": "MSFT>ANT", "holder": "MSFT", "holding": "ANT", "web": "R005", "class": "N", "shares": 12048192, "placementShares": 12048192,
+     "cost": {"usd": 999999936, "partial": true, "how": "12,048,192 Class N at $83.00 in the IPO placement; any earlier investment under the 2025 commitment (up to $5 billion) is not itemised in our sources", "src": "valueadd"},
+     "verify": ["12,048,192"], "src": ["valueadd"]},
+    {"id": "TSM>ANT", "holder": "TSM", "holding": "ANT", "web": "R009", "holderEntity": "TSMC Partners", "class": "N", "shares": 6024096, "placementShares": 6024096,
+     "cost": {"usd": 499999968, "partial": false, "how": "6,024,096 Class N at $83.00 in the IPO placement (bought by TSMC Partners)", "src": "valueadd"},
+     "verify": ["6,024,096"], "src": ["valueadd"]}
+  ],
+  "sources": {
+    "valueadd": {"title": "Who owns Anthropic? Biggest shareholders after the IPO (reads the 424B4 of 2026-11-18)", "url": "https://valueaddvc.com/blog/who-owns-anthropic-biggest-shareholders-after-the-ipo", "read": "2026-12-22"},
+    "fourweek": {"title": "Amazon gets 33.9% of Anthropic's Class N at IPO, not 48.2% (S-1/A No. 3, 2026-11-17)", "url": "https://fourweekmba.com/ai-amazon-gets-33-9-of-anthropics-class-n-at-ipo-not-48-2/", "read": "2026-12-22"},
+    "roboforex": {"title": "Who owns Anthropic after the IPO? Amazon and Google LLC hold 28% of the capital (424B4)", "url": "https://roboforex.com/blog/anthropic-ipo/who-owns-anthropic/", "read": "2026-12-22"},
+    "fortune": {"title": "Fortune, 2026-11-19, citing Anthropic's final prospectus (as cross-checked in TRAPP2-FIRM STATUS §1r entry 7, 2026-12-19)", "url": null, "read": "2026-12-19"},
+    "web:R001": {"title": "Business Web edge R001 (config/web_relationships.json): Google's April 2026 commitment and the November placement", "url": null}
+  }
+}

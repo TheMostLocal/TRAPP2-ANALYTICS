@@ -18,6 +18,10 @@
 #  (self-test first: a failure switches only the statements off, SEC_FIN=0); then pipeline/fin_audit.py checks every
 #  equity's statements - SEC, the books' Yahoo files (checked out sparsely: data/financials + master.json), the XTRAPP
 #  fixes - -> data/fin/audit.json, which the Market Wrap reports and the Review hub takes in.
+#  z249 - equity stakes both ways (pipeline/stakes.py, config/stakes.json): the stakes no 13D / 13G shows (Anthropic's
+#  owners from its 424B4) + the Business Web's filing edges, marked to data/sec/shares.json's prices, cash paid vs value vs
+#  gain kept apart -> data/derived/stakes.json; --verify checks every share count against the filing itself on EDGAR
+#  (once per filing). Self-test first; never blocks the commit.
 # ============================================================
 name: SEC filings + short selling
 
@@ -138,6 +142,13 @@ jobs:
           if python tests/test_shares.py; then python pipeline/shares.py || echo "::warning::shares run failed - data/sec/shares.json kept as it was"
           else echo "::warning::shares self-test failed - data/sec/shares.json kept as it was"; fi
         continue-on-error: true
+      - name: Equity stakes both ways - marked to price, checked against the filing (z249; self-test first)
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || vars.SEC_USER_AGENT }}
+        run: |
+          if python tests/test_stakes.py > /tmp/stakes_tests.txt 2>&1; then python pipeline/stakes.py --verify || echo "::warning::stakes.py failed - data/derived/stakes.json kept as it was"
+          else tail -20 /tmp/stakes_tests.txt; echo "::warning::stakes self-test failed - data/derived/stakes.json kept as it was"; fi
+        continue-on-error: true
       - name: FINRA - short volume and short interest (z207; self-test first - paging, newest settlement, split, z)
         env:
           FINRA_CLIENT_ID: ${{ secrets.FINRA_CLIENT_ID }}
@@ -150,7 +161,7 @@ jobs:
         run: |
           git config user.name "valuatio-sec"; git config user.email "actions@github.com"
           rm -rf books
-          for p in data/sec data/short data/fin; do [ -e "$p" ] && git add -A "$p"; done
+          for p in data/sec data/short data/fin data/derived/stakes.json; do [ -e "$p" ] && git add -A "$p"; done   # z249: + stakes
           git diff --staged --quiet && echo "No changes" && exit 0
           git commit -q -m "sec + short: $(TZ=America/New_York date +%Y-%m-%d\ %H%M) ET [skip ci]"
           for k in 1 2 3 4 5; do

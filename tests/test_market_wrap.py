@@ -602,6 +602,13 @@ def test_z247_credit_sentence_in_context():
     assert len(cf) == 1 and cf[0]["text"].startswith("High-yield credit spreads") and "context, not a signal" in cf[0]["text"], cf
     assert [f["kind"] for f in doc["context"]["facts"] if f.get("kind") != "credit"] == [f["kind"] for f in base["context"]["facts"]]
 
+
+def test_z250_no_negative_zero():
+    """The 12-22 1020 ET wrap: '10-year 5.00% (-0 bp)' - a change that rounds to nothing reads 0, never -0."""
+    assert mw.bp(-0.3) == "0 bp" and mw.bp(0.4) == "0 bp" and mw.bp(-0.6) == "-1 bp" and mw.bp(3) == "+3 bp" and mw.bp(None) == "n/a"
+    assert mw.pct(-0.004) == "0.00%" and mw.pct(-0.006) == "-0.01%" and mw.pct(1.234) == "+1.23%" and mw.pct(-0.04, 1) == "0.0%"
+    assert mw.signed(-0.0) == "0.00" and mw.signed(-0.049, 1) == "0.0" and mw.signed(2.5, 1) == "+2.5"
+
 if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)
     ok = fail = 0
     for name, fn in sorted((k, v) for k, v in dict(globals()).items() if k.startswith("test_") and callable(v)):

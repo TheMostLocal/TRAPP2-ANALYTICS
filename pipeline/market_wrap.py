@@ -93,7 +93,7 @@ if os.environ.get("WRAP_OFFLINE") != "1":
     except Exception:                             # noqa: BLE001 - GitHub only
         t21_mirror = None
 
-BUILD = "z239"
+BUILD = "z250"                    # z250: no negative zero in a signed figure ("-0 bp"); z239 before
 SCHEMA = "valuatio-market-wrap/v1"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -317,12 +317,19 @@ def _num(v):
         return None
 
 
+def signed(v, nd=2):
+    """z250: a signed number at nd decimals with no negative zero - a change that rounds to nothing reads '0' (the 12-22
+    1020 ET wrap: '10-year 5.00% (-0 bp)')."""
+    r = round(float(v), nd)
+    return f"{0.0:.{nd}f}" if r == 0 else f"{r:+.{nd}f}"
+
+
 def pct(v, nd=2):
-    return "n/a" if v is None else f"{v:+.{nd}f}%"
+    return "n/a" if v is None else f"{signed(v, nd)}%"
 
 
 def bp(v):
-    return "n/a" if v is None else f"{v:+.0f} bp"
+    return "n/a" if v is None else f"{signed(v, 0)} bp"
 
 
 def usd(v):
@@ -865,7 +872,7 @@ def bullets(kind, rows, stats, opt, macro, bot, quant, internals=None, flows=Non
         if bot.get("pnl") is not None:
             s = f"Bot: {usd(bot['pnl'])} ({pct(bot.get('ret'))})"
             if bot.get("vsSpx") is not None:
-                s += f" vs the S&P 500 {pct((r.get('^GSPC') or {}).get('chg'))} -> {bot['vsSpx']:+.2f} pts"
+                s += f" vs the S&P 500 {pct((r.get('^GSPC') or {}).get('chg'))} -> {signed(bot['vsSpx'])} pts"
         else:
             s = "Bot: P&L n/a"
         s += f" · {bot.get('opened', 0)} opened, {bot.get('closed', 0)} closed"
@@ -1057,7 +1064,7 @@ def build_checks(now, S, state, tl, th, health, mk, periods, macro, quad, cert, 
                            "TRAPP2-OPTIONS market.json - the chains refresh during the session.", asOf=opt.get("asOf")))
         else:
             out.append(chk("markets.vix_iv", "ok" if abs(dlt) <= 8 else "watch", "Options",
-                           f"VIX {vx['close']:.2f} vs the options desk's index IV {o['indexIV'] * 100:.1f}% ({dlt:+.1f} pts)",
+                           f"VIX {vx['close']:.2f} vs the options desk's index IV {o['indexIV'] * 100:.1f}% ({signed(dlt, 1)} pts)",
                            "VIX prices the whole S&P 500 strip (skew included), so it usually sits a few points above at-the-money "
                            "IV; more than 8 points apart means one of the two reads is off.", gap=round(dlt, 2)))
 

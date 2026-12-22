@@ -262,6 +262,17 @@ def test_trends_workflow_runs_it_before_the_wrap_and_commits_it():
     assert "python tests/test_credit_context.py" in wf and "git add data/derived/credit_context.json" in wf
 
 
+
+def test_z250_recession_clause_reads_its_own_share():
+    """The 12-22 1020 ET wrap read 'after 1 of them (10% of all days)', as if the 10% were the 1 - now the episodes' own
+    share beside the base rate."""
+    r = {"n": 25, "atStart": 1, "newWithin12m": 1, "allDays": {"n": 9000, "newWithin12mShare": 0.1012}}
+    assert cc.recession_clause(r, 25) == "; a new recession began within a year after 1 of them (4%), against 10% of all days"
+    assert cc.recession_clause({**r, "n": 24}, 25) == ("; a new recession began within a year after 1 of the 24 with a year of "
+                                                       "history after them (4%), against 10% of all days")
+    assert cc.recession_clause({**r, "allDays": {}}, 25).endswith("after 1 of them (4%)")
+    assert cc.recession_clause({"n": 0}, 25) == ""
+
 if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)
     ok = fail = 0
     for name, fn in sorted((k, v) for k, v in dict(globals()).items() if k.startswith("test_") and callable(v)):

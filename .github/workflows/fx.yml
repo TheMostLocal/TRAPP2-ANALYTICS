@@ -1,0 +1,56 @@
+# ============================================================
+#  >>> DESTINATION: TheMostLocal/TRAPP2-ANALYTICS
+#  >>> FILE PATH:   .github/workflows/fx.yml
+#  z251 - OFFICIAL FX (pipeline/fx_official.py, build order #23): the ECB's euro reference rates (14:15 CET, every TARGET
+#  working day) -> data/fx/official.json (USD per unit for ~30 currencies, TRAPP2-1's rates.json shape) and
+#  data/fx/history/<PAIR>.json (the 28 pairs the app lists, from 2016), checked against the Federal Reserve's H.10 noon
+#  rates (FRED). The app and the bot fall back to these when TRAPP2-1's rates or FX histories are missing or older.
+#  Runs after the ECB publishes (~13:15 UTC in winter, 12:15 in summer) and again later as a retry; on merge too, so the
+#  files exist right away. No commit when nothing changed. Never touches other data.
+#  Secret (optional): FRED_API_KEY - the check reads FRED's public CSV without it.
+# ============================================================
+name: FX - official reference rates
+
+on:
+  schedule:
+    - cron: '50 14 * * 1-5'    # 0950 EST / 1050 EDT - after the ECB's 14:15 CET fixing either way
+    - cron: '20 20 * * 1-5'    # 1520 EST / 1620 EDT - a retry
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'pipeline/fx_official.py'
+      - '.github/workflows/fx.yml'
+
+concurrency:
+  group: analytics-fx
+  cancel-in-progress: false
+
+jobs:
+  fx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Self-test (offline, < 1 s)
+        run: python tests/test_fx_official.py
+      - name: ECB reference rates (+ FRED H.10 check)
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: python pipeline/fx_official.py
+      - name: Commit & push
+        run: |
+          git config user.name "valuatio-fx"; git config user.email "actions@github.com"
+          [ -e data/fx ] && git add -A data/fx
+          git diff --staged --quiet && echo "No changes" && exit 0
+          git commit -q -m "fx: ECB reference rates $(python -c "import json;print(json.load(open('data/fx/official.json'))['latestDate'])") $(TZ=America/New_York date +%Y-%m-%d\ %H%M) ET [skip ci]"
+          for k in 1 2 3 4 5; do
+            if git push -q origin HEAD:main; then echo "pushed (attempt $k)"; exit 0; fi
+            git fetch -q origin main; git merge -X ours origin/main --no-edit -q || true; sleep $((k * 3))
+          done
+          echo "::warning::push failed after 5 attempts"

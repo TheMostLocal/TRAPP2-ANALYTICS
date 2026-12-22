@@ -135,10 +135,12 @@ TITLE_MAP = [  # (regex, canonical) - first match wins per fragment
     (r"\bchief compliance officer\b", "Chief Compliance Officer"),
     (r"\bchief (?:information|digital) officer\b|\bcio\b", "CIO"),
     (r"\bchief human resources officer\b|\bchief people officer\b", "CHRO"),
+    (r"\bvice[\s-]*chair(?:man|woman|person)?\b|\bv\.?\s*chair(?:man|woman|person)?\b", "Vice Chair"),   # z264: not the Chair
     (r"\b(?:executive\s+)?chair(?:man|woman|person)?(?:\s+of\s+the\s+board)?\b", "Chair"),
     (r"\blead independent director\b", "Lead Independent Director"),
-    (r"\bmember of the (?:company's\s+)?board\b|\bdirector\b|\bboard of directors\b|\bboard\b", "Director"),
-    (r"\bpresident\b", "President"),
+    (r"\bmember of the (?:company's\s+)?boards?\b|\bdirector\b|\bboard of directors\b|\bboards?\b", "Director"),
+    (r"\bpres(?:ident)?\b", "President"),                         # z264: + 'Pres.' (Form 4: 'EVP, Pres. & CEO, BDS')
+    (r"\bchief of staff\b|^cos\.?$", "Chief of Staff"),             # z264: 'SVP, COS to the Chairman & CEO' (MSI)
     (r"\btreasurer\b", "Treasurer"),
     (r"\bsecretary\b", "Secretary"),
 ]
@@ -146,41 +148,203 @@ UNIQUE = {"CEO", "CFO", "COO", "CAO", "CTO", "General Counsel", "Chair", "Presid
           "Chief Compliance Officer", "CIO", "CHRO", "Treasurer", "Lead Independent Director"}
 
 
-def canon_titles(title):
+# z264: A UNIT'S HEAD IS NOT THE COMPANY'S. Form 4 titles name the business unit a CEO / President runs - 'EVP, Pres. &
+# CEO, BDS' (Boeing's defense unit), 'Chief Executive Officer, Optum', 'CEO-Americas', 'CEO of Business Group', 'Hilltop
+# Securities CEO' - and the parser kept only 'CEO': on 12-22, 62 companies' leadership showed two or more current CEOs
+# (BA four), and the management score read a unit head's purchase as 'the CEO / CFO bought shares' and an 8-K naming one
+# leaving as a CEO departure. Such a title is now 'CEO, BDS' (not one of UNIQUE: no succession inferred from it, not the
+# CEO in the score). Not units: the company itself ('of the Company', 'the Corporation and the Bank', its name, ticker,
+# acronym, or a former name with its leading word - 'Tempur Sealy' at Somnigroup; 'Reinsurance' alone at Everest is a
+# unit), filing words ('10% owner', '(PAO)'), titles ('GM', 'Co-Founder') and qualifiers ('Designate', 'Contracted').
+# Also: a staff role 'to' the CEO ('COS to the Chairman & CEO', 'Exec. Advisor to CEO') is that staff role; 'Vice Chair'
+# is not the Chair; 'Pres.' is President; a title runs past 'U.S.' and stops at a second appointee ('... and Sandeep
+# Bharathi to President, Data Center Group') and at 'upon'. leadership_timeline names the one director among unit heads
+# the CEO when no one holds the plain title ('director, CEO, UHG' - UnitedHealth Group itself).
+_UNITABLE = {"CEO", "Co-CEO", "President", "COO", "CFO"}
+_SHARE = {"CEO", "Co-CEO", "President", "COO", "Chair"}  # 'President and CEO - PAM': the pair shares the unit; a CFO doesn't
+                                                          # ('Co-Chair and COO of Warner Chappell Music': the unit's chair)
+_VP = r"vice[\s-]+pres(?:ident)?\b|\b[esa]?vp\b|\bsevp\b|\b[es]\.\s*v\.\s*p\b|\bv\.\s*p\b"
+_VP_NOT = r"chief|officer|counsel|\b(?:ceo|cfo|coo|cao|cto|cio|clo|cso|cmo|chro)\b"
+_NOT_UNIT = re.compile(r"^(?:\d+\s*%\s*owner|owner|director|officer|other|see remarks|remarks?|peo|pfo|pao|"
+                       r"principal (?:executive|financial|accounting) officer|n/?a|none)$", re.I)
+_SELF_W = r"(?:company|corporation|registrant|bank|firm|partnership|trust|fund|board(?:\s+of\s+directors)?|issuer|parent|" \
+          r"holding\s+company|operating\s+partnership|general\s+partner|gp)"     # an MLP's general partner's officers are its own
+_SELF = re.compile(rf"^(?:(?:the|its|our)\s+)?{_SELF_W}(?:\s*(?:,|and|&)\s*(?:(?:the|its|our)\s+)?{_SELF_W})*$", re.I)
+_STAFF_TO = re.compile(r"\b(chief of staff|cos|(?:special |executive )?assistant|advis[eo]r|counselor)\s+(?:to|for)\s+"
+                       r"(?:the\s+)?(?=chair|ceo|chief|president|pres\b|board|company|founder)\S.*$", re.I)
+_TITLE_WORD = re.compile(r"^(?:chief|head|vice|exec(?:utive)?|senior|sr|snr|[esa]?vp|sevp|gm|general\s+manager|treasurer|"
+                         r"secretary|controller|contr|director|member|co-?founder|founder|designate|elect|nominee|c[a-z]{1,3}o|"
+                         r"pao|peo|pfo|pres(?:ident)?|chair\w*|officer|trustee|advis[eo]r|counsel|in\s+each|respectively|"
+                         r"each|both|a|an|as|and|s?md|managing\s+director|senior\s+managing)\b", re.I)
+_QUAL = {"group", "global", "corporate", "executive", "exec", "senior", "sr", "snr", "jr", "deputy", "principal", "chief",
+         "interim", "acting", "co", "joint", "the", "our", "its", "company", "worldwide", "vice", "and", "former", "founding",
+         "founder", "managing", "sole", "president", "pres", "chair", "chairman", "chairwoman", "chairperson", "board", "of",
+         "evp", "svp", "sevp", "vp", "avp", "gvp", "v", "p", "e", "s", "contracted", "contract", "designate", "designated",
+         "elect", "incoming", "outgoing", "retiring", "emeritus", "honorary", "lead", "non", "independent", "operating",
+         "financial", "a", "an", "as", "new", "permanent", "temporary", "named", "officer"}
+_CORP_WORDS = {"inc", "incorporated", "corp", "corporation", "co", "company", "companies", "cos", "ltd", "limited", "plc",
+               "llc", "lp", "sa", "ag", "nv", "se", "the", "of", "and", "holdings", "holding", "group", "trust", "de", "bank",
+               "bancorp", "bancorporation", "bancshares", "bankshares", "financial", "na", "national", "association"}
+
+
+_LEGAL = {"inc", "incorporated", "corp", "corporation", "co", "company", "ltd", "limited", "plc", "llc", "lp", "sa", "ag",
+          "nv", "se", "de", "the", "of", "and"}
+
+
+def _core_words(s):
+    return {w for w in re.findall(r"[a-z0-9]+", str(s or "").lower().replace("&", " and ")) if w not in _CORP_WORDS}
+
+
+def _entity(entity):
+    """-> ([current names], [former names]) from a name, a list of names, or {"names": [...], "former": [...]}."""
+    if isinstance(entity, dict):
+        return [n for n in entity.get("names") or [] if n], [n for n in entity.get("former") or [] if n]
+    return ([entity] if isinstance(entity, str) and entity else [n for n in (entity or []) if n]), []
+
+
+def _is_own_name(q, names):
+    """z264: q names the company itself - its words are all in one of its names and include that name's first word
+    ('Tempur Sealy' at SOMNIGROUP, formerly TEMPUR SEALY INTERNATIONAL); 'Reinsurance' alone does not name EVEREST
+    REINSURANCE GROUP (Everest's former name) - it names a unit."""
+    cq = _core_words(q)
+    for n in names:
+        cn = [w for w in re.findall(r"[a-z0-9]+", str(n or "").lower().replace("&", " and ")) if w not in _CORP_WORDS]
+        if cq and cn and cq <= set(cn) and cn[0] in cq:
+            return True
+    return False
+
+
+def _initials(name):
+    """'UnitedHealth Group Inc' -> {'UHGI', 'UHG', 'UH'} - the company's own acronyms ('CEO, UHG' is not a unit)."""
+    ws = re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+", re.sub(r"[^A-Za-z0-9 ]", " ", str(name or "")))
+    out = set()
+    for drop in (set(), _LEGAL, _LEGAL | {"group", "holdings", "holding"}):
+        k = "".join(w[0].upper() for w in ws if w.lower() not in drop)
+        if len(k) >= 2:
+            out.add(k)
+    return out
+
+
+def _unit_label(q, entity=None, cased=True):
+    """z264: the business unit `q` names beside a CEO / President / COO / CFO title, cleaned - or None when it is the
+    company itself (or its ticker / former name), a filing word ('10% owner'), another title, a qualifier ('Designate',
+    'Contracted') or nothing. `entity`: the company's names; cased: the title had capitals (then a unit starts with one)."""
+    q = re.sub(r"\([^)]*\)?", " ", str(q or ""))                  # '(PAO)', '(the "Company")'
+    q = re.sub(r"\s+", " ", q).strip()
+    q = re.sub(r"^[\s,.\-\u2013\u2014:]+", "", q)
+    if re.match(r"^(?:&|and\b)", q, re.I):
+        return None                                               # '& Co-RMD': another title, not a unit
+    q = re.sub(r"^(?:gm|general\s+manager)\b\s*(?:,|&|and|of|-)?\s*", "", q, flags=re.I)   # 'Pres GM Networking'
+    q = re.split(r"\s+(?:and\s+)?(?:as|to\s+serve|to\s+be|effective|with\s+effect|who|which|where|while|until|following|"
+                 r"in\s+(?:each|connection|addition))\b", q, 1, flags=re.I)[0]     # 'of the Bank and as a member of ...'
+    q = re.sub(r"^(?:of|for|at|in)\s+", "", q, flags=re.I)
+    q = re.sub(r"^(?:the\s+)?(?:company|corporation|registrant)(?:'s|\u2019s)\s+", "", q, flags=re.I)
+    if not _SELF.match(q):
+        q = re.sub(r"^(?:its|our|the)\s+(?=\S)", "", q, flags=re.I)
+    q = q.strip(" ,.;:-*")
+    if not q or len(q) > 80 or _NOT_UNIT.match(q) or _SELF.match(q) or _TITLE_WORD.match(q):
+        return None
+    if cased and not re.match(r"[A-Z0-9]", q):
+        return None                                               # 'in each case effective', 'contingent'
+    cur, former = _entity(entity)
+    tail = re.match(r"(.+?)\s+(?:of|at)\s+(.+)$", q)
+    if tail and (_SELF.match(tail.group(2)) or _is_own_name(tail.group(2), cur + former)):
+        q = tail.group(1).strip(" ,.;:-")                         # 'Product and Technology of Workday' -> the unit alone
+    words = set(re.findall(r"[a-z0-9]+", q.lower()))
+    if not words or words <= _QUAL:
+        return None
+    if _is_own_name(q, cur + former):
+        return None                                               # the company's own name, ticker or former name
+    if cur and re.fullmatch(r"[A-Z]{2,6}", q) and q in set().union(*[_initials(n) for n in cur]):
+        return None                                               # its acronym ('UHG' at UnitedHealth Group); not a former
+                                                                  # name's ('UHC' was UNITED HEALTHCARE CORP - now a unit)
+    return q if _core_words(q) else None
+
+
+def _frag_title(raw):
+    """(title, match) for one fragment of a title string - the z219 rules; (None, None) when it names no title."""
+    f = raw.lower()
+    if re.search(_VP, f) and not re.search(_VP_NOT, f):
+        got = re.sub(r"^(?:as|the|its|our)\s+", "", raw.strip("."), flags=re.I)
+        got = got[:1].upper() + got[1:]
+        return got.replace("evp", "EVP").replace("svp", "SVP").replace("Evp", "EVP").replace("Svp", "SVP"), None
+    for rx, c in TITLE_MAP:
+        m = re.search(rx, f)
+        if m:
+            if c == "Director" and re.search(r"\b(?:non-)?executive vice president|" + _VP, f):
+                break
+            return c, m
+    if re.search(r"vice president|\bevp\b|\bsvp\b|officer|head of|controller", f):
+        return raw.strip(".").title().replace("Evp", "EVP").replace("Svp", "SVP"), None
+    return None, None
+
+
+def canon_titles(title, entity=None):
     """'President, Chief Executive Officer and a member of the Board' -> ['President', 'CEO', 'Director'];
-    'Interim Chief Executive Officer' -> ['Interim CEO']. Unknown text -> itself (trimmed) so nothing is lost."""
+    'Interim Chief Executive Officer' -> ['Interim CEO']. Unknown text -> itself (trimmed) so nothing is lost.
+    z264: a unit head keeps the unit - 'EVP, Pres. & CEO, BDS' -> ['EVP', 'President, BDS', 'CEO, BDS']."""
     t = re.sub(r"\s+", " ", str(title or "")).strip(" ,.;")
     if not t:
         return []
-    out = []
-    for frag in re.split(r",|;|\band\b|&|/", t, flags=re.I):
-        f = frag.strip().lower()
-        if not f or f in ("a", "the", "its"):
-            continue
-        interim = "interim" in f or "acting" in f
-        got = None
-        if re.search(r"vice\s+president|\bevp\b|\bsvp\b", f) and not re.search(r"chief|officer|counsel", f):
-            got = re.sub(r"^(?:as|the|its|our)\s+", "", frag.strip().strip("."), flags=re.I)
-            got = got[:1].upper() + got[1:]
-            got = got.replace("evp", "EVP").replace("svp", "SVP").replace("Evp", "EVP").replace("Svp", "SVP")
-        for rx, c in ([] if got else TITLE_MAP):
-            if re.search(rx, f):
-                got = c
-                break
-        if got == "Director" and re.search(r"\b(?:non-)?executive vice president|vice president|\bevp\b|\bsvp\b", f):
-            got = None
-        if got is None:
-            if re.search(r"vice president|\bevp\b|\bsvp\b|officer|head of|controller", f):
-                got = frag.strip().strip(".").title().replace("Evp", "EVP").replace("Svp", "SVP")
-            elif out and re.search(r"(?:^|\s)(?:EVP|SVP|Vice President)$", out[-1]) and re.match(r"^[a-z][a-z &\-]{2,40}$", f) \
-                    and f not in ("sec", "secretary"):
-                out[-1] = out[-1] + ", " + frag.strip().title()          # 'EVP, Operations'
+    t = _STAFF_TO.sub(lambda m: m.group(1), t).strip(" ,.;")      # z264: 'COS to the Chairman & CEO' -> 'COS'
+    cased = t != t.lower()
+    out, pending = [], []          # pending: the previous group's unit-qualifiable titles without a unit (indices in out)
+    for grp in re.split(r"[,;]", t):
+        parts = re.split(r"(\band\b|&|/)", grp, flags=re.I)
+        frags, seps = parts[0::2], parts[1::2]
+        info = [_frag_title(fr.strip()) if fr.strip() and fr.strip().lower() not in ("a", "the", "its") else (None, None)
+                for fr in frags]
+        added, n_titles, consumed, shared = [], 0, False, None
+        for k, fr in enumerate(frags):
+            raw = fr.strip()
+            got, m = info[k]
+            if got is None:
+                f = raw.lower()
+                if raw and out and re.search(r"(?:^|\s)(?:EVP|SVP|Vice President)$", out[-1]) and \
+                        re.match(r"^[a-z][a-z &\-]{2,40}$", f) and f not in ("sec", "secretary"):
+                    out[-1] = out[-1] + ", " + raw.title()                # 'EVP, Operations'
+                    consumed = True
                 continue
-            else:
-                continue
-        got = ("Interim " + got) if interim and not got.startswith("Interim") else got
-        if got not in out:
-            out.append(got)
+            interim = "interim" in raw.lower() or "acting" in raw.lower()
+            unit = None
+            if got in _UNITABLE and m is not None:
+                after = raw[m.end():] + fr[len(fr.rstrip()):]
+                for kk in range(k + 1, len(frags)):              # the rest of the group, up to the next title
+                    if info[kk][0] is not None:
+                        break
+                    after += seps[kk - 1] + frags[kk]
+                if re.sub(r"[\s\-\u2013\u2014:.,]", "", after):
+                    unit = _unit_label(after, entity, cased)
+                before = raw[:m.start()]
+                bw = set(re.findall(r"[a-z]+", before.lower()))
+                if not unit and bw and got == "President" and "group" in bw and bw <= _QUAL:
+                    unit = "Group"                                # 'Group President' heads a business group
+                elif not unit and bw - _QUAL and not re.search(r"\b(?:to|as|of|for|and|the|a|an|is|was|be|named|appointed|"
+                                                              r"promoted|elected|serve|serving)\s*$", before, re.I):
+                    unit = _unit_label(before, entity, cased)    # 'Hilltop Securities CEO', 'PrimeLending President'
+                if unit and unit != "Group" and got in _SHARE:
+                    shared = shared or unit
+            got = ("Interim " + got) if interim and not got.startswith("Interim") else got
+            if unit:
+                got = f"{got}, {unit}"
+            if got not in out:
+                out.append(got)
+                added.append(len(out) - 1)
+            n_titles += 1
+        if n_titles == 0 and not consumed and grp.strip():
+            if re.fullmatch(r"\s*(?:gm|general\s+manager)\.?\s*", grp, re.I):
+                continue                           # 'EVP, Pres, GM, Server': the unit comes after the GM
+            u = _unit_label(grp, entity, cased)    # a group with no title: the unit of the titles just before it
+            if u and pending:
+                for ix in pending:
+                    out[ix] = f"{re.sub(r', Group$', '', out[ix])}, {u}"   # 'Group President, Americas'
+            pending = []
+        else:
+            if shared:                                            # 'President and CEO - PAM', 'Pres/CEO Prov Protection Plus'
+                for ix in added:
+                    if re.sub(r", Group$", "", base_title(out[ix])) in _SHARE:
+                        out[ix] = f"{re.sub(r', Group$', '', out[ix])}, {shared}"
+            pending = [ix for ix in added if re.sub(r", Group$", "", base_title(out[ix])) in _UNITABLE | {"Chair"}]
     return out
 
 
@@ -271,7 +435,10 @@ _NM = r"(?:(?:Mr|Ms|Mrs|Dr)\.\s+)?((?:[A-Z][a-zA-Z'’\-]+|[A-Z]\.)(?:\s+(?:[A-Z
 _AGE = r"(?:,\s*(?:age\s*)?\d{2}(?:\s*years old)?,?)?"
 _OF = r"(?:as\s+|to\s+(?!the\s+Board)(?=[A-Z]|the\s+|its\s+|interim|acting)|to\s+serve\s+as\s+|to\s+the\s+(?:position|role|office)s?\s+of\s+|to\s+the\s+positions?\s+of\s+|to\s+be\s+(?:the\s+)?)"
 _POSS = r"(?:the\s+Company's\s+|its\s+|our\s+|the\s+|[A-Z][A-Za-z&.\-]+(?:\s+[A-Z][A-Za-z&.\-]+)?(?:'s|’s)\s+)?"
-_TITLE = r"((?:interim\s+|acting\s+)?[A-Za-z][A-Za-z ,&'’\-]{2,160}?)(?=,?\s+(?:effective|with\s+effect|as\s+of|following|while|until|subject|pending|replacing|succeeding|to\s+succeed|which|who|in\s+(?:connection|addition)|on\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)|from\s+which)\b|[.;:(]|$)"
+_TITLE = r"((?:interim\s+|acting\s+)?[A-Za-z][A-Za-z ,&'’.\-]{2,160}?)(?=,?\s+(?:effective|upon|with\s+effect|as\s+of|following|while|until|subject|pending|replacing|succeeding|to\s+succeed|which|who|in\s+(?:connection|addition)|on\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)|from\s+which)\b|(?<!\b[A-Z])\.|[;:(]|$)"
+_NEXT_PERSON = re.compile(r"\s+and\s+(?:(?:Mr|Ms|Mrs|Dr)\.\s+)?(?!(?:Chief|Executive|Senior|Vice|President|Chair|Director|"
+                          r"Interim|Acting|General|Principal|Co-|Group|Global|Head|Treasurer|Secretary)\b)[A-Z][a-zA-Z'’\-]+"
+                          r"(?:\s+(?:[A-Z]\.|[A-Z][a-zA-Z'’\-]+)){0,3}\s+(?:to|as)\s+.*$")    # z264: a second appointee's clause
 NOT_NAME = re.compile(r"\b(Board|Company|Corporation|Inc|Committee|Chief|Officer|President|Director|Directors|Executive|Vice|Item|Form|Exhibit|Section|Plan|Agreement|Report|Securities|Exchange|Compensation|Nominating|Governance|Audit|Annual|Meeting|Shareholders|Stockholders|The|On|In|As|Effective|Pursuant|Following)\b")
 WORDS = r"(?:the\s+)?(?:resignation|retirement|departure|notice\s+of\s+(?:resignation|retirement))"
 PATTERNS = [   # (regex, action) - checked on each sentence; the name group 1, the title group 2 when present
@@ -311,7 +478,7 @@ def _ok_name(n):
     return 2 <= len(toks) <= 6 and sum(1 for w in toks if len(w.strip(".")) > 1) >= 2
 
 
-def parse_502(text, filed=None, acc=None, event_date=None, company=None):
+def parse_502(text, filed=None, acc=None, event_date=None, company=None, entity=None):
     """The changes an Item 5.02 announces -> ([{name, key, action, titles[], interim, effective, sentence}], recognised?).
     action: appointed / elected / reinstated / resigned / terminated / not standing. Compensation-only 5.02 (5.02(e))
     -> no changes and recognised True (nothing to change in the leadership table, the text is kept by the caller)."""
@@ -340,7 +507,8 @@ def parse_502(text, filed=None, acc=None, event_date=None, company=None):
                     continue
                 if not _ok_name(nm):
                     continue
-                titles = canon_titles(title)
+                title = _NEXT_PERSON.split(title, 1)[0]            # z264: '... and Sandeep Bharathi to President, Data Center Group'
+                titles = canon_titles(title, entity)              # z264: a unit head keeps the unit
                 if not titles and action in ("elected",):
                     titles = ["Director"]
                 k = (name_key(nm), action, tuple(titles))
@@ -568,7 +736,7 @@ def parse_instance(xml_bytes, excerpt=700):
 
 
 # ------------------------------------------------------------------------------------------- leadership timeline
-def leadership_timeline(events, f4, f144, plans=None, today=None):
+def leadership_timeline(events, f4, f144, plans=None, today=None, entity=None):
     """One company's leadership, built from its filings. 8-K 5.02 events lead; Form 4 titles, Form 144 relationships
     and 10-Q plan titles fill in who holds what when no 8-K says so.
     events: [{name, key, action, titles[], interim, effective, acc, filed}] (8-K)
@@ -628,7 +796,7 @@ def leadership_timeline(events, f4, f144, plans=None, today=None):
         p = person(k, nm, t.get("ownerCik"))
         f = p.setdefault("form4", {"first": t.get("date"), "last": t.get("date"), "titles": []})
         f["last"] = max(f["last"] or "", t.get("date") or "")
-        for ti in canon_titles(t.get("role") or "") or ([t.get("role")] if t.get("role") and "10%" not in t.get("role") else []):
+        for ti in canon_titles(t.get("role") or "", entity) or ([t.get("role")] if t.get("role") and "10%" not in t.get("role") else []):
             if ti and ti not in f["titles"]:
                 f["titles"].append(ti)
         if "10% owner" in (t.get("role") or ""):
@@ -667,9 +835,21 @@ def leadership_timeline(events, f4, f144, plans=None, today=None):
                 p["roles"].append({"title": r.title(), "kind": "director" if "director" in r.lower() else "officer",
                                    "status": "reported", "start": None, "end": None, "source": "Form 144", "asOf": p["sold144"]["last"]})
         if not p["roles"] and p.get("plans"):                       # the 10-Q's plan table names the title
-            for ti in canon_titles(next((x.get("title") for x in p["plans"] if x.get("title")), "")):
+            for ti in canon_titles(next((x.get("title") for x in p["plans"] if x.get("title")), ""), entity):
                 p["roles"].append({"title": ti, "kind": kind_of(ti), "status": "reported", "start": None, "end": None,
                                    "source": "10-Q", "asOf": max((x.get("adopted") or x.get("terminated") or "") for x in p["plans"]) or None})
         for r in p["roles"]:
             r.setdefault("kind", kind_of(r["title"]))
+    # z264: no one holds the plain CEO title, but exactly one unit head is also a director - that is the company's CEO
+    # writing its own name short ('director, CEO, UHG' at UnitedHealth Group beside 'CEO, Optum' and 'CEO, UHC')
+    live = lambda r: r.get("status") != "former"                     # noqa: E731
+    if not any(live(r) and base_title(r["title"]) == "CEO" for p in people.values() for r in p["roles"]):
+        heads = [(p, r) for p in people.values() for r in p["roles"]
+                 if live(r) and base_title(r["title"]).startswith("CEO, ")
+                 and any(live(x) and x["title"] == "Director" for x in p["roles"])]
+        if len(heads) == 1:
+            p, r = heads[0]
+            r["unitAsFiled"] = r["title"].split(", ", 1)[1]
+            r["title"] = ("Interim CEO" if r["title"].startswith("Interim") else "CEO")
+            r["kind"] = kind_of(r["title"])
     return {"people": people, "changes": sorted(changes, key=lambda c: c["date"] or "", reverse=True)}

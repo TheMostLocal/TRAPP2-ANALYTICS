@@ -133,12 +133,14 @@ def sync(docs, db, since=None, all_=False):
     sent = {t: 0 for t in ORDER}
     tick = [t for t, d in sorted(docs.items()) if all_ or changed(d, since)]
     batch = {t: [] for t in ORDER}
-    role_sets = {}
+    role_sets, event_sets = {}, {}
     for t in tick:
         rows = rows_for(t, docs[t])
         for k in ORDER:
             batch[k] += rows[k]
         role_sets[t] = [r["role_id"] for r in rows["leadership_roles"]]
+        event_sets[t] = ([r["event_id"] for r in rows["leadership_events"]],
+                         sorted({r["acc"] for r in rows["leadership_events"] if r.get("acc")}))
     pk = {}
     for x in batch["leadership_people"]:
         old = pk.get(x["person_key"])
@@ -162,6 +164,16 @@ def sync(docs, db, since=None, all_=False):
                     db.delete(k, q)
                 except Exception as e:
                     log(f"::warning::roles cleanup {t}: {e}")
+        if k == "leadership_events":                      # z264: an event read again with new titles has a new id - the
+            for t, (ids, accs) in event_sets.items():     # old row of the same filing goes (filings no longer held stay)
+                if not accs:
+                    continue
+                q = ("ticker=eq." + urllib.parse.quote(t) + "&acc=in.(" + ",".join('"' + a.replace('"', '') + '"' for a in accs) + ")"
+                     + "&event_id=not.in.(" + ",".join('"' + i.replace('"', '') + '"' for i in ids) + ")")
+                try:
+                    db.delete(k, q)
+                except Exception as e:
+                    log(f"::warning::events cleanup {t}: {e}")
         if batch[k]:
             db.upsert(k, batch[k], KEYS[k])
             sent[k] = len(batch[k])

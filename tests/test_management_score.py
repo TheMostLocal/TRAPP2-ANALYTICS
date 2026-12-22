@@ -101,4 +101,22 @@ d5 = dict(d, ticker="JJJ", k502=d["k502"][:1], k502Review=[{"eventDate": "2026-0
 r = ms.score_company(d5, TODAY)
 check("retention", any(x["kind"] == "pay" for x in r["reasons"]), r["reasons"])
 
+# 13. z264: a unit head is not the CEO - an 8-K naming one leaving is no 'CEO left', a unit head's buy no 'CEO / CFO bought'
+check("unit title set", ms._title_set(["EVP", "CEO, Boeing Commercial Airplanes"]) == set() and ms._title_set(["Interim CEO"]) == {"CEO"}
+      and ms._title_set(["President", "CEO"]) == {"CEO"})
+d6 = {"ticker": "BA", "cik": 12927, "k502Seen": {}, "events": [], "insiderTx": [],
+      "k502": [{"name": "Stephanie Pope", "action": "resigned", "titles": ["Executive Vice President", "CEO, Boeing Commercial Airplanes"],
+                "effective": "2026-12-01", "filed": "2026-12-02", "acc": "0000012927-26-000099", "sentence": "Ms. Pope resigned."}]}
+r = ms.score_company(d6, TODAY)
+check("unit head leaving", not any("CEO left" in x["text"] or "no permanent CEO" in x["text"] for x in r["reasons"]), r["reasons"])
+unit_buy = [tx("2026-11-0%d" % (i + 1), "P", f"Buyer{i}", role="director") for i in range(2)] + \
+           [tx("2026-11-09", "P", "Pope Stephanie F", role="EVP, Pres. & CEO, BCA")]
+r = ms.score_company({"ticker": "BAB", "cik": 10, "events": [], "insiderTx": unit_buy}, TODAY)
+check("unit head buy", not any("the CEO / CFO bought" in x["text"] for x in r["reasons"]), r["reasons"])
+lead_doc = {"leadership": {"people": {"hemsley-stephen": {"name": "Stephen J Hemsley", "roles": [{"title": "CEO", "status": "reported"}]}}}}
+check("the director rule's CEO", ms._ceo_cfo("director, CEO, UHG", lead_doc, "HEMSLEY STEPHEN J") is True
+      and ms._ceo_cfo("Chief Executive Officer, Optum") is False and ms._ceo_cfo("Chair and CEO") is True
+      and ms._ceo_cfo("CEO Americas Kloeckner Metals") is False and ms._ceo_cfo("Sr. V.P. CFO") is True)
+check("vice chair", ms._title_set(["Vice Chair"]) == set() and ms._title_set(["Chair", "CEO"]) == {"Chair", "CEO"})
+
 print(f"{ok} passed")

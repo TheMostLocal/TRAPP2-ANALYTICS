@@ -92,13 +92,14 @@ def filing_url(cik, acc, doc=None):
 
 
 def _title_set(titles):
-    t = " ".join(titles or []).upper()
+    # z264: a unit head ('CEO, BDS', 'President and CEO of Boeing Global Services') is not the company's CEO
+    t = " ".join(x for x in (titles or []) if ", " not in re.sub(r"^(?:Interim|Acting)\s+", "", str(x))).upper()
     out = set()
     if re.search(r"\bCEO\b|CHIEF EXECUTIVE", t):
         out.add("CEO")
     if re.search(r"\bCFO\b|CHIEF FINANCIAL", t):
         out.add("CFO")
-    if re.search(r"\bCHAIR", t):
+    if re.search(r"(?<!VICE )(?<!VICE-)\bCHAIR", t):                # z264: a Vice Chair is not the Chair
         out.add("Chair")
     return out
 
@@ -109,9 +110,22 @@ def _is_officer_role(role):
                         or "vp" in r or "vice president" in r or "general counsel" in r or "treasurer" in r or "secretary" in r)
 
 
-def _ceo_cfo(role):
-    r = (role or "").lower()
-    return bool(re.search(r"\bceo\b|chief executive|\bcfo\b|chief financial", r))
+def _ceo_cfo(role, doc=None, owner=None):
+    """The company's CEO or CFO by the Form 4 role filed with the trade (the role at the time). z264: a unit head
+    ('EVP, Pres. & CEO, BDS', 'CEO - Moody's Ratings') is not; a unit-style title that the leadership file reads as the
+    company's own ('director, CEO, UHG'; 'President & CEO, Caleres') is."""
+    try:
+        import sec_more as sm
+        ts = [re.sub(r"^Interim\s+", "", t) for t in sm.canon_titles(role or "")]
+        if any(t in ("CEO", "Co-CEO", "CFO") for t in ts):
+            return True
+        if doc and owner and any(t.startswith(("CEO, ", "Co-CEO, ", "CFO, ")) for t in ts):
+            p = ((doc.get("leadership") or {}).get("people") or {}).get(sm.name_key(sm.flip_name(owner))) or {}
+            return any(re.sub(r"^Interim\s+", "", r.get("title") or "") in ("CEO", "Co-CEO", "CFO") for r in p.get("roles") or [])
+        return False
+    except Exception:                                    # noqa: BLE001 - the old reading if sec_more can't load
+        r = (role or "").lower()
+        return bool(re.search(r"\bceo\b|chief executive|\bcfo\b|chief financial", r))
 
 
 def score_company(doc, today=None):
@@ -265,8 +279,8 @@ def score_company(doc, today=None):
         last = max((t for t in buys if t.get("owner") == b), key=lambda t: t["date"])
         val = sum((t.get("shares") or 0) * (t.get("price") or 0) for t in buys if t.get("owner") == b)
         add("insiders", PTS["buyer"], f"open-market buy by {b} ({last.get('role') or 'insider'}, ${val:,.0f})", last["date"], last.get("acc"), cap="buyer")
-    if any(_ceo_cfo(t.get("role")) for t in buys):
-        t = max((t for t in buys if _ceo_cfo(t.get("role"))), key=lambda t: t["date"])
+    if any(_ceo_cfo(t.get("role"), doc, t.get("owner")) for t in buys):
+        t = max((t for t in buys if _ceo_cfo(t.get("role"), doc, t.get("owner"))), key=lambda t: t["date"])
         add("insiders", PTS["ceo_cfo_buy"], f"the CEO / CFO bought shares in the open market ({t.get('owner')})", t["date"], t.get("acc"))
 
     # ---------------------------------------------------------------------- stability: tenure of current officers

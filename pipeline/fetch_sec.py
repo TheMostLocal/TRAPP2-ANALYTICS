@@ -149,6 +149,8 @@ SHORT_KEEP = {"rpo", "purchaseObligations", "equityMethod", "equitySecurities", 
 KEEP = {k: (4, 4) for k in SHORT_KEEP}                                     # (annual, quarterly) records kept; default (10, 12)
 KEEP.update({k: (3, 7) for k in ("revenueNet", "grossProfit", "da", "interestExpense", "dps")})   # z204: FY + 3 quarters + 3 prior
 KEEP.update({k: (2, 3) for k in ("debtCurrent", "shortDebt", "stInvest", "opLease", "finLease", "preferred")})  # z204: the latest balance sheet
+LEADERSHIP_V = 2           # z264: unit heads ("CEO, BDS") are not the company's CEO; 8-K titles read again from their
+                           # stored sentences; every file rebuilt once (offline - no SEC call) when its version is older
 FACTS_VERSION = 5          # z204: +the multiples' inputs, revenue's total first; z220: + the statements (data/fin) -> every company re-reads
 FIN_OUT = ROOT / "data" / "fin"                                    # z220: the statements as filed
 FIN_ON = os.environ.get("SEC_FIN", "1") != "0"                     # z220: off when the statements self-test fails (sec.yml)
@@ -805,7 +807,7 @@ def k502_list(sub, today, days=K502_DAYS):
     return sorted(rows, reverse=True)
 
 
-def read_more(t, c, sub, doc, today, budget, fetch=None, company=None):
+def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=None):
     """z219: Form 144s, 8-K 5.02s and the newest 10-Q / 10-K for one company, each filing read once; then its
     leadership timeline. budget: {"f144", "k502", "periodic"} counters, decremented. -> True when anything new was read."""
     fetch = fetch or (lambda u: get(u, raw=True))
@@ -839,7 +841,7 @@ def read_more(t, c, sub, doc, today, budget, fetch=None, company=None):
         try:
             text = sm.html_text(fetch(f"{arch}/{acc.replace('-', '')}/{pdoc.split('/')[-1]}"))
             ed = rd or sm.report_date(text)
-            ev, ok = sm.parse_502(text, filed=fd, acc=acc, event_date=ed, company=company)
+            ev, ok = sm.parse_502(text, filed=fd, acc=acc, event_date=ed, company=company, entity=entity)
             evs += [dict(e, acc=acc, filed=fd, eventDate=ed) for e in ev]
             if not ok:
                 review.append({"acc": acc, "filed": fd, "eventDate": ed, "excerpt": (sm.item502_text(text) or text[:600])[:900]})
@@ -882,13 +884,54 @@ def read_more(t, c, sub, doc, today, budget, fetch=None, company=None):
             p["last"], p["role"] = x.get("date"), x.get("role") or p.get("role")
         p["first"] = min(p.get("first") or x.get("date"), x.get("date") or p.get("first"))
     doc["f4People"] = f4p
-    f4 = [{"owner": v["name"], "ownerCik": v.get("cik"), "role": v.get("role"), "date": v.get("last")} for v in f4p.values()]
-    lead = sm.leadership_timeline(doc["k502"], f4, doc["form144"], (doc.get("periodic") or {}).get("plans"), today)
-    if json.dumps(lead, sort_keys=True) != json.dumps(doc.get("leadership"), sort_keys=True) or doc.get("leadershipV") != 1:
-        doc["leadership"] = lead
-        doc["leadershipV"] = 1
-        doc["leadershipAt"] = now_iso()                          # sec_leadership_sync.py sends only what changed
+    rebuild_leadership(doc, today, entity)
     return new
+
+
+def entity_names(sub_or_doc, name=None, ticker=None):
+    """z264: the company's names for the title reader - {"names": the SEC's (company_tickers title / submissions name)
+    and its ticker, "former": its former names (a unit may carry a former name's acronym: UHC at UnitedHealth Group)}."""
+    d = sub_or_doc if isinstance(sub_or_doc, dict) else {}
+    cur = [name, d.get("name"), ticker or d.get("ticker")]
+    former = [f.get("name") for f in list(d.get("formerNames") or []) + list((d.get("profile") or {}).get("formerNames") or [])
+              if isinstance(f, dict)]
+    uniq = lambda xs: [x for i, x in enumerate(xs) if x and x not in xs[:i]]     # noqa: E731
+    return {"names": uniq(cur), "former": uniq(former)}
+
+
+def rebuild_leadership(doc, today, entity=None):
+    """z264: the leadership from what the file holds - the Form 4 people, the 8-K 5.02 changes (their titles read again
+    from the stored sentence with the z264 rules when the file is older than LEADERSHIP_V), Form 144, 10-Q plans.
+    No SEC call. -> True when the leadership or the 8-K titles changed (then leadershipAt moves: sec_leadership_sync.py
+    sends only what changed); the version moves either way (the caller writes the file when it writes anyway)."""
+    k502_changed = False
+    if doc.get("leadershipV") != LEADERSHIP_V:
+        k502 = []
+        for c in doc.get("k502") or []:
+            c = dict(c)
+            if c.get("sentence") and len(c["sentence"]) < 400:     # a sentence cut at 400 characters keeps its titles
+                try:
+                    ev, _ = sm.parse_502(c["sentence"], filed=c.get("filed"), acc=c.get("acc"), event_date=c.get("effective"),
+                                         entity=entity)
+                    hit = next((e for e in ev if e.get("key") == c.get("key") and e.get("action") == c.get("action")), None)
+                    if hit and hit["titles"] and (hit["titles"] != c.get("titles") or bool(hit["interim"]) != bool(c.get("interim"))):
+                        c["titles"], c["interim"] = hit["titles"], hit["interim"]
+                        k502_changed = True
+                except Exception:                            # noqa: BLE001 - the titles as they were
+                    pass
+            k502.append(c)
+        if k502_changed:
+            doc["k502"] = k502
+    f4 = [{"owner": v["name"], "ownerCik": v.get("cik"), "role": v.get("role"), "date": v.get("last")}
+          for v in (doc.get("f4People") or {}).values()]
+    lead = sm.leadership_timeline(doc.get("k502") or [], f4, doc.get("form144") or [], (doc.get("periodic") or {}).get("plans"),
+                                  today, entity=entity)
+    doc["leadershipV"] = LEADERSHIP_V
+    if k502_changed or json.dumps(lead, sort_keys=True) != json.dumps(doc.get("leadership"), sort_keys=True):
+        doc["leadership"] = lead
+        doc["leadershipAt"] = now_iso()                          # sec_leadership_sync.py sends only what changed
+        return True
+    return False
 
 
 def write_fin(t, st):
@@ -928,6 +971,7 @@ def main():
     uni = universe()
     cmap = get("https://www.sec.gov/files/company_tickers.json")
     cik = {str(v["ticker"]).upper().replace(".", "-"): int(v["cik_str"]) for v in cmap.values()}
+    sec_name = {str(v["ticker"]).upper().replace(".", "-"): v.get("title") for v in cmap.values()}   # z264: for the titles
     tick = [t for t in uni if t in cik]
     hot = current_ciks("8-K") | current_ciks("4") | current_ciks("144") | current_ciks("10-Q")   # z219: + 144, 10-Q
     old = {t: read(OUT / f"{t}.json") or {} for t in tick}
@@ -982,7 +1026,8 @@ def main():
         doc["insiderTx"] = sorted(tx, key=lambda x: x.get("date", ""))[-80:]
         doc["insider"] = insider_summary(doc["insiderTx"], today)
         try:                                                     # z219: Form 144, 8-K 5.02, 10-Q / 10-K, leadership
-            more_new += bool(read_more(t, c, sub, doc, today, more, company=(sub.get("name") or "").split()[0] if sub.get("name") else None))
+            more_new += bool(read_more(t, c, sub, doc, today, more, company=(sub.get("name") or "").split()[0] if sub.get("name") else None,
+                                       entity=entity_names(dict(sub, profile=doc.get("profile")), sec_name.get(t), t)))
         except Exception as e:
             log(f"{t}: z219 read failed: {type(e).__name__}: {e}")
         # z220: + a company whose newest 10-Q / 10-K (read_more) is newer than its facts - read in the run it's seen
@@ -1014,6 +1059,19 @@ def main():
         doc["secAt"] = now_iso()
         write(OUT / f"{t}.json", doc)
         old[t] = doc
+    # z264: every other file's leadership rebuilt at LEADERSHIP_V - from what it holds, no SEC call; written only when it
+    # changed (an unchanged file keeps its old version on disk until the rotation reaches it - the pass is cheap)
+    rebuilt = 0
+    for t, doc in (old.items() if K502_DOCS > 0 else ()):      # off when the z219 self-test failed (sec.yml sets 0)
+        if doc and doc.get("leadershipV") is not None and doc.get("leadershipV") != LEADERSHIP_V:
+            try:
+                if rebuild_leadership(doc, today, entity_names(doc, sec_name.get(t), t)):
+                    write(OUT / f"{t}.json", doc)
+                    rebuilt += 1
+            except Exception as e:                           # noqa: BLE001
+                log(f"{t}: leadership rebuild {type(e).__name__}: {e}")
+    if rebuilt:
+        log(f"z264: {rebuilt} compan(y/ies)' leadership rebuilt at version {LEADERSHIP_V} (unit heads, titles read again)")
     # z199: Schedule 13D / 13G - Business Web names first, then the newest filings, within a budget
     pend13 = {t: [tuple(x) for x in d["s13Pend"]] for t, d in old.items() if d.get("s13Pend")}
     try:

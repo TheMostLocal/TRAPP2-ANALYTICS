@@ -21,6 +21,9 @@
 #  one Tuesday, 12-01, none). Under "daily" (30 h on Tuesdays) it read stale every Tuesday until that run landed -
 #  12-08 1519 ET "1 input behind", 71 h after Saturday's run. Now 80 h Sunday-Tuesday (back to Saturday's run), 40 h
 #  Wednesday-Saturday (a late start after an early one), and a stale row says what to look at.
+#  z241: + "Supabase integrity" - the PORT + ANALYTICS project's own self-check (supabase/keep_forever.sql): no browser
+#  write grants or policies beyond the app's own rows, the keep-forever triggers on, kept_rows append-only. ok / missing
+#  (a protection is gone - the Market Wrap makes it an error) / unknown (the self-check isn't in the database yet).
 # ============================================================
 try:                                   # z211: TRAPP2-1 (disabled on GitHub since 11-24) from the local runner's mirror
     import t21_mirror as _t21          # - every urlopen of a TRAPP2-1 raw URL in this process tries it first (t21_mirror.py)
@@ -29,6 +32,7 @@ except Exception:                      # the module not committed yet: GitHub on
     _t21 = None
 import json
 import sys
+import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -192,6 +196,56 @@ def supabase_live_check(now, now_et):
     return row
 
 
+INTEGRITY_FIX = "re-run supabase/keep_forever.sql (TRAPP2-ANALYTICS) in the Supabase SQL editor"
+
+
+def supabase_integrity_check(now):
+    """z241: public.integrity_selfcheck() in the PORT + ANALYTICS project (service key only). It lists anything that
+    undoes the write lock or the keep-forever net: a table without RLS, a browser write grant or write policy beyond
+    the app's own analytics_kv rows and the owner's portfolio, a SECURITY DEFINER function the browser can call, a
+    keep-forever trigger off. None when the job has no Supabase secrets (the row is simply left out)."""
+    import os
+    url = (os.environ.get("SUPABASE_URL") or "").strip().rstrip("/").replace("/rest/v1", "")
+    key = (os.environ.get("SUPABASE_SERVICE_ROLE") or os.environ.get("SUPABASE_SERVICE_KEY") or "").strip()
+    if not (url and key):
+        return None
+    row = {"name": "Supabase integrity", "repo": "Supabase (Analytics)", "path": "rpc/integrity_selfcheck",
+           "feedsBot": False, "rule": "integrity", "maxMinutes": None,
+           "updated": now.strftime("%Y-%m-%dT%H:%M:%SZ")}     # no ageMinutes: it is checked live, not a file's age
+    try:
+        req = urllib.request.Request(f"{url}/rest/v1/rpc/integrity_selfcheck", data=b"{}", method="POST",
+                                     headers={"apikey": key, "Authorization": f"Bearer {key}",
+                                              "Content-Type": "application/json", "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            doc = json.loads(r.read().decode() or "null")
+    except urllib.error.HTTPError as e:
+        try:
+            body = e.read().decode("utf-8", "replace")
+        except Exception:
+            body = ""
+        if e.code == 404 or "PGRST202" in body:
+            row.update(status="unknown", note="the self-check isn't in the database yet - apply supabase/keep_forever.sql (z241)")
+        else:
+            row.update(status="unknown", note=f"self-check HTTP {e.code}: {body[:80]}")
+        return row
+    except Exception as e:
+        row.update(status="unknown", note=f"self-check unreachable: {str(e)[:100]}")
+        return row
+    if not isinstance(doc, dict):
+        row.update(status="unknown", note="self-check reply unreadable")
+        return row
+    probs = [str(p) for p in (doc.get("problems") or [])]
+    row["kept"] = doc.get("kept")
+    if doc.get("keptLast"):
+        row["keptLast"] = doc.get("keptLast")
+    if doc.get("ok") is True and not probs:
+        row.update(status="ok", note=f"browser writes limited to the app's own rows · keep-forever on · {doc.get('kept') or 0} row(s) kept")
+    else:
+        more = f" (+{len(probs) - 6} more)" if len(probs) > 6 else ""
+        row.update(status="missing", note="protection missing: " + "; ".join(probs[:6] or ["self-check not ok"]) + more
+                   + " - " + INTEGRITY_FIX)
+    return row
+
 CREDIT_NOTE = ("GitHub starts this 0730 ET job hours late (it usually commits by ~1800 ET) - TRAPP2-CREDIT → Actions → "
                "Credit (bonds + CDS): running = wait · red = open the failed step · none today = Run workflow")
 
@@ -245,6 +299,9 @@ def main():
     sb = supabase_live_check(now, now_et)
     if sb:
         out.append(sb)
+    ig = supabase_integrity_check(now)                   # z241: the write lock + keep-forever net
+    if ig:
+        out.append(ig)
     # z211: a TRAPP2-1 input behind -> say where TRAPP2-1 runs now (the computer off, or that one job failing)
     runner = next((r for r in out if r["path"] == "data/_runner/status.json"), None)
     quiet = runner is not None and runner["status"] in ("stale", "missing", "unknown")

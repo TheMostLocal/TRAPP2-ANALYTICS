@@ -6,6 +6,7 @@
 #  z212 - the freshness rules of pipeline/data_health.py (stdlib only, no network):  python tests/test_data_health.py
 #  The credit index's Tue-Sat rule against the real Nov-Dec 2026 commit times, the note on a stale credit row, and the
 #  "daily" rule left as it was.
+#  z241: the "Supabase integrity" row - the self-check's reply read as ok / missing / unknown (urlopen faked).
 # ============================================================
 import json
 import os
@@ -92,6 +93,80 @@ class Card(unittest.TestCase):
         self.assertEqual((r["status"], r["maxMinutes"]), ("stale", 2400))
         self.assertTrue(r["note"].startswith("GitHub starts this 0730 ET job hours late"))
         self.assertIn("TRAPP2-CREDIT → Actions → Credit (bonds + CDS)", r["note"])
+
+
+
+class Integrity(unittest.TestCase):
+    """z241: supabase_integrity_check() against faked replies of public.integrity_selfcheck()."""
+
+    NOW = datetime(2026, 12, 22, 12, 30, tzinfo=timezone.utc)
+
+    def run_with(self, reply=None, error=None):
+        import io
+        import urllib.error
+        seen = {}
+
+        class Resp(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        def fake(req, timeout=None):
+            seen["url"], seen["method"], seen["auth"] = req.full_url, req.get_method(), req.get_header("Authorization")
+            if error is not None:
+                raise error
+            return Resp(json.dumps(reply).encode())
+        saved_open = dh.urllib.request.urlopen
+        saved_env = {k: os.environ.get(k) for k in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE")}
+        os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE"] = "https://abc.supabase.co/rest/v1", "svc"
+        dh.urllib.request.urlopen = fake
+        try:
+            return dh.supabase_integrity_check(self.NOW), seen
+        finally:
+            dh.urllib.request.urlopen = saved_open
+            for k, v in saved_env.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
+    def test_clean(self):
+        row, seen = self.run_with({"ok": True, "problems": [], "kept": 3, "keptLast": "2026-12-22T12:00:00Z", "build": "z241"})
+        self.assertEqual((row["status"], row["kept"], row["path"]), ("ok", 3, "rpc/integrity_selfcheck"))
+        self.assertIn("3 row(s) kept", row["note"])
+        self.assertEqual((seen["url"], seen["method"], seen["auth"]),
+                         ("https://abc.supabase.co/rest/v1/rpc/integrity_selfcheck", "POST", "Bearer svc"))
+
+    def test_a_protection_gone_is_missing_and_says_what(self):
+        probs = [f"anon may INSERT t{i}" for i in range(8)]
+        row, _ = self.run_with({"ok": False, "problems": probs, "kept": 0})
+        self.assertEqual(row["status"], "missing")
+        self.assertTrue(row["note"].startswith("protection missing: anon may INSERT t0; "))
+        self.assertIn("(+2 more)", row["note"])
+        self.assertIn("supabase/keep_forever.sql", row["note"])
+
+    def test_not_applied_yet_is_unknown(self):
+        import io
+        import urllib.error
+        err = urllib.error.HTTPError("u", 404, "Not Found", {}, io.BytesIO(b'{"code":"PGRST202"}'))
+        row, _ = self.run_with(error=err)
+        self.assertEqual(row["status"], "unknown")
+        self.assertIn("isn't in the database yet", row["note"])
+
+    def test_network_error_is_unknown(self):
+        row, _ = self.run_with(error=OSError("timed out"))
+        self.assertEqual((row["status"], row["note"]), ("unknown", "self-check unreachable: timed out"))
+
+    def test_no_secrets_no_row(self):
+        saved = {k: os.environ.pop(k, None) for k in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE", "SUPABASE_SERVICE_KEY")}
+        try:
+            self.assertIsNone(dh.supabase_integrity_check(self.NOW))
+        finally:
+            for k, v in saved.items():
+                if v is not None:
+                    os.environ[k] = v
 
 
 if __name__ == "__main__":

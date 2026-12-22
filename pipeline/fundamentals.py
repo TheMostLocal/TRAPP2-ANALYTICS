@@ -39,7 +39,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import derived as dv  # noqa: E402  - the books' masters from the checkouts (raw URL fallback), the shared helpers
 
-BUILD = "z204"
+BUILD = "z252"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 SEC_DIR = DATA / "sec"
@@ -164,6 +164,21 @@ def ttm(item, rebase=None):
     return None                                              # a gap in the filings: no current TTM rather than a stale year
 
 
+def ttm_year_before(item, end, rebase=None):
+    """z252: the TTM ending a year before `end` (357-373 days), from the same filings -> (value, end, how) or None.
+    The current TTM's growth against it is one period on both sides (site review SR-F1: the health card read Yahoo's
+    latest-quarter growth beside an SEC 'TTM' label)."""
+    a, q = _series(item)
+    if not end or (not a and not q):
+        return None
+    sub = {"annual": [x for x in a if _days(x["end"], end) >= 357],
+           "quarterly": [x for x in q if _days(x["end"], end) >= 357]}
+    r = ttm(sub, rebase)
+    if r is None or r[0] is None:
+        return None
+    return r if 357 <= _days(r[1], end) <= 373 else None
+
+
 def latest(item):
     """An instant item's latest value -> (value, end, concept) or None."""
     if not item:
@@ -251,6 +266,7 @@ def company(doc, m, sh=None, today=None, secondary=False):
         return r
     rev = put("rev", "revenueNet") if (m.get("sector") == "Financial Services" and f.get("revenueNet")) else None
     rc = "RevenuesNetOfInterestExpense" if rev else None
+    rev_item = "revenueNet" if rev else "revenue"
     if not rev:
         rev = put("rev", "revenue")
         rc = (f.get("revenue") or {}).get("concept")
@@ -258,6 +274,11 @@ def company(doc, m, sh=None, today=None, secondary=False):
         q.append("neg-rev")
         for d in (t, te, how):
             d.pop("rev", None)
+    g = {}
+    if t.get("rev") and t["rev"] > 0:                        # z252: revenue growth, TTM against the TTM a year before
+        r1 = ttm_year_before(f.get(rev_item), te["rev"])
+        if r1 and r1[0] and r1[0] > 0:
+            g["rev"] = [r4(t["rev"] / r1[0] - 1), r1[1], sig(r1[0])]
     for key, item in (("ni", "netIncome"), ("oi", "operatingIncome"), ("ocf", "operatingCashFlow"), ("capex", "capex"),
                       ("da", "da"), ("gp", "grossProfit"), ("int", "interestExpense")):
         put(key, item)
@@ -313,6 +334,8 @@ def company(doc, m, sh=None, today=None, secondary=False):
     rec = {"end": end, "fy": max(a_fy) if a_fy else None, "how": how, "t": t, "te": te, "v": doc.get("factsV") or 1}
     if rc:
         rec["rc"] = rc
+    if g:
+        rec["g"] = g                                         # z252: {"rev": [growth, the year-earlier TTM's end, its value]}
     if b:
         rec["b"], rec["bd"] = b, bd
     if dil and dil[0]:

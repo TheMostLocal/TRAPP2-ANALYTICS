@@ -74,6 +74,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Self-test - is a book's Wikidata profile the company? (z261; never blocks)
+        run: python tests/test_company_identity.py > /tmp/ci_tests.txt 2>&1 && tail -2 /tmp/ci_tests.txt || { tail -20 /tmp/ci_tests.txt; echo "::warning::company identity self-test failed"; }
       - name: Headcount
         env:
           KEY_PROXY: 'https://project-66nen.vercel.app/api/v'

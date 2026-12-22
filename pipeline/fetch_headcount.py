@@ -15,6 +15,9 @@
 #  statements; annual revenue when quarters are missing) ÷ employees.
 #    -> data/headcount/<T>.json, data/headcount/index.json (compact, for the app and the bot),
 #       data/headcount/summary.json (market breadth: now, by sector, by year)
+#  z261: a book's Wikidata profile gives its QID only when it is the company (company_identity.check - the books' fetch
+#  matched UNH to the University of New Hampshire, MS to EgyptAir …); a ticker whose profile isn't is looked up by its
+#  NYSE / NASDAQ listing instead, like a ticker with no profile.
 # ============================================================
 try:                                   # z211: TRAPP2-1 (disabled on GitHub since 11-24) from the local runner's mirror
     import t21_mirror as _t21          # - every urlopen of a TRAPP2-1 raw URL in this process tries it first (t21_mirror.py)
@@ -31,6 +34,7 @@ import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
+import company_identity                                           # z261: is the book's Wikidata profile the company?
 from earnings_common import OUT as EOUT, num, now_iso, read, write
 
 OUT = EOUT.parent / "headcount"
@@ -117,7 +121,10 @@ def universe():
                     continue
                 out.setdefault(t, {"name": x.get("name"), "sector": x.get("sector"), "book": b,
                                    "employees": num(x.get("employees")), "revenue": num(x.get("revenue")),
-                                   "currency": x.get("financialCurrency") or x.get("currency") or "USD"})
+                                   "currency": x.get("financialCurrency") or x.get("currency") or "USD",
+                                   # z261: what company_identity.check reads (is the book's Wikidata profile this company?)
+                                   "web_url": x.get("web_url") or x.get("website"), "country": x.get("country"),
+                                   "industry": x.get("industry")})
         except Exception as e:
             log(f"{b} master: {e}")
     uni = read(EOUT / "universe.json", {}) or {}
@@ -184,6 +191,7 @@ def wikidata_points(tickers):
     company-facts files, then a lookup by ticker (NYSE / NASDAQ listings) for every company still without
     one; POST batches of 250 at Wikidata's pace."""
     qid = {}
+    wrong = []
     for t, info in tickers.items():
         b = info.get("book")
         if not b:
@@ -191,9 +199,16 @@ def wikidata_points(tickers):
         try:
             j = get_json(f"{RAW}/{b}/main/data/company/{urllib.parse.quote(t)}.json", timeout=20)
             if j.get("qid"):
-                qid[j["qid"]] = t
+                ok, why = company_identity.check(info, j)       # z261: UNH's file was the University of New Hampshire
+                if ok:
+                    qid[j["qid"]] = t
+                else:
+                    wrong.append(f"{t} ({j.get('name')})")
         except Exception:
             pass
+    if wrong:
+        log(f"Wikidata: {len(wrong)} book profile(s) are another entity - looked up by their NYSE / NASDAQ listing instead: "
+            + ", ".join(wrong[:12]) + (f" … (+{len(wrong) - 12})" if len(wrong) > 12 else ""))
     have = set(qid.values())
     missing = [t for t in tickers if t not in have]
     for i in range(0, len(missing), 250):

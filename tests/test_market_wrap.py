@@ -491,22 +491,6 @@ def test_z229_unpriced_and_frozen_positions_named():
     f = c["bot.frozen"]
     assert f["sev"] == "watch" and f["values"]["tickers"] == ["SSNLF"] and "SSNLF (65.21, 13 sessions)" in f["title"]   # not LLY, not a new TSM
 
-if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)
-    ok = fail = 0
-    for name, fn in sorted((k, v) for k, v in dict(globals()).items() if k.startswith("test_") and callable(v)):
-        try:
-            fn()
-            ok += 1
-            print(f"PASS {name}")
-        except Exception as ex:                  # noqa: BLE001
-            import traceback
-            fail += 1
-            print(f"FAIL {name}: {type(ex).__name__} {ex}")
-            traceback.print_exc(limit=3)
-    print(f"\n{ok} passed, {fail} failed")
-    sys.exit(1 if fail else 0)
-
-
 def test_z233_missing_fields_error_vs_watch():
     now = datetime(2026, 12, 19, 13, 30, tzinfo=timezone.utc)
     fx = fixture_set()
@@ -574,3 +558,43 @@ def test_z234_bot_ledger_audit_in_the_report_and_review():
     fx[("TRAPP2-BOT", "data/ledger_audit.json")] = dict(_ledger(asof="2026-12-10T13:00:00Z"), findings=[], counts={"trades": 152})
     c = _ids(mw.build(_src(fx), now))
     assert c["bot.ledger.age"]["sev"] == "stale" and c["bot.ledger"]["sev"] == "ok" and "holds up" in c["bot.ledger"]["title"]
+
+
+def test_z239_privacy_guard_sr_top():
+    """SR-TOP's done test as a check: the key-only files must not answer a request with no key."""
+    now = datetime(2026, 12, 22, 14, 0, tzinfo=timezone.utc)
+    fx = fixture_set()
+    c = _ids(mw.build(_src(fx), now))                                       # fixtures: absent = 404 = private
+    assert c["privacy.public"]["sev"] == "ok" and "isn't public" in c["privacy.public"]["title"]
+    fx[("public", "XTRAPP", "data/xtrapp_data.json")] = 200                  # today: both files answer anyone
+    fx[("public", "TRAPP2-PORT", "data/portfolio_data.json")] = 200
+    doc = mw.build(_src(fx), now)
+    c, feed = _ids(doc), doc["_feed"]
+    x = c["privacy.public"]
+    assert x["sev"] == "error" and x["area"] == "Privacy"
+    assert x["title"] == "Key-only data answers anyone with the link: TRAPP2-PORT data/portfolio_data.json, XTRAPP data/xtrapp_data.json"
+    assert "PRIVATE_READ_TOKEN" in x["fix"] and "make TRAPP2-PORT and XTRAPP private" in x["fix"]
+    assert x["values"] == {"TRAPP2-PORT/data/portfolio_data.json": 200, "XTRAPP/data/xtrapp_data.json": 200}
+    assert any("privacy.public" in i["id"] for i in feed["items"])          # an error is in Review until fixed
+    assert doc["privacy"] == [{"repo": "TRAPP2-PORT", "path": "data/portfolio_data.json", "status": 200},
+                              {"repo": "XTRAPP", "path": "data/xtrapp_data.json", "status": 200}]
+    fx[("public", "TRAPP2-PORT", "data/portfolio_data.json")] = 404          # one locked, the other can't be reached
+    fx[("public", "XTRAPP", "data/xtrapp_data.json")] = None
+    assert _ids(mw.build(_src(fx), now))["privacy.public"]["sev"] == "watch"
+    assert "TRAPP2-BOT" not in json.dumps([p for p in mw.private_read.PRIVATE_PATHS])  # Bets stays public (entry 22)
+
+
+if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)
+    ok = fail = 0
+    for name, fn in sorted((k, v) for k, v in dict(globals()).items() if k.startswith("test_") and callable(v)):
+        try:
+            fn()
+            ok += 1
+            print(f"PASS {name}")
+        except Exception as ex:                  # noqa: BLE001
+            import traceback
+            fail += 1
+            print(f"FAIL {name}: {type(ex).__name__} {ex}")
+            traceback.print_exc(limit=3)
+    print(f"\n{ok} passed, {fail} failed")
+    sys.exit(1 if fail else 0)

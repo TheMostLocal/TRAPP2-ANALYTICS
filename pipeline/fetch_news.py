@@ -51,6 +51,9 @@ from pathlib import Path
 
 import yfinance as yf
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import private_read  # noqa: E402  - z239: XTRAPP is key-only (PRIVATE_READ_TOKEN)
+
 # Repo owner — resolved at runtime so the pipeline follows the repos to any
 # GitHub account. Actions sets GITHUB_REPOSITORY_OWNER automatically;
 # VALUATIO_OWNER (repo variable/env) overrides; TheMostLocal is the fallback.
@@ -308,7 +311,8 @@ def apply_xtrapp_fixes(items):
     -> (items, stats)"""
     stats = {"loaded": 0, "dropped": 0, "retagged": 0, "untagged": 0, "edited": 0, "error": None}
     try:
-        req = urllib.request.Request(XTRAPP_URL, headers={"User-Agent": "ValuatioAnalytics/xtrapp"})
+        # z239: XTRAPP is key-only - through the GitHub API with PRIVATE_READ_TOKEN when it is set (pipeline/private_read.py)
+        req = private_read.request(XTRAPP_URL, headers={"User-Agent": "ValuatioAnalytics/xtrapp"})
         with urllib.request.urlopen(req, timeout=30) as r:
             x = json.loads(r.read().decode("utf-8"))
         fixes = x.get("articleFixes") or {}

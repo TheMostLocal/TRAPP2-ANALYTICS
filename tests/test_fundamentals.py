@@ -76,6 +76,24 @@ def test_ttm_constructs():
     assert fd.ttm(wk53) == (420, "2025-12-27", "FY+1Q")
 
 
+def test_z252_ttm_a_year_before_for_revenue_growth():
+    """Site review SR-F1: the health card's growth was Yahoo's latest quarter beside an SEC 'TTM' label - the SEC's own
+    growth is the current TTM against the TTM a year earlier, from the same filings (MSFT-like: June fiscal year)."""
+    msft = item(annual=[("2024-06-30", 245.1), ("2025-06-30", 281.7)], quarterly=[("2024-09-30", 65.6), ("2025-09-30", 77.7)])
+    cur = fd.ttm(msft)
+    assert cur == (281.7 + 77.7 - 65.6, "2025-09-30", "FY+1Q")
+    assert fd.ttm_year_before(msft, cur[1]) is None          # no 2023 quarter: the year-earlier TTM can't be built like for like
+    # with the next year filed: TTM to 2026-09-30 against TTM to 2025-09-30, both FY+1Q
+    msft2 = item(annual=[("2024-06-30", 245.1), ("2025-06-30", 281.7), ("2026-06-30", 331.8)],
+                 quarterly=[("2024-09-30", 65.6), ("2025-09-30", 77.7), ("2026-09-30", 92.3)])
+    cur = fd.ttm(msft2)
+    prev = fd.ttm_year_before(msft2, cur[1])
+    assert cur == (331.8 + 92.3 - 77.7, "2026-09-30", "FY+1Q") and prev == (281.7 + 77.7 - 65.6, "2025-09-30", "FY+1Q")
+    # a year-earlier TTM that isn't a year earlier (a gap) -> None, never a growth over a wrong span
+    gap = item(annual=[("2023-06-30", 200.0), ("2026-06-30", 331.8)], quarterly=[("2026-09-30", 92.3), ("2025-09-30", 77.7)])
+    assert fd.ttm_year_before(gap, "2026-09-30") is None
+    assert fd.ttm_year_before(item(), "2026-09-30") is None and fd.ttm_year_before(msft2, None) is None
+
 def test_split_rebasing_and_not_an_acquisition():
     # a 4-for-1 split between the 10-K (FY 2025, pre-split) and the 2026 10-Qs (which restate their comparatives)
     eps = item(annual=[("2025-12-31", 8.0)],
@@ -145,6 +163,7 @@ def test_company_ttm_balance_sheet_multiples():
     t, b, m = r["t"], r["b"], r["m"]
     assert t["rev"] == 410e9 and t["eps"] == 10.5 and t["ebitda"] == 147.5e9 and t["fcf"] == 104e9 and r["end"] == "2026-09-30", t
     assert r["how"]["rev"] == "FY+3Q" and t["ni"] == 105e9 and t["oi"] == 126e9
+    assert "g" not in r or r["g"]["rev"][1] < r["end"]                # z252: growth only against a TTM a year earlier
     assert b["eq"] == 280e9 and b["eqT"] == 300e9 and b["cashT"] == 50e9
     assert b["debt"] == 80e9 + 10e9 + 5e9 + 1e9                        # non-current + current + short-term + finance leases
     assert r["y"]["eps"][2] == "agree" and r["y"]["rev"][2] == "agree" and r["y"]["eq"][2] == "agree" and r["y"]["debt"][2] == "agree"

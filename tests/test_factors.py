@@ -224,9 +224,10 @@ def test_main_writes_once():
             fx.load_panel.__defaults__ = (fx.dv.history, 8)
             fx.patch_from_tapes.__defaults__ = (read, fx.TAPE_PATCH_DAYS)
             fx.load_short.__defaults__ = (lambda rel: None,)
+            fx.load_short_history.__defaults__ = (lambda rel: None,)       # z255
             assert fx.main() == 0
             doc = json.loads(fx.OUT.read_text())
-            assert doc["build"] == "z207" and doc["counts"]["eligibleLast"] == 40 and doc["bench"] == "SPY"
+            assert doc["build"] == "z255" and doc["counts"]["eligibleLast"] == 40 and doc["bench"] == "SPY"
             assert doc["baskets"]["siSource"] == "yahoo" and doc["reported"] is None
             before = fx.OUT.stat().st_mtime_ns
             os.environ["FACTORS_NOW"] = "2026-11-24T14:30:00Z"           # a later run, nothing new: not rewritten
@@ -243,6 +244,7 @@ def test_main_writes_once():
             fx.load_panel.__defaults__ = (old_hist, 8)
             fx.patch_from_tapes.__defaults__ = (real[0], fx.TAPE_PATCH_DAYS)
             fx.load_short.__defaults__ = (None,)
+            fx.load_short_history.__defaults__ = (None,)
 
 
 # ---- z207: the official short interest -----------------------------------------------------------------------------
@@ -314,6 +316,42 @@ def test_short_volume_block():
     v = fx.short_volume_block(vol, ["A", "B"], {"A", "B", "C", "D"})
     assert v == {"date": "2026-11-24", "names": 3, "ratio": 55.0, "ratio20": 50.0, "basketZ": 0.75, "high": 1}   # D: an older day
 
+
+def test_z255_the_si_basket_is_point_in_time():
+    """Each day's most-shorted 50 comes from the settlement FINRA had PUBLISHED by the prior close (data/short/history),
+    not today's - the year of si spreads ranked on today's basket was look-ahead."""
+    data, rows, b = make_world(60)
+    pdata = panel_data(data, DATES)
+    names = sorted(rows)
+    off = official_for(names, lambda k: (59 - k) / 200)                       # today: S00 the most shorted
+    mid = DATES[-fx.WINDOW // 2]                                              # the middle of the year of spreads
+    early = str(DATES[0])
+    # two settlements: one public from the first day (S59 the most shorted - the reverse), one public from the middle
+    docs = {"2025-01-15": {"t": {t: [(k + 1) * 1000, 100, 2.0] for k, t in enumerate(names)}},
+            "2026-06-15": {"t": {t: [(60 - k) * 1000, 100, 2.0] for k, t in enumerate(names)}}}
+    sets = [{"date": "2025-01-15", "published": early, "n": 60}, {"date": "2026-06-15", "published": str(mid), "n": 60}]
+    shares = {"tickers": {t: {"s": 100000} for t in names}}
+    hist = fx.SiHistory(sets, lambda d: docs.get(d), shares["tickers"])
+    assert hist.settlement_for(early)["date"] == "2025-01-15" and hist.settlement_for(str(mid))["date"] == "2026-06-15"
+    assert hist.settlement_for("2000-01-01") is None
+    bk, used = hist.basket(early, names)
+    assert used == "2025-01-15" and bk[:2] == ["S59", "S58"] and len(bk) == fx.SI_TOP
+    bk, used = hist.basket(str(mid), names)
+    assert used == "2026-06-15" and bk[:2] == ["S00", "S01"]
+    assert hist.basket(early, names + [f"X{i}" for i in range(60)])[0] is None   # covers under 80 % of the eligible names
+    doc = fx.build(rows, ("SPY", DATES, b), pdata, official=off, si_hist=hist)
+    p = doc["counts"]["siPointInTime"]
+    assert p["days"] == fx.WINDOW and p["pointInTime"] == p["days"] and p["settlements"] == 2, p
+    plain = fx.build(rows, ("SPY", DATES, b), pdata, official=off)
+    assert plain["counts"]["siPointInTime"] == {"days": fx.WINDOW, "pointInTime": 0, "settlements": 0}
+    assert doc["series"]["si"] != plain["series"]["si"]                          # the early days ranked on their own report
+    assert doc["baskets"]["si"] == plain["baskets"]["si"]                        # the next session's basket: today's report
+    # load_short_history reads the index and each settlement; nothing kept yet -> None
+    store = {"short/history/index.json": {"settlements": sets}, "sec/shares.json": shares,
+             "short/history/2025-01-15.json": docs["2025-01-15"], "short/history/2026-06-15.json": docs["2026-06-15"]}
+    h2 = fx.load_short_history(read=lambda rel: store.get(rel))
+    assert h2.basket(str(mid), names)[1] == "2026-06-15"
+    assert fx.load_short_history(read=lambda rel: None) is None
 
 if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)
     ok = fail = 0

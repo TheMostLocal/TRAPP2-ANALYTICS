@@ -60,7 +60,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import derived as dv  # noqa: E402
 
-BUILD = "z207"
+BUILD = "z255"
 OUT = dv.DATA / "derived" / "factors.json"
 EQUITY_BOOKS = ("TRAPP2", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4")
 BENCHES = (("^GSPC", "TRAPP2-1"), ("SPY", "TRAPP2-1"), ("SPY", "TRAPP2"))   # the macro book first; SPY in TRAPP2 if it's out
@@ -152,6 +152,59 @@ def load_short(read=None):
         if isinstance(e, dict) and _num(e.get("ratio1d")) is not None:
             vol[t] = {"r1": _num(e.get("ratio1d")), "r20": _num(e.get("ratio20d")), "z": _num(e.get("z")), "date": e.get("date")}
     return out, vol
+
+
+def load_short_history(read=None):
+    """z255: FINRA's settlements kept by fetch_short.py (data/short/history/) -> SiHistory, or None before the first one."""
+    read = read or (lambda rel: dv._read(dv.DATA / rel))
+    idx = read("short/history/index.json") or {}
+    sets = [e for e in (idx.get("settlements") or []) if isinstance(e, dict) and e.get("date") and e.get("published")]
+    if not sets:
+        return None
+    sh = (read("sec/shares.json") or {}).get("tickers") or {}
+    return SiHistory(sorted(sets, key=lambda e: e["published"]), lambda d: read(f"short/history/{d}.json"), sh)
+
+
+class SiHistory:
+    """z255: the most-shorted basket POINT IN TIME - for a close on date D, the newest settlement FINRA had published by D
+    (7 business days after its settlement date), its shares short over the share count this system trusts today
+    (data/sec/shares.json; counts move slowly - a buyback or issuance shifts a ratio by a few %, not a rank by 20 places)."""
+
+    def __init__(self, sets, load, shares):
+        self.sets, self.load, self.shares, self._pct = sets, load, shares, {}
+
+    def settlement_for(self, day):
+        best = None
+        for e in self.sets:
+            if e["published"] <= day:
+                best = e
+            else:
+                break
+        return best
+
+    def pct(self, settle):
+        if settle not in self._pct:
+            doc = self.load(settle) or {}
+            out = {}
+            for t, v in (doc.get("t") or {}).items():
+                n = _num(v[0]) if isinstance(v, list) and v else None
+                so = _num((self.shares.get(t) or {}).get("s"))
+                if n is not None and n >= 0 and so and n / so <= 1.0:
+                    out[t] = n / so
+            self._pct[settle] = out
+        return self._pct[settle]
+
+    def basket(self, day, eligible, top=SI_TOP, min_cover=SI_MIN_COVER):
+        """(the most-shorted `top` names among `eligible` as of `day`, the settlement used) - (None, None) if no settlement
+        was public by then or it covers under `min_cover` of the eligible names."""
+        e = self.settlement_for(day)
+        if not e:
+            return None, None
+        pct = self.pct(e["date"])
+        el = [t for t in eligible if t in pct]
+        if not eligible or len(el) / len(eligible) < min_cover:
+            return None, e["date"]
+        return [t for _, t in sorted(((pct[t], t) for t in el), reverse=True)[:top]], e["date"]
 
 
 def reported_block(si_basket, official, prices, universe):
@@ -461,7 +514,7 @@ def character(z, legs=None, idx=None):
 
 
 # ------------------------------------------------------------------------------------------------------ build ---
-def build(rows, bench, data, today=None, official=None, vol=None):
+def build(rows, bench, data, today=None, official=None, vol=None, si_hist=None):
     bsym, bds, bcs = bench
     keep = WINDOW + MOM_LONG + 2
     dates, bclose = bds[-keep:], bcs[-keep:]
@@ -484,12 +537,21 @@ def build(rows, bench, data, today=None, official=None, vol=None):
     si_basket = [t for _, t in si_ranked[:SI_TOP]]
     beta_anchor = start - 1
     ser = {k: [] for k in ("dates", "ew", "si", "mom", "rev", "beta", "siL", "momL", "momS", "n")}
+    pit = {"days": 0, "pointInTime": 0, "settlements": set()}     # z255: which days' basket was as of that day
     for k in range(start, n):
         j = k - 1
         f = j - ((j - beta_anchor) % BETA_EVERY)
         form = P.form(j, f)
         ret = {t: P.r[t][k] for t in P.names}
-        s = spreads(ret, form, si_basket)
+        day_basket = si_basket
+        if si_hist is not None:
+            b, used = si_hist.basket(str(dates[j])[:10], form["universe"])
+            if b:
+                day_basket = b
+                pit["pointInTime"] += 1
+                pit["settlements"].add(used)
+        pit["days"] += 1
+        s = spreads(ret, form, day_basket)
         ser["dates"].append(dates[k])
         for key in ("ew", "si", "mom", "rev", "beta", "siL", "momL", "momS"):
             v = s.get(key)
@@ -541,13 +603,15 @@ def build(rows, bench, data, today=None, official=None, vol=None):
                    "stocks in the four equity books, close >= $5, 20-session dollar volume >= $5M, market cap >= $1B (today's), "
                    "260+ sessions; mom = 12-1 month top minus bottom fifth; rev = the week's bottom fifth minus its top fifth; "
                    "beta = top minus bottom fifth of 252-session daily beta vs the benchmark, re-formed every 21 sessions; si = the "
-                   "50 highest short interest as a share of shares outstanding (FINRA's latest settlement / the SEC count; Yahoo's "
-                   "short % of float only without FINRA coverage; used for the whole year) minus the average stock; "
+                   "50 highest short interest as a share of shares outstanding (FINRA / the SEC count; Yahoo's short % of float only "
+                   "without FINRA coverage) minus the average stock - z255: on each day the settlement FINRA had published by "
+                   "the prior close (data/short/history), today's basket only for days before the history reaches; "
                    "z = (day - mean) / sd over 252 sessions; moves beyond +100 % / -50 % left out as data errors"),
         "units": "% a session",
         "labels": LABEL,
         "counts": {"universeRows": len(rows), "withHistory": len(P.names), "eligibleLast": len(elig_last),
                    "quintile": len(nxt["mom"][1]), "siBasket": len(si_basket), "crowded": len(crowded), "siOver100": odd[:20],
+                   "siPointInTime": {"days": pit["days"], "pointInTime": pit["pointInTime"], "settlements": len(pit["settlements"])},
                    "siSource": si_src, "finraCover": round(cover, 3)},
         "stats": stats,
         "last": {"date": dates[-1], "ret": lastv, "z": lastz, "legs": legs, "spx": {"chg": round(bchg, 3) if bchg is not None else None,
@@ -589,7 +653,7 @@ def main():
     if patched:
         log("factors: closes missing from the histories, taken from the books' day tapes: " + ", ".join(f"{d} {n}" for d, n in sorted(patched.items())))
     official, vol = load_short()
-    doc = build(rows, bench, data, official=official, vol=vol)
+    doc = build(rows, bench, data, official=official, vol=vol, si_hist=load_short_history())
     if not doc:
         log("factors: not enough sessions - nothing written")
         return 0

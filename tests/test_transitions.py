@@ -181,8 +181,40 @@ class PredictionTable(unittest.TestCase):
 
     def test_missing_inputs_are_reported_not_fatal(self):
         r = self.run_at([], None, T(2026, 12, 22))
-        self.assertEqual((r["families"], sorted(r["missing"])), ([], ["quad.official", "regime"]))
+        self.assertEqual((r["families"], sorted(r["missing"])), ([], ["credit.hy", "quad.official", "regime"]))
         self.assertEqual(r["predicted"], [])
+
+
+class CreditBand(unittest.TestCase):
+    """z247: the high-yield band in the prediction table (build order #7)."""
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.paths = dict(out=self.dir / "transitions.json", log=self.dir / "log.jsonl",
+                          outcomes=self.dir / "outcomes.jsonl", card_path=self.dir / "scorecard.json")
+        self.hy = json.loads((Path(__file__).resolve().parent / "fixtures" / "hy_oas_2023_2026.json").read_text(encoding="utf-8"))
+
+    def test_bands_from_the_real_series(self):
+        seq = tr.credit_sequence(self.hy)
+        self.assertEqual(seq[-1], ("2026-12-18", "normal"))                  # 3.65 %
+        self.assertEqual(dict(seq)["2025-04-07"], "wide")                    # 4.61 %: April 2025's peak
+        self.assertEqual({b for _, b in seq}, {"tight", "normal", "wide"})
+        blk = tr.family_block("credit.hy", seq)
+        self.assertEqual(blk["states"][:5], tr.HY_ORDER)
+        self.assertEqual(blk["current"]["state"], "normal")
+        self.assertEqual(sorted(blk["horizons"]), ["21", "5"])
+        self.assertIn("fromHere", blk["horizons"]["5"])
+
+    def test_predicted_and_resolved_like_the_regime(self):
+        r = tr.run([], None, now=T(2026, 12, 22), hy_doc=self.hy, **self.paths)
+        self.assertEqual(r["families"], ["credit.hy"])
+        self.assertEqual(sorted(r["predicted"]), ["credit.hy:21:2026-12-18", "credit.hy:5:2026-12-18"])
+        row = next(p for p in tr.load_jsonl(self.paths["log"]) if p["id"] == "credit.hy:5:2026-12-18")
+        self.assertEqual((row["state"], row["step"], row["target"]), ("normal", "session", "the session 5 step(s) after 2026-12-18"))
+        later = dict(self.hy, obs=self.hy["obs"] + [[d, 3.2] for d in ("2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-28")])
+        r2 = tr.run([], None, now=T(2026, 12, 28, 22), hy_doc=later, **self.paths)
+        self.assertIn("credit.hy:5:2026-12-18", r2["resolved"])           # 5 sessions on (the 4-day Christmas gap is one step)
+        o = next(x for x in tr.load_jsonl(self.paths["outcomes"]) if x["id"] == "credit.hy:5:2026-12-18")
+        self.assertEqual((o["actual"], o["persistence"]["hit"]), ("normal", True))
 
 
 if __name__ == "__main__":

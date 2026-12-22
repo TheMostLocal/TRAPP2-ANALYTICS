@@ -56,6 +56,8 @@
 #  same-month week since 2006; owner 12-18, Collin's 1930 Christmas-week stat). Only pipeline/context_facts.py changed.
 #  z223 - CONTEXT FACTS (owner 12-18: "Random but important facts" - "If the year ended right now, SPX will have put up
 #  its 44th best calendar return out of 70 years"):
+#    credit    z247: pipeline/credit_context.py - credit spreads as context (STATUS §1r entries 8, 11): one more In-context
+#              sentence while a credit-stress episode is on, set against what usually followed and the banks
 #    context   pipeline/context_facts.py: the S&P 500's year-to-date price change ranked against every calendar year
 #              since 1957 (config/spx_year_end.json + TRAPP2-1's daily ^GSPC), and - when notable - its distance from the
 #              52-week high, a run of up / down days, the biggest one-day move in a while, and volatility at an extreme;
@@ -81,6 +83,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ontime  # noqa: E402  - the repo's NYSE calendar (holidays / trading_day): one calendar for ANALYTICS
 import context_facts  # noqa: E402  - z223: the "In context" sentences (S&P 500 year rank, drawdown, streak ...)
+import credit_context  # noqa: E402  - z247: credit spreads as context - one more "In context" sentence
 import private_read  # noqa: E402  - z239: XTRAPP / TRAPP2-PORT are key-only (PRIVATE_READ_TOKEN) + the privacy guard
 
 if os.environ.get("WRAP_OFFLINE") != "1":
@@ -1649,6 +1652,17 @@ def build(src, now=None):
         context = {"facts": [], "skipped": [{"kind": "all", "why": f"{type(e).__name__}: {e}"}],
                    "checks": [{"id": "context.facts", "sev": "error", "title": "Context facts: not built",
                                "detail": f"{type(e).__name__}: {e}"}]}
+    # z247: credit spreads as context, not a driver (pipeline/credit_context.py; STATUS §1r entries 8, 11) - a sentence
+    # only while a credit-stress episode is on (or the high-yield spread is at a 1-year low), set against what usually
+    # followed and the banks; made from data/derived/credit_context.json (the step before the wrap), else built here
+    try:
+        cdoc = src.get(ANALYTICS, "data/derived/credit_context.json")
+        if not isinstance(cdoc, dict) or cdoc.get("schema") != credit_context.SCHEMA:
+            cdoc = credit_context.build({k: src.get(ANALYTICS, p) for k, p in credit_context.INPUTS.items()})
+        cf, cwhy = credit_context.wrap_fact(cdoc)
+    except Exception as e:                        # noqa: BLE001 - never stops the wrap
+        cf, cwhy = None, f"{type(e).__name__}: {e}"
+    (context.setdefault("facts", []).append(cf) if cf else context.setdefault("skipped", []).append({"kind": "credit", "why": cwhy}))
     checks += [chk(c["id"], c["sev"], "Context", c["title"], c.get("detail", ""), c.get("fix")) for c in context.pop("checks", [])]
     checks.sort(key=lambda c: SEV_ORDER.get(c["sev"], 9))
     feed = review_feed(checks, audit, S, resolved, now, ledger=led_cards)

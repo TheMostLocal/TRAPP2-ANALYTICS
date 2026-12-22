@@ -73,6 +73,8 @@ SERIES = {
     "ABCOMP": ("Asset-backed commercial paper outstanding", "$bn", "w", 7, "funding"),
     "BAMLH0A0HYM2": ("High-yield option-adjusted spread (ICE BofA; FRED keeps ~3 years)", "%", "d", 1, "funding"),
     "T10Y3M": ("10-year minus 3-month Treasury (the curve)", "pts", "d", 1, "fragility"),
+    # z248: the lender of last resort in use (pipeline/credit_context.py's Fed-weakness read; not a scored indicator)
+    "WLCFLPCL": ("Fed discount window - primary credit (H.4.1, Wednesday level)", "$m", "w", 2, "funding"),
     # --- borrowers: can they pay (labour) --------------------------------------------------------------------------
     "ICSA": ("Initial jobless claims", "k", "w", 5, "labor"),
     "CCSA": ("Continuing jobless claims", "k", "w", 12, "labor"),

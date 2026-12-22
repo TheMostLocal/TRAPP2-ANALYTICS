@@ -30,6 +30,14 @@
 --       begin; set local valuatio.admin_erase = 'on'; delete from public.kept_rows where ...; commit;
 --     Who may read it: the signed-in owner (app_owners) and the service key. Nobody else.
 --
+--  2b. z244 - NO STALE THESIS (migration keep_forever_z244 re-applies this whole file). At 0747 ET 12-22, a minute after 2.
+--     went live, a browser that restored the theses from the public XTRAPP copy pushed probability:NVDA with 13 of its 14
+--     timeline points and 18 of its 21 snapshots: every browser gets the public anon key (z143), and a visitor's app pushed
+--     what it restored. kept_rows had kept the full version; it was put back at 0752 ET. Now a write that would leave the SAME
+--     thesis (same id) with a shorter probTimeline or fewer snapshots is refused - the stored row stays - and the refused copy
+--     is recorded in kept_rows (reason 'refused: …'; for these rows old_row holds the copy that was NOT written). An admin
+--     shortens one on purpose with set local valuatio.admin_erase = 'on'.
+--
 --  3. SELF-CHECK. public.integrity_selfcheck() (service key only) lists anything that undoes 1-2: a table without
 --     RLS, an anon / authenticated write grant or write policy outside the allow-list, a storage write policy for
 --     them, a SECURITY DEFINER function they can call, a view that runs as its owner and that anon can read, a
@@ -138,6 +146,31 @@ create trigger analytics_kv_keep_forever after update or delete on public.analyt
   for each row when (split_part(old.key, ':', 1) in ('probability', 'call'))
   execute function public.keep_forever_kv();
 
+-- 2b. z244: a shorter copy of the same thesis is refused (see the header)
+create or replace function public.keep_forever_no_stale() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if coalesce(current_setting('valuatio.admin_erase', true), '') = 'on' then
+    return new;
+  end if;
+  if old.key = new.key and jsonb_typeof(old.value) = 'object' and jsonb_typeof(new.value) = 'object'
+     and (old.value ->> 'id') is not distinct from (new.value ->> 'id')
+     and ((case when jsonb_typeof(new.value -> 'probTimeline') = 'array' then jsonb_array_length(new.value -> 'probTimeline') else 0 end)
+            < (case when jsonb_typeof(old.value -> 'probTimeline') = 'array' then jsonb_array_length(old.value -> 'probTimeline') else 0 end)
+       or (case when jsonb_typeof(new.value -> 'snapshots') = 'array' then jsonb_array_length(new.value -> 'snapshots') else 0 end)
+            < (case when jsonb_typeof(old.value -> 'snapshots') = 'array' then jsonb_array_length(old.value -> 'snapshots') else 0 end)) then
+    insert into public.kept_rows (tbl, op, row_key, reason, old_row, by_role)
+    values ('analytics_kv', 'UPDATE', new.key, 'refused: a shorter copy of the same thesis (a stale device) - the stored one stays',
+            to_jsonb(new), public.kept_rows_actor());
+    return old;
+  end if;
+  return new;
+end $$;
+drop trigger if exists analytics_kv_no_stale_thesis on public.analytics_kv;
+create trigger analytics_kv_no_stale_thesis before update on public.analytics_kv
+  for each row when (split_part(old.key, ':', 1) = 'probability')
+  execute function public.keep_forever_no_stale();
+
 create or replace function public.keep_forever_port() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare why text;
@@ -163,6 +196,7 @@ revoke all on function public.kept_rows_actor() from public, anon, authenticated
 revoke all on function public.kept_rows_append_only() from public, anon, authenticated;
 revoke all on function public.keep_forever_kv() from public, anon, authenticated;
 revoke all on function public.keep_forever_port() from public, anon, authenticated;
+revoke all on function public.keep_forever_no_stale() from public, anon, authenticated;
 
 -- 3. self-check ---------------------------------------------------------------------------------------------------
 create or replace function public.integrity_selfcheck() returns jsonb
@@ -184,7 +218,7 @@ declare
     'portfolio_positions/portfolio_positions_owner_all'];
   want_trig constant text[] := array[
     'analytics_kv/analytics_kv_keep_forever', 'portfolio_positions/portfolio_positions_keep_forever',
-    'kept_rows/kept_rows_no_edit', 'kept_rows/kept_rows_no_truncate'];
+    'kept_rows/kept_rows_no_edit', 'kept_rows/kept_rows_no_truncate', 'analytics_kv/analytics_kv_no_stale_thesis'];
 begin
   for r in select c.oid, c.relname, c.relrowsecurity from pg_catalog.pg_class c
            where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') order by c.relname loop
@@ -239,7 +273,7 @@ begin
     select count(*), max(k.kept_at) into kept, kept_last from public.kept_rows k;
   end if;
   return jsonb_build_object('ok', cardinality(probs) = 0, 'problems', to_jsonb(probs), 'kept', kept,
-                            'keptLast', kept_last, 'build', 'z241', 'checkedAt', now());
+                            'keptLast', kept_last, 'build', 'z244', 'checkedAt', now());
 end $$;
 revoke all on function public.integrity_selfcheck() from public, anon, authenticated;
 grant execute on function public.integrity_selfcheck() to service_role;

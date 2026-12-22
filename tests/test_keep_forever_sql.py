@@ -9,7 +9,7 @@
 #  Needs a throwaway server and psycopg2; it creates (and drops) a database named z241 and the roles anon,
 #  authenticated, service_role - NEVER point it at a real project.
 #    PG_TEST_DSN="host=localhost user=postgres password=..." python tests/test_keep_forever_sql.py
-#  Without PG_TEST_DSN it skips (exit 0). 2026-12-22: 47 / 47 on Postgres 16.
+#  Without PG_TEST_DSN it skips (exit 0). 2026-12-22: 47 / 47 on Postgres 16; z244 (no stale thesis): 51 / 51 (+2 "applied" lines).
 # ============================================================
 import json
 import os
@@ -165,8 +165,16 @@ def main():
           f"another thesis on NVDA keeps t1 ({k[-1] if k else None})")
     t2s = dict(t2, probTimeline=[])
     as_role(c, "anon", sql=up, args=("probability:NVDA", json.dumps(t2s)))
-    check(len(kept(c)) == 2 and kept(c)[-1][2] == "thesis history shortened", "a shortened timeline keeps the longer one")
-    as_role(c, "anon", sql=up, args=("probability:NVDA", json.dumps(dict(t2s, status="hit"))))
+    ok, rows = as_role(c, "postgres", sql="select jsonb_array_length(value->'probTimeline') from public.analytics_kv where key = 'probability:NVDA'", fetch=True)
+    check(rows == [(1,)], "z244: a shorter copy of the same thesis is refused - the stored timeline stays")
+    check(len(kept(c)) == 2 and kept(c)[-1][2].startswith("refused: a shorter copy of the same thesis"), "… and the refused copy is recorded")
+    ok, rows = as_role(c, "postgres", sql="select jsonb_array_length(old_row->'value'->'probTimeline') from public.kept_rows order by id desc limit 1", fetch=True)
+    check(rows == [(0,)], "… holding the copy that was not written")
+    cur = c.cursor(); cur.execute("set local valuatio.admin_erase = 'on'"); cur.execute(up, ("probability:NVDA", json.dumps(t2s)))
+    cur.execute("select jsonb_array_length(value->'probTimeline') from public.analytics_kv where key = 'probability:NVDA'")
+    shortened = cur.fetchone()[0]; c.rollback()
+    check(shortened == 0, "an admin can shorten one on purpose (rolled back here)")
+    as_role(c, "anon", sql=up, args=("probability:NVDA", json.dumps(dict(t2, status="hit"))))
     check(len(kept(c)) == 3 and kept(c)[-1][2] == "thesis changed", "an edited thesis keeps the old version")
     ok, rows = as_role(c, "postgres", sql="select old_row->'value'->>'id' from public.kept_rows where reason like 'replaced by%'", fetch=True)
     check(rows == [("t1",)], "the kept row holds the whole replaced thesis (t1)")
@@ -240,6 +248,9 @@ def main():
          "write policy evil on live_quotes (INSERT)"),
         ("create function public.evil() returns int language sql security definer as 'select 1'", "drop function public.evil()",
          "SECURITY DEFINER function evil callable by anon / authenticated"),
+        ("alter table public.analytics_kv disable trigger analytics_kv_no_stale_thesis",
+         "alter table public.analytics_kv enable trigger analytics_kv_no_stale_thesis",
+         "keep-forever trigger missing or off: analytics_kv/analytics_kv_no_stale_thesis"),
         ("alter table public.analytics_kv disable trigger analytics_kv_keep_forever",
          "alter table public.analytics_kv enable trigger analytics_kv_keep_forever",
          "keep-forever trigger missing or off: analytics_kv/analytics_kv_keep_forever"),

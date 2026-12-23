@@ -50,6 +50,10 @@
 #         change recognised, never guessed), doc.periodic, doc.leadership (the timeline: who holds what, since when,
 #         from which filing); across companies -> data/sec/people.json; pipeline/sec_leadership_sync.py -> Supabase
 #         (leadership_people / leadership_roles / leadership_events / insider_sales_144 / sec_filing_digest).
+#  z277 - the 5.02's pay sentences too (sec_more.pay_502 -> doc.k502Pay, each filing once - doc.k502PaySeen): a
+#         clawback, a recovery not made, a pay cut, awards given up, retention money, and the conduct a compensation-only
+#         5.02(e) gives as the reason (NVIDIA 12-09-2026). The 5.02s read before z277 are read again for them, the last
+#         24 months, SEC_K502_PAY_DOCS a run (300) - compensation-only filings first, then departures.
 #  z220 - THE STATEMENTS AS FILED (pipeline/sec_statements.py; owner 12-17 "I really need the financials to load, all of
 #         them"): every facts read also builds the full income statement, balance sheet and cash flow - annual and
 #         quarterly, in the app's field names, each number's concept or formula kept - -> data/fin/<T>.json (written
@@ -94,6 +98,8 @@ F144_DOCS = int(os.environ.get("SEC_F144_DOCS", "500"))                # z219: F
 F144_DAYS = 365
 K502_DOCS = int(os.environ.get("SEC_K502_DOCS", "250"))                # z219: 8-K Item 5.02 documents read per run
 K502_DAYS = 1100                     # ~3 years of leadership history from the 8-Ks (the submissions' recent window)
+K502_PAY_DOCS = int(os.environ.get("SEC_K502_PAY_DOCS", "300"))        # z277: 5.02s read before z277, read again for their pay sentences
+K502_PAY_DAYS = 730                  # z277: ... the last 24 months of them (what the management score reads)
 PERIODIC_DOCS = int(os.environ.get("SEC_PERIODIC_DOCS", "80"))         # z219: 10-Q / 10-K XBRL instances read per run
 
 ITEMS = {"1.01": "material agreement", "1.02": "agreement terminated", "1.03": "bankruptcy / receivership", "1.04": "mine safety",
@@ -836,28 +842,56 @@ def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=No
             log(f"{t}: Form 144 {acc} {type(e).__name__}")
     doc["f144Seen"] = {k: v for k, v in seen.items() if v >= (today - timedelta(days=F144_DAYS)).isoformat()}
     doc["form144"] = sorted(rows, key=lambda x: (x.get("filed") or "", x.get("acc") or ""), reverse=True)[:80]
-    # 8-K Item 5.02 - leadership changes
+    # 8-K Item 5.02 - leadership changes; z277: + its pay sentences (clawbacks, forfeitures, pay cuts, retention money,
+    # the conduct a compensation-only 5.02(e) gives as the reason) -> doc.k502Pay, each filing once (k502PaySeen).
+    # A 5.02 read before z277 is read again for them, within K502_PAY_DAYS, under its own budget ("k502pay"): the
+    # filings that changed no one first (compensation-only - where the pay decisions are), then departures.
     seen = dict(doc.get("k502Seen") or {})
     evs = list(doc.get("k502") or [])
     review = list(doc.get("k502Review") or [])
+    pay = list(doc.get("k502Pay") or [])
+    pay_seen = dict(doc.get("k502PaySeen") or {})
+    pay_cut = (today - timedelta(days=K502_PAY_DAYS)).isoformat()
+    ev_by_acc = {}
+    for e in evs:
+        ev_by_acc.setdefault(e.get("acc"), []).append(e.get("action"))
+    todo = []
     for fd, acc, pdoc, rd in k502_list(sub, today):
-        if acc in seen or budget["k502"] <= 0:
+        if acc not in seen:
+            todo.append((0, fd, acc, pdoc, rd, False))
+        elif acc not in pay_seen and fd >= pay_cut:
+            acts = ev_by_acc.get(acc) or []
+            rank = 1 if not acts else 2 if any(a in ("resigned", "terminated", "not standing") for a in acts) else 3
+            todo.append((rank, fd, acc, pdoc, rd, True))
+    todo.sort(key=lambda x: x[1], reverse=True)                      # newest first ...
+    todo.sort(key=lambda x: x[0])                                     # ... within: new filings, then re-reads by rank
+    for rank, fd, acc, pdoc, rd, again in todo:
+        key = "k502pay" if again else "k502"
+        if budget.get(key, 0) <= 0:
             continue
-        budget["k502"] -= 1
-        seen[acc] = fd
+        budget[key] -= 1
+        if not again:
+            seen[acc] = fd
+        pay_seen[acc] = fd
         try:
             text = sm.html_text(fetch(f"{arch}/{acc.replace('-', '')}/{pdoc.split('/')[-1]}"))
             ed = rd or sm.report_date(text)
-            ev, ok = sm.parse_502(text, filed=fd, acc=acc, event_date=ed, company=company, entity=entity)
-            evs += [dict(e, acc=acc, filed=fd, eventDate=ed) for e in ev]
-            if not ok:
-                review.append({"acc": acc, "filed": fd, "eventDate": ed, "excerpt": (sm.item502_text(text) or text[:600])[:900]})
+            if not again:
+                ev, ok = sm.parse_502(text, filed=fd, acc=acc, event_date=ed, company=company, entity=entity)
+                evs += [dict(e, acc=acc, filed=fd, eventDate=ed) for e in ev]
+                if not ok:
+                    review.append({"acc": acc, "filed": fd, "eventDate": ed, "excerpt": (sm.item502_text(text) or text[:600])[:900]})
+            pay = [p for p in pay if p.get("acc") != acc] + [dict(p, acc=acc, filed=fd, eventDate=ed) for p in sm.pay_502(text)]
             new = True
         except Exception as e:
             log(f"{t}: 8-K {acc} {type(e).__name__}")
+            new = new or again                                       # the re-read is marked done: saved with the record
     doc["k502Seen"] = seen
     doc["k502"] = sorted(evs, key=lambda e: (e.get("effective") or "", e.get("acc") or ""))[-200:]
     doc["k502Review"] = review[-30:]
+    doc["k502PaySeen"] = {k: v for k, v in pay_seen.items() if v >= pay_cut}
+    doc["k502Pay"] = sorted((p for p in pay if (p.get("filed") or "") >= (today - timedelta(days=K502_DAYS)).isoformat()),
+                            key=lambda p: (p.get("filed") or "", p.get("acc") or ""))[-60:]
     # the newest 10-Q / 10-K, read once per filing
     per = sm.periodic_list(sub, today)
     if per and per[0][1] != doc.get("periodicAcc") and budget["periodic"] > 0:
@@ -1036,7 +1070,8 @@ def main():
     order = (first + rest)[:PER_RUN]
     log(f"{len(tick)} companies with a CIK · {len(first)} with new 8-K / Form 4 filings first · {len(order)} this run")
     f4_budget, facts_budget = FORM4_DOCS, FACTS_PER_RUN
-    more = {"f144": F144_DOCS, "k502": K502_DOCS, "periodic": PERIODIC_DOCS}           # z219
+    more = {"f144": F144_DOCS, "k502": K502_DOCS, "periodic": PERIODIC_DOCS,          # z219
+            "k502pay": K502_PAY_DOCS}                                                  # z277: the pay re-read
     more_new = 0
     fin_written = 0                                                                    # z220
     mass13 = []                                                              # z199: mass filers (institutions)
@@ -1197,6 +1232,9 @@ def main():
         f" · z220: statements written {fin_written}"
         f" · z219: Form 144 read {F144_DOCS - more['f144']} · 8-K 5.02 read {K502_DOCS - more['k502']} · 10-Q/10-K read {PERIODIC_DOCS - more['periodic']}"
         f" · people {len(ppl)} · 5.02s for review {sum(len(d.get('k502Review') or []) for d in old.values())}"
+        f" · z277: 5.02s re-read for pay {K502_PAY_DOCS - more['k502pay']}, pay sentences kept "
+        f"{sum(len(d.get('k502Pay') or []) for d in old.values())} (clawbacks {sum(1 for d in old.values() for x in d.get('k502Pay') or [] if x.get('kind') in ('clawback', 'clawback_waived'))}), "
+        f"5.02s still to re-read {sum(1 for d in old.values() for a, fd in (d.get('k502Seen') or {}).items() if fd >= (today - timedelta(days=K502_PAY_DAYS)).isoformat() and a not in (d.get('k502PaySeen') or {}))}"
         f" · 13F-HR read {read_f13n} of {len(f13pend)} ({', '.join(t for t in sorted(f13pend) if (old.get(t) or {}).get('f13', {}).get('holdings'))[:200] or 'none with a corporate-size table'})")
     return 0
 

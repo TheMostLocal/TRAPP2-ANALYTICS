@@ -10,12 +10,24 @@
 #               companies whose 5.02s aren't read yet: the count of Item 5.02 filings (a weak, labelled signal)
 #    conduct    a 5.02 sentence that cites cause / misconduct / a violation / an investigation (the sentence kept);
 #               8-K 4.02 non-reliance on past financials (a restatement); 4.01 auditor change; 5.05 code-of-ethics
-#               waiver or amendment; 3.01 delisting notice; 1.03 bankruptcy
+#               waiver or amendment; 3.01 delisting notice; 1.03 bankruptcy. z277: a 3.01 filed with 2.01 / 5.01 (the
+#               acquisition completed, control changed) is the listing ending with a takeover - shown, not scored
 #    insiders   Form 4: a selling cluster (3+ officers / directors selling in the open market within 30 days), a sale
 #               within 90 days of the seller's own Rule 10b5-1 adoption (10-Q / 10-K Item 5 table), open-market buys
 #               by officers / directors (a positive; the CEO or CFO more so); Form 144 notices are counted with the sales
-#    pay        a compensation-only 5.02 (5.02(e): retention / equity awards) within 180 days after a CEO / CFO
-#               departure - retention money after turmoil
+#    pay        z277 (replaces z228's rule, which read only unrecognised 5.02s for any pay word - its one hit, ACHR
+#               2025-07-21, was a new officer's pay package): the 5.02's pay sentences (sec_more.pay_502 -> doc.k502Pay,
+#               one per kind per filing, terms like 'if' / 'in the event of' / 'subject to' never kept): retention money
+#               (a retention / stay / special award) within 180 days after a CEO / CFO departure; a recovery the board
+#               chose not to make ('impracticable', not sought, waived) or a forfeiture it waived after conduct
+#    conduct    + z277: the conduct a 5.02's text gives even when it changes no one (NVIDIA's 12-09-2026 5.02(e):
+#               'resigned … due to his violations of the Company's Code of Conduct'); a conduct word under a negation
+#               ('not the result of any violation', 'other than for cause') or in a term ('if terminated for cause') is
+#               not conduct (sec_more.conduct_hit); one reason per filing
+#    accountability  z277: after conduct or a restatement on file (within 24 months before), pay clawed back, the
+#               board cutting the officer's pay, or the officer giving pay up: +3 once. A clawback with nothing adverse
+#               on file is shown, not scored (it says pay was wrongly awarded, not why); awards forfeited on leaving are
+#               shown beside conduct, not scored (the plans' own rule)
 #    stability  median tenure of the current officers whose start the 8-Ks give (3+ needed)
 #  Score = 60 (nothing adverse on file) + the points below, clamped 0-100. Labels: 75+ strong, 60-74 steady,
 #  45-59 watch, 30-44 weak, < 30 poor. Every point carries its reason, its date and the filing's link.
@@ -36,6 +48,9 @@ import sys
 import urllib.parse
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sec_more as sm                             # z277: the guarded conduct check (conduct_hit) and the 5.02 pay reader
 
 ROOT = Path(__file__).resolve().parent.parent
 SEC_DIR = ROOT / "data" / "sec"
@@ -64,15 +79,17 @@ PTS = {
     "sell_cluster": -6, "sell_cluster_plan": -2, "sale_after_plan": -4,
     "buyer": 4, "ceo_cfo_buy": 4,
     "retention_after_turmoil": -3,
+    "clawback_waived": -4,        # z277: the board chose not to recover pay its clawback policy covers (impracticable / waived)
+    "forfeit_waived": -4,         # z277: a forfeiture waived after conduct / a restatement on file
+    "accountability": 3,          # z277: after conduct / a restatement: pay clawed back, cut by the board, or given up
     "tenure_long": 6, "tenure_mid": 3, "tenure_short": -4,
     "owners_some": 3, "owners_strong": 6,   # z275: officers + directors still hold >= 1 % / >= 5 % of the shares (Form 4)
 }
 CAPS = {"conduct": -30, "turnover": -24, "sell_cluster": -6, "sale_after_plan": -8, "buyer": 12,   # one selling cluster counts
-        "ownership": 6}
+        "ownership": 6, "pay": -6, "accountability": 3}                                     # z277: pay, accountability
 OWN_MAX_AGE_DAYS = 3 * 365          # z275: a holder's latest Form 4 holding older than this isn't counted (left, or never trades)
 OWN_SOME, OWN_STRONG = 0.01, 0.05   # z275: share of the SEC share count held by officers and directors
-CONDUCT_RX = re.compile(r"\b(for cause|misconduct|violat\w*|investigation|investigat\w+ (?:by|into)|code of (?:business )?conduct|"
-                        r"inappropriate|wrongdoing|fraud\w*|terminated (?:his|her|their) employment for)\b", re.I)
+CONDUCT_RX = sm.CONDUCT_RX                 # z277: one pattern (sec_more), read through sm.conduct_hit (negations, terms)
 
 
 def label_of(score):
@@ -284,6 +301,7 @@ def score_company(doc, today=None, shares_out=None, decided=None):
 
     # ---------------------------------------------------------------------- turnover (8-K 5.02, read line by line)
     read502 = "k502Seen" in doc or "leadership" in doc
+    conduct_accs, bad_days = set(), []        # z277: filings already counted as conduct; days of conduct / a restatement
     k502 = [c for c in (doc.get("k502") or []) if (c.get("effective") or c.get("filed") or "") >= c24]
     ceo_out = []
     for c in sorted(k502, key=lambda x: x.get("effective") or x.get("filed") or ""):
@@ -315,8 +333,10 @@ def score_company(doc, today=None, shares_out=None, decided=None):
                 add("turnover", PTS["cfo_interim"], f"interim CFO: {who}", when, c.get("acc"), cap="turnover")
         if act == "reinstated":
             add("turnover", PTS["reinstated"], f"reinstated: {who}", when, c.get("acc"), cap="turnover")
-        if CONDUCT_RX.search(c.get("sentence") or ""):
+        if sm.conduct_hit(c.get("sentence")) and c.get("acc") not in conduct_accs:     # z277: not negated, not a term
             s = re.sub(r"\s+", " ", c.get("sentence") or "").strip()
+            conduct_accs.add(c.get("acc"))
+            bad_days.append(when)
             add("conduct", PTS["conduct_502"], f"the 8-K cites conduct: \u201c{s[:220]}{'…' if len(s) > 220 else ''}\u201d", when, c.get("acc"), cap="conduct")
     if len(ceo_out) >= 2:
         add("turnover", PTS["ceo_revolving"], f"{len(ceo_out)} CEO departures in 24 months", ceo_out[-1].get("effective") or ceo_out[-1].get("filed"),
@@ -334,28 +354,84 @@ def score_company(doc, today=None, shares_out=None, decided=None):
         n_evidence += 1
         if "5.02" in (e.get("items") or []):
             n502 += 1
+    def takeover(e):                                       # z277: 3.01 filed with 2.01 / 5.01 - the acquisition closed
+        return bool({"2.01", "5.01"} & set(e.get("items") or []))
     for item, key, text in ITEM_PTS:                       # each kind once: the newest filing, with the count
-        hits = sorted((e for e in events if item in (e.get("items") or [])), key=lambda e: e.get("date") or "")
+        hits = sorted((e for e in events if item in (e.get("items") or []) and not (item == "3.01" and takeover(e))),
+                      key=lambda e: e.get("date") or "")
+        if key == "restatement":
+            bad_days += [e.get("date") for e in hits]
         if hits:
             e = hits[-1]
             add("conduct", PTS[key], text + (f" ({len(hits)} filings in 180 days)" if len(hits) > 1 else ""), e.get("date"),
                 e.get("acc"), e.get("doc"), cap="conduct")
+    tk = sorted((e for e in events if "3.01" in (e.get("items") or []) and takeover(e)), key=lambda e: e.get("date") or "")
+    if tk:
+        e = tk[-1]
+        add("listing", 0, "8-K 3.01 with 2.01 / 5.01: the listing ends with a completed acquisition (a change of control) - "
+            "not a failure to meet a listing rule, not scored", e.get("date"), e.get("acc"), e.get("doc"))
     if not read502 and n502 >= 4:
         last = max((e for e in events if "5.02" in (e.get("items") or [])), key=lambda e: e.get("date") or "")
         add("turnover", PTS["f502_many"], f"{n502} Item 5.02 filings (officer / director changes or pay) in 180 days - not read line by line yet",
             last.get("date"), last.get("acc"), last.get("doc"), cap="turnover")
 
-    # ---------------------------------------------------------------------- pay: retention after turmoil (5.02(e))
-    for r in doc.get("k502Review") or []:
-        d0 = _d(r.get("eventDate") or r.get("filed"))
-        if not d0:
+    # ---------------------------------------------------------------------- pay + accountability (8-K 5.02 text, z277)
+    def p_day(p):
+        return p.get("eventDate") or p.get("filed")
+
+    def quote(p, n=200):
+        x = re.sub(r"\s+", " ", p.get("sentence") or "").strip()
+        return f"\u201c{x[:n]}{'…' if len(x) > n else ''}\u201d"
+    pay = [p for p in (doc.get("k502Pay") or []) if (p_day(p) or "") >= c24]
+    pay_seen = doc.get("k502PaySeen") or {}
+    for r in doc.get("k502Review") or []:              # a 5.02 not re-read for pay yet: its excerpt, read the same way
+        if r.get("acc") in pay_seen or (r.get("eventDate") or r.get("filed") or "") < c24:
             continue
-        if any(_d(c.get("effective") or c.get("filed")) and 0 <= (d0 - _d(c.get("effective") or c.get("filed"))).days <= 180
-               for c in ceo_out + [c for c in k502 if "CFO" in _title_set(c.get("titles")) and c.get("action") in ("resigned", "terminated")]):
-            ex = re.sub(r"\s+", " ", r.get("excerpt") or "").strip()
-            if re.search(r"retention|equity award|grant|base salary|compensat", ex, re.I):
-                add("pay", PTS["retention_after_turmoil"], f"pay set within 180 days of a CEO / CFO departure (5.02(e)): \u201c{ex[:160]}\u201d",
-                    r.get("eventDate") or r.get("filed"), r.get("acc"))
+        pay += [dict(x, acc=r.get("acc"), filed=r.get("filed"), eventDate=r.get("eventDate"))
+                for x in sm.pay_502(r.get("excerpt") or "", item=False)]
+    pay.sort(key=lambda p: (p_day(p) or "", p.get("acc") or ""))
+    n_evidence += len({p.get("acc") for p in pay} - {c.get("acc") for c in k502})     # the 5.02s that changed no one
+    for p in pay:                                      # the conduct a 5.02's text gives (a 5.02(e) changes no one)
+        if p.get("kind") == "conduct" and p.get("acc") not in conduct_accs:
+            conduct_accs.add(p.get("acc"))
+            bad_days.append(p_day(p))
+            add("conduct", PTS["conduct_502"], f"the 8-K cites conduct: {quote(p, 220)}", p_day(p), p.get("acc"), cap="conduct")
+
+    def after_bad(day):                                # conduct / a restatement on file 0-24 months before (or 30 days after)
+        d0 = _d(day)
+        return bool(d0) and any(_d(b) and -30 <= (d0 - _d(b)).days <= 730 for b in bad_days if b)
+    ACT = {"clawback": "pay clawed back", "pay_cut": "the board cut the officer's pay", "forfeit_voluntary": "the officer gave pay up"}
+    acts = sorted((p for p in pay if p.get("kind") in ACT and after_bad(p_day(p))),
+                  key=lambda p: (list(ACT).index(p["kind"]), p_day(p) or ""))
+    if acts:
+        p = acts[0]
+        add("accountability", PTS["accountability"], f"{ACT[p['kind']]} after the conduct / restatement on file (8-K 5.02): {quote(p)}",
+            p_day(p), p.get("acc"), cap="accountability")
+    for p in [p for p in pay if p.get("kind") == "clawback" and not after_bad(p_day(p))][-1:]:
+        add("pay", 0, f"pay clawed back (8-K 5.02): {quote(p)} - shown, not scored: no conduct or restatement on file to weigh it against",
+            p_day(p), p.get("acc"))
+    for p in [p for p in pay if p.get("kind") == "forfeit" and after_bad(p_day(p))][-1:]:
+        add("pay", 0, f"awards forfeited (8-K 5.02): {quote(p)} - shown beside the conduct on file, not scored "
+            "(forfeiting unvested awards on leaving is the plans' own rule)", p_day(p), p.get("acc"))
+    for p in pay:
+        if p.get("kind") == "clawback_waived":
+            add("pay", PTS["clawback_waived"], f"the board chose not to recover pay (8-K 5.02): {quote(p)}", p_day(p), p.get("acc"), cap="pay")
+        elif p.get("kind") == "forfeit_waived" and after_bad(p_day(p)):
+            add("pay", PTS["forfeit_waived"], f"a forfeiture waived after the conduct / restatement on file (8-K 5.02): {quote(p)}",
+                p_day(p), p.get("acc"), cap="pay")
+    # retention money after turmoil: a retention / stay / special award within 180 days after a CEO / CFO departure
+    outs = ceo_out + [c for c in k502 if "CFO" in _title_set(c.get("titles")) and c.get("action") in ("resigned", "terminated")]
+    for p in pay:
+        if p.get("kind") != "retention":
+            continue
+        d0 = _d(p_day(p))
+        hit = [c for c in outs if d0 and _d(c.get("effective") or c.get("filed")) and
+               0 <= (d0 - _d(c.get("effective") or c.get("filed"))).days <= 180]
+        if hit:
+            c = hit[-1]
+            add("pay", PTS["retention_after_turmoil"], f"retention money within 180 days of {c.get('name')}'s departure "
+                f"({', '.join(c.get('titles') or []) or 'officer'}, {c.get('effective') or c.get('filed')}) (8-K 5.02): {quote(p, 160)}",
+                p_day(p), p.get("acc"), cap="pay")
 
     # ---------------------------------------------------------------------- insiders (Form 4, Form 144, 10b5-1)
     tx = [t for t in (doc.get("insiderTx") or []) if t.get("date") and t["date"] <= t_iso]     # a typo'd future date is not a trade
@@ -529,11 +605,12 @@ def build(today=None, sec_dir=SEC_DIR, shares=None, decisions=None):
     for v in out.values():
         by[v["label"]] = by.get(v["label"], 0) + 1
     return {
-        "asOf": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "version": VERSION, "build": "z276",
+        "asOf": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "version": VERSION, "build": "z277",
         "shards": "data/sec/management/<first letter of the ticker, lower case>.json",
         "method": ("60 = nothing adverse on file; points from 8-K 5.02 (turnover, interim, no successor, conduct sentences), "
                    "8-K 4.02 / 4.01 / 5.05 / 3.01 / 1.03, Form 4 (selling clusters, open-market buys, sales within 90 days of a "
-                   "10b5-1 adoption), 5.02(e) pay after a CEO / CFO exit, officer tenure, ownership held by officers and directors "
+                   "10b5-1 adoption), the 5.02's pay sentences (z277: retention money after a CEO / CFO exit, a recovery not made, "
+                   "accountability after conduct - a clawback, a pay cut, pay given up), officer tenure, ownership held by officers and directors "
                    "(z275: newest Form 4 holdings ÷ the SEC share count, >= 1 % +3, >= 5 % +6); clamped 0-100. Labels: 75+ strong, 60-74 "
                    "steady, 45-59 watch, 30-44 weak, < 30 poor. A summary of disclosed events - not a judgement of people."),
         "points": PTS, "caps": CAPS,

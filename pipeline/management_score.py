@@ -41,7 +41,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SEC_DIR = ROOT / "data" / "sec"
 SHARDS = SEC_DIR / "management"                   # its own folder: nothing that reads data/sec/*.json mistakes it for a company
 OUT = SHARDS / "index.json"                       # compact: {T: [score, label, evidence]} for the bot, QUANT, lists
-VERSION = 1
+VERSION = 2                                       # z275: + ownership held (Form 4 post-transaction holdings)
+SHARES = SEC_DIR / "shares.json"                  # z275: the SEC share count per ticker (pipeline/shares.py, "tickers" -> {"s": …})
 BASE = 60
 NOT_DOCS = {"_sync.json", "cusips.json", "index.json", "shares.json", "management.json"}
 
@@ -62,8 +63,12 @@ PTS = {
     "buyer": 4, "ceo_cfo_buy": 4,
     "retention_after_turmoil": -3,
     "tenure_long": 6, "tenure_mid": 3, "tenure_short": -4,
+    "owners_some": 3, "owners_strong": 6,   # z275: officers + directors still hold >= 1 % / >= 5 % of the shares (Form 4)
 }
-CAPS = {"conduct": -30, "turnover": -24, "sell_cluster": -6, "sale_after_plan": -8, "buyer": 12}   # one selling cluster counts
+CAPS = {"conduct": -30, "turnover": -24, "sell_cluster": -6, "sale_after_plan": -8, "buyer": 12,   # one selling cluster counts
+        "ownership": 6}
+OWN_MAX_AGE_DAYS = 3 * 365          # z275: a holder's latest Form 4 holding older than this isn't counted (left, or never trades)
+OWN_SOME, OWN_STRONG = 0.01, 0.05   # z275: share of the SEC share count held by officers and directors
 CONDUCT_RX = re.compile(r"\b(for cause|misconduct|violat\w*|investigation|investigat\w+ (?:by|into)|code of (?:business )?conduct|"
                         r"inappropriate|wrongdoing|fraud\w*|terminated (?:his|her|their) employment for)\b", re.I)
 
@@ -128,8 +133,130 @@ def _ceo_cfo(role, doc=None, owner=None):
         return bool(re.search(r"\bceo\b|chief executive|\bcfo\b|chief financial", r))
 
 
-def score_company(doc, today=None):
-    """-> {score, label, base, points, reasons[], evidence{}, window{}} or {score: None, label: 'not scored', why}."""
+ENTITY_RX = re.compile(r"(?:\bL\.?\s?P\.?$|\bLLC\b|\bL\.L\.C\b|\bInc\b|\bCorp\b|\bCorporation\b|\bFund\b|\bPartners\b|"
+                       r"\bHoldings?\b|\bGroup\b|\bTrust\b|\bCapital\b|\bManagement\b|\bLtd\b|\bLimited\b|\bFoundation\b|"
+                       r"\bInvestments?\b|\bAdvisors?\b|\bN\.A\.|\bAG\b|\bS\.A\.|\bPLC\b|\bCompany\b|\bCo\.)", re.I)
+
+
+def _person(name):
+    """z275: a person, not a fund / company that reports as a director (a sponsor's seat) - only people count as management."""
+    return bool(name) and not ENTITY_RX.search(str(name))
+
+
+def _insider_role(role):
+    """z275: an officer or a director - not a holder that is only a '10% owner' (a fund, a parent company)."""
+    r = str(role or "").lower()
+    parts = [x.strip() for x in r.split(",") if x.strip()]
+    return bool(parts) and any(x != "10% owner" for x in parts)
+
+
+def _mgmt_names(doc):
+    """z275: name keys of the company's officers and directors on file - the leadership record, the Form 4 people and
+    the Form 4 lines themselves (a role other than '10% owner')."""
+    out = set()
+    for p in ((doc.get("leadership") or {}).get("people") or {}).values():
+        if any(r.get("kind") in ("officer", "director") for r in (p.get("roles") or [])):
+            out.add(_name_key(p.get("name")))
+    for v in (doc.get("f4People") or {}).values():
+        if isinstance(v, dict) and _insider_role(v.get("role")):
+            out.add(_name_key(v.get("name")))
+    for t in doc.get("insiderTx") or []:
+        if _insider_role(t.get("role")):
+            out.add(_name_key(t.get("owner")))
+    out.discard(None)
+    return out
+
+
+def ownership(doc, shares_out, today):
+    """z275 (#20 v2, 'ownership held'): what officers and directors still own, two sources per person:
+      - Form 4: the newest non-derivative line with a post-transaction holding ('after'), direct and indirect counted
+        separately (a trust, a spouse, an LLC);
+      - Schedule 13D / 13G: the newest filing by a person whose name is one of the company's officers / directors on file
+        (a founder who rarely trades: TSLA's Elon R. Musk, DELL's Michael S. Dell) - the larger of the two counts.
+    Each at most OWN_MAX_AGE_DAYS old; summed over people, divided by the SEC share count. Individuals with a 13D / 13G
+    stake who can't be matched to management are listed ('individuals'), never scored - a family heir or an activist is
+    not management.
+    -> {'pct', 'shares', 'holders': [{name, role, shares, pct, date, acc, src}], 'asOf', 'individuals'} or None (no share
+    count, nothing held, or a total over 100 % - a share-count unit mismatch, never scored)."""
+    if not shares_out or shares_out <= 0:
+        return None
+    cut = (today - timedelta(days=OWN_MAX_AGE_DAYS)).isoformat()
+    t_iso = today.isoformat()
+    latest = {}
+    for t in doc.get("insiderTx") or []:
+        if t.get("deriv") or t.get("after") is None or not t.get("date") or not (cut <= t["date"] <= t_iso):
+            continue
+        if not _insider_role(t.get("role")) or not _person(t.get("owner")):
+            continue
+        who = t.get("ownerCik") or _name_key(t.get("owner"))
+        if not who:
+            continue
+        k = (who, bool(t.get("indirect")))
+        if k not in latest or t["date"] >= latest[k]["date"]:
+            latest[k] = t
+    per, alias = {}, {}
+    for (who, _ind), t in latest.items():
+        try:
+            n = float(t["after"])
+        except (TypeError, ValueError):
+            continue
+        if n <= 0:
+            continue
+        e = per.setdefault(who, {"name": t.get("owner"), "role": t.get("role"), "shares": 0.0, "date": t["date"], "acc": t.get("acc"),
+                                 "src": "Form 4"})
+        e["shares"] += n
+        if t["date"] > e["date"]:
+            e.update(date=t["date"], acc=t.get("acc"), role=t.get("role") or e["role"])
+        nk = _name_key(t.get("owner"))
+        if nk:
+            alias[nk] = who
+    mgmt, newest, individuals = _mgmt_names(doc), {}, {}
+    for f in doc.get("s13") or []:                              # z275: 13D / 13G stakes of management
+        if not isinstance(f, dict) or f.get("kind") not in ("13D", "13G") or not f.get("event"):
+            continue
+        if not (cut <= str(f["event"])[:10] <= t_iso):
+            continue
+        try:
+            n = float(f.get("shares") or 0)
+        except (TypeError, ValueError):
+            continue
+        nk = _name_key(f.get("name"))
+        k = f.get("cik") or f.get("filerCik") or nk
+        if not k or n < 0:
+            continue
+        if nk in mgmt and _person(f.get("name")) and f.get("type") in (None, "", "IN"):
+            if k not in newest or str(f["event"]) >= str(newest[k]["event"]):
+                newest[k] = dict(f, _nk=nk, _n=n)
+        elif f.get("type") == "IN" and n > 0:
+            if k not in individuals or str(f["event"]) >= individuals[k]["date"]:
+                individuals[k] = {"name": f.get("name"), "pct": round(100 * n / shares_out, 3), "date": str(f["event"])[:10],
+                                  "kind": f.get("kind")}
+    for k, f in newest.items():
+        who = k if k in per else alias.get(f["_nk"], k)
+        lab = f"{f.get('kind')} {str(f['event'])[:10]}"
+        if who in per:
+            if f["_n"] > per[who]["shares"]:
+                per[who].update(shares=f["_n"], src=lab, acc=f.get("acc"))
+        elif f["_n"] > 0:
+            per[who] = {"name": f.get("name"), "role": "5 %+ holder on file", "shares": f["_n"], "date": str(f["event"])[:10],
+                        "acc": f.get("acc"), "src": lab}
+    if not per:
+        return None
+    total = sum(e["shares"] for e in per.values())
+    pct = total / shares_out
+    if pct > 1.0:
+        return None
+    holders = sorted(per.values(), key=lambda e: -e["shares"])
+    for e in holders:
+        e["pct"] = round(100 * e["shares"] / shares_out, 3)
+        e["shares"] = round(e["shares"])
+    return {"pct": round(100 * pct, 3), "shares": round(total), "holders": holders, "asOf": max(e["date"] for e in holders),
+            "individuals": sorted(individuals.values(), key=lambda x: -x["pct"])[:5]}
+
+
+def score_company(doc, today=None, shares_out=None):
+    """-> {score, label, base, points, reasons[], evidence{}, window{}} or {score: None, label: 'not scored', why}.
+    z275: shares_out (the SEC share count) adds the ownership-held reason; without it the score is as before."""
     today = today or datetime.now(timezone.utc).date()
     cik = doc.get("cik")
     reasons, n_evidence = [], 0
@@ -283,6 +410,17 @@ def score_company(doc, today=None):
         t = max((t for t in buys if _ceo_cfo(t.get("role"), doc, t.get("owner"))), key=lambda t: t["date"])
         add("insiders", PTS["ceo_cfo_buy"], f"the CEO / CFO bought shares in the open market ({t.get('owner')})", t["date"], t.get("acc"))
 
+    # ---------------------------------------------------------------------- z275: ownership held (Form 4 holdings)
+    own = ownership(doc, shares_out, today)
+    if own and own["pct"] >= 100 * OWN_SOME:
+        top = "; ".join(f"{h['name']} ({h.get('role') or 'insider'}; {h.get('src') or 'Form 4'}) {h['pct']:.2f}%" for h in own["holders"][:3])
+        more = len(own["holders"]) - 3
+        strong = own["pct"] >= 100 * OWN_STRONG
+        add("ownership", PTS["owners_strong" if strong else "owners_some"],
+            f"officers and directors hold at least {own['pct']:.2f}% of the shares ({own['shares']:,} of {round(shares_out):,}; "
+            f"each one's newest Form 4 holding, direct and indirect, or 13D / 13G stake): {top}" + (f" and {more} more" if more > 0 else ""),
+            own["asOf"], own["holders"][0].get("acc"), cap="ownership")
+
     # ---------------------------------------------------------------------- stability: tenure of current officers
     starts = []
     for pk, p in ((doc.get("leadership") or {}).get("people") or {}).items():
@@ -307,7 +445,8 @@ def score_company(doc, today=None):
     score = int(round(max(0, min(100, BASE + pts))))
     reasons.sort(key=lambda r: (-abs(r["pts"]), r.get("date") or ""), reverse=False)
     return {"score": score, "label": label_of(score), "base": BASE, "points": pts, "reasons": reasons, "evidence": n_evidence,
-            "window": window, "tenure": tenure}
+            "window": window, "tenure": tenure,
+            "ownership": ({k: own[k] for k in ("pct", "shares", "asOf", "individuals")} | {"holders": len(own["holders"])}) if own else None}
 
 
 def _name_key(name):
@@ -323,9 +462,27 @@ def _name_key(name):
         return "-".join(w) if w else None
 
 
-def build(today=None, sec_dir=SEC_DIR):
+def share_counts(path=None):
+    """z275: {ticker: shares} from data/sec/shares.json ({} when it can't be read - the ownership reason is then left out)."""
+    try:
+        doc = json.loads(Path(path or SHARES).read_text())
+    except Exception:
+        return {}
+    out = {}
+    for t, rec in ((doc or {}).get("tickers") or {}).items():
+        try:
+            s_ = float((rec or {}).get("s") or 0)
+        except (TypeError, ValueError):
+            continue
+        if s_ > 0:
+            out[str(t).upper()] = s_
+    return out
+
+
+def build(today=None, sec_dir=SEC_DIR, shares=None):
     today = today or datetime.now(timezone.utc).date()
     out, n = {}, 0
+    counts = share_counts(Path(sec_dir) / "shares.json") if shares is None else shares
     for f in sorted(Path(sec_dir).glob("*.json")):
         if f.name in NOT_DOCS:
             continue
@@ -335,17 +492,18 @@ def build(today=None, sec_dir=SEC_DIR):
             continue
         t = doc.get("ticker") or f.stem
         n += 1
-        out[t] = score_company(doc, today)
+        out[t] = score_company(doc, today, counts.get(str(t).upper()))
     scored = [v["score"] for v in out.values() if v.get("score") is not None]
     by = {}
     for v in out.values():
         by[v["label"]] = by.get(v["label"], 0) + 1
     return {
-        "asOf": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "version": VERSION, "build": "z228",
+        "asOf": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "version": VERSION, "build": "z275",
         "shards": "data/sec/management/<first letter of the ticker, lower case>.json",
         "method": ("60 = nothing adverse on file; points from 8-K 5.02 (turnover, interim, no successor, conduct sentences), "
                    "8-K 4.02 / 4.01 / 5.05 / 3.01 / 1.03, Form 4 (selling clusters, open-market buys, sales within 90 days of a "
-                   "10b5-1 adoption), 5.02(e) pay after a CEO / CFO exit, officer tenure; clamped 0-100. Labels: 75+ strong, 60-74 "
+                   "10b5-1 adoption), 5.02(e) pay after a CEO / CFO exit, officer tenure, ownership held by officers and directors "
+                   "(z275: newest Form 4 holdings ÷ the SEC share count, >= 1 % +3, >= 5 % +6); clamped 0-100. Labels: 75+ strong, 60-74 "
                    "steady, 45-59 watch, 30-44 weak, < 30 poor. A summary of disclosed events - not a judgement of people."),
         "points": PTS, "caps": CAPS,
         "counts": {"companies": n, "scored": len(scored), "byLabel": by,

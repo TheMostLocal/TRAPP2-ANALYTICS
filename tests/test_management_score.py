@@ -119,4 +119,79 @@ check("the director rule's CEO", ms._ceo_cfo("director, CEO, UHG", lead_doc, "HE
       and ms._ceo_cfo("CEO Americas Kloeckner Metals") is False and ms._ceo_cfo("Sr. V.P. CFO") is True)
 check("vice chair", ms._title_set(["Vice Chair"]) == set() and ms._title_set(["Chair", "CEO"]) == {"Chair", "CEO"})
 
+
+# z275 (#20 v2) - ownership held: officers' and directors' newest Form 4 holdings over the SEC share count
+def htx(day, owner, after, role="SVP", ind=False, cik=None, deriv=None, acc="0000000000-26-000009"):
+    r = tx(day, "A", owner, role=role, acc=acc)          # an award line - no sale, so no selling cluster in these cases
+    r["after"] = after
+    if ind:
+        r["indirect"] = True
+    if cik:
+        r["ownerCik"] = cik
+    if deriv:
+        r["deriv"] = deriv
+    return r
+
+
+base_tx = [tx("2026-11-01", "A", f"P{i}") for i in range(6)]
+ceo = [htx("2026-06-01", "Doe Jane", 1_500_000, role="director, CEO", cik=11),
+       htx("2026-09-01", "Doe Jane", 2_000_000, role="director, CEO", cik=11),          # newest direct line wins
+       htx("2026-09-01", "Doe Jane", 500_000, role="director, CEO", ind=True, cik=11),  # + the trust
+       htx("2026-09-01", "Doe Jane", 9_000_000, role="director, CEO", cik=11, deriv="Stock Option")]   # options never count
+d = {"ticker": "OWN", "cik": 20, "events": [], "insiderTx": base_tx + ceo}
+own = ms.ownership(d, 100_000_000, TODAY)
+check("ownership sums the person's direct and indirect", own and own["shares"] == 2_500_000 and own["pct"] == 2.5
+      and own["holders"][0]["name"] == "Doe Jane" and own["asOf"] == "2026-09-01", own)
+r = ms.score_company(d, TODAY, 100_000_000)
+o = [x for x in r["reasons"] if x["kind"] == "ownership"]
+check("1 % or more is +3", len(o) == 1 and o[0]["pts"] == 3 and "at least 2.50% of the shares" in o[0]["text"]
+      and "Doe Jane (director, CEO; Form 4) 2.50%" in o[0]["text"] and r["score"] == 63 and r["ownership"]["pct"] == 2.5, (o, r.get("score")))
+r0 = ms.score_company(d, TODAY)
+check("no share count, no ownership reason - the score as before", r0["score"] == 60 and r0["ownership"] is None
+      and not any(x["kind"] == "ownership" for x in r0["reasons"]), r0)
+many = base_tx + [htx("2026-10-01", n, 2_000_000, role="director") for n in ("Alpha Ann", "Beta Bob", "Gamma Gil")]
+r = ms.score_company({"ticker": "OW5", "cik": 21, "events": [], "insiderTx": many}, TODAY, 100_000_000)
+o = [x for x in r["reasons"] if x["kind"] == "ownership"]
+check("5 % or more is +6, capped", len(o) == 1 and o[0]["pts"] == 6 and r["score"] == 66, o)
+fund = base_tx + [htx("2026-10-01", "Big Fund LP", 30_000_000, role="10% owner")]
+r = ms.score_company({"ticker": "FND", "cik": 22, "events": [], "insiderTx": fund}, TODAY, 100_000_000)
+check("a holder that is only a 10% owner isn't management", not any(x["kind"] == "ownership" for x in r["reasons"]), r["reasons"])
+old = base_tx + [htx("2023-01-01", "Gone Away", 5_000_000, role="director")]
+check("a holding older than 3 years isn't counted", ms.ownership({"insiderTx": old}, 100_000_000, TODAY) is None)
+odd = base_tx + [htx("2026-10-01", "Unit Mixup", 500_000_000, role="director")]
+check("over 100 % of the shares is a unit mix-up, never scored", ms.ownership({"insiderTx": odd}, 100_000_000, TODAY) is None)
+check("a small holding gets no points", not any(x["kind"] == "ownership" for x in ms.score_company(
+    {"ticker": "SML", "cik": 23, "events": [], "insiderTx": base_tx + [htx("2026-10-01", "Small Hold", 50_000, role="CFO")]},
+    TODAY, 100_000_000)["reasons"]))
+# 13D / 13G: a founder who rarely trades counts when the filer is management on file; an unmatched individual is listed only
+def s13(name, shares, event="2026-06-16", typ="IN", cik=None, kind="13G"):
+    return {"kind": kind, "event": event, "name": name, "type": typ, "shares": shares, "pct": None, "cik": cik,
+            "acc": "0001104659-26-000001"}
+
+
+fdoc = {"ticker": "FDR", "cik": 30, "events": [], "insiderTx": base_tx,
+        "leadership": {"people": {"musk-elon": {"name": "Elon Musk", "roles": [{"title": "CEO", "kind": "officer", "status": "reported"}]}}},
+        "s13": [s13("Elon R. Musk", 700_000_000, "2025-09-30"), s13("Elon R. Musk", 717_323_438, "2026-06-16"),
+                s13("Heir Rich Person", 300_000_000), s13("The Vanguard Group", 400_000_000, typ="IA")]}
+own = ms.ownership(fdoc, 3_952_757_946, TODAY)
+check("a founder's 13G counts (the newest)", own and own["holders"][0]["name"] == "Elon R. Musk" and own["holders"][0]["shares"] == 717_323_438
+      and own["holders"][0]["src"] == "13G 2026-06-16" and round(own["pct"], 2) == 18.15, own)
+check("an unmatched individual is listed, not scored", [x["name"] for x in own["individuals"]] == ["Heir Rich Person"]
+      and own["shares"] == 717_323_438, own)
+r = ms.score_company(fdoc, TODAY, 3_952_757_946)
+check("the founder stake scores +6", [x["pts"] for x in r["reasons"] if x["kind"] == "ownership"] == [6] and r["score"] == 66, r["reasons"])
+both = {"ticker": "BTH", "cik": 31, "events": [],
+        "insiderTx": base_tx + [htx("2026-10-01", "Dell Michael S", 50_000_000, role="Chairman and CEO", cik=777)],
+        "s13": [s13("Michael S. Dell", 280_000_000, "2025-12-31", cik=777, kind="13D")]}
+own = ms.ownership(both, 623_532_182, TODAY)
+check("the same person in Form 4 and 13D - the larger, not both", own and len(own["holders"]) == 1
+      and own["holders"][0]["shares"] == 280_000_000 and own["holders"][0]["src"] == "13D 2025-12-31", own)
+import json as _json, tempfile as _tf  # noqa: E401,E402
+with _tf.TemporaryDirectory() as td:
+    Path(td, "OWN.json").write_text(_json.dumps(d))
+    Path(td, "shares.json").write_text(_json.dumps({"tickers": {"OWN": {"s": 100_000_000, "p": "sec"}}}))
+    b = ms.build(TODAY, sec_dir=td)
+    check("build reads the share count", b["scores"]["OWN"]["score"] == 63 and b["version"] == 2 and b["build"] == "z275"
+          and "ownership held" in b["method"], b["scores"]["OWN"])
+
 print(f"{ok} passed")

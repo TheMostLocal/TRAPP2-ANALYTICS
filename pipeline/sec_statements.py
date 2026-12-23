@@ -104,6 +104,7 @@ CONCEPTS = {
                       "RedeemableNoncontrollingInterestEquityCommonCarryingAmount", "RedeemableNoncontrollingInterestEquityOtherCarryingAmount"],
     "equity": ["StockholdersEquity"],
     "equityTotal": ["StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],
+    "nci": ["MinorityInterest"],                     # z266: the noncontrolling interest the filing reports (equity)
     "retainedEarnings": ["RetainedEarningsAccumulatedDeficit"],
     # z221 - the rest of the page's lines
     "noncurrentAssets": ["AssetsNoncurrent", "NoncurrentAssets"],
@@ -198,7 +199,7 @@ FLOW = {"revenue", "costOfRevenue", "grossProfit", "rnd", "sga", "opex", "costsA
         "netChangeCash", "workingCapital"}
 INSTANT = {"cash", "stInvest", "receivables", "inventory", "assetsCurrent", "ppe", "goodwill", "intangibles", "assets", "payables",
            "debtCurrent", "shortBorrow", "deferredRevenue", "liabilitiesCurrent", "longTermDebt", "liabilities",
-           "liabilitiesAndEquity", "equity", "equityTotal", "retainedEarnings", "temporaryEquity", "tempEquityParent", "redeemableNci",
+           "liabilitiesAndEquity", "equity", "equityTotal", "nci", "retainedEarnings", "temporaryEquity", "tempEquityParent", "redeemableNci",
            "noncurrentAssets", "noncurrentLiabilities", "commonStock", "ltInvest", "cashEnd", "ltBonds", "ltLoans"}
 KEEP = {k: (7, 14) for k in set(CONCEPTS) | set(IFRS_CONCEPTS)}   # records kept per item before assembly: 5 years / 8 quarters + room
 N_ANNUAL, N_QUARTER = 5, 8
@@ -402,6 +403,17 @@ def _row(series, end, bucket, fye):
                                           f"({te:,.0f}) doesn't balance the sheet")
             bal["totalEquity"] = eq
     te = v(bal, "totalEquity")
+    if te is not None and eq is None:
+        # z266 (§1r entry 45): the filing tags only total equity - 184 companies' newest balance sheet on 12-23 (AVGO,
+        # SNOW ...), and 7 of the 11 values entered by hand in Review were this line. Shareholders' equity = total equity
+        # less the noncontrolling interest the filing reports (MinorityInterest), or total equity itself when it reports none
+        nci = _pick(series, "nci", end, bucket)
+        nv = nci["val"] if nci and nci.get("val") is not None else None
+        if nv:
+            bal["minorityInterest"], bal["_src"]["minorityInterest"] = nv, _src(nci)
+        derive(bal, "totalStockholdersEquity", te - (nv or 0),
+               "total equity - noncontrolling interest" if nv else "total equity (the filing reports no noncontrolling interest)")
+        eq = v(bal, "totalStockholdersEquity")
     if te is not None and eq is not None and abs(te - eq) > 0:
         derive(bal, "minorityInterest", te - eq, "total equity - shareholders' equity")
     ta, tca, tl, tcl = v(bal, "totalAssets"), v(bal, "totalCurrentAssets"), v(bal, "totalLiabilities"), v(bal, "totalCurrentLiabilities")

@@ -61,7 +61,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-BUILD = "z233"
+BUILD = "z266"                   # z266: manual values - a history never deleted, expiry, the SEC-first recheck (§1r entry 45)
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 BOOKS = ("TRAPP2", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4")
@@ -99,6 +99,23 @@ LABEL = {"totalAssets": "total assets", "totalLiabilities": "total liabilities",
          "operatingIncome": "operating income", "costOfRevenue": "cost of revenue", "operatingCashFlow": "operating cash flow",
          "capitalExpenditure": "capital expenditure", "totalDebt": "total debt", "interestExpense": "interest expense"}
 MAX_ITEMS = 300
+# z266 (§1r entry 45, owner 12-22 1511 ET): A VALUE YOU ENTERED BY HAND. "make sure it's set to expire whenever the next
+# filing comes out and pull the next value but also it must stay in history and be checked to see if we can eventually pull
+# that value accurately ... manually will tend to be pretty accurate. Yahoo seems to not be very accurate sometimes".
+#   * a fix (XTRAPP finFixes "stmt|period|field") covers its one period - the page pulls every newer period by itself; the
+#     fix is marked EXPIRED the day a newer period of that line is on the page (expiredBy: the period and its source)
+#   * every audit rechecks it: the SEC filing first (as filed, data/fin), Yahoo (the books' file) as a back-check
+#       matches SEC     within MANUAL_TOL - confirmed; the filing now carries it
+#       differs from SEC -> a Review card (kind 'manual': Keep mine / Use the SEC's); the page keeps yours until you decide
+#       SEC has none    kept, rechecked next run; Yahoo alone never overrides it (yahooDiffers is recorded, no card)
+#       not shown       no period ending on that date is on the page (the statements date it differently) - recorded,
+#                       and compared at the nearest period within WINDOW days, so a filing that differs is still raised
+#   * never deleted: data/fin/manual_values.json keeps every value ever entered - re-entered values under 'previous', a
+#     fix taken out of XTRAPP marked removedAt - with what the SEC / Yahoo said and since when. No time stamps that move
+#     each run (statusSince is the day the status last changed), so an unchanged history isn't rewritten.
+MANUAL_FILE = "manual_values.json"         # under data/fin
+MANUAL_TOL = 0.005                          # a manual value and the filing agree within 0.5 %
+MANUAL_SCHEMA = "valuatio-manual-values/v1"
 
 
 def log(*a):
@@ -638,6 +655,119 @@ def cards(t, its, mcap, resolved):
     return [c for c in out if c["id"] not in resolved]
 
 
+def _near_row(rows, date, window=WINDOW):
+    """The row dated `date`, else the nearest within `window` days -> (row, exact) or (None, False)."""
+    d0, best = _d(date), None
+    for r in rows or []:
+        if r.get("date") == date:
+            return r, True
+        dd = _d(r.get("date"))
+        if d0 and dd and abs((dd - d0).days) <= window and (best is None or abs((dd - d0).days) < best[0]):
+            best = (abs((dd - d0).days), r)
+    return (best[1], False) if best else (None, False)
+
+
+def _tables(doc, st):
+    """The rows a fix key's statement reads: 'balance' / 'balanceQuarterly' are one instant - either table."""
+    if st.startswith("balance"):
+        return list((doc or {}).get("balance") or []) + list((doc or {}).get("balanceQuarterly") or [])
+    return list((doc or {}).get(st) or [])
+
+
+def manual_check(t, fixes, sec, yahoo, merged, today, mcap=None):
+    """z266: every value this ticker has in XTRAPP finFixes -> ({'<T>|<key>': record}, [Review cards]). Never raises."""
+    recs, out = {}, []
+    for key, fx in sorted((fixes or {}).items()):
+        if not isinstance(fx, dict) or fx.get("na") or not _num(fx.get("value")):
+            continue
+        st, dt, field = (str(key).split("|") + ["", "", ""])[:3]
+        if not st or not dt or not field:
+            continue
+        v = fx["value"]
+        shown, exact = _near_row(_tables(merged, st), dt, 0)
+        srow, sexact = _near_row(_tables(sec, st), dt)
+        yrow, _ = _near_row(_tables(yahoo, st), dt)
+        sv = srow.get(field) if srow is not None and _num(srow.get(field)) else None
+        yv = yrow.get(field) if yrow is not None and _num(yrow.get(field)) else None
+        rec = {"ticker": t, "stmt": st, "period": dt, "field": field, "value": v, "note": fx.get("note"), "enteredAt": fx.get("setAt"),
+               "sec": sv, "secPeriod": (srow or {}).get("date") if sv is not None else None,
+               "secSource": ((srow or {}).get("_src") or {}).get(field) if sv is not None else None, "yahoo": yv,
+               "yahooDiffers": bool(yv is not None and _pct(v, yv) > TOL)}
+        if sv is None:
+            rec["status"] = "SEC has none"
+        elif _pct(v, sv) <= MANUAL_TOL:
+            rec["status"] = "matches SEC"
+        else:
+            rec["status"] = "differs from SEC"
+        if shown is None:
+            rec["notShown"] = True                     # the statements date this period differently - the fix shows nowhere
+        newer = sorted((r.get("date"), r.get("_src", {}).get(field)) for r in _tables(merged, st)
+                       if r.get("date") and r["date"] > dt and _d(r["date"]) and _d(dt) and (_d(r["date"]) - _d(dt)).days > WINDOW
+                       and _num(r.get(field)))
+        if newer:
+            src = str(newer[0][1] or "")
+            rec["expiredBy"] = {"period": newer[0][0], "source": "Yahoo" if src == "yahoo" else "your fix" if src.startswith("fixed")
+                                else "SEC"}
+        recs[f"{t}|{key}"] = rec
+        if rec["status"] == "differs from SEC":
+            per = "quarter" if st.endswith("Quarterly") else "year"
+            lab = LABEL.get(field, field)
+            gap = round(_pct(v, sv) * 100, 2)
+            h = hashlib.sha1(f"{key}|{v}|{sv}".encode()).hexdigest()[:12]
+            out.append(item(t, "manual", "watch",
+                            f"{t}: your {lab} ({st.replace('Quarterly', '')} {per} ending {dt}) {fmtv(v)} differs from the SEC filing "
+                            f"{fmtv(sv)} ({gap}% apart)",
+                            f"You entered {fmtv(v)} on {str(fx.get('setAt') or '?')[:10]}" + (f" ({fx['note']})" if fx.get("note") else "")
+                            + f". The SEC filing (as filed, period ending {rec['secPeriod']}) says {fmtv(sv)}"
+                            + (f"; Yahoo {fmtv(yv)}" if yv is not None else "") + ". The page keeps your value until you decide: keep "
+                            "yours, or use the SEC's. Either way your value stays in the history (data/fin/manual_values.json).",
+                            f"manual:{h}", mcap, fixKey=key, stmt=st, period=dt, field=field,
+                            values={"manual": v, "sec": sv, "yahoo": yv}))
+    return recs, out
+
+
+def manual_history(old, recs, fixes_all, audited, today):
+    """z266: the history of every manual value - never deleted. old: the file as it was; recs: this run's records;
+    fixes_all: XTRAPP finFixes (a value no longer live there is marked removedAt); audited: the tickers checked this run."""
+    vals = {k: dict(v) for k, v in ((old or {}).get("values") or {}).items() if isinstance(v, dict)}
+    day = today.isoformat() if hasattr(today, "isoformat") else str(today)[:10]
+    for k, r in recs.items():
+        prev = vals.get(k) or {}
+        r = dict(r)
+        r["firstSeen"] = prev.get("firstSeen") or day
+        r["previous"] = list(prev.get("previous") or [])
+        if prev and prev.get("value") != r["value"]:          # re-entered: the old value stays in the history
+            r["previous"].append({"value": prev.get("value"), "enteredAt": prev.get("enteredAt"), "until": r.get("enteredAt"),
+                                  "status": prev.get("status")})
+        if not r["previous"]:
+            r.pop("previous")
+        same = prev and prev.get("status") == r["status"] and prev.get("value") == r["value"] and not prev.get("removedAt")
+        r["statusSince"] = prev.get("statusSince") if same else day
+        if r.get("expiredBy"):
+            r["expiredAt"] = prev.get("expiredAt") or day
+        if r["status"] == "matches SEC":
+            r["confirmedAt"] = prev.get("confirmedAt") or day
+        vals[k] = r
+    for k, v in vals.items():                                  # taken out of XTRAPP (deleted, or 'use the SEC's'): kept
+        t, key = k.split("|", 1)
+        fx = ((fixes_all or {}).get(t) or {}).get(key)
+        live = isinstance(fx, dict) and not fx.get("na") and _num(fx.get("value"))
+        if k not in recs and not live and not v.get("removedAt") and (t in audited or not (fixes_all or {}).get(t)):
+            v["removedAt"] = day
+    c = {"values": len(vals), "inForce": sum(1 for v in vals.values() if not v.get("removedAt")),
+         "matchesSec": sum(1 for v in vals.values() if not v.get("removedAt") and v.get("status") == "matches SEC"),
+         "differsSec": sum(1 for v in vals.values() if not v.get("removedAt") and v.get("status") == "differs from SEC"),
+         "secNone": sum(1 for v in vals.values() if not v.get("removedAt") and v.get("status") == "SEC has none"),
+         "yahooDiffers": sum(1 for v in vals.values() if not v.get("removedAt") and v.get("yahooDiffers")),
+         "expired": sum(1 for v in vals.values() if v.get("expiredAt")), "notShown": sum(1 for v in vals.values() if not v.get("removedAt") and v.get("notShown")),
+         "removed": sum(1 for v in vals.values() if v.get("removedAt"))}
+    return {"_schema": MANUAL_SCHEMA, "counts": c, "values": dict(sorted(vals.items())),
+            "note": "Every financial statement value entered by hand in Review (XTRAPP finFixes), kept forever (§1r entry 45, z266). "
+                    "A value covers its one period; expiredAt: the day a newer period of that line was on the page. status: the "
+                    "SEC filing first (matches / differs / has none), Yahoo a back-check only (yahooDiffers). A value that differs "
+                    "from the SEC's is in Review until you keep it or use the SEC's; removedAt: the day it left XTRAPP."}
+
+
 def run(books_dir, data_dir=DATA, xt=None, now=None):
     xt = xt or {}
     fixes_all = xt.get("finFixes") or {}
@@ -651,6 +781,7 @@ def run(books_dir, data_dir=DATA, xt=None, now=None):
               "pendingFiling": 0, "notReported": 0, "notReportedCompanies": 0, "noFx": {}}
     today = _d(now) if now else datetime.now(timezone.utc).date()
     pending = 0
+    manual, audited = {}, set()                            # z266
     # z229: one issuer, one set of cards - a debt-named ticker sharing a CIK with the issuer's stock (or, when every
     # ticker of the CIK is debt-named, with the first of them) is a listed note / preferred
     by_cik = {}
@@ -681,6 +812,14 @@ def run(books_dir, data_dir=DATA, xt=None, now=None):
         counts["withYahoo"] += bool(y)
         m = merge(y, sec, fixes_all.get(t))
         line, its = audit_ticker(t, m, sec, secdoc, rows[t], fixes_all.get(t), resolved, ymap_old=old_mapping(y), today=today, fx=fx)
+        if fixes_all.get(t):                               # z266: your manual values, rechecked (SEC first)
+            try:
+                mrec, mcards = manual_check(t, fixes_all.get(t), sec, y, m, today, usd_mcap(rows[t], fx))
+                manual.update(mrec)
+                its = its + mcards
+                audited.add(t)
+            except Exception as e:                         # noqa: BLE001 - never stops the audit
+                log(f"{t}: manual values not checked: {type(e).__name__}: {e}")
         if line.get("na"):
             counts["notReported"] += len(line["na"])       # z229: lines the company doesn't present - not a gap
             counts["notReportedCompanies"] += 1
@@ -711,11 +850,13 @@ def run(books_dir, data_dir=DATA, xt=None, now=None):
     counts["pendingSec"] = pending
     items.sort(key=lambda x: (SEVR.get(x["sev"], 3), -(x.get("mcap") or 0), x["id"]))
     counts["items"] = len(items)
+    hist = manual_history(_read(Path(data_dir) / "fin" / MANUAL_FILE), manual, fixes_all, audited, today)   # z266
+    counts["manual"] = hist["counts"]
     by_kind = {}
     for x in items:
         by_kind[x["kind"]] = by_kind.get(x["kind"], 0) + 1
     return {"build": BUILD, "asOf": (now or now_iso()), "counts": counts, "byKind": by_kind, "tickers": lines,
-            "items": items[:MAX_ITEMS],
+            "items": items[:MAX_ITEMS], "_manual": hist,
             "note": "The Financials page shows the SEC statements as filed (data/fin) first, the books' Yahoo files in the gaps, "
                     "your XTRAPP fixes on top. Review cards: missing (fields no source has, grouped per company) / stale / disagree / "
                     "identity / ratio. Gaps a pipeline fills by itself are counted in heldBack, not sent to Review: a US filer whose "
@@ -741,6 +882,13 @@ def main():
         traceback.print_exc()
         log(f"::warning::financial audit not built: {type(e).__name__}: {e}")
         return 0
+    hist = doc.pop("_manual", None)                       # z266: the manual values' history - its own file, never deleted
+    if hist:
+        hp = DATA / "fin" / MANUAL_FILE
+        if (_read(hp) or {}) != json.loads(json.dumps(hist)):
+            hp.parent.mkdir(parents=True, exist_ok=True)
+            hp.write_text(json.dumps(hist, indent=1, sort_keys=True))
+            log(f"manual values: {hist['counts']} (written)")
     p = DATA / "fin" / "audit.json"
     old = _read(p) or {}
     if {k: v for k, v in old.items() if k != "asOf"} != json.loads(json.dumps({k: v for k, v in doc.items() if k != "asOf"})):

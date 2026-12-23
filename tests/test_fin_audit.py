@@ -371,6 +371,108 @@ def test_z229_bank_cash_not_compared():
     _, items = fa.audit_ticker("CVX", m, s_, {"profile": {"sic": "2911"}}, {}, None, {}, today=TODAY)
     assert [x for x in items if x["kind"] == "disagree" and x["field"] == "cashAndCashEquivalents"]
 
+
+# ------------------------------------------------------------------------------------------------ z266 ---
+def _avgo(se=None, newer=False):
+    """AVGO's FY2026 year-end balance sheet (the SEC file tags only total equity); se: a shareholders' equity on the row."""
+    row = {"date": "2026-11-01", "totalAssets": 203203000000, "totalLiabilities": 90715000000, "totalEquity": 112488000000,
+           "_src": {"totalAssets": "Assets", "totalLiabilities": "Liabilities", "totalEquity": "StockholdersEquityIncludingPortion..."}}
+    if se is not None:
+        row["totalStockholdersEquity"] = se
+        row["_src"]["totalStockholdersEquity"] = "derived: total equity (the filing reports no noncontrolling interest)"
+    sec = {"ticker": "AVGO", "balance": [row]}
+    if newer:
+        sec["balanceQuarterly"] = [dict(row, date="2027-01-31", totalStockholdersEquity=118000000000,
+                                        _src={"totalStockholdersEquity": "StockholdersEquity"})]
+    return sec
+
+
+FIX = {"balance|2026-11-01|totalStockholdersEquity": {"value": 112488000000, "note": "suggested: total assets - total liabilities",
+                                                       "setAt": "2026-12-18T20:04:26.492Z"}}
+
+
+def test_z266_manual_values_rechecked_sec_first():
+    """§1r entry 45 (owner 12-22 1511 ET): a manual value is rechecked - the SEC filing first, Yahoo only a back-check."""
+    today = fa._d("2026-12-23")
+    sec = _avgo()
+    recs, cards = fa.manual_check("AVGO", FIX, sec, None, fa.merge(None, sec, FIX), today)
+    r = recs["AVGO|balance|2026-11-01|totalStockholdersEquity"]
+    assert r["status"] == "SEC has none" and not cards and r["value"] == 112488000000 and r["enteredAt"].startswith("2026-12-18")
+    sec = _avgo(se=112488000000)                                       # z266's derivation: the filing's total equity
+    recs, cards = fa.manual_check("AVGO", FIX, sec, None, fa.merge(None, sec, FIX), today)
+    r = recs["AVGO|balance|2026-11-01|totalStockholdersEquity"]
+    assert r["status"] == "matches SEC" and r["secSource"].startswith("derived: total equity") and not cards
+    sec = _avgo(se=110000000000)                                       # the filing says otherwise: Review, the page keeps yours
+    m = fa.merge(None, sec, FIX)
+    assert m["balance"][0]["totalStockholdersEquity"] == 112488000000 and m["balance"][0]["_src"]["totalStockholdersEquity"] == "fixed (XTRAPP)"
+    recs, cards = fa.manual_check("AVGO", FIX, sec, None, m, today, mcap=1.6e12)
+    assert recs["AVGO|balance|2026-11-01|totalStockholdersEquity"]["status"] == "differs from SEC" and len(cards) == 1
+    c = cards[0]
+    assert c["kind"] == "manual" and c["id"].startswith("fin:AVGO:manual:") and c["fixKey"] == "balance|2026-11-01|totalStockholdersEquity"
+    assert c["values"] == {"manual": 112488000000, "sec": 110000000000, "yahoo": None} and c["sev"] == "watch" and c["mcap"] == 1.6e12
+    assert "differs from the SEC filing" in c["label"] and "keep yours, or use the SEC's" in c["detail"]
+    # Yahoo alone never overrides it: recorded, no card
+    y = {"ticker": "AVGO", "balance": [{"date": "2026-11-02", "totalStockholdersEquity": 99000000000}]}
+    recs, cards = fa.manual_check("AVGO", FIX, _avgo(), y, fa.merge(y, _avgo(), FIX), today)
+    r = recs["AVGO|balance|2026-11-01|totalStockholdersEquity"]
+    assert r["status"] == "SEC has none" and r["yahooDiffers"] and r["yahoo"] == 99000000000 and not cards
+    # the next filing for that line: expired (the page shows the new period by itself; the fix stays on its own period)
+    sec = _avgo(se=112488000000, newer=True)
+    m = fa.merge(None, sec, FIX)
+    recs, _ = fa.manual_check("AVGO", FIX, sec, None, m, today)
+    assert recs["AVGO|balance|2026-11-01|totalStockholdersEquity"]["expiredBy"] == {"period": "2027-01-31", "source": "SEC"}
+    assert m["balanceQuarterly"][0]["totalStockholdersEquity"] == 118000000000
+    # a fix whose period the page dates differently shows nowhere: recorded, compared at the nearest period
+    fx2 = {"balance|2026-10-31|totalStockholdersEquity": dict(FIX["balance|2026-11-01|totalStockholdersEquity"])}
+    sec = _avgo(se=110000000000)
+    recs, cards = fa.manual_check("AVGO", fx2, sec, None, fa.merge(None, sec, fx2), today)
+    r = recs["AVGO|balance|2026-10-31|totalStockholdersEquity"]
+    assert r["notShown"] and r["secPeriod"] == "2026-11-01" and r["status"] == "differs from SEC" and len(cards) == 1
+
+
+def test_z266_manual_history_never_deleted():
+    d1, d2, d3 = fa._d("2026-12-23"), fa._d("2026-12-24"), fa._d("2026-12-26")
+    recs, _ = fa.manual_check("AVGO", FIX, _avgo(), None, fa.merge(None, _avgo(), FIX), d1)
+    h1 = fa.manual_history({}, recs, {"AVGO": FIX}, {"AVGO"}, d1)
+    v = h1["values"]["AVGO|balance|2026-11-01|totalStockholdersEquity"]
+    assert v["firstSeen"] == v["statusSince"] == "2026-12-23" and h1["counts"]["secNone"] == 1 and h1["_schema"] == fa.MANUAL_SCHEMA
+    h2 = fa.manual_history(h1, recs, {"AVGO": FIX}, {"AVGO"}, d2)
+    assert h2 == h1                                                   # nothing changed: the file isn't rewritten
+    sec = _avgo(se=112488000000)                                      # confirmed by the filing
+    recs, _ = fa.manual_check("AVGO", FIX, sec, None, fa.merge(None, sec, FIX), d2)
+    h2 = fa.manual_history(h1, recs, {"AVGO": FIX}, {"AVGO"}, d2)
+    v = h2["values"]["AVGO|balance|2026-11-01|totalStockholdersEquity"]
+    assert v["status"] == "matches SEC" and v["statusSince"] == v["confirmedAt"] == "2026-12-24" and v["firstSeen"] == "2026-12-23"
+    fx = {"balance|2026-11-01|totalStockholdersEquity": {"value": 112500000000, "setAt": "2026-12-25T10:00:00Z"}}   # re-entered
+    recs, _ = fa.manual_check("AVGO", fx, sec, None, fa.merge(None, sec, fx), d3)
+    h3 = fa.manual_history(h2, recs, {"AVGO": fx}, {"AVGO"}, d3)
+    v = h3["values"]["AVGO|balance|2026-11-01|totalStockholdersEquity"]
+    assert v["value"] == 112500000000 and v["previous"] == [{"value": 112488000000, "enteredAt": "2026-12-18T20:04:26.492Z",
+                                                             "until": "2026-12-25T10:00:00Z", "status": "matches SEC"}]
+    gone = {"AVGO": {"balance|2026-11-01|totalStockholdersEquity": {"del": True, "setAt": "2026-12-26T09:00:00Z"}}}
+    h4 = fa.manual_history(h3, {}, gone, {"AVGO"}, d3)                # 'use the SEC's' / deleted: kept, marked
+    v = h4["values"]["AVGO|balance|2026-11-01|totalStockholdersEquity"]
+    assert v["removedAt"] == "2026-12-26" and v["value"] == 112500000000 and h4["counts"]["removed"] == 1 and h4["counts"]["inForce"] == 0
+    h5 = fa.manual_history(h3, {}, {"AVGO": fx}, set(), d3)           # not audited this run (no books): left as it was
+    assert "removedAt" not in h5["values"]["AVGO|balance|2026-11-01|totalStockholdersEquity"]
+
+
+def test_z266_run_writes_the_history_and_raises_a_mismatch():
+    with tempfile.TemporaryDirectory() as tmp:
+        books, data = Path(tmp) / "books", Path(tmp) / "data"
+        (books / "TRAPP2" / "data" / "financials").mkdir(parents=True)
+        (books / "TRAPP2" / "data" / "master.json").write_text(json.dumps([{"ticker": "AVGO", "asset_class": "Equity", "isetf": "false",
+                                                                           "isfund": "false", "marketcap": "1.6e12", "name": "Broadcom"}]))
+        (data / "fin").mkdir(parents=True)
+        (data / "sec").mkdir(parents=True)
+        (data / "fin" / "AVGO.json").write_text(json.dumps(_avgo(se=110000000000)))
+        doc = fa.run(books, data, {"finFixes": {"AVGO": FIX}}, now="2026-12-23T12:00:00Z")
+        assert doc["counts"]["manual"]["differsSec"] == 1 and doc["build"] == "z266"
+        card = [x for x in doc["items"] if x["kind"] == "manual"][0]
+        assert doc["_manual"]["values"]["AVGO|balance|2026-11-01|totalStockholdersEquity"]["status"] == "differs from SEC"
+        doc = fa.run(books, data, {"finFixes": {"AVGO": FIX}, "reviewResolved": {card["id"]: "2026-12-23T13:00:00Z"}}, now="2026-12-23T14:00:00Z")
+        assert not [x for x in doc["items"] if x["kind"] == "manual"]                             # 'Keep mine': stays down
+
 if __name__ == "__main__":
     fails = 0
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]

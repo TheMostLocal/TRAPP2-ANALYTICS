@@ -367,6 +367,25 @@ def test_z229_capex_concepts_and_read_through():
     rt = d["readThrough"]
     assert rt["read"] == K26 and rt["newestFiled"] == "2027-03-30" and rt["unit"] == "USD" and rt["form"] == "10-K"
 
+
+def test_z266_only_total_equity_tagged():
+    """12-23: AVGO and 183 others tag only StockholdersEquityIncludingPortion... - shareholders' equity was blank and went to
+    Review by hand (assets - liabilities). Now: total equity less the noncontrolling interest the filing reports."""
+    d = _bs_facts({}, te=400)
+    del d["facts"]["us-gaap"]["StockholdersEquity"]
+    b = ss.build(d, fye="0125", ticker="AVGO", facts_from=fs.facts_from)["balance"][0]
+    assert b["totalStockholdersEquity"] == 400 * M and b["totalEquity"] == 400 * M
+    assert b["_src"]["totalStockholdersEquity"] == "derived: total equity (the filing reports no noncontrolling interest)"
+    assert "minorityInterest" not in b
+    d = _bs_facts({}, te=400)
+    del d["facts"]["us-gaap"]["StockholdersEquity"]
+    d["facts"]["us-gaap"]["MinorityInterest"] = {"units": {"USD": F([(None, FY26[1], 25 * M, "10-K", K26)])}}
+    b = ss.build(d, fye="0125", ticker="NCI", facts_from=fs.facts_from)["balance"][0]
+    assert b["totalStockholdersEquity"] == 375 * M and b["minorityInterest"] == 25 * M
+    assert b["_src"]["minorityInterest"] == "MinorityInterest" and "noncontrolling" in b["_src"]["totalStockholdersEquity"]
+    b = ss.build(_bs_facts({}, te=320, rnci=80), fye="0125", ticker="THC", facts_from=fs.facts_from)["balance"][0]
+    assert b["totalStockholdersEquity"] == 300 * M and b["_src"]["totalStockholdersEquity"] == "StockholdersEquity"   # tagged: as filed
+
 if __name__ == "__main__":
     fails = 0
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]

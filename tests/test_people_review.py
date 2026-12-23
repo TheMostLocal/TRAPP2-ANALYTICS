@@ -99,6 +99,37 @@ def test_record_keeps_a_decision():
         {("BRK-B", "abel-greg+abel-gregory"): {"answer": "same", "at": "x"}}
 
 
+def test_z276_holder_answers_recorded():
+    """'Is this 5 %+ holder management?' - yes / no / no answer (dismissed); a later answer replaces a dismissal; the
+    same-person answers are untouched."""
+    xt = {"reviewResolved": {"holder:TSLA:elon-musk#yes": "2026-12-23T19:30:00Z", "holder:TSLA:elon-musk": "2026-12-23T19:30:00Z",
+                             "holder:DELL:dell-michael": "2026-12-23T19:31:00Z", "holder:XYZ:some-one#no": "2026-12-23T19:32:00Z",
+                             "holder:bad:Key#yes": "x"}}
+
+    class R(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def opener(req, timeout=None):
+        return R(json.dumps(xt).encode())
+    with tempfile.TemporaryDirectory() as td:
+        df, af = Path(td) / "decisions.json", Path(td) / "open.json"
+        hd, ha = Path(td) / "h" / "decisions.json", Path(td) / "h" / "open.json"
+        ha.parent.mkdir()
+        ha.write_text(json.dumps({"items": [{"id": "holder:TSLA:elon-musk", "name": "Elon R. Musk"}]}))
+        assert pr.main(opener, df, af, hd, ha) == 0
+        d = json.loads(hd.read_text())["decisions"]
+        assert d["TSLA"]["elon-musk"]["answer"] == "yes" and d["TSLA"]["elon-musk"]["name"] == "Elon R. Musk", d
+        assert d["DELL"]["dell-michael"]["answer"] == "dismissed" and d["XYZ"]["some-one"]["answer"] == "no"
+        assert "bad" not in d and not df.exists(), "no same-person answers - that file not written"
+        xt["reviewResolved"]["holder:DELL:dell-michael#yes"] = "2026-12-23T20:00:00Z"
+        assert pr.main(opener, df, af, hd, ha) == 0
+        assert json.loads(hd.read_text())["decisions"]["DELL"]["dell-michael"]["answer"] == "yes"
+
+
 def test_main_reads_xtrapp():
     xt = {"reviewResolved": {"person:CRL:birgit-girshick+girshick-ms#same": "2026-12-23T12:00:00Z",
                              "person:CRL:birgit-girshick+girshick-ms": "2026-12-23T12:00:00Z"}}

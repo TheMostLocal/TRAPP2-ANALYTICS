@@ -1,7 +1,553 @@
 {
- "asOf": "2026-12-21",
+ "asOf": "2026-12-22",
  "window": 10,
  "signals": [
+  {
+   "ticker": "GOOG",
+   "template": "double_bottom",
+   "direction": "bullish",
+   "identDate": "2026-12-22",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 258.92,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 46.6,
+    "ci95": [
+     45.9,
+     47.4
+    ],
+    "n": 17135,
+    "edgeVsBaselinePct": 0.19,
+    "edgeAbnPct": 0.17,
+    "edgeAbnCI95": [
+     -0.09,
+     0.42
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 47.2,
+    "n": 1867,
+    "edgeVsBaselinePct": 0.45,
+    "edgeAbnPct": 0.23,
+    "edgeAbnCI95": [
+     -0.73,
+     1.19
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "AMGN",
+   "template": "flat_base",
+   "direction": "bullish",
+   "identDate": "2026-12-22",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 435.64,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 51.0,
+    "ci95": [
+     50.4,
+     51.6
+    ],
+    "n": 25114,
+    "edgeVsBaselinePct": -0.34,
+    "edgeAbnPct": 0.06,
+    "edgeAbnCI95": [
+     -0.19,
+     0.31
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 50.4,
+    "n": 1825,
+    "edgeVsBaselinePct": -0.07,
+    "edgeAbnPct": 0.21,
+    "edgeAbnCI95": [
+     -0.47,
+     0.89
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "CCI",
+   "template": "cup_handle",
+   "direction": "bullish",
+   "identDate": "2026-12-22",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 81.24,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 15.4,
+    "ci95": [
+     12.5,
+     18.7
+    ],
+    "n": 534,
+    "edgeVsBaselinePct": -0.57,
+    "edgeAbnPct": -0.1,
+    "edgeAbnCI95": [
+     -1.0,
+     0.8
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 10.7,
+    "n": 56,
+    "edgeVsBaselinePct": -2.03,
+    "edgeAbnPct": -1.7,
+    "edgeAbnCI95": [
+     -4.64,
+     1.23
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "CCI",
+   "template": "bull_flag",
+   "direction": "bullish",
+   "identDate": "2026-12-22",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 81.24,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 30.7,
+    "ci95": [
+     29.1,
+     32.3
+    ],
+    "n": 3066,
+    "edgeVsBaselinePct": 2.76,
+    "edgeAbnPct": 0.93,
+    "edgeAbnCI95": [
+     0.04,
+     1.82
+    ],
+    "edgeVerdict": "earned",
+    "trustEdgePct": 0.93
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 26.4,
+    "n": 288,
+    "edgeVsBaselinePct": -0.39,
+    "edgeAbnPct": -0.12,
+    "edgeAbnCI95": [
+     -2.34,
+     2.11
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "CCI",
+   "template": "asc_triangle",
+   "direction": "bullish",
+   "identDate": "2026-12-22",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 81.24,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 30.4,
+    "ci95": [
+     28.9,
+     32.0
+    ],
+    "n": 3463,
+    "edgeVsBaselinePct": 0.26,
+    "edgeAbnPct": 0.27,
+    "edgeAbnCI95": [
+     -0.09,
+     0.63
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 22.8,
+    "n": 285,
+    "edgeVsBaselinePct": -0.12,
+    "edgeAbnPct": -0.92,
+    "edgeAbnCI95": [
+     -2.3,
+     0.45
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "COP",
+   "template": "double_bottom",
+   "direction": "bullish",
+   "identDate": "2026-12-22",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 123.04,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 46.6,
+    "ci95": [
+     45.9,
+     47.4
+    ],
+    "n": 17135,
+    "edgeVsBaselinePct": 0.19,
+    "edgeAbnPct": 0.17,
+    "edgeAbnCI95": [
+     -0.09,
+     0.42
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 47.2,
+    "n": 1867,
+    "edgeVsBaselinePct": 0.45,
+    "edgeAbnPct": 0.23,
+    "edgeAbnCI95": [
+     -0.73,
+     1.19
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "ALL",
+   "template": "flat_base",
+   "direction": "bullish",
+   "identDate": "2026-12-22",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 244.88,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 51.0,
+    "ci95": [
+     50.4,
+     51.6
+    ],
+    "n": 25114,
+    "edgeVsBaselinePct": -0.34,
+    "edgeAbnPct": 0.06,
+    "edgeAbnCI95": [
+     -0.19,
+     0.31
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 50.4,
+    "n": 1825,
+    "edgeVsBaselinePct": -0.07,
+    "edgeAbnPct": 0.21,
+    "edgeAbnCI95": [
+     -0.47,
+     0.89
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "HEI",
+   "template": "minervini",
+   "direction": "bullish",
+   "identDate": "2026-12-22",
+   "confirmDate": null,
+   "status": "open",
+   "entry": 346.01,
+   "target": null,
+   "stop": null,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 47.0,
+    "ci95": [
+     46.5,
+     47.6
+    ],
+    "n": 31933,
+    "edgeVsBaselinePct": -0.04,
+    "edgeAbnPct": 0.24,
+    "edgeAbnCI95": [
+     0.03,
+     0.45
+    ],
+    "edgeVerdict": "earned",
+    "trustEdgePct": 0.24
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 46.2,
+    "n": 3099,
+    "edgeVsBaselinePct": -0.46,
+    "edgeAbnPct": 0.07,
+    "edgeAbnCI95": [
+     -0.67,
+     0.81
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "EDIT",
+   "template": "bear_flag",
+   "direction": "bearish",
+   "identDate": "2026-12-08",
+   "confirmDate": "2026-12-22",
+   "status": "confirmed",
+   "entry": 1.63,
+   "target": 0.33,
+   "stop": 2.03,
+   "volConfirmed": false,
+   "volRatio": 0.85,
+   "track": {
+    "successRate": 12.5,
+    "ci95": [
+     11.7,
+     13.3
+    ],
+    "n": 7003,
+    "edgeVsBaselinePct": -1.48,
+    "edgeAbnPct": -0.48,
+    "edgeAbnCI95": [
+     -1.15,
+     0.2
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 12.3,
+    "n": 1276,
+    "edgeVsBaselinePct": -4.66,
+    "edgeAbnPct": -2.34,
+    "edgeAbnCI95": [
+     -3.85,
+     -0.82
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "EDIT",
+   "template": "desc_triangle",
+   "direction": "bearish",
+   "identDate": "2026-12-22",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 1.87,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 25.1,
+    "ci95": [
+     23.8,
+     26.5
+    ],
+    "n": 3901,
+    "edgeVsBaselinePct": 0.37,
+    "edgeAbnPct": 0.03,
+    "edgeAbnCI95": [
+     -0.31,
+     0.38
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 23.9,
+    "n": 591,
+    "edgeVsBaselinePct": -2.09,
+    "edgeAbnPct": -1.15,
+    "edgeAbnCI95": [
+     -2.0,
+     -0.3
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "CRL",
+   "template": "flat_base",
+   "direction": "bullish",
+   "identDate": "2026-12-22",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 314.32,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 51.0,
+    "ci95": [
+     50.4,
+     51.6
+    ],
+    "n": 25114,
+    "edgeVsBaselinePct": -0.34,
+    "edgeAbnPct": 0.06,
+    "edgeAbnCI95": [
+     -0.19,
+     0.31
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 50.4,
+    "n": 1825,
+    "edgeVsBaselinePct": -0.07,
+    "edgeAbnPct": 0.21,
+    "edgeAbnCI95": [
+     -0.47,
+     0.89
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "STEM",
+   "template": "bear_flag",
+   "direction": "bearish",
+   "identDate": "2026-12-22",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 1.08,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 12.5,
+    "ci95": [
+     11.7,
+     13.3
+    ],
+    "n": 7003,
+    "edgeVsBaselinePct": -1.48,
+    "edgeAbnPct": -0.48,
+    "edgeAbnCI95": [
+     -1.15,
+     0.2
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 12.3,
+    "n": 1276,
+    "edgeVsBaselinePct": -4.66,
+    "edgeAbnPct": -2.34,
+    "edgeAbnCI95": [
+     -3.85,
+     -0.82
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "OSIS",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-22",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 209.34,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.6,
+     38.1
+    ],
+    "n": 16111,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.05,
+    "edgeAbnCI95": [
+     -0.29,
+     0.2
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.5,
+    "n": 2254,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.44,
+    "edgeAbnCI95": [
+     -1.04,
+     0.15
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
   {
    "ticker": "BZFD",
    "template": "bull_flag",
@@ -398,7 +944,7 @@
      28.9,
      32.0
     ],
-    "n": 3462,
+    "n": 3463,
     "edgeVsBaselinePct": 0.26,
     "edgeAbnPct": 0.27,
     "edgeAbnCI95": [
@@ -608,7 +1154,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -643,7 +1189,7 @@
    "target": 37.655,
    "stop": 22.98,
    "volConfirmed": true,
-   "volRatio": 3.02,
+   "volRatio": 3.04,
    "track": {
     "successRate": 46.6,
     "ci95": [
@@ -734,7 +1280,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -944,7 +1490,7 @@
      28.9,
      32.0
     ],
-    "n": 3462,
+    "n": 3463,
     "edgeVsBaselinePct": 0.26,
     "edgeAbnPct": 0.27,
     "edgeAbnCI95": [
@@ -986,7 +1532,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -1154,7 +1700,7 @@
      28.9,
      32.0
     ],
-    "n": 3462,
+    "n": 3463,
     "edgeVsBaselinePct": 0.26,
     "edgeAbnPct": 0.27,
     "edgeAbnCI95": [
@@ -1231,14 +1777,14 @@
    "target": 4.47,
    "stop": 23.79,
    "volConfirmed": false,
-   "volRatio": 0.51,
+   "volRatio": 0.52,
    "track": {
     "successRate": 12.5,
     "ci95": [
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -1305,6 +1851,1308 @@
    }
   },
   {
+   "ticker": "AER",
+   "template": "flat_base",
+   "direction": "bullish",
+   "identDate": "2026-12-21",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 164.09,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 51.0,
+    "ci95": [
+     50.4,
+     51.6
+    ],
+    "n": 25114,
+    "edgeVsBaselinePct": -0.34,
+    "edgeAbnPct": 0.06,
+    "edgeAbnCI95": [
+     -0.19,
+     0.31
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 50.4,
+    "n": 1825,
+    "edgeVsBaselinePct": -0.07,
+    "edgeAbnPct": 0.21,
+    "edgeAbnCI95": [
+     -0.47,
+     0.89
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "AMX",
+   "template": "flat_base",
+   "direction": "bullish",
+   "identDate": "2026-12-21",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 23.88,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 51.0,
+    "ci95": [
+     50.4,
+     51.6
+    ],
+    "n": 25114,
+    "edgeVsBaselinePct": -0.34,
+    "edgeAbnPct": 0.06,
+    "edgeAbnCI95": [
+     -0.19,
+     0.31
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 50.4,
+    "n": 1825,
+    "edgeVsBaselinePct": -0.07,
+    "edgeAbnPct": 0.21,
+    "edgeAbnCI95": [
+     -0.47,
+     0.89
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "APH",
+   "template": "double_bottom",
+   "direction": "bullish",
+   "identDate": "2026-12-21",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 69.72,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 46.6,
+    "ci95": [
+     45.9,
+     47.4
+    ],
+    "n": 17135,
+    "edgeVsBaselinePct": 0.19,
+    "edgeAbnPct": 0.17,
+    "edgeAbnCI95": [
+     -0.09,
+     0.42
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 47.2,
+    "n": 1867,
+    "edgeVsBaselinePct": 0.45,
+    "edgeAbnPct": 0.23,
+    "edgeAbnCI95": [
+     -0.73,
+     1.19
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "ARMK",
+   "template": "minervini",
+   "direction": "bullish",
+   "identDate": "2026-12-21",
+   "confirmDate": null,
+   "status": "open",
+   "entry": 60.52,
+   "target": null,
+   "stop": null,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 47.0,
+    "ci95": [
+     46.5,
+     47.6
+    ],
+    "n": 31933,
+    "edgeVsBaselinePct": -0.04,
+    "edgeAbnPct": 0.24,
+    "edgeAbnCI95": [
+     0.03,
+     0.45
+    ],
+    "edgeVerdict": "earned",
+    "trustEdgePct": 0.24
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 46.2,
+    "n": 3099,
+    "edgeVsBaselinePct": -0.46,
+    "edgeAbnPct": 0.07,
+    "edgeAbnCI95": [
+     -0.67,
+     0.81
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "ASPN",
+   "template": "double_bottom",
+   "direction": "bullish",
+   "identDate": "2026-12-21",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 4.23,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 46.6,
+    "ci95": [
+     45.9,
+     47.4
+    ],
+    "n": 17135,
+    "edgeVsBaselinePct": 0.19,
+    "edgeAbnPct": 0.17,
+    "edgeAbnCI95": [
+     -0.09,
+     0.42
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 47.2,
+    "n": 1867,
+    "edgeVsBaselinePct": 0.45,
+    "edgeAbnPct": 0.23,
+    "edgeAbnCI95": [
+     -0.73,
+     1.19
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "AWR",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-21",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 93.03,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.6,
+     38.1
+    ],
+    "n": 16111,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.05,
+    "edgeAbnCI95": [
+     -0.29,
+     0.2
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.5,
+    "n": 2254,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.44,
+    "edgeAbnCI95": [
+     -1.04,
+     0.15
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "CNNE",
+   "template": "minervini",
+   "direction": "bullish",
+   "identDate": "2026-12-21",
+   "confirmDate": null,
+   "status": "open",
+   "entry": 16.88,
+   "target": null,
+   "stop": null,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 47.0,
+    "ci95": [
+     46.5,
+     47.6
+    ],
+    "n": 31933,
+    "edgeVsBaselinePct": -0.04,
+    "edgeAbnPct": 0.24,
+    "edgeAbnCI95": [
+     0.03,
+     0.45
+    ],
+    "edgeVerdict": "earned",
+    "trustEdgePct": 0.24
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 46.2,
+    "n": 3099,
+    "edgeVsBaselinePct": -0.46,
+    "edgeAbnPct": 0.07,
+    "edgeAbnCI95": [
+     -0.67,
+     0.81
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "DIN",
+   "template": "flat_base",
+   "direction": "bullish",
+   "identDate": "2026-12-21",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 34.18,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 51.0,
+    "ci95": [
+     50.4,
+     51.6
+    ],
+    "n": 25114,
+    "edgeVsBaselinePct": -0.34,
+    "edgeAbnPct": 0.06,
+    "edgeAbnCI95": [
+     -0.19,
+     0.31
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 50.4,
+    "n": 1825,
+    "edgeVsBaselinePct": -0.07,
+    "edgeAbnPct": 0.21,
+    "edgeAbnCI95": [
+     -0.47,
+     0.89
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "ENB",
+   "template": "double_bottom",
+   "direction": "bullish",
+   "identDate": "2026-12-21",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 45.37,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 46.6,
+    "ci95": [
+     45.9,
+     47.4
+    ],
+    "n": 17135,
+    "edgeVsBaselinePct": 0.19,
+    "edgeAbnPct": 0.17,
+    "edgeAbnCI95": [
+     -0.09,
+     0.42
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 47.2,
+    "n": 1867,
+    "edgeVsBaselinePct": 0.45,
+    "edgeAbnPct": 0.23,
+    "edgeAbnCI95": [
+     -0.73,
+     1.19
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "EVTL",
+   "template": "double_bottom",
+   "direction": "bullish",
+   "identDate": "2026-12-21",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 0.26,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 46.6,
+    "ci95": [
+     45.9,
+     47.4
+    ],
+    "n": 17135,
+    "edgeVsBaselinePct": 0.19,
+    "edgeAbnPct": 0.17,
+    "edgeAbnCI95": [
+     -0.09,
+     0.42
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 47.2,
+    "n": 1867,
+    "edgeVsBaselinePct": 0.45,
+    "edgeAbnPct": 0.23,
+    "edgeAbnCI95": [
+     -0.73,
+     1.19
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "FEDU",
+   "template": "double_bottom",
+   "direction": "bullish",
+   "identDate": "2026-12-21",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 7.4,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 46.6,
+    "ci95": [
+     45.9,
+     47.4
+    ],
+    "n": 17135,
+    "edgeVsBaselinePct": 0.19,
+    "edgeAbnPct": 0.17,
+    "edgeAbnCI95": [
+     -0.09,
+     0.42
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 47.2,
+    "n": 1867,
+    "edgeVsBaselinePct": 0.45,
+    "edgeAbnPct": 0.23,
+    "edgeAbnCI95": [
+     -0.73,
+     1.19
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "GEO",
+   "template": "flat_base",
+   "direction": "bullish",
+   "identDate": "2026-12-21",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 29.63,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 51.0,
+    "ci95": [
+     50.4,
+     51.6
+    ],
+    "n": 25114,
+    "edgeVsBaselinePct": -0.34,
+    "edgeAbnPct": 0.06,
+    "edgeAbnCI95": [
+     -0.19,
+     0.31
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 50.4,
+    "n": 1825,
+    "edgeVsBaselinePct": -0.07,
+    "edgeAbnPct": 0.21,
+    "edgeAbnCI95": [
+     -0.47,
+     0.89
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "GWW",
+   "template": "flat_base",
+   "direction": "bullish",
+   "identDate": "2026-12-21",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 1357.35,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 51.0,
+    "ci95": [
+     50.4,
+     51.6
+    ],
+    "n": 25114,
+    "edgeVsBaselinePct": -0.34,
+    "edgeAbnPct": 0.06,
+    "edgeAbnCI95": [
+     -0.19,
+     0.31
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 50.4,
+    "n": 1825,
+    "edgeVsBaselinePct": -0.07,
+    "edgeAbnPct": 0.21,
+    "edgeAbnCI95": [
+     -0.47,
+     0.89
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "HSHP",
+   "template": "double_bottom",
+   "direction": "bullish",
+   "identDate": "2026-12-21",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 14.58,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 46.6,
+    "ci95": [
+     45.9,
+     47.4
+    ],
+    "n": 17135,
+    "edgeVsBaselinePct": 0.19,
+    "edgeAbnPct": 0.17,
+    "edgeAbnCI95": [
+     -0.09,
+     0.42
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 47.2,
+    "n": 1867,
+    "edgeVsBaselinePct": 0.45,
+    "edgeAbnPct": 0.23,
+    "edgeAbnCI95": [
+     -0.73,
+     1.19
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "HTGC",
+   "template": "double_bottom",
+   "direction": "bullish",
+   "identDate": "2026-12-21",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 14.96,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 46.6,
+    "ci95": [
+     45.9,
+     47.4
+    ],
+    "n": 17135,
+    "edgeVsBaselinePct": 0.19,
+    "edgeAbnPct": 0.17,
+    "edgeAbnCI95": [
+     -0.09,
+     0.42
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 47.2,
+    "n": 1867,
+    "edgeVsBaselinePct": 0.45,
+    "edgeAbnPct": 0.23,
+    "edgeAbnCI95": [
+     -0.73,
+     1.19
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "KNOP",
+   "template": "breakout_52w",
+   "direction": "bullish",
+   "identDate": "2026-12-21",
+   "confirmDate": "2026-12-21",
+   "status": "confirmed",
+   "entry": 11.86,
+   "target": 14.232,
+   "stop": 10.674,
+   "volConfirmed": true,
+   "volRatio": 5.56,
+   "track": {
+    "successRate": 26.0,
+    "ci95": [
+     25.2,
+     26.8
+    ],
+    "n": 11628,
+    "edgeVsBaselinePct": 0.19,
+    "edgeAbnPct": 0.44,
+    "edgeAbnCI95": [
+     0.09,
+     0.8
+    ],
+    "edgeVerdict": "earned",
+    "trustEdgePct": 0.44
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 26.8,
+    "n": 904,
+    "edgeVsBaselinePct": 0.73,
+    "edgeAbnPct": 1.22,
+    "edgeAbnCI95": [
+     0.0,
+     2.44
+    ],
+    "edgeVerdict": "earned",
+    "trustEdgePct": 1.22
+   }
+  },
+  {
+   "ticker": "LION",
+   "template": "minervini",
+   "direction": "bullish",
+   "identDate": "2026-12-21",
+   "confirmDate": null,
+   "status": "open",
+   "entry": 13.05,
+   "target": null,
+   "stop": null,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 47.0,
+    "ci95": [
+     46.5,
+     47.6
+    ],
+    "n": 31933,
+    "edgeVsBaselinePct": -0.04,
+    "edgeAbnPct": 0.24,
+    "edgeAbnCI95": [
+     0.03,
+     0.45
+    ],
+    "edgeVerdict": "earned",
+    "trustEdgePct": 0.24
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 46.2,
+    "n": 3099,
+    "edgeVsBaselinePct": -0.46,
+    "edgeAbnPct": 0.07,
+    "edgeAbnCI95": [
+     -0.67,
+     0.81
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "MOGU",
+   "template": "double_bottom",
+   "direction": "bullish",
+   "identDate": "2026-12-17",
+   "confirmDate": "2026-12-21",
+   "status": "confirmed",
+   "entry": 2.19,
+   "target": 2.716,
+   "stop": 1.545,
+   "volConfirmed": false,
+   "volRatio": 0.09,
+   "track": {
+    "successRate": 46.6,
+    "ci95": [
+     45.9,
+     47.4
+    ],
+    "n": 17135,
+    "edgeVsBaselinePct": 0.19,
+    "edgeAbnPct": 0.17,
+    "edgeAbnCI95": [
+     -0.09,
+     0.42
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 47.2,
+    "n": 1867,
+    "edgeVsBaselinePct": 0.45,
+    "edgeAbnPct": 0.23,
+    "edgeAbnCI95": [
+     -0.73,
+     1.19
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "PFSI",
+   "template": "double_bottom",
+   "direction": "bullish",
+   "identDate": "2026-12-21",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 57.75,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 46.6,
+    "ci95": [
+     45.9,
+     47.4
+    ],
+    "n": 17135,
+    "edgeVsBaselinePct": 0.19,
+    "edgeAbnPct": 0.17,
+    "edgeAbnCI95": [
+     -0.09,
+     0.42
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 47.2,
+    "n": 1867,
+    "edgeVsBaselinePct": 0.45,
+    "edgeAbnPct": 0.23,
+    "edgeAbnCI95": [
+     -0.73,
+     1.19
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "PRM",
+   "template": "double_bottom",
+   "direction": "bullish",
+   "identDate": "2026-12-14",
+   "confirmDate": "2026-12-21",
+   "status": "confirmed",
+   "entry": 32.08,
+   "target": 35.745,
+   "stop": 27.0,
+   "volConfirmed": false,
+   "volRatio": 0.86,
+   "track": {
+    "successRate": 46.6,
+    "ci95": [
+     45.9,
+     47.4
+    ],
+    "n": 17135,
+    "edgeVsBaselinePct": 0.19,
+    "edgeAbnPct": 0.17,
+    "edgeAbnCI95": [
+     -0.09,
+     0.42
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 47.2,
+    "n": 1867,
+    "edgeVsBaselinePct": 0.45,
+    "edgeAbnPct": 0.23,
+    "edgeAbnCI95": [
+     -0.73,
+     1.19
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "PVL",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-21",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 1.96,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.6,
+     38.1
+    ],
+    "n": 16111,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.05,
+    "edgeAbnCI95": [
+     -0.29,
+     0.2
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.5,
+    "n": 2254,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.44,
+    "edgeAbnCI95": [
+     -1.04,
+     0.15
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "QBTS",
+   "template": "hs_bottom",
+   "direction": "bullish",
+   "identDate": "2026-12-18",
+   "confirmDate": "2026-12-21",
+   "status": "confirmed",
+   "entry": 10.49,
+   "target": 14.564706,
+   "stop": 6.52,
+   "volConfirmed": false,
+   "volRatio": 1.23,
+   "track": {
+    "successRate": 28.9,
+    "ci95": [
+     27.3,
+     30.4
+    ],
+    "n": 3351,
+    "edgeVsBaselinePct": 0.0,
+    "edgeAbnPct": -0.29,
+    "edgeAbnCI95": [
+     -0.8,
+     0.22
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 21.9,
+    "n": 389,
+    "edgeVsBaselinePct": 0.17,
+    "edgeAbnPct": -0.44,
+    "edgeAbnCI95": [
+     -1.9,
+     1.02
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "RDY",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-21",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 15.68,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.6,
+     38.1
+    ],
+    "n": 16111,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.05,
+    "edgeAbnCI95": [
+     -0.29,
+     0.2
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.5,
+    "n": 2254,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.44,
+    "edgeAbnCI95": [
+     -1.04,
+     0.15
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "RYZ",
+   "template": "flat_base",
+   "direction": "bullish",
+   "identDate": "2026-12-21",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 25.35,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 51.0,
+    "ci95": [
+     50.4,
+     51.6
+    ],
+    "n": 25114,
+    "edgeVsBaselinePct": -0.34,
+    "edgeAbnPct": 0.06,
+    "edgeAbnCI95": [
+     -0.19,
+     0.31
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 50.4,
+    "n": 1825,
+    "edgeVsBaselinePct": -0.07,
+    "edgeAbnPct": 0.21,
+    "edgeAbnCI95": [
+     -0.47,
+     0.89
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "SES",
+   "template": "double_top",
+   "direction": "bearish",
+   "identDate": "2026-12-21",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 0.575,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 37.4,
+    "ci95": [
+     36.6,
+     38.1
+    ],
+    "n": 16111,
+    "edgeVsBaselinePct": -0.03,
+    "edgeAbnPct": -0.05,
+    "edgeAbnCI95": [
+     -0.29,
+     0.2
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 37.5,
+    "n": 2254,
+    "edgeVsBaselinePct": -1.49,
+    "edgeAbnPct": -0.44,
+    "edgeAbnCI95": [
+     -1.04,
+     0.15
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "SKYH",
+   "template": "flat_base",
+   "direction": "bullish",
+   "identDate": "2026-12-21",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 10.08,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 51.0,
+    "ci95": [
+     50.4,
+     51.6
+    ],
+    "n": 25114,
+    "edgeVsBaselinePct": -0.34,
+    "edgeAbnPct": 0.06,
+    "edgeAbnCI95": [
+     -0.19,
+     0.31
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 50.4,
+    "n": 1825,
+    "edgeVsBaselinePct": -0.07,
+    "edgeAbnPct": 0.21,
+    "edgeAbnCI95": [
+     -0.47,
+     0.89
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "TPC",
+   "template": "asc_triangle",
+   "direction": "bullish",
+   "identDate": "2026-12-01",
+   "confirmDate": "2026-12-21",
+   "status": "confirmed",
+   "entry": 102.0,
+   "target": 125.82,
+   "stop": 87.02,
+   "volConfirmed": false,
+   "volRatio": 1.31,
+   "track": {
+    "successRate": 30.4,
+    "ci95": [
+     28.9,
+     32.0
+    ],
+    "n": 3463,
+    "edgeVsBaselinePct": 0.26,
+    "edgeAbnPct": 0.27,
+    "edgeAbnCI95": [
+     -0.09,
+     0.63
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 22.8,
+    "n": 285,
+    "edgeVsBaselinePct": -0.12,
+    "edgeAbnPct": -0.92,
+    "edgeAbnCI95": [
+     -2.3,
+     0.45
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "TPC",
+   "template": "flat_base",
+   "direction": "bullish",
+   "identDate": "2026-12-14",
+   "confirmDate": "2026-12-21",
+   "status": "confirmed",
+   "entry": 102.0,
+   "target": 115.66,
+   "stop": 87.02,
+   "volConfirmed": false,
+   "volRatio": 1.31,
+   "track": {
+    "successRate": 51.0,
+    "ci95": [
+     50.4,
+     51.6
+    ],
+    "n": 25114,
+    "edgeVsBaselinePct": -0.34,
+    "edgeAbnPct": 0.06,
+    "edgeAbnCI95": [
+     -0.19,
+     0.31
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 50.4,
+    "n": 1825,
+    "edgeVsBaselinePct": -0.07,
+    "edgeAbnPct": 0.21,
+    "edgeAbnCI95": [
+     -0.47,
+     0.89
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "TS",
+   "template": "hs_bottom",
+   "direction": "bullish",
+   "identDate": "2026-12-21",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 54.11,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 28.9,
+    "ci95": [
+     27.3,
+     30.4
+    ],
+    "n": 3351,
+    "edgeVsBaselinePct": 0.0,
+    "edgeAbnPct": -0.29,
+    "edgeAbnCI95": [
+     -0.8,
+     0.22
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 21.9,
+    "n": 389,
+    "edgeVsBaselinePct": 0.17,
+    "edgeAbnPct": -0.44,
+    "edgeAbnCI95": [
+     -1.9,
+     1.02
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "VOYG",
+   "template": "double_bottom",
+   "direction": "bullish",
+   "identDate": "2026-12-18",
+   "confirmDate": "2026-12-21",
+   "status": "confirmed",
+   "entry": 23.71,
+   "target": 26.21,
+   "stop": 17.88,
+   "volConfirmed": false,
+   "volRatio": 1.33,
+   "track": {
+    "successRate": 46.6,
+    "ci95": [
+     45.9,
+     47.4
+    ],
+    "n": 17135,
+    "edgeVsBaselinePct": 0.19,
+    "edgeAbnPct": 0.17,
+    "edgeAbnCI95": [
+     -0.09,
+     0.42
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 47.2,
+    "n": 1867,
+    "edgeVsBaselinePct": 0.45,
+    "edgeAbnPct": 0.23,
+    "edgeAbnCI95": [
+     -0.73,
+     1.19
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
+   "ticker": "YOU",
+   "template": "flat_base",
+   "direction": "bullish",
+   "identDate": "2026-12-21",
+   "confirmDate": null,
+   "status": "open",
+   "entry": null,
+   "target": null,
+   "stop": 51.23,
+   "volConfirmed": null,
+   "volRatio": null,
+   "track": {
+    "successRate": 51.0,
+    "ci95": [
+     50.4,
+     51.6
+    ],
+    "n": 25114,
+    "edgeVsBaselinePct": -0.34,
+    "edgeAbnPct": 0.06,
+    "edgeAbnCI95": [
+     -0.19,
+     0.31
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   },
+   "trackNow": {
+    "regime": "mixed",
+    "successRate": 50.4,
+    "n": 1825,
+    "edgeVsBaselinePct": -0.07,
+    "edgeAbnPct": 0.21,
+    "edgeAbnCI95": [
+     -0.47,
+     0.89
+    ],
+    "edgeVerdict": "unproven",
+    "trustEdgePct": 0.0
+   }
+  },
+  {
    "ticker": "SOXX",
    "template": "hs_bottom",
    "direction": "bullish",
@@ -1315,7 +3163,7 @@
    "target": 169.58,
    "stop": 123.4,
    "volConfirmed": false,
-   "volRatio": 0.94,
+   "volRatio": 0.95,
    "track": {
     "successRate": 28.9,
     "ci95": [
@@ -1483,7 +3331,7 @@
    "target": 574.12,
    "stop": 406.03,
    "volConfirmed": false,
-   "volRatio": 1.07,
+   "volRatio": 1.08,
    "track": {
     "successRate": 46.6,
     "ci95": [
@@ -1567,14 +3415,14 @@
    "target": 25.35,
    "stop": 37.32,
    "volConfirmed": true,
-   "volRatio": 2.93,
+   "volRatio": 2.94,
    "track": {
     "successRate": 25.1,
     "ci95": [
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -1742,7 +3590,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -2120,7 +3968,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -2330,7 +4178,7 @@
      28.9,
      32.0
     ],
-    "n": 3462,
+    "n": 3463,
     "edgeVsBaselinePct": 0.26,
     "edgeAbnPct": 0.27,
     "edgeAbnCI95": [
@@ -2414,7 +4262,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -2456,7 +4304,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -2498,7 +4346,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -2540,7 +4388,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -2582,7 +4430,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -2666,7 +4514,7 @@
      28.9,
      32.0
     ],
-    "n": 3462,
+    "n": 3463,
     "edgeVsBaselinePct": 0.26,
     "edgeAbnPct": 0.27,
     "edgeAbnCI95": [
@@ -2750,7 +4598,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -2827,7 +4675,7 @@
    "target": 0.742,
    "stop": 0.353,
    "volConfirmed": true,
-   "volRatio": 1.51,
+   "volRatio": 1.52,
    "track": {
     "successRate": 46.6,
     "ci95": [
@@ -3212,7 +5060,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -3422,7 +5270,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -3506,7 +5354,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -3590,7 +5438,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -3842,7 +5690,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -3968,7 +5816,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -4010,7 +5858,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -4171,7 +6019,7 @@
    "target": 48.436471,
    "stop": 20.72,
    "volConfirmed": true,
-   "volRatio": 1.56,
+   "volRatio": 1.57,
    "track": {
     "successRate": 28.9,
     "ci95": [
@@ -4213,7 +6061,7 @@
    "target": 48.56,
    "stop": 28.4,
    "volConfirmed": true,
-   "volRatio": 1.56,
+   "volRatio": 1.57,
    "track": {
     "successRate": 30.7,
     "ci95": [
@@ -4255,14 +6103,14 @@
    "target": 49.96,
    "stop": 28.4,
    "volConfirmed": true,
-   "volRatio": 1.56,
+   "volRatio": 1.57,
    "track": {
     "successRate": 30.4,
     "ci95": [
      28.9,
      32.0
     ],
-    "n": 3462,
+    "n": 3463,
     "edgeVsBaselinePct": 0.26,
     "edgeAbnPct": 0.27,
     "edgeAbnCI95": [
@@ -4388,7 +6236,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -4792,48 +6640,6 @@
   },
   {
    "ticker": "QBTS",
-   "template": "hs_bottom",
-   "direction": "bullish",
-   "identDate": "2026-12-18",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 6.52,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 28.9,
-    "ci95": [
-     27.3,
-     30.4
-    ],
-    "n": 3351,
-    "edgeVsBaselinePct": 0.0,
-    "edgeAbnPct": -0.29,
-    "edgeAbnCI95": [
-     -0.8,
-     0.22
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 21.9,
-    "n": 389,
-    "edgeVsBaselinePct": 0.17,
-    "edgeAbnPct": -0.44,
-    "edgeAbnCI95": [
-     -1.9,
-     1.02
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "QBTS",
    "template": "bull_flag",
    "direction": "bullish",
    "identDate": "2026-12-18",
@@ -4976,7 +6782,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -5169,48 +6975,6 @@
    }
   },
   {
-   "ticker": "VOYG",
-   "template": "double_bottom",
-   "direction": "bullish",
-   "identDate": "2026-12-18",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 17.88,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 46.6,
-    "ci95": [
-     45.9,
-     47.4
-    ],
-    "n": 17135,
-    "edgeVsBaselinePct": 0.19,
-    "edgeAbnPct": 0.17,
-    "edgeAbnCI95": [
-     -0.09,
-     0.42
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 47.2,
-    "n": 1867,
-    "edgeVsBaselinePct": 0.45,
-    "edgeAbnPct": 0.23,
-    "edgeAbnCI95": [
-     -0.73,
-     1.19
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
    "ticker": "VPG",
    "template": "double_bottom",
    "direction": "bullish",
@@ -5270,7 +7034,7 @@
      28.9,
      32.0
     ],
-    "n": 3462,
+    "n": 3463,
     "edgeVsBaselinePct": 0.26,
     "edgeAbnPct": 0.27,
     "edgeAbnCI95": [
@@ -5762,7 +7526,7 @@
    "direction": "bullish",
    "identDate": "2026-12-17",
    "confirmDate": null,
-   "status": "open",
+   "status": "invalidated",
    "entry": null,
    "target": null,
    "stop": 31.72,
@@ -6350,7 +8114,7 @@
    "direction": "bullish",
    "identDate": "2026-12-17",
    "confirmDate": null,
-   "status": "open",
+   "status": "invalidated",
    "entry": null,
    "target": null,
    "stop": 1.64,
@@ -6446,7 +8210,7 @@
      28.9,
      32.0
     ],
-    "n": 3462,
+    "n": 3463,
     "edgeVsBaselinePct": 0.26,
     "edgeAbnPct": 0.27,
     "edgeAbnCI95": [
@@ -6614,7 +8378,7 @@
      28.9,
      32.0
     ],
-    "n": 3462,
+    "n": 3463,
     "edgeVsBaselinePct": 0.26,
     "edgeAbnPct": 0.27,
     "edgeAbnCI95": [
@@ -6824,7 +8588,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -6950,7 +8714,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -7442,7 +9206,7 @@
    "direction": "bullish",
    "identDate": "2026-12-17",
    "confirmDate": "2026-12-17",
-   "status": "confirmed",
+   "status": "failure",
    "entry": 19.79,
    "target": 22.01,
    "stop": 18.68,
@@ -7563,48 +9327,6 @@
    }
   },
   {
-   "ticker": "MOGU",
-   "template": "double_bottom",
-   "direction": "bullish",
-   "identDate": "2026-12-17",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 1.545,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 46.6,
-    "ci95": [
-     45.9,
-     47.4
-    ],
-    "n": 17135,
-    "edgeVsBaselinePct": 0.19,
-    "edgeAbnPct": 0.17,
-    "edgeAbnCI95": [
-     -0.09,
-     0.42
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 47.2,
-    "n": 1867,
-    "edgeVsBaselinePct": 0.45,
-    "edgeAbnPct": 0.23,
-    "edgeAbnCI95": [
-     -0.73,
-     1.19
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
    "ticker": "MTZ",
    "template": "hs_bottom",
    "direction": "bullish",
@@ -7664,7 +9386,7 @@
      28.9,
      32.0
     ],
-    "n": 3462,
+    "n": 3463,
     "edgeVsBaselinePct": 0.26,
     "edgeAbnPct": 0.27,
     "edgeAbnCI95": [
@@ -8210,7 +9932,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -8462,7 +10184,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -8672,7 +10394,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -8714,7 +10436,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -8798,7 +10520,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -8840,7 +10562,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -8924,7 +10646,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -9092,7 +10814,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -9176,7 +10898,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -9260,7 +10982,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -9386,7 +11108,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -9470,7 +11192,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -9512,7 +11234,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -9554,7 +11276,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -9638,7 +11360,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -9668,7 +11390,7 @@
    "direction": "bullish",
    "identDate": "2026-12-01",
    "confirmDate": "2026-12-16",
-   "status": "confirmed",
+   "status": "success",
    "entry": 327.36,
    "target": 378.925,
    "stop": 261.21,
@@ -9722,7 +11444,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -9764,7 +11486,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -9806,7 +11528,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -10058,7 +11780,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -10100,7 +11822,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -10268,7 +11990,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -10394,7 +12116,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -10478,7 +12200,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -10520,7 +12242,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -10604,7 +12326,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -10646,7 +12368,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -10772,7 +12494,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -10856,7 +12578,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -10898,7 +12620,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -10982,7 +12704,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -11066,7 +12788,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -11108,7 +12830,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -11192,7 +12914,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -11234,7 +12956,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -11360,7 +13082,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -11738,7 +13460,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -11822,7 +13544,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -11864,7 +13586,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -11906,7 +13628,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -12242,7 +13964,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -12704,7 +14426,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -12788,7 +14510,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -12902,7 +14624,7 @@
    "direction": "bullish",
    "identDate": "2026-12-15",
    "confirmDate": null,
-   "status": "open",
+   "status": "invalidated",
    "entry": null,
    "target": null,
    "stop": 17.5,
@@ -12998,7 +14720,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -13040,7 +14762,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -13460,7 +15182,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -13670,7 +15392,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -13712,7 +15434,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -13754,7 +15476,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -13838,7 +15560,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -13922,7 +15644,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -14132,7 +15854,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -14174,7 +15896,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -14384,7 +16106,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -14426,7 +16148,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -14552,7 +16274,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -14678,7 +16400,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -14846,7 +16568,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -14888,7 +16610,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -15002,7 +16724,7 @@
    "direction": "bearish",
    "identDate": "2026-12-14",
    "confirmDate": "2026-12-15",
-   "status": "confirmed",
+   "status": "success",
    "entry": 99.21,
    "target": 93.015,
    "stop": 108.84,
@@ -15392,7 +17114,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -15770,7 +17492,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -15980,7 +17702,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -16442,7 +18164,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -16736,7 +18458,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -17114,7 +18836,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -17156,7 +18878,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -17282,7 +19004,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -17324,7 +19046,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -17366,7 +19088,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -17408,7 +19130,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -17576,7 +19298,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -17660,7 +19382,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -17702,7 +19424,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -17744,7 +19466,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -17811,48 +19533,6 @@
    }
   },
   {
-   "ticker": "PRM",
-   "template": "double_bottom",
-   "direction": "bullish",
-   "identDate": "2026-12-14",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 27.0,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 46.6,
-    "ci95": [
-     45.9,
-     47.4
-    ],
-    "n": 17135,
-    "edgeVsBaselinePct": 0.19,
-    "edgeAbnPct": 0.17,
-    "edgeAbnCI95": [
-     -0.09,
-     0.42
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 47.2,
-    "n": 1867,
-    "edgeVsBaselinePct": 0.45,
-    "edgeAbnPct": 0.23,
-    "edgeAbnCI95": [
-     -0.73,
-     1.19
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
    "ticker": "RES",
    "template": "bear_flag",
    "direction": "bearish",
@@ -17870,7 +19550,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -17912,7 +19592,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -18080,7 +19760,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -18099,48 +19779,6 @@
     "edgeAbnCI95": [
      -3.85,
      -0.82
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "TPC",
-   "template": "flat_base",
-   "direction": "bullish",
-   "identDate": "2026-12-14",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 87.02,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 51.0,
-    "ci95": [
-     50.4,
-     51.6
-    ],
-    "n": 25114,
-    "edgeVsBaselinePct": -0.34,
-    "edgeAbnPct": 0.06,
-    "edgeAbnCI95": [
-     -0.19,
-     0.31
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 50.4,
-    "n": 1825,
-    "edgeVsBaselinePct": -0.07,
-    "edgeAbnPct": 0.21,
-    "edgeAbnCI95": [
-     -0.47,
-     0.89
     ],
     "edgeVerdict": "unproven",
     "trustEdgePct": 0.0
@@ -18248,7 +19886,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -18290,7 +19928,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -18374,7 +20012,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -18542,7 +20180,7 @@
      28.9,
      32.0
     ],
-    "n": 3462,
+    "n": 3463,
     "edgeVsBaselinePct": 0.26,
     "edgeAbnPct": 0.27,
     "edgeAbnCI95": [
@@ -18584,7 +20222,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -18626,7 +20264,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -18668,7 +20306,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -18710,7 +20348,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -18794,7 +20432,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -18836,7 +20474,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -18878,7 +20516,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -19214,7 +20852,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -19256,7 +20894,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -19298,7 +20936,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -19340,7 +20978,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -19382,7 +21020,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -19466,7 +21104,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -19550,7 +21188,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -19634,7 +21272,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -19664,7 +21302,7 @@
    "direction": "bullish",
    "identDate": "2026-12-07",
    "confirmDate": "2026-12-11",
-   "status": "confirmed",
+   "status": "success",
    "entry": 13.59,
    "target": 15.56,
    "stop": 11.56,
@@ -19760,7 +21398,7 @@
      28.9,
      32.0
     ],
-    "n": 3462,
+    "n": 3463,
     "edgeVsBaselinePct": 0.26,
     "edgeAbnPct": 0.27,
     "edgeAbnCI95": [
@@ -19928,7 +21566,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -19970,7 +21608,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -20222,7 +21860,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -20264,7 +21902,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -20306,7 +21944,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -20348,7 +21986,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -20474,7 +22112,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -20516,7 +22154,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -20558,7 +22196,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -20642,7 +22280,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -20672,7 +22310,7 @@
    "direction": "bullish",
    "identDate": "2026-12-11",
    "confirmDate": null,
-   "status": "open",
+   "status": "invalidated",
    "entry": null,
    "target": null,
    "stop": 64.77,
@@ -20768,7 +22406,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -21062,7 +22700,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -21482,7 +23120,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -21566,7 +23204,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -21734,7 +23372,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -21944,7 +23582,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -22028,7 +23666,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -22238,7 +23876,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -22364,7 +24002,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -22406,7 +24044,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -22490,7 +24128,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -22532,7 +24170,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -22700,7 +24338,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -22826,7 +24464,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -23036,7 +24674,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -23120,7 +24758,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -23372,7 +25010,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -23414,7 +25052,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -23486,7 +25124,7 @@
    "direction": "bearish",
    "identDate": "2026-12-10",
    "confirmDate": null,
-   "status": "open",
+   "status": "invalidated",
    "entry": null,
    "target": null,
    "stop": 31.58,
@@ -23528,7 +25166,7 @@
    "direction": "bullish",
    "identDate": "2026-12-10",
    "confirmDate": null,
-   "status": "open",
+   "status": "invalidated",
    "entry": null,
    "target": null,
    "stop": 0.51,
@@ -23708,7 +25346,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -23750,7 +25388,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -23834,7 +25472,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -24128,7 +25766,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -24212,7 +25850,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -24296,7 +25934,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -24338,7 +25976,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -24380,7 +26018,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -24464,7 +26102,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -24506,7 +26144,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -24758,7 +26396,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -24788,7 +26426,7 @@
    "direction": "bullish",
    "identDate": "2026-12-09",
    "confirmDate": null,
-   "status": "open",
+   "status": "invalidated",
    "entry": null,
    "target": null,
    "stop": 13.15,
@@ -24842,7 +26480,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -25010,7 +26648,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -25052,7 +26690,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -25346,7 +26984,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -25430,7 +27068,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -25472,7 +27110,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -25724,7 +27362,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -25766,7 +27404,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -25892,7 +27530,7 @@
      28.9,
      32.0
     ],
-    "n": 3462,
+    "n": 3463,
     "edgeVsBaselinePct": 0.26,
     "edgeAbnPct": 0.27,
     "edgeAbnCI95": [
@@ -25934,7 +27572,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -25976,7 +27614,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -26018,7 +27656,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -26060,7 +27698,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -26270,7 +27908,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -26312,7 +27950,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -26396,7 +28034,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -26564,7 +28202,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -26690,7 +28328,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -26774,7 +28412,7 @@
      28.9,
      32.0
     ],
-    "n": 3462,
+    "n": 3463,
     "edgeVsBaselinePct": 0.26,
     "edgeAbnPct": 0.27,
     "edgeAbnCI95": [
@@ -26858,7 +28496,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -26900,7 +28538,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -26942,7 +28580,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -27026,49 +28664,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
-    "edgeVsBaselinePct": -1.48,
-    "edgeAbnPct": -0.48,
-    "edgeAbnCI95": [
-     -1.15,
-     0.2
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 12.3,
-    "n": 1276,
-    "edgeVsBaselinePct": -4.66,
-    "edgeAbnPct": -2.34,
-    "edgeAbnCI95": [
-     -3.85,
-     -0.82
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "EDIT",
-   "template": "bear_flag",
-   "direction": "bearish",
-   "identDate": "2026-12-08",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 2.03,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 12.5,
-    "ci95": [
-     11.7,
-     13.3
-    ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -27194,7 +28790,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -27320,7 +28916,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -27404,7 +29000,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -27446,7 +29042,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -27488,7 +29084,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -27572,7 +29168,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -27698,7 +29294,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -27824,7 +29420,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -27866,7 +29462,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -27950,7 +29546,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -28034,7 +29630,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -28118,7 +29714,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -28286,7 +29882,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -28412,7 +30008,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -28538,7 +30134,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -28580,7 +30176,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -28706,7 +30302,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -28790,7 +30386,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -28832,7 +30428,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -28874,7 +30470,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -29042,7 +30638,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -29210,7 +30806,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -29229,762 +30825,6 @@
     "edgeAbnCI95": [
      -0.67,
      0.81
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "VELO",
-   "template": "bear_flag",
-   "direction": "bearish",
-   "identDate": "2026-12-04",
-   "confirmDate": "2026-12-07",
-   "status": "confirmed",
-   "entry": 2.83,
-   "target": -0.28,
-   "stop": 3.8,
-   "volConfirmed": false,
-   "volRatio": 1.18,
-   "track": {
-    "successRate": 12.5,
-    "ci95": [
-     11.7,
-     13.3
-    ],
-    "n": 7002,
-    "edgeVsBaselinePct": -1.48,
-    "edgeAbnPct": -0.48,
-    "edgeAbnCI95": [
-     -1.15,
-     0.2
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 12.3,
-    "n": 1276,
-    "edgeVsBaselinePct": -4.66,
-    "edgeAbnPct": -2.34,
-    "edgeAbnCI95": [
-     -3.85,
-     -0.82
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "AMD",
-   "template": "bear_flag",
-   "direction": "bearish",
-   "identDate": "2026-12-07",
-   "confirmDate": null,
-   "status": "invalidated",
-   "entry": null,
-   "target": null,
-   "stop": 490.43,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 12.5,
-    "ci95": [
-     11.7,
-     13.3
-    ],
-    "n": 7002,
-    "edgeVsBaselinePct": -1.48,
-    "edgeAbnPct": -0.48,
-    "edgeAbnCI95": [
-     -1.15,
-     0.2
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 12.3,
-    "n": 1276,
-    "edgeVsBaselinePct": -4.66,
-    "edgeAbnPct": -2.34,
-    "edgeAbnCI95": [
-     -3.85,
-     -0.82
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "AMD",
-   "template": "desc_triangle",
-   "direction": "bearish",
-   "identDate": "2026-12-07",
-   "confirmDate": null,
-   "status": "invalidated",
-   "entry": null,
-   "target": null,
-   "stop": 490.43,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 25.1,
-    "ci95": [
-     23.8,
-     26.5
-    ],
-    "n": 3900,
-    "edgeVsBaselinePct": 0.37,
-    "edgeAbnPct": 0.03,
-    "edgeAbnCI95": [
-     -0.31,
-     0.38
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 23.9,
-    "n": 591,
-    "edgeVsBaselinePct": -2.09,
-    "edgeAbnPct": -1.15,
-    "edgeAbnCI95": [
-     -2.0,
-     -0.3
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "SPGI",
-   "template": "bull_flag",
-   "direction": "bullish",
-   "identDate": "2026-12-07",
-   "confirmDate": null,
-   "status": "invalidated",
-   "entry": null,
-   "target": null,
-   "stop": 439.57,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 30.7,
-    "ci95": [
-     29.1,
-     32.3
-    ],
-    "n": 3066,
-    "edgeVsBaselinePct": 2.76,
-    "edgeAbnPct": 0.93,
-    "edgeAbnCI95": [
-     0.04,
-     1.82
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 0.93
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 26.4,
-    "n": 288,
-    "edgeVsBaselinePct": -0.39,
-    "edgeAbnPct": -0.12,
-    "edgeAbnCI95": [
-     -2.34,
-     2.11
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "MA",
-   "template": "bull_flag",
-   "direction": "bullish",
-   "identDate": "2026-11-27",
-   "confirmDate": "2026-12-07",
-   "status": "confirmed",
-   "entry": 674.55,
-   "target": 795.36,
-   "stop": 625.59,
-   "volConfirmed": false,
-   "volRatio": 0.84,
-   "track": {
-    "successRate": 30.7,
-    "ci95": [
-     29.1,
-     32.3
-    ],
-    "n": 3066,
-    "edgeVsBaselinePct": 2.76,
-    "edgeAbnPct": 0.93,
-    "edgeAbnCI95": [
-     0.04,
-     1.82
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 0.93
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 26.4,
-    "n": 288,
-    "edgeVsBaselinePct": -0.39,
-    "edgeAbnPct": -0.12,
-    "edgeAbnCI95": [
-     -2.34,
-     2.11
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "PPG",
-   "template": "flat_base",
-   "direction": "bullish",
-   "identDate": "2026-12-07",
-   "confirmDate": null,
-   "status": "invalidated",
-   "entry": null,
-   "target": null,
-   "stop": 117.12,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 51.0,
-    "ci95": [
-     50.4,
-     51.6
-    ],
-    "n": 25114,
-    "edgeVsBaselinePct": -0.34,
-    "edgeAbnPct": 0.06,
-    "edgeAbnCI95": [
-     -0.19,
-     0.31
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 50.4,
-    "n": 1825,
-    "edgeVsBaselinePct": -0.07,
-    "edgeAbnPct": 0.21,
-    "edgeAbnCI95": [
-     -0.47,
-     0.89
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "VRT",
-   "template": "double_top",
-   "direction": "bearish",
-   "identDate": "2026-12-07",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 209.64,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 37.4,
-    "ci95": [
-     36.6,
-     38.1
-    ],
-    "n": 16111,
-    "edgeVsBaselinePct": -0.03,
-    "edgeAbnPct": -0.05,
-    "edgeAbnCI95": [
-     -0.29,
-     0.2
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 37.5,
-    "n": 2254,
-    "edgeVsBaselinePct": -1.49,
-    "edgeAbnPct": -0.44,
-    "edgeAbnCI95": [
-     -1.04,
-     0.15
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "KR",
-   "template": "flat_base",
-   "direction": "bullish",
-   "identDate": "2026-12-07",
-   "confirmDate": null,
-   "status": "invalidated",
-   "entry": null,
-   "target": null,
-   "stop": 66.31,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 51.0,
-    "ci95": [
-     50.4,
-     51.6
-    ],
-    "n": 25114,
-    "edgeVsBaselinePct": -0.34,
-    "edgeAbnPct": 0.06,
-    "edgeAbnCI95": [
-     -0.19,
-     0.31
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 50.4,
-    "n": 1825,
-    "edgeVsBaselinePct": -0.07,
-    "edgeAbnPct": 0.21,
-    "edgeAbnCI95": [
-     -0.47,
-     0.89
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "CBOE",
-   "template": "flat_base",
-   "direction": "bullish",
-   "identDate": "2026-12-04",
-   "confirmDate": "2026-12-07",
-   "status": "confirmed",
-   "entry": 383.52,
-   "target": 419.47,
-   "stop": 335.53,
-   "volConfirmed": false,
-   "volRatio": 0.64,
-   "track": {
-    "successRate": 51.0,
-    "ci95": [
-     50.4,
-     51.6
-    ],
-    "n": 25114,
-    "edgeVsBaselinePct": -0.34,
-    "edgeAbnPct": 0.06,
-    "edgeAbnCI95": [
-     -0.19,
-     0.31
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 50.4,
-    "n": 1825,
-    "edgeVsBaselinePct": -0.07,
-    "edgeAbnPct": 0.21,
-    "edgeAbnCI95": [
-     -0.47,
-     0.89
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "AWK",
-   "template": "minervini",
-   "direction": "bullish",
-   "identDate": "2026-12-07",
-   "confirmDate": null,
-   "status": "open",
-   "entry": 159.0,
-   "target": null,
-   "stop": null,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 47.0,
-    "ci95": [
-     46.5,
-     47.6
-    ],
-    "n": 31923,
-    "edgeVsBaselinePct": -0.04,
-    "edgeAbnPct": 0.24,
-    "edgeAbnCI95": [
-     0.03,
-     0.45
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 0.24
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 46.2,
-    "n": 3099,
-    "edgeVsBaselinePct": -0.46,
-    "edgeAbnPct": 0.07,
-    "edgeAbnCI95": [
-     -0.67,
-     0.81
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "CHRS",
-   "template": "bear_flag",
-   "direction": "bearish",
-   "identDate": "2026-12-07",
-   "confirmDate": null,
-   "status": "invalidated",
-   "entry": null,
-   "target": null,
-   "stop": 0.55,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 12.5,
-    "ci95": [
-     11.7,
-     13.3
-    ],
-    "n": 7002,
-    "edgeVsBaselinePct": -1.48,
-    "edgeAbnPct": -0.48,
-    "edgeAbnCI95": [
-     -1.15,
-     0.2
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 12.3,
-    "n": 1276,
-    "edgeVsBaselinePct": -4.66,
-    "edgeAbnPct": -2.34,
-    "edgeAbnCI95": [
-     -3.85,
-     -0.82
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "FRO",
-   "template": "minervini",
-   "direction": "bullish",
-   "identDate": "2026-12-07",
-   "confirmDate": null,
-   "status": "open",
-   "entry": 50.43,
-   "target": null,
-   "stop": null,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 47.0,
-    "ci95": [
-     46.5,
-     47.6
-    ],
-    "n": 31923,
-    "edgeVsBaselinePct": -0.04,
-    "edgeAbnPct": 0.24,
-    "edgeAbnCI95": [
-     0.03,
-     0.45
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 0.24
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 46.2,
-    "n": 3099,
-    "edgeVsBaselinePct": -0.46,
-    "edgeAbnPct": 0.07,
-    "edgeAbnCI95": [
-     -0.67,
-     0.81
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "HLT",
-   "template": "flat_base",
-   "direction": "bullish",
-   "identDate": "2026-12-07",
-   "confirmDate": null,
-   "status": "invalidated",
-   "entry": null,
-   "target": null,
-   "stop": 356.25,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 51.0,
-    "ci95": [
-     50.4,
-     51.6
-    ],
-    "n": 25114,
-    "edgeVsBaselinePct": -0.34,
-    "edgeAbnPct": 0.06,
-    "edgeAbnCI95": [
-     -0.19,
-     0.31
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 50.4,
-    "n": 1825,
-    "edgeVsBaselinePct": -0.07,
-    "edgeAbnPct": 0.21,
-    "edgeAbnCI95": [
-     -0.47,
-     0.89
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "HTZ",
-   "template": "bear_flag",
-   "direction": "bearish",
-   "identDate": "2026-12-03",
-   "confirmDate": "2026-12-07",
-   "status": "confirmed",
-   "entry": 0.942,
-   "target": -0.2,
-   "stop": 1.19,
-   "volConfirmed": false,
-   "volRatio": 0.88,
-   "track": {
-    "successRate": 12.5,
-    "ci95": [
-     11.7,
-     13.3
-    ],
-    "n": 7002,
-    "edgeVsBaselinePct": -1.48,
-    "edgeAbnPct": -0.48,
-    "edgeAbnCI95": [
-     -1.15,
-     0.2
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 12.3,
-    "n": 1276,
-    "edgeVsBaselinePct": -4.66,
-    "edgeAbnPct": -2.34,
-    "edgeAbnCI95": [
-     -3.85,
-     -0.82
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "IDT",
-   "template": "flat_base",
-   "direction": "bullish",
-   "identDate": "2026-12-07",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 72.04,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 51.0,
-    "ci95": [
-     50.4,
-     51.6
-    ],
-    "n": 25114,
-    "edgeVsBaselinePct": -0.34,
-    "edgeAbnPct": 0.06,
-    "edgeAbnCI95": [
-     -0.19,
-     0.31
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 50.4,
-    "n": 1825,
-    "edgeVsBaselinePct": -0.07,
-    "edgeAbnPct": 0.21,
-    "edgeAbnCI95": [
-     -0.47,
-     0.89
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "IDT",
-   "template": "minervini",
-   "direction": "bullish",
-   "identDate": "2026-12-07",
-   "confirmDate": null,
-   "status": "open",
-   "entry": 80.13,
-   "target": null,
-   "stop": null,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 47.0,
-    "ci95": [
-     46.5,
-     47.6
-    ],
-    "n": 31923,
-    "edgeVsBaselinePct": -0.04,
-    "edgeAbnPct": 0.24,
-    "edgeAbnCI95": [
-     0.03,
-     0.45
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 0.24
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 46.2,
-    "n": 3099,
-    "edgeVsBaselinePct": -0.46,
-    "edgeAbnPct": 0.07,
-    "edgeAbnCI95": [
-     -0.67,
-     0.81
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "LUNR",
-   "template": "desc_triangle",
-   "direction": "bearish",
-   "identDate": "2026-12-07",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 11.42,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 25.1,
-    "ci95": [
-     23.8,
-     26.5
-    ],
-    "n": 3900,
-    "edgeVsBaselinePct": 0.37,
-    "edgeAbnPct": 0.03,
-    "edgeAbnCI95": [
-     -0.31,
-     0.38
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 23.9,
-    "n": 591,
-    "edgeVsBaselinePct": -2.09,
-    "edgeAbnPct": -1.15,
-    "edgeAbnCI95": [
-     -2.0,
-     -0.3
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "PHAT",
-   "template": "double_top",
-   "direction": "bearish",
-   "identDate": "2026-12-07",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 6.28,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 37.4,
-    "ci95": [
-     36.6,
-     38.1
-    ],
-    "n": 16111,
-    "edgeVsBaselinePct": -0.03,
-    "edgeAbnPct": -0.05,
-    "edgeAbnCI95": [
-     -0.29,
-     0.2
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 37.5,
-    "n": 2254,
-    "edgeVsBaselinePct": -1.49,
-    "edgeAbnPct": -0.44,
-    "edgeAbnCI95": [
-     -1.04,
-     0.15
     ],
     "edgeVerdict": "unproven",
     "trustEdgePct": 0.0
@@ -30218,7 +31058,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -30248,7 +31088,7 @@
    "direction": "bearish",
    "identDate": "2026-12-04",
    "confirmDate": "2026-12-07",
-   "status": "confirmed",
+   "status": "failure",
    "entry": 15.03,
    "target": 7.84,
    "stop": 18.64,
@@ -30260,7 +31100,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -30302,7 +31142,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -30344,7 +31184,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -30369,48 +31209,6 @@
    }
   },
   {
-   "ticker": "CPF",
-   "template": "double_top",
-   "direction": "bearish",
-   "identDate": "2026-11-19",
-   "confirmDate": "2026-12-07",
-   "status": "confirmed",
-   "entry": 35.12,
-   "target": 31.2,
-   "stop": 39.99,
-   "volConfirmed": false,
-   "volRatio": 1.04,
-   "track": {
-    "successRate": 37.4,
-    "ci95": [
-     36.6,
-     38.1
-    ],
-    "n": 16111,
-    "edgeVsBaselinePct": -0.03,
-    "edgeAbnPct": -0.05,
-    "edgeAbnCI95": [
-     -0.29,
-     0.2
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 37.5,
-    "n": 2254,
-    "edgeVsBaselinePct": -1.49,
-    "edgeAbnPct": -0.44,
-    "edgeAbnCI95": [
-     -1.04,
-     0.15
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
    "ticker": "CSL",
    "template": "minervini",
    "direction": "bullish",
@@ -30428,7 +31226,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -30470,7 +31268,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -30638,7 +31436,7 @@
      28.9,
      32.0
     ],
-    "n": 3462,
+    "n": 3463,
     "edgeVsBaselinePct": 0.26,
     "edgeAbnPct": 0.27,
     "edgeAbnCI95": [
@@ -30680,7 +31478,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -30764,7 +31562,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -30848,7 +31646,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -30890,7 +31688,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -30932,7 +31730,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -30974,7 +31772,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -31058,7 +31856,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -31100,7 +31898,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -31142,7 +31940,7 @@
      46.5,
      47.6
     ],
-    "n": 31923,
+    "n": 31933,
     "edgeVsBaselinePct": -0.04,
     "edgeAbnPct": 0.24,
     "edgeAbnCI95": [
@@ -31226,7 +32024,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -31310,7 +32108,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -31562,7 +32360,7 @@
      23.8,
      26.5
     ],
-    "n": 3900,
+    "n": 3901,
     "edgeVsBaselinePct": 0.37,
     "edgeAbnPct": 0.03,
     "edgeAbnCI95": [
@@ -31604,7 +32402,7 @@
      11.7,
      13.3
     ],
-    "n": 7002,
+    "n": 7003,
     "edgeVsBaselinePct": -1.48,
     "edgeAbnPct": -0.48,
     "edgeAbnCI95": [
@@ -31623,1350 +32421,6 @@
     "edgeAbnCI95": [
      -3.85,
      -0.82
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "^AXJO",
-   "template": "double_bottom",
-   "direction": "bullish",
-   "identDate": "2026-11-30",
-   "confirmDate": "2026-12-04",
-   "status": "confirmed",
-   "entry": 9161.9004,
-   "target": 9713.9004,
-   "stop": 8570.5996,
-   "volConfirmed": false,
-   "volRatio": 0.96,
-   "track": {
-    "successRate": 46.6,
-    "ci95": [
-     45.9,
-     47.4
-    ],
-    "n": 17135,
-    "edgeVsBaselinePct": 0.19,
-    "edgeAbnPct": 0.17,
-    "edgeAbnCI95": [
-     -0.09,
-     0.42
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 47.2,
-    "n": 1867,
-    "edgeVsBaselinePct": 0.45,
-    "edgeAbnPct": 0.23,
-    "edgeAbnCI95": [
-     -0.73,
-     1.19
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "BAH",
-   "template": "breakout_52w",
-   "direction": "bullish",
-   "identDate": "2026-12-04",
-   "confirmDate": "2026-12-04",
-   "status": "confirmed",
-   "entry": 102.49,
-   "target": 122.988,
-   "stop": 92.241,
-   "volConfirmed": true,
-   "volRatio": 2.26,
-   "track": {
-    "successRate": 26.0,
-    "ci95": [
-     25.2,
-     26.8
-    ],
-    "n": 11628,
-    "edgeVsBaselinePct": 0.19,
-    "edgeAbnPct": 0.44,
-    "edgeAbnCI95": [
-     0.09,
-     0.8
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 0.44
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 26.8,
-    "n": 904,
-    "edgeVsBaselinePct": 0.73,
-    "edgeAbnPct": 1.22,
-    "edgeAbnCI95": [
-     0.0,
-     2.44
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 1.22
-   }
-  },
-  {
-   "ticker": "BHC",
-   "template": "flat_base",
-   "direction": "bullish",
-   "identDate": "2026-12-03",
-   "confirmDate": "2026-12-04",
-   "status": "confirmed",
-   "entry": 9.26,
-   "target": 9.86,
-   "stop": 7.96,
-   "volConfirmed": false,
-   "volRatio": 1.34,
-   "track": {
-    "successRate": 51.0,
-    "ci95": [
-     50.4,
-     51.6
-    ],
-    "n": 25114,
-    "edgeVsBaselinePct": -0.34,
-    "edgeAbnPct": 0.06,
-    "edgeAbnCI95": [
-     -0.19,
-     0.31
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 50.4,
-    "n": 1825,
-    "edgeVsBaselinePct": -0.07,
-    "edgeAbnPct": 0.21,
-    "edgeAbnCI95": [
-     -0.47,
-     0.89
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "BY",
-   "template": "double_top",
-   "direction": "bearish",
-   "identDate": "2026-11-20",
-   "confirmDate": "2026-12-04",
-   "status": "success",
-   "entry": 36.08,
-   "target": 33.15,
-   "stop": 39.78,
-   "volConfirmed": false,
-   "volRatio": 0.78,
-   "track": {
-    "successRate": 37.4,
-    "ci95": [
-     36.6,
-     38.1
-    ],
-    "n": 16111,
-    "edgeVsBaselinePct": -0.03,
-    "edgeAbnPct": -0.05,
-    "edgeAbnCI95": [
-     -0.29,
-     0.2
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 37.5,
-    "n": 2254,
-    "edgeVsBaselinePct": -1.49,
-    "edgeAbnPct": -0.44,
-    "edgeAbnCI95": [
-     -1.04,
-     0.15
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "CDRE",
-   "template": "hs_bottom",
-   "direction": "bullish",
-   "identDate": "2026-12-04",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 24.55,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 28.9,
-    "ci95": [
-     27.3,
-     30.4
-    ],
-    "n": 3351,
-    "edgeVsBaselinePct": 0.0,
-    "edgeAbnPct": -0.29,
-    "edgeAbnCI95": [
-     -0.8,
-     0.22
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 21.9,
-    "n": 389,
-    "edgeVsBaselinePct": 0.17,
-    "edgeAbnPct": -0.44,
-    "edgeAbnCI95": [
-     -1.9,
-     1.02
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "CDRE",
-   "template": "cup_handle",
-   "direction": "bullish",
-   "identDate": "2026-12-04",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 29.45,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 15.4,
-    "ci95": [
-     12.5,
-     18.7
-    ],
-    "n": 534,
-    "edgeVsBaselinePct": -0.57,
-    "edgeAbnPct": -0.1,
-    "edgeAbnCI95": [
-     -1.0,
-     0.8
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 10.7,
-    "n": 56,
-    "edgeVsBaselinePct": -2.03,
-    "edgeAbnPct": -1.7,
-    "edgeAbnCI95": [
-     -4.64,
-     1.23
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "CDRE",
-   "template": "bull_flag",
-   "direction": "bullish",
-   "identDate": "2026-12-04",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 29.45,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 30.7,
-    "ci95": [
-     29.1,
-     32.3
-    ],
-    "n": 3066,
-    "edgeVsBaselinePct": 2.76,
-    "edgeAbnPct": 0.93,
-    "edgeAbnCI95": [
-     0.04,
-     1.82
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 0.93
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 26.4,
-    "n": 288,
-    "edgeVsBaselinePct": -0.39,
-    "edgeAbnPct": -0.12,
-    "edgeAbnCI95": [
-     -2.34,
-     2.11
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "CDRE",
-   "template": "asc_triangle",
-   "direction": "bullish",
-   "identDate": "2026-12-04",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 29.45,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 30.4,
-    "ci95": [
-     28.9,
-     32.0
-    ],
-    "n": 3462,
-    "edgeVsBaselinePct": 0.26,
-    "edgeAbnPct": 0.27,
-    "edgeAbnCI95": [
-     -0.09,
-     0.63
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 22.8,
-    "n": 285,
-    "edgeVsBaselinePct": -0.12,
-    "edgeAbnPct": -0.92,
-    "edgeAbnCI95": [
-     -2.3,
-     0.45
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "CLVT",
-   "template": "hs_bottom",
-   "direction": "bullish",
-   "identDate": "2026-12-04",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 1.45,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 28.9,
-    "ci95": [
-     27.3,
-     30.4
-    ],
-    "n": 3351,
-    "edgeVsBaselinePct": 0.0,
-    "edgeAbnPct": -0.29,
-    "edgeAbnCI95": [
-     -0.8,
-     0.22
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 21.9,
-    "n": 389,
-    "edgeVsBaselinePct": 0.17,
-    "edgeAbnPct": -0.44,
-    "edgeAbnCI95": [
-     -1.9,
-     1.02
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "CLVT",
-   "template": "bull_flag",
-   "direction": "bullish",
-   "identDate": "2026-12-04",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 1.95,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 30.7,
-    "ci95": [
-     29.1,
-     32.3
-    ],
-    "n": 3066,
-    "edgeVsBaselinePct": 2.76,
-    "edgeAbnPct": 0.93,
-    "edgeAbnCI95": [
-     0.04,
-     1.82
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 0.93
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 26.4,
-    "n": 288,
-    "edgeVsBaselinePct": -0.39,
-    "edgeAbnPct": -0.12,
-    "edgeAbnCI95": [
-     -2.34,
-     2.11
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "CURV",
-   "template": "double_top",
-   "direction": "bearish",
-   "identDate": "2026-11-06",
-   "confirmDate": "2026-12-04",
-   "status": "confirmed",
-   "entry": 1.62,
-   "target": 1.415,
-   "stop": 2.63,
-   "volConfirmed": true,
-   "volRatio": 4.03,
-   "track": {
-    "successRate": 37.4,
-    "ci95": [
-     36.6,
-     38.1
-    ],
-    "n": 16111,
-    "edgeVsBaselinePct": -0.03,
-    "edgeAbnPct": -0.05,
-    "edgeAbnCI95": [
-     -0.29,
-     0.2
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 37.5,
-    "n": 2254,
-    "edgeVsBaselinePct": -1.49,
-    "edgeAbnPct": -0.44,
-    "edgeAbnCI95": [
-     -1.04,
-     0.15
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "EAT",
-   "template": "double_bottom",
-   "direction": "bullish",
-   "identDate": "2026-11-27",
-   "confirmDate": "2026-12-04",
-   "status": "confirmed",
-   "entry": 222.21,
-   "target": 256.74,
-   "stop": 182.7,
-   "volConfirmed": false,
-   "volRatio": 0.7,
-   "track": {
-    "successRate": 46.6,
-    "ci95": [
-     45.9,
-     47.4
-    ],
-    "n": 17135,
-    "edgeVsBaselinePct": 0.19,
-    "edgeAbnPct": 0.17,
-    "edgeAbnCI95": [
-     -0.09,
-     0.42
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 47.2,
-    "n": 1867,
-    "edgeVsBaselinePct": 0.45,
-    "edgeAbnPct": 0.23,
-    "edgeAbnCI95": [
-     -0.73,
-     1.19
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "FHI",
-   "template": "asc_triangle",
-   "direction": "bullish",
-   "identDate": "2026-12-04",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 57.86,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 30.4,
-    "ci95": [
-     28.9,
-     32.0
-    ],
-    "n": 3462,
-    "edgeVsBaselinePct": 0.26,
-    "edgeAbnPct": 0.27,
-    "edgeAbnCI95": [
-     -0.09,
-     0.63
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 22.8,
-    "n": 285,
-    "edgeVsBaselinePct": -0.12,
-    "edgeAbnPct": -0.92,
-    "edgeAbnCI95": [
-     -2.3,
-     0.45
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "FTV",
-   "template": "flat_base",
-   "direction": "bullish",
-   "identDate": "2026-12-03",
-   "confirmDate": "2026-12-04",
-   "status": "failure",
-   "entry": 68.43,
-   "target": 72.52,
-   "stop": 64.16,
-   "volConfirmed": false,
-   "volRatio": 1.06,
-   "track": {
-    "successRate": 51.0,
-    "ci95": [
-     50.4,
-     51.6
-    ],
-    "n": 25114,
-    "edgeVsBaselinePct": -0.34,
-    "edgeAbnPct": 0.06,
-    "edgeAbnCI95": [
-     -0.19,
-     0.31
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 50.4,
-    "n": 1825,
-    "edgeVsBaselinePct": -0.07,
-    "edgeAbnPct": 0.21,
-    "edgeAbnCI95": [
-     -0.47,
-     0.89
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "HAE",
-   "template": "flat_base",
-   "direction": "bullish",
-   "identDate": "2026-11-23",
-   "confirmDate": "2026-12-04",
-   "status": "confirmed",
-   "entry": 127.74,
-   "target": 138.68,
-   "stop": 116.16,
-   "volConfirmed": false,
-   "volRatio": 0.92,
-   "track": {
-    "successRate": 51.0,
-    "ci95": [
-     50.4,
-     51.6
-    ],
-    "n": 25114,
-    "edgeVsBaselinePct": -0.34,
-    "edgeAbnPct": 0.06,
-    "edgeAbnCI95": [
-     -0.19,
-     0.31
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 50.4,
-    "n": 1825,
-    "edgeVsBaselinePct": -0.07,
-    "edgeAbnPct": 0.21,
-    "edgeAbnCI95": [
-     -0.47,
-     0.89
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "HAYW",
-   "template": "flat_base",
-   "direction": "bullish",
-   "identDate": "2026-12-02",
-   "confirmDate": "2026-12-04",
-   "status": "confirmed",
-   "entry": 17.07,
-   "target": 19.17,
-   "stop": 14.79,
-   "volConfirmed": false,
-   "volRatio": 0.51,
-   "track": {
-    "successRate": 51.0,
-    "ci95": [
-     50.4,
-     51.6
-    ],
-    "n": 25114,
-    "edgeVsBaselinePct": -0.34,
-    "edgeAbnPct": 0.06,
-    "edgeAbnCI95": [
-     -0.19,
-     0.31
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 50.4,
-    "n": 1825,
-    "edgeVsBaselinePct": -0.07,
-    "edgeAbnPct": 0.21,
-    "edgeAbnCI95": [
-     -0.47,
-     0.89
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "HSHP",
-   "template": "minervini",
-   "direction": "bullish",
-   "identDate": "2026-12-04",
-   "confirmDate": null,
-   "status": "open",
-   "entry": 16.45,
-   "target": null,
-   "stop": null,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 47.0,
-    "ci95": [
-     46.5,
-     47.6
-    ],
-    "n": 31923,
-    "edgeVsBaselinePct": -0.04,
-    "edgeAbnPct": 0.24,
-    "edgeAbnCI95": [
-     0.03,
-     0.45
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 0.24
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 46.2,
-    "n": 3099,
-    "edgeVsBaselinePct": -0.46,
-    "edgeAbnPct": 0.07,
-    "edgeAbnCI95": [
-     -0.67,
-     0.81
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "IOT",
-   "template": "double_bottom",
-   "direction": "bullish",
-   "identDate": "2026-12-04",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 36.79,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 46.6,
-    "ci95": [
-     45.9,
-     47.4
-    ],
-    "n": 17135,
-    "edgeVsBaselinePct": 0.19,
-    "edgeAbnPct": 0.17,
-    "edgeAbnCI95": [
-     -0.09,
-     0.42
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 47.2,
-    "n": 1867,
-    "edgeVsBaselinePct": 0.45,
-    "edgeAbnPct": 0.23,
-    "edgeAbnCI95": [
-     -0.73,
-     1.19
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "KD",
-   "template": "bull_flag",
-   "direction": "bullish",
-   "identDate": "2026-12-03",
-   "confirmDate": "2026-12-04",
-   "status": "confirmed",
-   "entry": 17.61,
-   "target": 21.6,
-   "stop": 15.12,
-   "volConfirmed": false,
-   "volRatio": 0.68,
-   "track": {
-    "successRate": 30.7,
-    "ci95": [
-     29.1,
-     32.3
-    ],
-    "n": 3066,
-    "edgeVsBaselinePct": 2.76,
-    "edgeAbnPct": 0.93,
-    "edgeAbnCI95": [
-     0.04,
-     1.82
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 0.93
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 26.4,
-    "n": 288,
-    "edgeVsBaselinePct": -0.39,
-    "edgeAbnPct": -0.12,
-    "edgeAbnCI95": [
-     -2.34,
-     2.11
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "LRN",
-   "template": "double_bottom",
-   "direction": "bullish",
-   "identDate": "2026-12-04",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 74.58,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 46.6,
-    "ci95": [
-     45.9,
-     47.4
-    ],
-    "n": 17135,
-    "edgeVsBaselinePct": 0.19,
-    "edgeAbnPct": 0.17,
-    "edgeAbnCI95": [
-     -0.09,
-     0.42
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 47.2,
-    "n": 1867,
-    "edgeVsBaselinePct": 0.45,
-    "edgeAbnPct": 0.23,
-    "edgeAbnCI95": [
-     -0.73,
-     1.19
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "MHK",
-   "template": "flat_base",
-   "direction": "bullish",
-   "identDate": "2026-12-04",
-   "confirmDate": null,
-   "status": "invalidated",
-   "entry": null,
-   "target": null,
-   "stop": 139.41,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 51.0,
-    "ci95": [
-     50.4,
-     51.6
-    ],
-    "n": 25114,
-    "edgeVsBaselinePct": -0.34,
-    "edgeAbnPct": 0.06,
-    "edgeAbnCI95": [
-     -0.19,
-     0.31
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 50.4,
-    "n": 1825,
-    "edgeVsBaselinePct": -0.07,
-    "edgeAbnPct": 0.21,
-    "edgeAbnCI95": [
-     -0.47,
-     0.89
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "MSI",
-   "template": "minervini",
-   "direction": "bullish",
-   "identDate": "2026-12-04",
-   "confirmDate": null,
-   "status": "open",
-   "entry": 566.97,
-   "target": null,
-   "stop": null,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 47.0,
-    "ci95": [
-     46.5,
-     47.6
-    ],
-    "n": 31923,
-    "edgeVsBaselinePct": -0.04,
-    "edgeAbnPct": 0.24,
-    "edgeAbnCI95": [
-     0.03,
-     0.45
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 0.24
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 46.2,
-    "n": 3099,
-    "edgeVsBaselinePct": -0.46,
-    "edgeAbnPct": 0.07,
-    "edgeAbnCI95": [
-     -0.67,
-     0.81
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "MSM",
-   "template": "minervini",
-   "direction": "bullish",
-   "identDate": "2026-12-04",
-   "confirmDate": null,
-   "status": "open",
-   "entry": 121.29,
-   "target": null,
-   "stop": null,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 47.0,
-    "ci95": [
-     46.5,
-     47.6
-    ],
-    "n": 31923,
-    "edgeVsBaselinePct": -0.04,
-    "edgeAbnPct": 0.24,
-    "edgeAbnCI95": [
-     0.03,
-     0.45
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 0.24
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 46.2,
-    "n": 3099,
-    "edgeVsBaselinePct": -0.46,
-    "edgeAbnPct": 0.07,
-    "edgeAbnCI95": [
-     -0.67,
-     0.81
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "PAYC",
-   "template": "flat_base",
-   "direction": "bullish",
-   "identDate": "2026-12-04",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 236.46,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 51.0,
-    "ci95": [
-     50.4,
-     51.6
-    ],
-    "n": 25114,
-    "edgeVsBaselinePct": -0.34,
-    "edgeAbnPct": 0.06,
-    "edgeAbnCI95": [
-     -0.19,
-     0.31
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 50.4,
-    "n": 1825,
-    "edgeVsBaselinePct": -0.07,
-    "edgeAbnPct": 0.21,
-    "edgeAbnCI95": [
-     -0.47,
-     0.89
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "RELX",
-   "template": "flat_base",
-   "direction": "bullish",
-   "identDate": "2026-11-25",
-   "confirmDate": "2026-12-04",
-   "status": "confirmed",
-   "entry": 41.98,
-   "target": 44.49,
-   "stop": 38.41,
-   "volConfirmed": false,
-   "volRatio": 1.29,
-   "track": {
-    "successRate": 51.0,
-    "ci95": [
-     50.4,
-     51.6
-    ],
-    "n": 25114,
-    "edgeVsBaselinePct": -0.34,
-    "edgeAbnPct": 0.06,
-    "edgeAbnCI95": [
-     -0.19,
-     0.31
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 50.4,
-    "n": 1825,
-    "edgeVsBaselinePct": -0.07,
-    "edgeAbnPct": 0.21,
-    "edgeAbnCI95": [
-     -0.47,
-     0.89
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "SI",
-   "template": "breakout_52w",
-   "direction": "bullish",
-   "identDate": "2026-12-04",
-   "confirmDate": "2026-12-04",
-   "status": "failure",
-   "entry": 26.55,
-   "target": 31.86,
-   "stop": 23.895,
-   "volConfirmed": true,
-   "volRatio": 5.45,
-   "track": {
-    "successRate": 26.0,
-    "ci95": [
-     25.2,
-     26.8
-    ],
-    "n": 11628,
-    "edgeVsBaselinePct": 0.19,
-    "edgeAbnPct": 0.44,
-    "edgeAbnCI95": [
-     0.09,
-     0.8
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 0.44
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 26.8,
-    "n": 904,
-    "edgeVsBaselinePct": 0.73,
-    "edgeAbnPct": 1.22,
-    "edgeAbnCI95": [
-     0.0,
-     2.44
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 1.22
-   }
-  },
-  {
-   "ticker": "SMRT",
-   "template": "bull_flag",
-   "direction": "bullish",
-   "identDate": "2026-12-01",
-   "confirmDate": "2026-12-04",
-   "status": "confirmed",
-   "entry": 1.76,
-   "target": 2.26,
-   "stop": 1.43,
-   "volConfirmed": true,
-   "volRatio": 2.46,
-   "track": {
-    "successRate": 30.7,
-    "ci95": [
-     29.1,
-     32.3
-    ],
-    "n": 3066,
-    "edgeVsBaselinePct": 2.76,
-    "edgeAbnPct": 0.93,
-    "edgeAbnCI95": [
-     0.04,
-     1.82
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 0.93
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 26.4,
-    "n": 288,
-    "edgeVsBaselinePct": -0.39,
-    "edgeAbnPct": -0.12,
-    "edgeAbnCI95": [
-     -2.34,
-     2.11
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "TNET",
-   "template": "minervini",
-   "direction": "bullish",
-   "identDate": "2026-12-04",
-   "confirmDate": null,
-   "status": "open",
-   "entry": 66.24,
-   "target": null,
-   "stop": null,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 47.0,
-    "ci95": [
-     46.5,
-     47.6
-    ],
-    "n": 31923,
-    "edgeVsBaselinePct": -0.04,
-    "edgeAbnPct": 0.24,
-    "edgeAbnCI95": [
-     0.03,
-     0.45
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 0.24
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 46.2,
-    "n": 3099,
-    "edgeVsBaselinePct": -0.46,
-    "edgeAbnPct": 0.07,
-    "edgeAbnCI95": [
-     -0.67,
-     0.81
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "TS",
-   "template": "minervini",
-   "direction": "bullish",
-   "identDate": "2026-12-04",
-   "confirmDate": null,
-   "status": "open",
-   "entry": 57.85,
-   "target": null,
-   "stop": null,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 47.0,
-    "ci95": [
-     46.5,
-     47.6
-    ],
-    "n": 31923,
-    "edgeVsBaselinePct": -0.04,
-    "edgeAbnPct": 0.24,
-    "edgeAbnCI95": [
-     0.03,
-     0.45
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 0.24
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 46.2,
-    "n": 3099,
-    "edgeVsBaselinePct": -0.46,
-    "edgeAbnPct": 0.07,
-    "edgeAbnCI95": [
-     -0.67,
-     0.81
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "VSTS",
-   "template": "breakout_52w",
-   "direction": "bullish",
-   "identDate": "2026-12-04",
-   "confirmDate": "2026-12-04",
-   "status": "confirmed",
-   "entry": 16.53,
-   "target": 19.836,
-   "stop": 14.877,
-   "volConfirmed": true,
-   "volRatio": 1.54,
-   "track": {
-    "successRate": 26.0,
-    "ci95": [
-     25.2,
-     26.8
-    ],
-    "n": 11628,
-    "edgeVsBaselinePct": 0.19,
-    "edgeAbnPct": 0.44,
-    "edgeAbnCI95": [
-     0.09,
-     0.8
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 0.44
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 26.8,
-    "n": 904,
-    "edgeVsBaselinePct": 0.73,
-    "edgeAbnPct": 1.22,
-    "edgeAbnCI95": [
-     0.0,
-     2.44
-    ],
-    "edgeVerdict": "earned",
-    "trustEdgePct": 1.22
-   }
-  },
-  {
-   "ticker": "WKC",
-   "template": "double_bottom",
-   "direction": "bullish",
-   "identDate": "2026-12-04",
-   "confirmDate": null,
-   "status": "invalidated",
-   "entry": null,
-   "target": null,
-   "stop": 34.79,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 46.6,
-    "ci95": [
-     45.9,
-     47.4
-    ],
-    "n": 17135,
-    "edgeVsBaselinePct": 0.19,
-    "edgeAbnPct": 0.17,
-    "edgeAbnCI95": [
-     -0.09,
-     0.42
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 47.2,
-    "n": 1867,
-    "edgeVsBaselinePct": 0.45,
-    "edgeAbnPct": 0.23,
-    "edgeAbnCI95": [
-     -0.73,
-     1.19
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   }
-  },
-  {
-   "ticker": "ZEPP",
-   "template": "double_top",
-   "direction": "bearish",
-   "identDate": "2026-12-04",
-   "confirmDate": null,
-   "status": "open",
-   "entry": null,
-   "target": null,
-   "stop": 2.78,
-   "volConfirmed": null,
-   "volRatio": null,
-   "track": {
-    "successRate": 37.4,
-    "ci95": [
-     36.6,
-     38.1
-    ],
-    "n": 16111,
-    "edgeVsBaselinePct": -0.03,
-    "edgeAbnPct": -0.05,
-    "edgeAbnCI95": [
-     -0.29,
-     0.2
-    ],
-    "edgeVerdict": "unproven",
-    "trustEdgePct": 0.0
-   },
-   "trackNow": {
-    "regime": "mixed",
-    "successRate": 37.5,
-    "n": 2254,
-    "edgeVsBaselinePct": -1.49,
-    "edgeAbnPct": -0.44,
-    "edgeAbnCI95": [
-     -1.04,
-     0.15
     ],
     "edgeVerdict": "unproven",
     "trustEdgePct": 0.0

@@ -65,6 +65,7 @@
 #              checks under area "Context". Reads data/warning/series/SPXM.json (ANALYTICS) as the Shiller cross-check.
 # ============================================================
 import gzip
+import hashlib
 import json
 import math
 import os
@@ -93,7 +94,7 @@ if os.environ.get("WRAP_OFFLINE") != "1":
     except Exception:                             # noqa: BLE001 - GitHub only
         t21_mirror = None
 
-BUILD = "z265"                    # z265: the SEC leadership's same-person questions (data/sec/same_person/open.json) in Review; z259: a whole book missing is one card (Data Health booksDown); z250: no negative zero ("-0 bp"); z239 before
+BUILD = "z268"                    # z268: the symbol registry's per-book tickers.txt cards (data/symbols/registry.json) in Review + the report line; z265: the SEC leadership's same-person questions (data/sec/same_person/open.json) in Review; z259: a whole book missing is one card (Data Health booksDown); z250: no negative zero ("-0 bp"); z239 before
 SCHEMA = "valuatio-market-wrap/v1"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -1471,6 +1472,64 @@ def people_cards(doc):
     return out
 
 
+
+SYMBOLS_SCHEMA = "valuatio-symbols/v1"
+SYMBOL_WORDS = (("renamed", "renamed"), ("merged", "merged"), ("acquired", "acquired"), ("delisted", "delisted"),
+                ("reassigned", "now another company"), ("form", "written in another form"), ("elsewhere", "listed elsewhere"),
+                ("expired", "expired"), ("data-miss", "listed by the SEC, no price"), ("unknown", "no record"))
+
+
+def symbol_cards(reg):
+    """z268: one Review card per book whose tickers.txt has lines to change (pipeline/symbols.py -> data/symbols/
+    registry.json): each line with why, its source and the line to write. The file is Collin's to edit - nothing here
+    changes it. The id carries the lines, so a new or changed line raises a new card."""
+    out = []
+    if not isinstance(reg, dict) or reg.get("schema") != SYMBOLS_SCHEMA:
+        return out
+    for book, v in sorted((reg.get("lists") or {}).items()):
+        lines = [x for x in ((v or {}).get("lines") or []) if isinstance(x, dict) and x.get("symbol")]
+        if not lines:
+            continue
+        key = json.dumps([[x.get("line"), x.get("symbol"), x.get("status"), x.get("suggest")] for x in lines], sort_keys=True)
+        by = Counter(x.get("status") for x in lines)
+        unchecked = sum(1 for x in lines if not x.get("checked") and not x.get("detected")
+                        and x.get("status") not in ("form", "expired", "data-miss", "unknown"))
+        out.append({"id": f"symbols:{book}:{hashlib.sha1(key.encode()).hexdigest()[:12]}", "type": "dataCheck", "source": "Symbol registry",
+                    "area": "Lists", "kind": "symbols", "sev": "divergence" if by.get("reassigned") else "watch", "book": book,
+                    "label": (f"{book}'s tickers.txt: {len(lines)} line{'' if len(lines) == 1 else 's'} to change - "
+                              + ", ".join(f"{by[k]} {w}" for k, w in SYMBOL_WORDS if by.get(k))),
+                    "detail": ("Lines no book prices, or whose symbol now belongs to another company - each with why, its source "
+                               "and the line to write. The file is yours to edit; nothing here changes it."
+                               + (f" {unchecked} come from general knowledge and say 'not checked'." if unchecked else "")
+                               + " Mark it reviewed once the file is fixed: a new or changed line raises a new card."),
+                    "lines": [{k: x.get(k) for k in ("line", "listed", "symbol", "status", "why", "suggest", "source", "checked", "detected")
+                               if x.get(k) is not None} for x in lines],
+                    "asOf": reg.get("asOf")})
+    return out
+
+
+def symbol_checks(reg):
+    """z268: the report's line for the symbol registry (the cards themselves are in Review, one per book)."""
+    if not isinstance(reg, dict) or reg.get("schema") != SYMBOLS_SCHEMA:
+        return [chk("lists.symbols", "watch", "Lists", "No symbol registry yet (TRAPP2-ANALYTICS data/symbols/registry.json)",
+                    "pipeline/symbols.py writes it every SEC run from z268: every book's tickers.txt against what the books price, "
+                    "with the symbol's history (renamed, acquired, delisted, reassigned).",
+                    "Merge TRAPP2-ANALYTICS z268; the next SEC run (07:05 / 18:10 ET) writes it.")]
+    c = reg.get("counts") or {}
+    n = c.get("flagged") or 0
+    per = ", ".join(f"{b} {v.get('flagged')}" for b, v in sorted((reg.get("lists") or {}).items()) if (v or {}).get("flagged"))
+    by = c.get("byStatus") or {}
+    kinds = ", ".join(f"{by[k]} {w}" for k, w in SYMBOL_WORDS if by.get(k))
+    part = f" Partial run - {', '.join(reg['partial'])} unread, so a line no event explains isn't called dead." if reg.get("partial") else ""
+    if not n:
+        return [chk("lists.symbols", "ok", "Lists", "Every listed symbol is priced and still names the company it named",
+                    f"{c.get('symbols')} symbols with a history on file.{part}", asOf=reg.get("asOf"))]
+    return [chk("lists.symbols", "divergence" if by.get("reassigned") else "watch", "Lists",
+                f"{n} tickers.txt line{'' if n == 1 else 's'} to change ({per})",
+                f"{kinds}. Each book is one card in Review ('Symbol registry'), every line with why and the line to write; "
+                f"Collin's files aren't edited here.{part}", "Edit the book's data/tickers.txt as the card says.",
+                flagged=n, asOf=reg.get("asOf"))]
+
 def ledger_checks(led, cards, now):
     """z234: the report's line for the bot ledger audit."""
     if not isinstance(led, dict):
@@ -1537,7 +1596,7 @@ def privacy_checks(probes):
                 "Checked each run with no token (SR-TOP's done test).", **vals)]
 
 
-def review_feed(checks, audit, S, resolved, now, ledger=None, people=None):
+def review_feed(checks, audit, S, resolved, now, ledger=None, people=None, symbols=None):
     """Every check a human must look at + every open Financials card -> one feed for the app's Review hub. A check or card
     decided in Review (XTRAPP reviewResolved) is not sent again; its check stays in the report marked reviewed."""
     resolved = resolved or {}
@@ -1564,11 +1623,12 @@ def review_feed(checks, audit, S, resolved, now, ledger=None, people=None):
     fin.sort(key=lambda x: (order.get(x.get("sev"), 9), -(x.get("mcap") or 0), x["id"]))
     led = [x for x in (ledger or []) if x["id"] not in resolved]
     ppl = [x for x in (people or []) if x["id"] not in resolved]               # z265: same-person questions
-    items = sorted(items, key=lambda x: order.get(x["sev"], 9)) + led + ppl + fin
+    sym = [x for x in (symbols or []) if x["id"] not in resolved]              # z268: one card per book's tickers.txt
+    items = sorted(items, key=lambda x: order.get(x["sev"], 9)) + led + ppl + sym + fin
     items = items[:REVIEW_MAX]
     cnt = Counter(x["sev"] for x in items)
     area = Counter(x.get("area") for x in items)
-    seen = sum(1 for c in checks if c.get("reviewed")) + sum(1 for k in resolved if str(k).startswith(("fin:", "ledger:", "person:"))
+    seen = sum(1 for c in checks if c.get("reviewed")) + sum(1 for k in resolved if str(k).startswith(("fin:", "ledger:", "person:", "symbols:"))
                                                              and "#" not in str(k))
     return {"_schema": REVIEW_SCHEMA, "build": BUILD, "generatedAt": now.isoformat(timespec="seconds"), "session": S.isoformat(),
             "counts": {"open": len(items), "bySev": dict(cnt), "byArea": dict(area), "reviewed": seen},
@@ -1712,9 +1772,12 @@ def build(src, now=None):
         cf, cwhy = None, f"{type(e).__name__}: {e}"
     (context.setdefault("facts", []).append(cf) if cf else context.setdefault("skipped", []).append({"kind": "credit", "why": cwhy}))
     checks += [chk(c["id"], c["sev"], "Context", c["title"], c.get("detail", ""), c.get("fix")) for c in context.pop("checks", [])]
+    sym_reg = src.get(ANALYTICS, "data/symbols/registry.json")                  # z268: the symbol registry (symbols.py)
+    checks += symbol_checks(sym_reg)
     checks.sort(key=lambda c: SEV_ORDER.get(c["sev"], 9))
     feed = review_feed(checks, audit, S, resolved, now, ledger=led_cards,
-                       people=people_cards(src.get(ANALYTICS, "data/sec/same_person/open.json")))   # z265
+                       people=people_cards(src.get(ANALYTICS, "data/sec/same_person/open.json")),   # z265
+                       symbols=symbol_cards(sym_reg))                                              # z268
     summary = {k: sum(1 for c in checks if c["sev"] == k) for k in SEV_ORDER}
     eqp = sorted((p for p in (got["eq"] or []) if isinstance(p, dict) and p.get("t")), key=lambda p: p["t"])
     q = got["quad"] or {}

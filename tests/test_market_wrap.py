@@ -658,7 +658,46 @@ def test_z265_same_person_questions_in_review():
     fx = fixture_set()
     fx[("TRAPP2-ANALYTICS", "data/sec/same_person/open.json")] = {"items": [q]}
     doc = mw.build(_src(fx), datetime(2026, 12, 11, 15, 30, tzinfo=timezone.utc))
-    assert q["id"] in [x["id"] for x in doc["_feed"]["items"]] and doc["build"] == "z265"
+    assert q["id"] in [x["id"] for x in doc["_feed"]["items"]] and doc["build"] >= "z265"
+
+
+def test_z268_symbol_registry_cards_in_review():
+    """12-23: 74 lines in the books' tickers.txt were priced by no book (BK became BNY, ROKU was bought, LAZR is an ETF
+    now) - one Review card per book, every line with why and the line to write."""
+    line = lambda n, sym, st, sug, **k: dict({"line": n, "listed": sym, "symbol": sym, "status": st, "why": f"{sym} why", "suggest": sug,
+                                              "source": "https://example.test", "checked": "2026-12-23"}, **k)
+    reg = {"schema": "valuatio-symbols/v1", "asOf": "2026-12-23T23:10:00Z", "partial": [],
+           "counts": {"flagged": 4, "byStatus": {"renamed": 1, "acquired": 1, "reassigned": 1, "unknown": 1}, "symbols": 70},
+           "lists": {"TRAPP2-2": {"flagged": 2, "lines": [line(161, "BK", "renamed", "change the line to BNY"),
+                                                          line(220, "ROKU", "acquired", "remove the line", checked=None, source=None)]},
+                     "TRAPP2-3": {"flagged": 2, "lines": [line(139, "LAZR", "reassigned", "keep LAZR only if you mean the ETF"),
+                                                          line(58, "CGBS", "unknown", "check the symbol", checked=None, source=None)]},
+                     "TRAPP2-4": {"flagged": 0, "lines": []}, "TRAPP2-1": {"error": "tickers.txt not read this run"}}}
+    cards = mw.symbol_cards(reg)
+    assert [c["book"] for c in cards] == ["TRAPP2-2", "TRAPP2-3"]
+    a, b = cards
+    assert a["kind"] == "symbols" and a["source"] == "Symbol registry" and a["area"] == "Lists" and a["sev"] == "watch"
+    assert a["label"] == "TRAPP2-2's tickers.txt: 2 lines to change - 1 renamed, 1 acquired", a["label"]
+    assert "1 come from general knowledge and say 'not checked'" in a["detail"] and "nothing here changes it" in a["detail"]
+    assert b["sev"] == "divergence" and "1 now another company, 1 no record" in b["label"] and "general knowledge" not in b["detail"]
+    assert a["lines"][1] == {"line": 220, "listed": "ROKU", "symbol": "ROKU", "status": "acquired", "why": "ROKU why", "suggest": "remove the line"}
+    assert a["id"].startswith("symbols:TRAPP2-2:") and mw.symbol_cards(reg)[0]["id"] == a["id"], "the same lines - the same id"
+    reg2 = json.loads(json.dumps(reg))
+    reg2["lists"]["TRAPP2-2"]["lines"][0]["suggest"] = "change the line to BNY (BNY is already in TRAPP2-4 - or remove the line)"
+    assert mw.symbol_cards(reg2)[0]["id"] != a["id"], "a changed line raises a new card"
+    assert mw.symbol_cards({"schema": "other"}) == [] and mw.symbol_cards(None) == []
+    ck = mw.symbol_checks(reg)[0]
+    assert ck["id"] == "lists.symbols" and ck["sev"] == "divergence" and ck["title"] == "4 tickers.txt lines to change (TRAPP2-2 2, TRAPP2-3 2)"
+    assert mw.symbol_checks(None)[0]["title"].startswith("No symbol registry yet")
+    assert mw.symbol_checks(dict(reg, counts={"flagged": 0, "symbols": 70}))[0]["sev"] == "ok"
+    now = datetime(2026, 12, 23, 23, 30, tzinfo=timezone.utc)
+    feed = mw.review_feed([], {}, D("2026-12-23"), {b["id"]: "2026-12-23T23:20:00Z"}, now, symbols=cards)
+    assert [x["id"] for x in feed["items"]] == [a["id"]] and feed["counts"]["reviewed"] == 1
+    fx = fixture_set()
+    fx[("TRAPP2-ANALYTICS", "data/symbols/registry.json")] = reg
+    doc = mw.build(_src(fx), datetime(2026, 12, 11, 15, 30, tzinfo=timezone.utc))
+    assert a["id"] in [x["id"] for x in doc["_feed"]["items"]] and doc["build"] == "z268"
+    assert "lists.symbols" in _ids(doc)
 
 
 if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)

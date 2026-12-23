@@ -318,7 +318,86 @@ def test_leadership_sync_rows_and_calls():
     assert order[0] == "leadership_people" and order.index("leadership_roles") < order.index("leadership_events")
     dl = [c for c in db.calls if c[0] == "del"][0]
     assert dl[1] == "leadership_roles" and dl[2].startswith("ticker=eq.NVDA&role_id=not.in.(") and '"NVDA|colette-kress|Interim CEO|2026-11-11"' in dl[2]
+    de = [c for c in db.calls if c[0] == "del" and c[1] == "leadership_events"]          # z264: same filing, old titles
+    assert len(de) == 1 and de[0][2].startswith('ticker=eq.NVDA&acc=in.("0001045810-26-000082","0001045810-26-000090")&event_id=not.in.(')
 
+
+
+def test_z264_unit_heads_keep_their_unit():
+    """12-22: 49 companies had 2+ Form 4 'CEOs' - BA four (Ortberg and the BDS / BGS / BCA unit heads)."""
+    c = sm.canon_titles
+    assert c("EVP, Pres. & CEO, BDS", ["BOEING CO"]) == ["EVP", "President, BDS", "CEO, BDS"]
+    assert c("director, President & CEO", ["BOEING CO"]) == ["Director", "President", "CEO"]
+    assert c("Chief Executive Officer, Optum") == ["CEO, Optum"]
+    assert c("CEO-Americas") == ["CEO, Americas"] and c("Chief Executive Officer-EMEA") == ["CEO, EMEA"]
+    assert c("CEO of Business Group", ["ALIBABA GROUP HOLDING LTD"]) == ["CEO, Business Group"]
+    assert c("PrimeLending President and CEO") == ["President, PrimeLending", "CEO, PrimeLending"]
+    assert c("Hilltop Securities CEO") == ["CEO, Hilltop Securities"]
+    assert c("Co-Pres.& CEO, Markel Ventures", ["MARKEL GROUP INC."]) == ["President, Markel Ventures", "CEO, Markel Ventures"]
+    assert c("SVP, COS to the Chairman & CEO") == ["SVP", "Chief of Staff"]          # a chief of staff, not the CEO
+    # not units: the company itself, a filing word, a group-wide title
+    assert c("director, Chief Executive Officer, 10% owner") == ["Director", "CEO"]
+    assert c("President and Chief Executive Officer of the Company") == ["President", "CEO"]
+    assert c("Chief Executive Officer of The Boeing Company", ["BOEING CO"]) == ["CEO"]
+    assert c("Executive Vice President and Chief Executive Officer of Boeing Global Services", ["BOEING CO"]) == \
+        ["Executive Vice President", "CEO, Boeing Global Services"]
+    assert c("Group Chief Executive Officer") == ["CEO"] and c("interim Chief Executive Officer") == ["Interim CEO"]
+    assert c("CEO, PEO") == ["CEO"] and c("director, CEO & PRESIDENT") == ["Director", "CEO", "President"]
+    assert "CEO, BDS" not in sm.UNIQUE and sm.base_title("Interim CEO, Optum") == "CEO, Optum"
+    # 12-22 corpus checks: titles, qualifiers and the company's own names are not units
+    assert c("Exec. Advisor to CEO") == [] and c("SVP, Senior Advisor to the CEO") == ["SVP, Senior Advisor"]
+    assert c("Sr. V.P. CFO") == ["CFO"] and c("EVP - Chief Financial Officer") == ["CFO"] and c("EVP: CFO") == ["CFO"]
+    assert c("Contracted CEO") == ["CEO"] and c("COO-Designate") == ["COO"] and c("CHIEF FINANCIAL OFFICER (PAO)") == ["CFO"]
+    assert c("director, President & CEO, Co-Founder, 10% owner") == ["Director", "President", "CEO"]
+    assert c("EVP, Pres, GM, Server") == ["EVP", "President, Server"] and c("EVP, Pres GM Networking") == ["EVP", "President, Networking"]
+    assert c("V Chair & Pres Strategic Grwth") == ["Vice Chair", "President, Strategic Grwth"] and c("Vice Chairman") == ["Vice Chair"]
+    assert c("EVP AND GROUP PRESIDENT") == ["EVP", "President, Group"] and c("Group President, Americas") == ["President, Americas"]
+    assert c("President of CFR", {"names": ["CULLEN/FROST BANKERS, INC.", "CFR"]}) == ["President"]
+    assert c("director, President & CEO, Caleres", {"names": ["CALERES INC", "CAL"]}) == ["Director", "President", "CEO"]
+    assert c("CEO of Tempur Sealy", {"names": ["Somnigroup International Inc.", "SGI"], "former": ["TEMPUR SEALY INTERNATIONAL, INC."]}) == ["CEO"]
+    assert c("EVP and CEO of Reinsurance", {"names": ["EVEREST GROUP, LTD.", "EG"], "former": ["EVEREST REINSURANCE GROUP LTD"]}) == \
+        ["EVP", "CEO, Reinsurance"]
+    assert c("Chief Executive Officer,  UHC", {"names": ["UNITEDHEALTH GROUP INC", "UNH"], "former": ["UNITED HEALTHCARE CORP"]}) == ["CEO, UHC"]
+    assert c("Co-Chair and Chief Operating Officer, Warner Chappell Music, Inc.", {"names": ["Warner Music Group Corp."]}) == \
+        ["Chair, Warner Chappell Music", "COO, Warner Chappell Music"]
+    assert c("President and CEO of the Corporation and the Bank and as a member of the Boards") == ["President", "CEO", "Director"]
+
+
+def test_z264_timeline_unit_heads_and_the_director_rule():
+    f4 = [{"owner": "HEMSLEY STEPHEN J", "role": "director, CEO, UHG", "date": "2026-12-15"},
+          {"owner": "Conway Patrick Hugh", "role": "Chief Executive Officer, Optum", "date": "2026-12-15"},
+          {"owner": "Noel Timothy John", "role": "Chief Executive Officer,  UHC", "date": "2026-12-15"}]
+    lead = sm.leadership_timeline([], f4, [], None, date(2026, 12, 22), entity=["UNITEDHEALTH GROUP INC"])
+    roles = {p["name"]: [r["title"] for r in p["roles"]] for p in lead["people"].values()}
+    assert roles["Stephen J Hemsley"] == ["Director", "CEO"], roles                 # the director among the unit heads
+    assert roles["Patrick Hugh Conway"] == ["CEO, Optum"] and roles["Timothy John Noel"] == ["CEO, UHC"], roles
+    hem = next(p for p in lead["people"].values() if p["name"] == "Stephen J Hemsley")
+    assert next(r for r in hem["roles"] if r["title"] == "CEO")["unitAsFiled"] == "UHG"
+    # Boeing: the plain CEO is there - the unit heads stay unit heads
+    f4b = [{"owner": "Ortberg Robert Kelly", "role": "director, President & CEO", "date": "2026-12-01"},
+           {"owner": "Pope Stephanie F", "role": "EVP, Pres. & CEO, BCA", "date": "2026-12-01"}]
+    lead = sm.leadership_timeline([], f4b, [], None, date(2026, 12, 22), entity=["BOEING CO"])
+    roles = {p["name"]: [r["title"] for r in p["roles"]] for p in lead["people"].values()}
+    assert roles == {"Robert Kelly Ortberg": ["Director", "President", "CEO"], "Stephanie F Pope": ["EVP", "President, BCA", "CEO, BCA"]}, roles
+
+
+def test_z264_an_8k_naming_a_unit_head():
+    text = ("Item 5.02 Departure of Directors or Certain Officers. On December 1, 2026, Stephanie Pope resigned as Executive "
+            "Vice President and Chief Executive Officer of Boeing Commercial Airplanes, effective December 31, 2026.")
+    ev, ok = sm.parse_502(text, filed="2026-12-02", acc="0000012927-26-000099", company="BOEING", entity=["BOEING CO"])
+    hit = [e for e in ev if e["key"] == sm.name_key("Stephanie Pope")]
+    assert hit and all("CEO" != t for e in hit for t in e["titles"]), ev
+    assert any(t == "CEO, Boeing Commercial Airplanes" for e in hit for t in e["titles"]), ev
+    # a second appointee's clause is not the first one's title; a title runs past 'U.S.'; 'upon' ends it
+    ev, _ = sm.parse_502("On July 15, 2025, Marvell Technology, Inc. promoted Chris Koopmans to President and Chief Operating "
+                         "Officer and Sandeep Bharathi to President, Data Center Group.", entity={"names": ["MARVELL TECHNOLOGY, INC."]})
+    assert [(e["name"], e["titles"]) for e in ev][:1] == [("Chris Koopmans", ["President", "COO"])], ev
+    ev, _ = sm.parse_502("On November 1, 2026, the Company appointed David Guggina as Executive Vice President, President and "
+                         "Chief Executive Officer, Walmart U.S.", entity={"names": ["Walmart Inc.", "WMT"]})
+    assert ev and ev[0]["titles"] == ["Executive Vice President", "President, Walmart U.S", "CEO, Walmart U.S"], ev
+    ev, _ = sm.parse_502("Effective March 3, 2025, Linda McMahon resigned from the Board, upon her confirmation by the U.S. Senate "
+                         "as Secretary of the U.S. Department of Education.")
+    assert ev and ev[0]["titles"] == ["Director"], ev
 
 if __name__ == "__main__":
     fails = 0

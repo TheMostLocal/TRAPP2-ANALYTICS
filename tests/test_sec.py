@@ -475,6 +475,34 @@ def test_budget_env_and_constants():
     assert fs.SCHED13_DOCS >= 0 and fs.SCHED13_PER_CO >= 1 and fs.SCHED13_DAYS >= 400
 
 
+def test_z264_rebuild_leadership_offline():
+    """z264: an older file's 8-K titles are read again from their sentences and the leadership rebuilt - no SEC call;
+    leadershipAt moves only when something changed."""
+    doc = {"leadershipV": 1, "leadershipAt": "2026-12-01T00:00:00Z", "form144": [], "f4People": {
+        "ortberg-robert": {"name": "Ortberg Robert Kelly", "role": "director, President & CEO", "last": "2026-12-01"},
+        "pope-stephanie": {"name": "Pope Stephanie F", "role": "EVP, Pres. & CEO, BCA", "last": "2026-12-01"}},
+        "k502": [{"name": "Stephanie Pope", "key": "pope-stephanie", "action": "resigned", "titles": ["Executive Vice President", "CEO"],
+                  "interim": False, "effective": "2026-12-31", "filed": "2026-12-02", "acc": "0000012927-26-000099",
+                  "sentence": "On December 1, 2026, Stephanie Pope resigned as Executive Vice President and Chief Executive Officer of "
+                              "Boeing Commercial Airplanes, effective December 31, 2026."}]}
+    names = fs.entity_names({"name": "BOEING CO", "formerNames": [{"name": "BOEING AIRPLANE CO"}]}, "BOEING CO")
+    assert names == {"names": ["BOEING CO"], "former": ["BOEING AIRPLANE CO"]}
+    assert fs.entity_names({"ticker": "BA"}) == {"names": ["BA"], "former": []}
+    assert fs.rebuild_leadership(doc, date(2026, 12, 22), names) is True
+    assert doc["leadershipV"] == fs.LEADERSHIP_V == 2 and doc["leadershipAt"] != "2026-12-01T00:00:00Z"
+    assert doc["k502"][0]["titles"] == ["Executive Vice President", "CEO, Boeing Commercial Airplanes"]
+    ceos = [p["name"] for p in doc["leadership"]["people"].values()
+            for r in p["roles"] if r["title"] == "CEO" and r.get("status") != "former"]
+    assert ceos == ["Robert Kelly Ortberg"], ceos
+    at = doc["leadershipAt"]
+    assert fs.rebuild_leadership(doc, date(2026, 12, 22), names) is False and doc["leadershipAt"] == at
+    # a sentence cut at 400 characters keeps the titles it was read with (the cut can end inside a title)
+    cut = {"leadershipV": 1, "f4People": {}, "form144": [], "k502": [{"name": "Chi Tsang", "key": "chi-tsang", "action": "appointed",
+           "titles": ["CEO", "Director"], "effective": "2025-11-11", "sentence": ("x" * 350) + " the Board appointed Chi Tsang as Chief Executive Off"}]}
+    fs.rebuild_leadership(cut, date(2026, 12, 22), names)
+    assert cut["k502"][0]["titles"] == ["CEO", "Director"] and cut["leadershipV"] == 2
+
+
 if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)
     ok = fail = 0
     for name, fn in sorted((k, v) for k, v in dict(globals()).items() if k.startswith("test_") and callable(v)):

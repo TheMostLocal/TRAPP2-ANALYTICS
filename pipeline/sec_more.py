@@ -736,15 +736,130 @@ def parse_instance(xml_bytes, excerpt=700):
 
 
 # ------------------------------------------------------------------------------------------- leadership timeline
-def leadership_timeline(events, f4, f144, plans=None, today=None, entity=None):
+# z265: ONE PERSON, TWO SPELLINGS - ASKED, NOT GUESSED. The 8-K, the Form 4 and the 10-Q write one person's name in
+# different ways ('J. E. Davis' / 'James E. Davis' at DGX, 'Vlad Tenev' / 'Vladimir Tenev' at HOOD, 'Ms. Girshick' /
+# 'Birgit Girshick' at CRL), and name_key() keeps them apart: 9 companies showed their CEO twice on 12-22. Two keys of
+# one company whose names could be one person (the same last name; first names equal, an initial, a nickname, or one
+# going by a middle name; no two different generational suffixes; never two different SEC filer numbers) go to Review
+# as a question (leadership 'ask' -> data/sec/same_person/open.json -> the Market Wrap's feed -> the app's Review hub).
+# The answer comes back through XTRAPP (pipeline/people_review.py -> data/sec/same_person/decisions.json): 'same'
+# merges the two (one row, every spelling kept in 'aka'), 'different' keeps them apart; neither is asked again.
+# Nothing is merged without an answer: one Form 4 filer number is not one person (a joint filing gives a trust, a fund
+# and the people behind it one number - TEM, ICE, TSLA on 12-22); two different filer numbers are never asked.
+NICK = {}
+for _g in ("vladimir vlad", "james jim jimmy jamie", "william bill will billy", "robert bob rob bobby", "michael mike mick",
+           "david dave", "daniel dan danny", "thomas tom tommy", "joseph joe joey", "christopher chris", "stephen steve",
+           "steven steve", "matthew matt", "mathew matt", "andrew andy drew", "anthony tony", "richard rick rich dick",
+           "edward ed eddie ted ned", "theodore ted teddy", "kenneth ken kenny", "ronald ron ronnie", "donald don",
+           "gregory greg", "jeffrey jeff", "jeffery jeff", "geoffrey geoff", "jonathan jon", "john jack johnny",
+           "patrick pat", "patricia pat patty tricia", "katherine kate kathy katie", "catherine cathy kate cate",
+           "kathryn kate kathy", "elizabeth liz beth betsy libby", "susan sue susie", "jennifer jen jenny",
+           "alexander alex", "alexandra alex", "samuel sam", "samantha sam", "benjamin ben", "nicholas nick",
+           "charles charlie chuck chip", "henry hank harry", "margaret peggy meg maggie", "lawrence larry",
+           "laurence larry", "eugene gene", "frederick fred", "frederic fred", "francis frank", "franklin frank",
+           "gerald jerry", "terrence terry", "terence terry", "timothy tim", "philip phil", "phillip phil", "raymond ray",
+           "walter walt", "harold hal harry", "arthur art", "alan al", "allen al", "albert al", "nathan nate",
+           "nathaniel nate", "zachary zach", "douglas doug", "mitchell mitch", "vincent vince", "russell russ",
+           "stanley stan", "leonard len", "rebecca becky", "deborah deb debbie", "barbara barb", "pamela pam",
+           "cynthia cindy", "christine chris", "christina chris tina", "victoria vicky", "jacqueline jackie",
+           "judith judy", "joshua josh", "jacob jake", "kristopher kris", "randall randy", "abraham abe", "louis lou",
+           "dennis denny", "maximilian max", "maxwell max", "tobias toby", "rodney rod", "roderick rod", "valerie val"):
+    for _w in _g.split():
+        NICK.setdefault(_w, set()).update(_g.split())
+_HON = {"mr", "ms", "mrs", "dr", "miss", "sir", "prof"}
+_GEN = {"jr", "sr", "ii", "iii", "iv", "v"}
+_DEG = {"md", "phd", "cpa", "esq", "ttee", "trustee", "cfa", "jd", "mba"}
+_ENTITY_NAME = re.compile(r"\b(?:trust|llc|l\.?p|lp|inc|corp|corporation|co|company|partners|partnership|fund|capital|"
+                          r"holdings?|foundation|estate|ltd|limited|gst|f/b/o|fbo|c/o|u/t/a|u/a|investments?|group|"
+                          r"associates|management|ventures|advisors|family)\b", re.I)
+
+
+def _name_parts(name):
+    """'Robert E. Moritz, Jr.' -> (['robert', 'e'], 'moritz', ['jr']); 'Ms. Girshick' -> ([], 'girshick', [])."""
+    t = re.sub(r"[^A-Za-z\s\-']", " ", str(name or "")).replace("'", "")
+    toks = [w for w in t.split() if w]
+    low = [w.lower() for w in toks]
+    gen = [w for w in low if w in _GEN]
+    toks = [w for w in low if w not in _GEN and w not in _DEG and w not in _HON]
+    if not toks:
+        return [], "", gen
+    return toks[:-1], toks[-1], gen
+
+
+def _given_ok(a, b):
+    def tok(x, y):
+        if x == y:
+            return "the same first name"
+        if len(x) == 1 or len(y) == 1:
+            return "an initial" if x[0] == y[0] else None
+        return "a nickname" if y in NICK.get(x, ()) else None
+    if not a or not b:
+        return "one is written with the last name only"
+    w = tok(a[0], b[0])
+    if w:
+        for x, y in zip(a[1:], b[1:]):              # middle names, where both have one, agree
+            if not tok(x, y):
+                return None
+        return w
+    if (len(a[0]) > 1 and a[0] in b[1:]) or (len(b[0]) > 1 and b[0] in a[1:]):
+        return "one goes by a middle name"
+    return None
+
+
+def same_person_hint(n1, n2):
+    """Why two names of one company could be one person - or None. Never for a trust / company / fund."""
+    if not n1 or not n2 or _ENTITY_NAME.search(n1) or _ENTITY_NAME.search(n2):
+        return None
+    g1, l1, s1 = _name_parts(n1)
+    g2, l2, s2 = _name_parts(n2)
+    if not l1 or l1 != l2 or len(l1) < 2:
+        return None
+    if s1 and s2 and set(s1) != set(s2):
+        return None                                   # 'II' and 'III': father and son
+    return _given_ok(g1, g2)
+
+
+def _pair_id(a, b):
+    return "+".join(sorted((a, b)))
+
+
+def _aliases(same):
+    """raw key -> the key it is merged into: the pairs a human answered 'same' in Review. The kept key: the one with
+    more name parts, then the longer, then the first."""
+    parent = {}
+
+    def find(k):
+        while parent.get(k, k) != k:
+            k = parent[k]
+        return k
+
+    def union(a, b):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            keep = sorted((ra, rb), key=lambda k: (-len(k.split("-")), -len(k), k))[0]
+            parent[ra] = parent[rb] = keep
+            parent.setdefault(keep, keep)
+    for a, b in same or []:
+        if a and b:
+            union(a, b)
+    return {k: find(k) for k in list(parent) if find(k) != k}
+
+
+def leadership_timeline(events, f4, f144, plans=None, today=None, entity=None, same=None, apart=None):
     """One company's leadership, built from its filings. 8-K 5.02 events lead; Form 4 titles, Form 144 relationships
     and 10-Q plan titles fill in who holds what when no 8-K says so.
     events: [{name, key, action, titles[], interim, effective, acc, filed}] (8-K)
     f4:     [{owner, ownerCik?, role, date, acc}] (Form 4 rows)
     f144:   [{seller, sellerCik, relationship[], filed, acc}] (Form 144)
     -> {people: {key: {name, cik, roles[{title, kind, status, start, end, source, acc, endInferred?}], events[...],
-                       sold144{n, shares, value, last}, form4{first, last, titles[]}}}, changes[...]}"""
+                       sold144{n, shares, value, last}, form4{first, last, titles[]}, aka[]?}}, changes[...], ask[...]?}
+    z265: same / apart - [key, key] pairs a human answered in Review (one person / two); 'ask' - the pairs still open."""
     people = {}
+    alias = _aliases(same)
+    K = lambda k: alias.get(k, k)                    # noqa: E731 - z265: a merged key -> the kept one
+    merged = set(alias.values())
+
+    spellings = {}                                   # z265: a merged person's names, as filed
 
     def person(key, name, cik=None):
         p = people.setdefault(key, {"name": name, "cik": cik, "roles": [], "events": []})
@@ -752,10 +867,13 @@ def leadership_timeline(events, f4, f144, plans=None, today=None, entity=None):
             p["cik"] = cik
         if name and (len(name) > len(p.get("name") or "") and not name.isupper()):
             p["name"] = name
+        if key in merged and name:
+            spellings.setdefault(key, set()).add(name)
         return p
     open_roles = {}            # (title) -> [(key, role)] currently held
     changes = []
     for e in sorted(events or [], key=lambda e: (e.get("effective") or e.get("filed") or "", e.get("acc") or "")):
+        e = dict(e, key=K(e["key"]))
         p = person(e["key"], e["name"])
         p["events"].append({k: e.get(k) for k in ("action", "titles", "effective", "filed", "acc", "interim")})
         eff = e.get("effective") or e.get("filed")
@@ -767,6 +885,9 @@ def leadership_timeline(events, f4, f144, plans=None, today=None, entity=None):
                     for k2, r2 in list(open_roles.get(base, [])) + list(open_roles.get("Interim " + base, [])):
                         if k2 != e["key"] and r2["status"] != "former":
                             r2.update(end=eff, status="former", endInferred=True, endNote=f"{people[k2]['name']} succeeded by {e['name']} ({e['action']} {eff})")
+                        elif k2 == e["key"] and r2["status"] != "former" and r2["title"].startswith("Interim"):
+                            r2.update(end=eff, status="former", endInferred=True,       # z265: DLTR's Creedon - interim, then CEO
+                                      endNote=f"{e['name']} made permanent ({e['action']} {eff})")
                     open_roles[base] = [(k, r) for k, r in open_roles.get(base, []) if r["status"] != "former"]
                     open_roles["Interim " + base] = []
                 cur = next((r for r in p["roles"] if r["title"] == t and r["status"] != "former"), None)
@@ -790,7 +911,7 @@ def leadership_timeline(events, f4, f144, plans=None, today=None, entity=None):
     # Form 4: the title on each filing (officer title / director / 10 % owner)
     for t in sorted(f4 or [], key=lambda t: t.get("date") or ""):
         nm = flip_name(t.get("owner"))
-        k = name_key(nm)
+        k = K(name_key(nm))
         if not k:
             continue
         p = person(k, nm, t.get("ownerCik"))
@@ -803,7 +924,7 @@ def leadership_timeline(events, f4, f144, plans=None, today=None, entity=None):
             f["tenPct"] = True
     for x in f144 or []:
         nm = flip_name(x.get("seller"))
-        k = name_key(nm)
+        k = K(name_key(nm))
         if not k:
             continue
         p = person(k, nm, x.get("sellerCik"))
@@ -816,7 +937,7 @@ def leadership_timeline(events, f4, f144, plans=None, today=None, entity=None):
             if r not in s["rel"]:
                 s["rel"].append(r)
     for pl in plans or []:
-        k = pl.get("key") or name_key(pl.get("name"))
+        k = K(pl.get("key") or name_key(pl.get("name")))
         if not k:
             continue
         p = person(k, display_name(pl.get("name")))
@@ -852,4 +973,33 @@ def leadership_timeline(events, f4, f144, plans=None, today=None, entity=None):
             r["unitAsFiled"] = r["title"].split(", ", 1)[1]
             r["title"] = ("Interim CEO" if r["title"].startswith("Interim") else "CEO")
             r["kind"] = kind_of(r["title"])
-    return {"people": people, "changes": sorted(changes, key=lambda c: c["date"] or "", reverse=True)}
+    for k, names in spellings.items():
+        if k in people and len(names - {people[k]["name"]}):
+            people[k]["aka"] = sorted(names - {people[k]["name"]})
+    out = {"people": people, "changes": sorted(changes, key=lambda c: c["date"] or "", reverse=True)}
+    ask = same_person_questions(people, same, apart)
+    if ask:
+        out["ask"] = ask
+    return out
+
+
+def same_person_questions(people, same=None, apart=None):
+    """z265: the pairs of this company's people that could be one person and no one has answered - for Review."""
+    done = {_pair_id(a, b) for a, b in list(same or []) + list(apart or []) if a and b}
+    items = [(k, p) for k, p in sorted(people.items()) if p.get("roles")]
+    out = []
+    for i, (ka, a) in enumerate(items):
+        for kb, b in items[i + 1:]:
+            if _pair_id(ka, kb) in done or (a.get("cik") and b.get("cik") and str(a["cik"]) != str(b["cik"])):
+                continue
+            why = same_person_hint(a.get("name"), b.get("name"))
+            if not why:
+                continue
+            live = lambda p: [r for r in p["roles"] if r.get("status") != "former"]      # noqa: E731
+            both = {base_title(r["title"]) for r in live(a)} & {base_title(r["title"]) for r in live(b)} & UNIQUE
+            desc = lambda p: [{"title": r["title"], "status": r.get("status"), "source": r.get("source"),   # noqa: E731
+                               "start": r.get("start"), "asOf": r.get("asOf")} for r in p["roles"]][:6]
+            out.append({"id": _pair_id(ka, kb), "a": {"key": ka, "name": a.get("name"), "cik": a.get("cik"), "roles": desc(a)},
+                        "b": {"key": kb, "name": b.get("name"), "cik": b.get("cik"), "roles": desc(b)},
+                        "why": why, "both": sorted(both)})
+    return out

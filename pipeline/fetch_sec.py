@@ -149,8 +149,15 @@ SHORT_KEEP = {"rpo", "purchaseObligations", "equityMethod", "equitySecurities", 
 KEEP = {k: (4, 4) for k in SHORT_KEEP}                                     # (annual, quarterly) records kept; default (10, 12)
 KEEP.update({k: (3, 7) for k in ("revenueNet", "grossProfit", "da", "interestExpense", "dps")})   # z204: FY + 3 quarters + 3 prior
 KEEP.update({k: (2, 3) for k in ("debtCurrent", "shortDebt", "stInvest", "opLease", "finLease", "preferred")})  # z204: the latest balance sheet
-LEADERSHIP_V = 2           # z264: unit heads ("CEO, BDS") are not the company's CEO; 8-K titles read again from their
+LEADERSHIP_V = 3           # z264: unit heads ("CEO, BDS") are not the company's CEO; 8-K titles read again from their
                            # stored sentences; every file rebuilt once (offline - no SEC call) when its version is older
+                           # z265 (3): one person under two spellings - asked in Review (leadership 'ask'), merged when
+                           # answered 'same' (data/sec/same_person/decisions.json, written by pipeline/people_review.py)
+SAME_DIR = ROOT / "data" / "sec" / "same_person"   # z265: its own folder - nothing that reads data/sec/*.json takes it for a company
+DECIDED_FILE = SAME_DIR / "decisions.json"         # what Review answered (people_review.py writes it from XTRAPP)
+ASK_FILE = SAME_DIR / "open.json"                  # the questions still open -> the Market Wrap's Review feed
+DEC = {}                                           # z265: DECIDED_FILE, read at the start of main()
+SIB = {}                                           # z265: SEC filer (CIK) -> its tickers (GOOG / GOOGL), set in main()
 FACTS_VERSION = 5          # z204: +the multiples' inputs, revenue's total first; z220: + the statements (data/fin) -> every company re-reads
 FIN_OUT = ROOT / "data" / "fin"                                    # z220: the statements as filed
 FIN_ON = os.environ.get("SEC_FIN", "1") != "0"                     # z220: off when the statements self-test fails (sec.yml)
@@ -807,7 +814,7 @@ def k502_list(sub, today, days=K502_DAYS):
     return sorted(rows, reverse=True)
 
 
-def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=None):
+def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=None, decided=None):
     """z219: Form 144s, 8-K 5.02s and the newest 10-Q / 10-K for one company, each filing read once; then its
     leadership timeline. budget: {"f144", "k502", "periodic"} counters, decremented. -> True when anything new was read."""
     fetch = fetch or (lambda u: get(u, raw=True))
@@ -884,7 +891,7 @@ def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=No
             p["last"], p["role"] = x.get("date"), x.get("role") or p.get("role")
         p["first"] = min(p.get("first") or x.get("date"), x.get("date") or p.get("first"))
     doc["f4People"] = f4p
-    rebuild_leadership(doc, today, entity)
+    rebuild_leadership(doc, today, entity, decided)
     return new
 
 
@@ -899,7 +906,27 @@ def entity_names(sub_or_doc, name=None, ticker=None):
     return {"names": uniq(cur), "former": uniq(former)}
 
 
-def rebuild_leadership(doc, today, entity=None):
+def decided_for(dec, t, siblings=()):
+    """z265: one company's answers from Review -> {"same": [[key, key]], "apart": [[key, key]]} (None when none).
+    'different' and 'dismissed' (marked reviewed without an answer) keep the two apart. siblings: the company's other
+    tickers (one SEC filer - GOOG / GOOGL): an answer given for one holds for all."""
+    rows = {}
+    for tk in [t] + sorted(x for x in (siblings or ()) if x != t):
+        for pid, r in (((dec or {}).get("decisions") or {}).get(tk) or {}).items():
+            rows.setdefault(pid, r)
+    out = {"same": [], "apart": []}
+    for pid, r in sorted(rows.items()):
+        a, b = (pid.split("+", 1) + [""])[:2]
+        if a and b and isinstance(r, dict):
+            out["same" if r.get("answer") == "same" else "apart"].append([a, b])
+    return out if out["same"] or out["apart"] else None
+
+
+def decided_sig(decided):
+    return json.dumps(decided, sort_keys=True) if decided else ""
+
+
+def rebuild_leadership(doc, today, entity=None, decided=None):
     """z264: the leadership from what the file holds - the Form 4 people, the 8-K 5.02 changes (their titles read again
     from the stored sentence with the z264 rules when the file is older than LEADERSHIP_V), Form 144, 10-Q plans.
     No SEC call. -> True when the leadership or the 8-K titles changed (then leadershipAt moves: sec_leadership_sync.py
@@ -925,14 +952,37 @@ def rebuild_leadership(doc, today, entity=None):
     f4 = [{"owner": v["name"], "ownerCik": v.get("cik"), "role": v.get("role"), "date": v.get("last")}
           for v in (doc.get("f4People") or {}).values()]
     lead = sm.leadership_timeline(doc.get("k502") or [], f4, doc.get("form144") or [], (doc.get("periodic") or {}).get("plans"),
-                                  today, entity=entity)
+                                  today, entity=entity, same=(decided or {}).get("same"), apart=(decided or {}).get("apart"))
     doc["leadershipV"] = LEADERSHIP_V
+    if decided:
+        doc["peopleDecided"] = decided_sig(decided)              # z265: the answers this leadership was built with
+    else:
+        doc.pop("peopleDecided", None)
     if k502_changed or json.dumps(lead, sort_keys=True) != json.dumps(doc.get("leadership"), sort_keys=True):
         doc["leadership"] = lead
         doc["leadershipAt"] = now_iso()                          # sec_leadership_sync.py sends only what changed
         return True
     return False
 
+
+def write_asks(docs, path=None, now=None):
+    """z265: every company's open same-person questions -> data/sec/same_person/open.json (the Market Wrap turns each
+    into a Review card 'person:<T>:<key>+<key>'). Written only when the questions changed. -> how many are open."""
+    path = Path(path or ASK_FILE)
+    items, asked = [], set()
+    for t, doc in sorted((docs or {}).items()):
+        for q in ((doc or {}).get("leadership") or {}).get("ask") or []:
+            if ((doc or {}).get("cik"), q["id"]) in asked:
+                continue                                         # GOOG / GOOGL: one filer, asked once
+            asked.add(((doc or {}).get("cik"), q["id"]))
+            items.append(dict(q, id=f"person:{t}:{q['id']}", ticker=t))
+    cur = read(path, {}) or {}
+    if cur.get("items") != items:
+        write(path, {"_schema": "valuatio-same-person/v1", "generatedAt": now or now_iso(), "n": len(items), "items": items,
+                     "note": "One company's two people who could be one (the 8-K / Form 4 / 10-Q spell names differently). "
+                             "Answered in the app's Review hub: 'same' merges them in the SEC leadership, 'different' keeps "
+                             "them apart - pipeline/people_review.py reads the answer from XTRAPP into decisions.json."})
+    return len(items)
 
 def write_fin(t, st):
     """z220: data/fin/<T>.json when its content changed (the 'updated' stamp alone doesn't count). -> True if written."""
@@ -964,6 +1014,8 @@ def people_index(docs):
 
 
 def main():
+    global DEC
+    DEC = read(DECIDED_FILE, {}) or {}                       # z265: Review's same-person answers (people_review.py)
     if not UA or "@" not in UA:
         log("SEC_USER_AGENT not set - skipped")
         return 0
@@ -975,6 +1027,10 @@ def main():
     tick = [t for t in uni if t in cik]
     hot = current_ciks("8-K") | current_ciks("4") | current_ciks("144") | current_ciks("10-Q")   # z219: + 144, 10-Q
     old = {t: read(OUT / f"{t}.json") or {} for t in tick}
+    global SIB
+    SIB = {}
+    for t in tick:                                               # z265: one filer's tickers share Review's answers
+        SIB.setdefault(cik[t], []).append(t)
     first = [t for t in tick if cik[t] in hot]
     rest = sorted([t for t in tick if t not in first], key=lambda t: (old[t].get("secAt") or "", t))
     order = (first + rest)[:PER_RUN]
@@ -1027,7 +1083,8 @@ def main():
         doc["insider"] = insider_summary(doc["insiderTx"], today)
         try:                                                     # z219: Form 144, 8-K 5.02, 10-Q / 10-K, leadership
             more_new += bool(read_more(t, c, sub, doc, today, more, company=(sub.get("name") or "").split()[0] if sub.get("name") else None,
-                                       entity=entity_names(dict(sub, profile=doc.get("profile")), sec_name.get(t), t)))
+                                       entity=entity_names(dict(sub, profile=doc.get("profile")), sec_name.get(t), t),
+                                       decided=decided_for(DEC, t, SIB.get(c))))
         except Exception as e:
             log(f"{t}: z219 read failed: {type(e).__name__}: {e}")
         # z220: + a company whose newest 10-Q / 10-K (read_more) is newer than its facts - read in the run it's seen
@@ -1063,15 +1120,24 @@ def main():
     # changed (an unchanged file keeps its old version on disk until the rotation reaches it - the pass is cheap)
     rebuilt = 0
     for t, doc in (old.items() if K502_DOCS > 0 else ()):      # off when the z219 self-test failed (sec.yml sets 0)
-        if doc and doc.get("leadershipV") is not None and doc.get("leadershipV") != LEADERSHIP_V:
+        dz = decided_for(DEC, t, SIB.get(doc.get("cik")) if doc else ())   # z265: + a company whose Review answers changed
+        if doc and doc.get("leadershipV") is not None and (doc.get("leadershipV") != LEADERSHIP_V
+                                                           or doc.get("peopleDecided", "") != decided_sig(dz)):
             try:
-                if rebuild_leadership(doc, today, entity_names(doc, sec_name.get(t), t)):
+                if rebuild_leadership(doc, today, entity_names(doc, sec_name.get(t), t), dz):
                     write(OUT / f"{t}.json", doc)
                     rebuilt += 1
             except Exception as e:                           # noqa: BLE001
                 log(f"{t}: leadership rebuild {type(e).__name__}: {e}")
     if rebuilt:
-        log(f"z264: {rebuilt} compan(y/ies)' leadership rebuilt at version {LEADERSHIP_V} (unit heads, titles read again)")
+        log(f"z264: {rebuilt} compan(y/ies)' leadership rebuilt at version {LEADERSHIP_V} (unit heads, titles read again; "
+            f"z265: Review's same-person answers)")
+    try:                                                     # z265: the same-person questions still open -> Review
+        n_ask = write_asks(old)
+        log(f"z265: {n_ask} same-person question(s) open (data/sec/same_person/open.json -> the Market Wrap's Review feed); "
+            f"{sum(len(v) for v in ((DEC or {}).get('decisions') or {}).values())} answered")
+    except Exception as e:                                   # noqa: BLE001
+        log(f"same-person questions not written: {type(e).__name__}: {e}")
     # z199: Schedule 13D / 13G - Business Web names first, then the newest filings, within a budget
     pend13 = {t: [tuple(x) for x in d["s13Pend"]] for t, d in old.items() if d.get("s13Pend")}
     try:

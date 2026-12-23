@@ -1,14 +1,15 @@
 {
- "asOf": "2026-12-22T23:49:02Z",
+ "asOf": "2026-12-23T00:19:00Z",
  "session": "extended",
  "summary": {
-  "ok": 31,
-  "stale": 2,
+  "ok": 29,
+  "stale": 4,
   "missing": 0,
   "notDue": 3,
   "unknown": 0
  },
  "botInputsDown": [
+  "TRAPP2 quotes",
   "TRAPP2-3 quotes"
  ],
  "booksDown": [],
@@ -23,8 +24,9 @@
    "rule": "intraday",
    "maxMinutes": 50,
    "updated": "2026-12-22T23:01:14Z",
-   "ageMinutes": 48,
-   "status": "ok"
+   "ageMinutes": 78,
+   "status": "stale",
+   "note": "TRAPP2's session loop isn't running while 3 other books are live - Actions \u2192 TRAPP2 \u2192 Intraday Quotes + 15-min Tape \u2192 Run workflow; weekday 0807 UTC starts come from the Supabase heartbeat (is this repo in valuatio-intraday? re-run supabase/heartbeat.sql)"
   },
   {
    "name": "TRAPP2 15-min tape",
@@ -34,8 +36,8 @@
    "rule": "intraday",
    "maxMinutes": 50,
    "updated": "2026-12-22T23:01:15Z",
-   "ageMinutes": 48,
-   "status": "ok"
+   "ageMinutes": 78,
+   "status": "stale"
   },
   {
    "name": "TRAPP2-1 quotes",
@@ -45,8 +47,8 @@
    "rule": "intraday",
    "maxMinutes": 50,
    "source": "local runner (mirror)",
-   "updated": "2026-12-22T23:48:31Z",
-   "ageMinutes": 1,
+   "updated": "2026-12-23T00:18:32Z",
+   "ageMinutes": 0,
    "status": "ok"
   },
   {
@@ -57,8 +59,8 @@
    "rule": "intraday",
    "maxMinutes": 50,
    "source": "local runner (mirror)",
-   "updated": "2026-12-22T23:48:30Z",
-   "ageMinutes": 1,
+   "updated": "2026-12-23T00:18:32Z",
+   "ageMinutes": 0,
    "status": "ok"
   },
   {
@@ -68,7 +70,7 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-22T23:35:04Z",
+   "updated": "2026-12-23T00:05:05Z",
    "ageMinutes": 14,
    "status": "ok"
   },
@@ -79,7 +81,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-22T23:35:05Z",
+   "updated": "2026-12-23T00:05:05Z",
    "ageMinutes": 14,
    "status": "ok"
   },
@@ -91,9 +93,9 @@
    "rule": "intraday",
    "maxMinutes": 50,
    "updated": "2026-12-22T22:55:59Z",
-   "ageMinutes": 53,
+   "ageMinutes": 83,
    "status": "stale",
-   "note": "TRAPP2-3's session loop isn't running while 4 other books are live - Actions \u2192 TRAPP2-3 \u2192 Intraday Quotes + 15-min Tape \u2192 Run workflow; weekday 0807 UTC starts come from the Supabase heartbeat (is this repo in valuatio-intraday? re-run supabase/heartbeat.sql)"
+   "note": "TRAPP2-3's session loop isn't running while 3 other books are live - Actions \u2192 TRAPP2-3 \u2192 Intraday Quotes + 15-min Tape \u2192 Run workflow; weekday 0807 UTC starts come from the Supabase heartbeat (is this repo in valuatio-intraday? re-run supabase/heartbeat.sql)"
   },
   {
    "name": "TRAPP2-3 15-min tape",
@@ -103,7 +105,7 @@
    "rule": "intraday",
    "maxMinutes": 50,
    "updated": "2026-12-22T22:55:59Z",
-   "ageMinutes": 53,
+   "ageMinutes": 83,
    "status": "stale"
   },
   {
@@ -113,7 +115,7 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-22T23:37:08Z",
+   "updated": "2026-12-23T00:07:09Z",
    "ageMinutes": 12,
    "status": "ok"
   },
@@ -124,7 +126,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-22T23:37:09Z",
+   "updated": "2026-12-23T00:07:10Z",
    "ageMinutes": 12,
    "status": "ok"
   },
@@ -136,7 +138,7 @@
    "rule": "fx",
    "maxMinutes": 45,
    "source": "local runner (mirror)",
-   "updated": "2026-12-22T23:47:14Z",
+   "updated": "2026-12-23T00:17:15Z",
    "ageMinutes": 2,
    "status": "ok"
   },
@@ -148,7 +150,7 @@
    "rule": "24h",
    "maxMinutes": 45,
    "source": "local runner (mirror)",
-   "updated": "2026-12-22T23:47:14Z",
+   "updated": "2026-12-23T00:17:15Z",
    "ageMinutes": 2,
    "status": "ok"
   },
@@ -161,7 +163,7 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-22T16:33:30Z",
-   "ageMinutes": 436,
+   "ageMinutes": 466,
    "status": "ok"
   },
   {
@@ -173,7 +175,7 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-22T22:30:03Z",
-   "ageMinutes": 79,
+   "ageMinutes": 109,
    "status": "ok"
   },
   {
@@ -185,7 +187,7 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-22T19:45:08Z",
-   "ageMinutes": 244,
+   "ageMinutes": 274,
    "status": "ok"
   },
   {
@@ -196,7 +198,7 @@
    "rule": "session",
    "maxMinutes": null,
    "updated": "2026-12-22T20:35:20Z",
-   "ageMinutes": 194,
+   "ageMinutes": 224,
    "status": "notDue"
   },
   {
@@ -207,7 +209,7 @@
    "rule": "session",
    "maxMinutes": null,
    "updated": "2026-12-22T22:00:00Z",
-   "ageMinutes": 109,
+   "ageMinutes": 139,
    "status": "notDue"
   },
   {
@@ -218,7 +220,7 @@
    "rule": "session",
    "maxMinutes": null,
    "updated": "2026-12-22T21:29:49Z",
-   "ageMinutes": 139,
+   "ageMinutes": 169,
    "status": "notDue"
   },
   {
@@ -229,7 +231,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-22T22:33:39Z",
-   "ageMinutes": 75,
+   "ageMinutes": 105,
    "status": "ok"
   },
   {
@@ -240,7 +242,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-22T22:33:39Z",
-   "ageMinutes": 75,
+   "ageMinutes": 105,
    "status": "ok"
   },
   {
@@ -251,7 +253,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-21T12:04:19Z",
-   "ageMinutes": 2145,
+   "ageMinutes": 2175,
    "status": "ok"
   },
   {
@@ -262,7 +264,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-22T14:32:26Z",
-   "ageMinutes": 557,
+   "ageMinutes": 587,
    "status": "ok"
   },
   {
@@ -273,7 +275,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-22T14:32:39Z",
-   "ageMinutes": 556,
+   "ageMinutes": 586,
    "status": "ok"
   },
   {
@@ -284,7 +286,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-22T14:32:50Z",
-   "ageMinutes": 556,
+   "ageMinutes": 586,
    "status": "ok"
   },
   {
@@ -295,7 +297,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-22T14:32:52Z",
-   "ageMinutes": 556,
+   "ageMinutes": 586,
    "status": "ok"
   },
   {
@@ -306,7 +308,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-22T14:46:18Z",
-   "ageMinutes": 543,
+   "ageMinutes": 573,
    "status": "ok"
   },
   {
@@ -317,7 +319,7 @@
    "rule": "tue-sat",
    "maxMinutes": 4800,
    "updated": "2026-12-22T18:36:42Z",
-   "ageMinutes": 312,
+   "ageMinutes": 342,
    "status": "ok"
   },
   {
@@ -328,7 +330,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-22T23:24:26Z",
-   "ageMinutes": 25,
+   "ageMinutes": 55,
    "status": "ok"
   },
   {
@@ -339,7 +341,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-22T23:26:09Z",
-   "ageMinutes": 23,
+   "ageMinutes": 53,
    "status": "ok"
   },
   {
@@ -351,7 +353,7 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-22T23:22:00Z",
-   "ageMinutes": 27,
+   "ageMinutes": 57,
    "status": "ok"
   },
   {
@@ -363,7 +365,7 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-22T23:22:01Z",
-   "ageMinutes": 27,
+   "ageMinutes": 57,
    "status": "ok"
   },
   {
@@ -375,7 +377,7 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-22T23:22:01Z",
-   "ageMinutes": 27,
+   "ageMinutes": 57,
    "status": "ok"
   },
   {
@@ -385,7 +387,7 @@
    "feedsBot": false,
    "rule": "fx",
    "maxMinutes": 45,
-   "updated": "2026-12-22T23:48:52Z",
+   "updated": "2026-12-23T00:18:54Z",
    "ageMinutes": 0,
    "status": "ok"
   },
@@ -397,7 +399,7 @@
    "rule": "monthly",
    "maxMinutes": 72000,
    "updated": "2026-12-18T16:08:49Z",
-   "ageMinutes": 6220,
+   "ageMinutes": 6250,
    "status": "ok"
   },
   {
@@ -407,7 +409,7 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 50,
-   "updated": "2026-12-22T23:48:15Z",
+   "updated": "2026-12-23T00:18:16Z",
    "ageMinutes": 1,
    "status": "ok",
    "perBook": {
@@ -426,7 +428,7 @@
    "feedsBot": false,
    "rule": "integrity",
    "maxMinutes": null,
-   "updated": "2026-12-22T23:49:02Z",
+   "updated": "2026-12-23T00:19:00Z",
    "kept": 1,
    "keptLast": "2026-12-22T12:47:05.231222+00:00",
    "status": "ok",

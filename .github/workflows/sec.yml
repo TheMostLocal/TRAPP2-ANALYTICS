@@ -168,11 +168,18 @@ jobs:
           if python tests/test_short.py; then python pipeline/fetch_short.py
           else echo "::warning::short self-test failed - data/short/index.json kept as it was"; fi
         continue-on-error: true
+      - name: Symbols - the dated symbol registry, the SEC's ticker map run to run, every book's tickers.txt (z268; self-test first)
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || vars.SEC_USER_AGENT }}
+        run: |
+          if python tests/test_symbols.py > /tmp/symbols_tests.txt 2>&1; then python pipeline/symbols.py || echo "::warning::symbols.py failed - data/symbols/ kept as it was"
+          else tail -20 /tmp/symbols_tests.txt; echo "::warning::symbols self-test failed - data/symbols/ kept as it was"; fi
+        continue-on-error: true
       - name: Commit & push
         run: |
           git config user.name "valuatio-sec"; git config user.email "actions@github.com"
           rm -rf books
-          for p in data/sec data/short data/fin data/derived/stakes.json; do [ -e "$p" ] && git add -A "$p"; done   # z249: + stakes
+          for p in data/sec data/short data/fin data/derived/stakes.json data/symbols; do [ -e "$p" ] && git add -A "$p"; done   # z249: + stakes; z268: + symbols
           git diff --staged --quiet && echo "No changes" && exit 0
           git commit -q -m "sec + short: $(TZ=America/New_York date +%Y-%m-%d\ %H%M) ET [skip ci]"
           for k in 1 2 3 4 5; do

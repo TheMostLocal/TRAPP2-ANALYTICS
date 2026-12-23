@@ -117,10 +117,55 @@ class Supa:
     def delete(self, table, query):
         self._req("DELETE", f"{table}?{query}", prefer="return=minimal")
 
+    def select(self, table, query):
+        """z267: GET rows (the cleanup's read of what a company has)."""
+        req = urllib.request.Request(f"{self.url}/rest/v1/{table}?{query}", method="GET",
+                                     headers={"apikey": self.key, "Authorization": f"Bearer {self.key}", "Accept": "application/json"})
+        with self.open(req, timeout=60) as r:
+            return json.loads(r.read().decode() or "[]")
+
+
+def _pg(v):
+    """z267: one PostgREST in.() value - quoted, then URL-encoded. Role / event ids hold spaces ('Senior Vice President'),
+    commas ('CEO, BCA') and apostrophes: sent raw, every cleanup since z219 failed ('URL can't contain control characters' -
+    650 roles + 80 events warnings in the 12-23 0705 ET run), so stale rows stayed in Supabase."""
+    return urllib.parse.quote('"' + str(v).replace('"', '') + '"', safe="")
+
+
+def _chunks(vals, limit=1800):
+    """in.() lists that keep each request's URL short (a big company's ids would pass the gateway's URL limit)."""
+    out, cur, n = [], [], 0
+    for v in vals:
+        e = _pg(v)
+        if cur and n + len(e) + 1 > limit:
+            out.append(cur)
+            cur, n = [], 0
+        cur.append(e)
+        n += len(e) + 1
+    if cur:
+        out.append(cur)
+    return out
+
+
+def cleanup(db, table, key, ticker, keep, scope=None):
+    """z267: delete this company's rows of `table` whose `key` isn't kept - read first (one GET), then the stale ids in
+    short chunks. scope: only rows whose acc is in it (events: a filing no longer held stays). -> how many were stale."""
+    tq = "ticker=eq." + urllib.parse.quote(ticker, safe="")
+    rows = db.select(table, f"{tq}&select={key}" + (",acc" if scope is not None else "") + "&limit=10000") or []
+    keep, scope = set(keep or []), (set(scope) if scope is not None else None)
+    stale = sorted({r.get(key) for r in rows if isinstance(r, dict) and r.get(key) and r.get(key) not in keep
+                    and (scope is None or r.get("acc") in scope)})
+    for ch in _chunks(stale):
+        db.delete(table, f"{tq}&{key}=in.({','.join(ch)})")
+    return len(stale)
+
 
 KEYS = {"leadership_people": "person_key", "leadership_roles": "role_id", "leadership_events": "event_id",
         "leadership_review": "acc", "insider_sales_144": "acc", "sec_filing_digest": "acc"}
 ORDER = ["leadership_people", "leadership_roles", "leadership_events", "leadership_review", "insider_sales_144", "sec_filing_digest"]
+
+
+CLEANUP_V = 1     # z267: the first run with the encoded cleanup syncs every company once (since z219 every cleanup had failed)
 
 
 def changed(doc, since):
@@ -154,29 +199,27 @@ def sync(docs, db, since=None, all_=False):
         batch[k] = list(uniq.values())
     if db is None:
         return {k: len(v) for k, v in batch.items()}, tick
+    gone = {"leadership_roles": 0, "leadership_events": 0}
     for k in ORDER:
         if k == "leadership_roles":                       # a company's roles are replaced as a set
             for t, ids in role_sets.items():
-                q = "ticker=eq." + urllib.parse.quote(t)
-                if ids:
-                    q += "&role_id=not.in.(" + ",".join('"' + i.replace('"', '') + '"' for i in ids) + ")"
                 try:
-                    db.delete(k, q)
+                    gone[k] += cleanup(db, k, "role_id", t, ids)
                 except Exception as e:
                     log(f"::warning::roles cleanup {t}: {e}")
         if k == "leadership_events":                      # z264: an event read again with new titles has a new id - the
             for t, (ids, accs) in event_sets.items():     # old row of the same filing goes (filings no longer held stay)
                 if not accs:
                     continue
-                q = ("ticker=eq." + urllib.parse.quote(t) + "&acc=in.(" + ",".join('"' + a.replace('"', '') + '"' for a in accs) + ")"
-                     + "&event_id=not.in.(" + ",".join('"' + i.replace('"', '') + '"' for i in ids) + ")")
                 try:
-                    db.delete(k, q)
+                    gone[k] += cleanup(db, k, "event_id", t, ids, scope=accs)
                 except Exception as e:
                     log(f"::warning::events cleanup {t}: {e}")
         if batch[k]:
             db.upsert(k, batch[k], KEYS[k])
             sent[k] = len(batch[k])
+    if any(gone.values()):
+        log(f"stale rows deleted: {gone['leadership_roles']} role(s), {gone['leadership_events']} event(s)")
     return sent, tick
 
 
@@ -189,6 +232,8 @@ def main():
     except Exception:
         pass
     since = None if os.environ.get("SEC_SYNC_ALL") == "1" else st.get("at")
+    if st.get("cleanupV") != CLEANUP_V:
+        since = None                                     # z267: once, every company - the stale rows of every failed cleanup go
     docs = {}
     for p in SEC.glob("*.json"):
         if p.name.startswith("_") or p.name in ("index.json", "people.json", "cusips.json", "shares.json"):
@@ -206,7 +251,7 @@ def main():
         return 0
     try:
         n, tick = sync(docs, Supa(url, key), since)
-        STATE.write_text(json.dumps({"at": start, "companies": len(tick), "rows": n}))
+        STATE.write_text(json.dumps({"at": start, "companies": len(tick), "rows": n, "cleanupV": CLEANUP_V}))
         log(f"{len(tick)} companies (changed since {since or 'ever'}) -> " + ", ".join(f"{k} {v}" for k, v in n.items()))
     except Exception as e:
         log(f"::warning::leadership sync failed: {type(e).__name__}: {e}")

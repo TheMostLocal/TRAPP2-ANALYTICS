@@ -303,24 +303,73 @@ def test_leadership_sync_rows_and_calls():
     json.dumps(r)                                             # everything serialisable
 
     class DB:
-        def __init__(self):
-            self.calls = []
+        def __init__(self, have):
+            self.calls, self.have = [], have
 
         def upsert(self, table, rows, key):
             self.calls.append(("up", table, len(rows), key))
 
         def delete(self, table, q):
             self.calls.append(("del", table, q))
-    db = DB()
+
+        def select(self, table, q):
+            self.calls.append(("get", table, q))
+            return self.have.get(table, [])
+    keep_roles = [x["role_id"] for x in r["leadership_roles"]]
+    keep_ev = [x["event_id"] for x in r["leadership_events"]]
+    have = {"leadership_roles": [{"role_id": i} for i in keep_roles] + [{"role_id": "NVDA|kress-colette|Senior Vice President|-"},
+                                                                         {"role_id": "NVDA|x-y|CEO, Old Unit|-"}],
+            "leadership_events": [{"event_id": i, "acc": "0001045810-26-000082"} for i in keep_ev]
+            + [{"event_id": "0001045810-26-000082|kress-colette|appointed|Interim CEO", "acc": "0001045810-26-000082"},
+               {"event_id": "0000000000-19-000001|someone|resigned|CFO", "acc": "0000000000-19-000001"}]}   # a filing no longer held
+    db = DB(have)
     n, tick = sy.sync({"NVDA": doc, "OLD": {"ticker": "OLD", "leadershipAt": "2026-01-01T00:00:00Z"}}, db, since="2026-12-17T00:00:00Z")
     assert tick == ["NVDA"] and n["leadership_events"] == 4 and n["insider_sales_144"] == 1
     order = [c[1] for c in db.calls if c[0] == "up"]
     assert order[0] == "leadership_people" and order.index("leadership_roles") < order.index("leadership_events")
-    dl = [c for c in db.calls if c[0] == "del"][0]
-    assert dl[1] == "leadership_roles" and dl[2].startswith("ticker=eq.NVDA&role_id=not.in.(") and '"NVDA|colette-kress|Interim CEO|2026-11-11"' in dl[2]
+    # z267: read first, then only the stale ids - quoted and URL-encoded (spaces / commas sent raw failed every cleanup)
+    g = [c for c in db.calls if c[0] == "get"]
+    assert g[0] == ("get", "leadership_roles", "ticker=eq.NVDA&select=role_id&limit=10000")
+    dl = [c for c in db.calls if c[0] == "del" and c[1] == "leadership_roles"]
+    assert len(dl) == 1 and dl[0][2] == ("ticker=eq.NVDA&role_id=in.(%22NVDA%7Ckress-colette%7CSenior%20Vice%20President%7C-%22,"
+                                         "%22NVDA%7Cx-y%7CCEO%2C%20Old%20Unit%7C-%22)"), dl
+    assert " " not in dl[0][2] and all(ord(ch) > 32 for ch in dl[0][2])
     de = [c for c in db.calls if c[0] == "del" and c[1] == "leadership_events"]          # z264: same filing, old titles
-    assert len(de) == 1 and de[0][2].startswith('ticker=eq.NVDA&acc=in.("0001045810-26-000082","0001045810-26-000090")&event_id=not.in.(')
+    assert len(de) == 1 and "kress-colette%7Cappointed%7CInterim%20CEO" in de[0][2] and "0000000000-19-000001" not in de[0][2], de
+    import urllib.parse as up                                       # the encoded list reads back as PostgREST's quoted list
+    assert up.unquote(dl[0][2].split("in.", 1)[1]) == '("NVDA|kress-colette|Senior Vice President|-","NVDA|x-y|CEO, Old Unit|-")'
+    assert len(sy._chunks(["x" * 300] * 30)) > 1 and all(sum(len(e) + 1 for e in ch) <= 1800 for ch in sy._chunks(["x" * 300] * 30))
 
+
+
+def test_z267_one_full_cleanup_pass():
+    """Every cleanup since z219 had failed (raw spaces in the URL), so the first run with z267 syncs every company once."""
+    import os
+    import tempfile
+    from pathlib import Path
+    import sec_leadership_sync as sy
+    td = Path(tempfile.mkdtemp())
+    state0, sec0, sync0 = sy.STATE, sy.SEC, sy.sync
+    env0 = {k: os.environ.get(k) for k in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE", "SEC_SYNC_ALL")}
+    seen = []
+    try:
+        sy.STATE, sy.SEC = td / "_sync.json", td
+        (td / "A.json").write_text(json.dumps({"ticker": "A", "leadershipAt": "2026-01-01T00:00:00Z"}))
+        sy.STATE.write_text(json.dumps({"at": "2026-12-20T00:00:00Z"}))
+        sy.sync = lambda docs, db, since=None, all_=False: (seen.append(since), ({}, list(docs)))[1]
+        os.environ.update(SUPABASE_URL="https://x.supabase.co", SUPABASE_SERVICE_ROLE="k")
+        os.environ.pop("SEC_SYNC_ALL", None)
+        sy.main()
+        assert seen[-1] is None and json.loads(sy.STATE.read_text())["cleanupV"] == sy.CLEANUP_V
+        sy.main()
+        assert seen[-1] is not None                                    # then only the companies that changed
+    finally:
+        sy.STATE, sy.SEC, sy.sync = state0, sec0, sync0
+        for k, v in env0.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
 
 
 def test_z264_unit_heads_keep_their_unit():

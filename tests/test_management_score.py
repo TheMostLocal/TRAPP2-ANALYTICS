@@ -191,7 +191,36 @@ with _tf.TemporaryDirectory() as td:
     Path(td, "OWN.json").write_text(_json.dumps(d))
     Path(td, "shares.json").write_text(_json.dumps({"tickers": {"OWN": {"s": 100_000_000, "p": "sec"}}}))
     b = ms.build(TODAY, sec_dir=td)
-    check("build reads the share count", b["scores"]["OWN"]["score"] == 63 and b["version"] == 2 and b["build"] == "z275"
+    check("build reads the share count", b["scores"]["OWN"]["score"] == 63 and b["version"] == 2 and b["build"] >= "z275"
           and "ownership held" in b["method"], b["scores"]["OWN"])
+
+
+# z276 - Review's answer to 'is this 5 %+ holder management?'
+tdoc = {"ticker": "TSL", "cik": 40, "events": [], "insiderTx": base_tx, "s13": [s13("Elon R. Musk", 717_323_438, "2026-06-16")]}
+own = ms.ownership(tdoc, 3_952_757_946, TODAY)
+key = own["individuals"][0]["key"]
+check("unmatched: asked, not counted", own["pct"] == 0.0 and own["holders"] == [] and own["individuals"][0]["name"] == "Elon R. Musk"
+      and key, own)
+q = ms.holder_questions({"TSL": ms.score_company(tdoc, TODAY, 3_952_757_946)})
+check("the question", [i["id"] for i in q["items"]] == [f"holder:TSL:{key}"] and q["items"][0]["pct"] == 18.147
+      and q["_schema"] == "valuatio-holder-questions/v1", q)
+r = ms.score_company(tdoc, TODAY, 3_952_757_946, {key: "yes"})
+check("a yes counts the stake", [x["pts"] for x in r["reasons"] if x["kind"] == "ownership"] == [6] and r["score"] == 66
+      and r["ownership"]["individuals"] == [], r)
+check("a yes is not asked again", ms.holder_questions({"TSL": r})["items"] == [])
+r = ms.score_company(tdoc, TODAY, 3_952_757_946, {key: "no"})
+check("a no never counts and isn't asked again", not any(x["kind"] == "ownership" for x in r["reasons"])
+      and ms.holder_questions({"TSL": r})["items"] == [], r)
+small = dict(tdoc, s13=[s13("Tiny Holder", 10_000_000, "2026-06-16")])
+check("under 1 % is not asked", ms.holder_questions({"SM": ms.score_company(small, TODAY, 3_952_757_946)})["items"] == [])
+with _tf.TemporaryDirectory() as td:
+    Path(td, "TSL.json").write_text(_json.dumps(tdoc))
+    Path(td, "shares.json").write_text(_json.dumps({"tickers": {"TSL": {"s": 3_952_757_946}}}))
+    Path(td, "holders").mkdir()
+    Path(td, "holders", "decisions.json").write_text(_json.dumps({"decisions": {"TSL": {key: {"answer": "yes"}}}}))
+    b = ms.build(TODAY, sec_dir=td)
+    check("build reads Review's answers", b["scores"]["TSL"]["score"] == 66 and b["build"] == "z276", b["scores"]["TSL"])
+    n = ms.write_questions(b, Path(td, "holders", "open.json"))
+    check("no question once answered", n == 0 and _json.loads(Path(td, "holders", "open.json").read_text())["items"] == [])
 
 print(f"{ok} passed")

@@ -736,3 +736,25 @@ def test_z273_a_pass_the_fallback_carried_is_a_watch_card():
     assert "HTTP 503" in w["detail"] and "feeds.json" in w["fix"]
     assert "health.feeds.TRAPP2-3" not in c
     assert doc["build"] >= "z273", doc["build"]
+
+
+def test_z276_is_this_holder_management_in_review():
+    """#20 part 2: TSLA's Elon R. Musk (13G, 18.1 % of the shares) can't be matched to an officer / director on file - Review asks;
+    the biggest stake first; an answered one isn't sent again."""
+    q = {"id": "holder:TSLA:elon-musk", "ticker": "TSLA", "name": "Elon R. Musk", "key": "elon-musk", "pct": 18.147,
+         "date": "2026-06-16", "kind": "13G", "acc": "0001104659-26-000001"}
+    q2 = dict(q, id="holder:DELL:dell-michael", ticker="DELL", name="Michael S. Dell", pct=42.608, kind="13D", date="2025-12-31")
+    cards = mw.holder_cards({"items": [q, q2, {"id": "person:x"}, {"id": "holder:NONAME:x"}]})
+    assert [c["id"] for c in cards] == [q2["id"], q["id"]], cards
+    c = cards[1]
+    assert c["kind"] == "holder" and c["source"] == "SEC filings" and c["area"] == "Leadership" and c["sev"] == "watch"
+    assert c["label"] == "TSLA: is Elon R. Musk management? (13G 2026-06-16, 18.1% of the shares)", c["label"]
+    assert "Yes - management" in c["detail"] and "never counted" in c["detail"]
+    now = datetime(2026, 12, 23, 15, 30, tzinfo=timezone.utc)
+    feed = mw.review_feed([], {}, D("2026-12-23"), {q["id"]: "2026-12-23T19:30:00Z", q["id"] + "#yes": "2026-12-23T19:30:00Z"},
+                          now, holders=cards)
+    assert [x["id"] for x in feed["items"]] == [q2["id"]] and feed["counts"]["reviewed"] == 1, feed["counts"]
+    fx = fixture_set()
+    fx[("TRAPP2-ANALYTICS", "data/sec/holders/open.json")] = {"items": [q]}
+    doc = mw.build(_src(fx), datetime(2026, 12, 11, 15, 30, tzinfo=timezone.utc))
+    assert q["id"] in [x["id"] for x in doc["_feed"]["items"]] and doc["build"] >= "z276"

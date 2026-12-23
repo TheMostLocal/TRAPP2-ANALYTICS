@@ -94,7 +94,7 @@ if os.environ.get("WRAP_OFFLINE") != "1":
     except Exception:                             # noqa: BLE001 - GitHub only
         t21_mirror = None
 
-BUILD = "z273"                    # z273: a book's quote sources row flagged watch (the fallback carried its last pass) is a Market Wrap card; z268: the symbol registry's per-book tickers.txt cards (data/symbols/registry.json) in Review + the report line; z265: the SEC leadership's same-person questions (data/sec/same_person/open.json) in Review; z259: a whole book missing is one card (Data Health booksDown); z250: no negative zero ("-0 bp"); z239 before
+BUILD = "z276"                    # z276: Review asks 'is this 5 %+ holder management?' (data/sec/holders/open.json, kind 'holder'); z273: a book's quote sources row flagged watch (the fallback carried its last pass) is a Market Wrap card; z268: the symbol registry's per-book tickers.txt cards (data/symbols/registry.json) in Review + the report line; z265: the SEC leadership's same-person questions (data/sec/same_person/open.json) in Review; z259: a whole book missing is one card (Data Health booksDown); z250: no negative zero ("-0 bp"); z239 before
 SCHEMA = "valuatio-market-wrap/v1"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -1480,6 +1480,30 @@ def people_cards(doc):
 
 
 
+def holder_cards(doc):
+    """z276: 'Is <name> management at <T>?' - an individual's 13D / 13G stake the management score can't match to the
+    company's officers / directors on file (management_score.holder_questions -> data/sec/holders/open.json). The hub
+    answers Yes (the stake counts as ownership held) / No (an outside holder, never counted); the answer rides in XTRAPP
+    (reviewResolved 'holder:...#yes') and pipeline/people_review.py records it. Neither is asked again."""
+    out = []
+    for q in ((doc or {}).get("items") or []):
+        if not isinstance(q, dict) or not str(q.get("id", "")).startswith("holder:") or not q.get("name"):
+            continue
+        pct = q.get("pct")
+        out.append({"id": q["id"], "type": "dataCheck", "source": "SEC filings", "area": "Leadership", "kind": "holder",
+                    "sev": "watch", "ticker": q.get("ticker"), "name": q.get("name"), "pct": pct,
+                    "label": f"{q.get('ticker')}: is {q.get('name')} management? ({q.get('kind') or '13D / 13G'} {q.get('date') or ''}, "
+                             f"{pct:.1f}% of the shares)" if isinstance(pct, (int, float)) else f"{q.get('ticker')}: is {q.get('name')} management?",
+                    "detail": (f"{q.get('name')} filed a {q.get('kind') or '13D / 13G'} stake in {q.get('ticker')} ({q.get('date')}), but no "
+                               "officer or director on file has that name (no Form 4 in the window the records keep). Yes - "
+                               "management: the management score counts the stake as ownership held (>= 1 % +3, >= 5 % +6). "
+                               "No - an outside holder (a family member, a fund's partner, an activist): never counted. Neither "
+                               "is asked again.")[:2000],
+                    "acc": q.get("acc")})
+    out.sort(key=lambda c: (-(c.get("pct") or 0), c["id"]))
+    return out
+
+
 SYMBOLS_SCHEMA = "valuatio-symbols/v1"
 SYMBOL_WORDS = (("renamed", "renamed"), ("merged", "merged"), ("acquired", "acquired"), ("delisted", "delisted"),
                 ("reassigned", "now another company"), ("form", "written in another form"), ("elsewhere", "listed elsewhere"),
@@ -1603,7 +1627,7 @@ def privacy_checks(probes):
                 "Checked each run with no token (SR-TOP's done test).", **vals)]
 
 
-def review_feed(checks, audit, S, resolved, now, ledger=None, people=None, symbols=None):
+def review_feed(checks, audit, S, resolved, now, ledger=None, people=None, symbols=None, holders=None):
     """Every check a human must look at + every open Financials card -> one feed for the app's Review hub. A check or card
     decided in Review (XTRAPP reviewResolved) is not sent again; its check stays in the report marked reviewed."""
     resolved = resolved or {}
@@ -1630,12 +1654,13 @@ def review_feed(checks, audit, S, resolved, now, ledger=None, people=None, symbo
     fin.sort(key=lambda x: (order.get(x.get("sev"), 9), -(x.get("mcap") or 0), x["id"]))
     led = [x for x in (ledger or []) if x["id"] not in resolved]
     ppl = [x for x in (people or []) if x["id"] not in resolved]               # z265: same-person questions
+    ppl += [x for x in (holders or []) if x["id"] not in resolved]             # z276: is this 5 %+ holder management?
     sym = [x for x in (symbols or []) if x["id"] not in resolved]              # z268: one card per book's tickers.txt
     items = sorted(items, key=lambda x: order.get(x["sev"], 9)) + led + ppl + sym + fin
     items = items[:REVIEW_MAX]
     cnt = Counter(x["sev"] for x in items)
     area = Counter(x.get("area") for x in items)
-    seen = sum(1 for c in checks if c.get("reviewed")) + sum(1 for k in resolved if str(k).startswith(("fin:", "ledger:", "person:", "symbols:"))
+    seen = sum(1 for c in checks if c.get("reviewed")) + sum(1 for k in resolved if str(k).startswith(("fin:", "ledger:", "person:", "symbols:", "holder:"))
                                                              and "#" not in str(k))
     return {"_schema": REVIEW_SCHEMA, "build": BUILD, "generatedAt": now.isoformat(timespec="seconds"), "session": S.isoformat(),
             "counts": {"open": len(items), "bySev": dict(cnt), "byArea": dict(area), "reviewed": seen},
@@ -1784,6 +1809,7 @@ def build(src, now=None):
     checks.sort(key=lambda c: SEV_ORDER.get(c["sev"], 9))
     feed = review_feed(checks, audit, S, resolved, now, ledger=led_cards,
                        people=people_cards(src.get(ANALYTICS, "data/sec/same_person/open.json")),   # z265
+                       holders=holder_cards(src.get(ANALYTICS, "data/sec/holders/open.json")),      # z276
                        symbols=symbol_cards(sym_reg))                                              # z268
     summary = {k: sum(1 for c in checks if c["sev"] == k) for k in SEV_ORDER}
     eqp = sorted((p for p in (got["eq"] or []) if isinstance(p, dict) and p.get("t")), key=lambda p: p["t"])

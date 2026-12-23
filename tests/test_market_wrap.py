@@ -634,7 +634,31 @@ def test_z259_a_whole_book_missing_is_one_card():
     assert c["health.data/credit_index.json"]["sev"] == "stale"                   # the other rows unchanged
     snap = " ".join(doc["snapshot"])
     assert "WHOLE BOOK MISSING: TRAPP2-3 (2 files, 2 check(s))" in snap, snap
-    assert doc["build"] == "z259", doc["build"]
+    assert doc["build"] >= "z259", doc["build"]
+
+
+def test_z265_same_person_questions_in_review():
+    """12-22: DGX listed its CEO twice ('J. E. Davis' / 'James E. Davis') - the question goes to Review, answered once."""
+    q = {"id": "person:DGX:davis+davis-james", "ticker": "DGX", "why": "an initial", "both": ["CEO", "President"],
+         "a": {"key": "davis", "name": "J. E. Davis", "roles": [{"title": "CEO", "status": "reported", "source": "Form 4", "asOf": "2026-11-20"}]},
+         "b": {"key": "davis-james", "name": "James E. Davis", "roles": [{"title": "CEO", "status": "reported", "source": "10-Q", "asOf": "2026-08-14"}]}}
+    q2 = dict(q, id="person:DGX:catherine-doherty+cathy-doherty", both=[], why="a nickname",
+              a={"key": "catherine-doherty", "name": "Catherine T. Doherty", "roles": []}, b={"key": "cathy-doherty", "name": "Cathy Doherty", "roles": []})
+    cards = mw.people_cards({"items": [q2, q, {"id": "wrap:x"}]})
+    assert [c["id"] for c in cards] == [q["id"], q2["id"]]                                         # the two-CEO question first
+    c = cards[0]
+    assert c["kind"] == "person" and c["source"] == "SEC filings" and c["sev"] == "divergence" and c["type"] == "dataCheck"
+    assert c["label"] == "DGX: one person or two? 'J. E. Davis' and 'James E. Davis'", c["label"]
+    assert "'J. E. Davis' - CEO (Form 4, as of 2026-11-20)" in c["detail"] and "both as the current CEO, President" in c["detail"]
+    assert cards[1]["sev"] == "watch" and "no role on file" in cards[1]["detail"]
+    now = datetime(2026, 12, 23, 15, 30, tzinfo=timezone.utc)
+    S = D("2026-12-23")
+    feed = mw.review_feed([], {}, S, {q2["id"]: "2026-12-23T12:00:00Z", q2["id"] + "#different": "2026-12-23T12:00:00Z"}, now, people=cards)
+    assert [x["id"] for x in feed["items"]] == [q["id"]] and feed["counts"]["reviewed"] == 1        # answered: not sent again
+    fx = fixture_set()
+    fx[("TRAPP2-ANALYTICS", "data/sec/same_person/open.json")] = {"items": [q]}
+    doc = mw.build(_src(fx), datetime(2026, 12, 11, 15, 30, tzinfo=timezone.utc))
+    assert q["id"] in [x["id"] for x in doc["_feed"]["items"]] and doc["build"] == "z265"
 
 
 if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)

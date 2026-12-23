@@ -489,7 +489,7 @@ def test_z264_rebuild_leadership_offline():
     assert names == {"names": ["BOEING CO"], "former": ["BOEING AIRPLANE CO"]}
     assert fs.entity_names({"ticker": "BA"}) == {"names": ["BA"], "former": []}
     assert fs.rebuild_leadership(doc, date(2026, 12, 22), names) is True
-    assert doc["leadershipV"] == fs.LEADERSHIP_V == 2 and doc["leadershipAt"] != "2026-12-01T00:00:00Z"
+    assert doc["leadershipV"] == fs.LEADERSHIP_V >= 2 and doc["leadershipAt"] != "2026-12-01T00:00:00Z"
     assert doc["k502"][0]["titles"] == ["Executive Vice President", "CEO, Boeing Commercial Airplanes"]
     ceos = [p["name"] for p in doc["leadership"]["people"].values()
             for r in p["roles"] if r["title"] == "CEO" and r.get("status") != "former"]
@@ -500,7 +500,7 @@ def test_z264_rebuild_leadership_offline():
     cut = {"leadershipV": 1, "f4People": {}, "form144": [], "k502": [{"name": "Chi Tsang", "key": "chi-tsang", "action": "appointed",
            "titles": ["CEO", "Director"], "effective": "2025-11-11", "sentence": ("x" * 350) + " the Board appointed Chi Tsang as Chief Executive Off"}]}
     fs.rebuild_leadership(cut, date(2026, 12, 22), names)
-    assert cut["k502"][0]["titles"] == ["CEO", "Director"] and cut["leadershipV"] == 2
+    assert cut["k502"][0]["titles"] == ["CEO", "Director"] and cut["leadershipV"] == fs.LEADERSHIP_V
 
 
 if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)

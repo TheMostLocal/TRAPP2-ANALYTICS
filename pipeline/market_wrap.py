@@ -93,7 +93,7 @@ if os.environ.get("WRAP_OFFLINE") != "1":
     except Exception:                             # noqa: BLE001 - GitHub only
         t21_mirror = None
 
-BUILD = "z259"                    # z259: a whole book missing is one card (Data Health booksDown); z250: no negative zero ("-0 bp"); z239 before
+BUILD = "z265"                    # z265: the SEC leadership's same-person questions (data/sec/same_person/open.json) in Review; z259: a whole book missing is one card (Data Health booksDown); z250: no negative zero ("-0 bp"); z239 before
 SCHEMA = "valuatio-market-wrap/v1"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -1444,6 +1444,33 @@ def ledger_cards(led):
     return out
 
 
+def people_cards(doc):
+    """z265: the SEC leadership's 'one person or two?' questions (fetch_sec.write_asks -> data/sec/same_person/open.json)
+    -> one Review card each: 'J. E. Davis' and 'James E. Davis' at DGX. The hub answers Same person / Different people;
+    the answer rides in XTRAPP (reviewResolved 'person:...#same') and pipeline/people_review.py records it."""
+    out = []
+    for q in ((doc or {}).get("items") or []):
+        if not isinstance(q, dict) or not str(q.get("id", "")).startswith("person:"):
+            continue
+        a, b, both = q.get("a") or {}, q.get("b") or {}, q.get("both") or []
+
+        def who(x):
+            rs = [r for r in x.get("roles") or [] if r.get("status") != "former"] or (x.get("roles") or [])
+            txt = ", ".join(f"{r.get('title')} ({r.get('source') or '?'}" + (f", {r['start']} on" if r.get("start") else "")
+                            + (f", as of {r['asOf']}" if r.get("asOf") else "") + ")" for r in rs[:4])
+            return f"'{x.get('name')}' - {txt or 'no role on file'}"
+        out.append({"id": q["id"], "type": "dataCheck", "source": "SEC filings", "area": "Leadership", "kind": "person",
+                    "sev": "divergence" if both else "watch", "ticker": q.get("ticker"),
+                    "label": f"{q.get('ticker')}: one person or two? '{a.get('name')}' and '{b.get('name')}'",
+                    "detail": (f"{who(a)} · {who(b)}. The SEC leadership lists them as two people ({q.get('why')})"
+                               + (f" - both as the current {', '.join(both)}" if both else "")
+                               + ". Same person merges them (one row, both spellings kept); Different people keeps them apart. "
+                                 "Neither is asked again.")[:2000],
+                    "names": [a.get("name"), b.get("name")], "why": q.get("why"), "both": both})
+    out.sort(key=lambda c: (0 if c["sev"] == "divergence" else 1, str(c.get("ticker") or ""), c["id"]))
+    return out
+
+
 def ledger_checks(led, cards, now):
     """z234: the report's line for the bot ledger audit."""
     if not isinstance(led, dict):
@@ -1510,7 +1537,7 @@ def privacy_checks(probes):
                 "Checked each run with no token (SR-TOP's done test).", **vals)]
 
 
-def review_feed(checks, audit, S, resolved, now, ledger=None):
+def review_feed(checks, audit, S, resolved, now, ledger=None, people=None):
     """Every check a human must look at + every open Financials card -> one feed for the app's Review hub. A check or card
     decided in Review (XTRAPP reviewResolved) is not sent again; its check stays in the report marked reviewed."""
     resolved = resolved or {}
@@ -1536,11 +1563,13 @@ def review_feed(checks, audit, S, resolved, now, ledger=None):
     order = {"error": 0, "stale": 1, "divergence": 2, "watch": 3}
     fin.sort(key=lambda x: (order.get(x.get("sev"), 9), -(x.get("mcap") or 0), x["id"]))
     led = [x for x in (ledger or []) if x["id"] not in resolved]
-    items = sorted(items, key=lambda x: order.get(x["sev"], 9)) + led + fin
+    ppl = [x for x in (people or []) if x["id"] not in resolved]               # z265: same-person questions
+    items = sorted(items, key=lambda x: order.get(x["sev"], 9)) + led + ppl + fin
     items = items[:REVIEW_MAX]
     cnt = Counter(x["sev"] for x in items)
     area = Counter(x.get("area") for x in items)
-    seen = sum(1 for c in checks if c.get("reviewed")) + sum(1 for k in resolved if str(k).startswith(("fin:", "ledger:")))
+    seen = sum(1 for c in checks if c.get("reviewed")) + sum(1 for k in resolved if str(k).startswith(("fin:", "ledger:", "person:"))
+                                                             and "#" not in str(k))
     return {"_schema": REVIEW_SCHEMA, "build": BUILD, "generatedAt": now.isoformat(timespec="seconds"), "session": S.isoformat(),
             "counts": {"open": len(items), "bySev": dict(cnt), "byArea": dict(area), "reviewed": seen},
             "items": items,
@@ -1684,7 +1713,8 @@ def build(src, now=None):
     (context.setdefault("facts", []).append(cf) if cf else context.setdefault("skipped", []).append({"kind": "credit", "why": cwhy}))
     checks += [chk(c["id"], c["sev"], "Context", c["title"], c.get("detail", ""), c.get("fix")) for c in context.pop("checks", [])]
     checks.sort(key=lambda c: SEV_ORDER.get(c["sev"], 9))
-    feed = review_feed(checks, audit, S, resolved, now, ledger=led_cards)
+    feed = review_feed(checks, audit, S, resolved, now, ledger=led_cards,
+                       people=people_cards(src.get(ANALYTICS, "data/sec/same_person/open.json")))   # z265
     summary = {k: sum(1 for c in checks if c["sev"] == k) for k in SEV_ORDER}
     eqp = sorted((p for p in (got["eq"] or []) if isinstance(p, dict) and p.get("t")), key=lambda p: p["t"])
     q = got["quad"] or {}

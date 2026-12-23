@@ -1,0 +1,2712 @@
+{
+ "schema": "valuatio-symbols/v1",
+ "build": "z268",
+ "asOf": "2026-12-23T23:33:09+00:00",
+ "date": "2026-12-23",
+ "rule": "A listed line is flagged when no book prices it, or when its symbol now belongs to another company than the one it named. Why comes from config/symbol_events.json (dated and sourced; 'not checked' when general knowledge), the SEC's ticker map compared run to run (a change confirmed on two runs), or a rule (index names, coins without -USD, TradingView's continuous futures, expired options, a share class without its separator). The suggestion is the line to write - Collin's tickers.txt files are never edited here.",
+ "counts": {
+  "flagged": 120,
+  "byStatus": {
+   "form": 20,
+   "acquired": 38,
+   "unknown": 32,
+   "merged": 2,
+   "expired": 4,
+   "renamed": 16,
+   "delisted": 5,
+   "elsewhere": 1,
+   "reassigned": 2
+  },
+  "symbols": 77,
+  "events": 65,
+  "detected": 0,
+  "priced": 2484
+ },
+ "secMap": {
+  "read": true,
+  "tickers": 10314
+ },
+ "partial": [],
+ "errors": [],
+ "symbols": {
+  "AES": {
+   "events": [
+    {
+     "symbol": "AES",
+     "type": "acquired",
+     "date": "2026-12-02",
+     "name": "The AES Corporation",
+     "by": "a consortium led by Global Infrastructure Partners (BlackRock) and EQT",
+     "removed": "2026-12-14",
+     "note": "taken private; NYSE suspended trading 2026-12-02, the Form 25 removal takes effect 2026-12-14",
+     "source": "https://greenstocksresearch.com/gip-eqt-complete-aes-take-private/",
+     "checked": "2026-12-23",
+     "text": "The AES Corporation was acquired by a consortium led by Global Infrastructure Partners (BlackRock) and EQT on 2026-12-02; taken private; NYSE suspended trading 2026-12-02, the Form 25 removal takes effect 2026-12-14"
+    }
+   ],
+   "now": "The AES Corporation was acquired by a consortium led by Global Infrastructure Partners (BlackRock) and EQT on 2026-12-02; taken private; NYSE suspended trading 2026-12-02, the Form 25 removal takes effect 2026-12-14",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "AMRK": {
+   "events": [
+    {
+     "symbol": "AMRK",
+     "type": "renamed",
+     "date": "2025-12-02",
+     "name": "A-Mark Precious Metals, Inc. (now Gold.com, Inc.)",
+     "to": "GOLD",
+     "toName": "Gold.com, Inc.",
+     "exchange": "NYSE (moved from Nasdaq)",
+     "source": "https://www.barchart.com/story/news/36407291/gold-com-to-begin-trading-on-the-new-york-stock-exchange-under-ticker-symbol-gold",
+     "checked": "2026-12-23",
+     "text": "A-Mark Precious Metals, Inc. (now Gold.com, Inc.) trades as GOLD since 2025-12-02 (NYSE (moved from Nasdaq))"
+    }
+   ],
+   "now": "A-Mark Precious Metals, Inc. (now Gold.com, Inc.) trades as GOLD since 2025-12-02 (NYSE (moved from Nasdaq))",
+   "nowType": "renamed",
+   "gone": true
+  },
+  "AVB": {
+   "events": [
+    {
+     "symbol": "AVB",
+     "type": "merged",
+     "date": "2026-08-17",
+     "name": "AvalonBay Communities, Inc.",
+     "to": "VMRK",
+     "toName": "Vivmark Residential",
+     "terms": "2.793 Vivmark shares per AvalonBay share",
+     "exchange": "NYSE",
+     "note": "merger of equals with Equity Residential; VMRK trades from 2026-08-18",
+     "source": "https://www.goodwinlaw.com/en/news-and-events/news/2026/08/announcements-realestate-ma-goodwin-advises-avalonbay-70-billion-merger-equity-residential",
+     "checked": "2026-12-23",
+     "text": "AvalonBay Communities, Inc. merged into Vivmark Residential (VMRK) on 2026-08-17 - 2.793 Vivmark shares per AvalonBay share; merger of equals with Equity Residential; VMRK trades from 2026-08-18"
+    }
+   ],
+   "now": "AvalonBay Communities, Inc. merged into Vivmark Residential (VMRK) on 2026-08-17 - 2.793 Vivmark shares per AvalonBay share; merger of equals with Equity Residential; VMRK trades from 2026-08-18",
+   "nowType": "merged",
+   "gone": true
+  },
+  "AXL": {
+   "events": [
+    {
+     "symbol": "AXL",
+     "type": "renamed",
+     "date": "2026-02-05",
+     "name": "American Axle & Manufacturing Holdings, Inc. (now Dauch Corporation)",
+     "to": "DCH",
+     "toName": "Dauch Corporation",
+     "exchange": "NYSE",
+     "source": "https://www.automotiveworld.com/news/american-axle-changes-name-to-dauch-corporation/",
+     "checked": "2026-12-23",
+     "text": "American Axle & Manufacturing Holdings, Inc. (now Dauch Corporation) trades as DCH since 2026-02-05 (NYSE)"
+    }
+   ],
+   "now": "American Axle & Manufacturing Holdings, Inc. (now Dauch Corporation) trades as DCH since 2026-02-05 (NYSE)",
+   "nowType": "renamed",
+   "gone": true
+  },
+  "BK": {
+   "events": [
+    {
+     "symbol": "BK",
+     "type": "renamed",
+     "date": "2026-05-21",
+     "name": "The Bank of New York Mellon Corporation (BNY)",
+     "to": "BNY",
+     "exchange": "NYSE",
+     "source": "https://www.bny.com/corporate/global/en/about-us/newsroom/press-release/bny-announces-planned-change-of-stock-ticker-symbol-to-bny-130465.html",
+     "checked": "2026-12-23",
+     "text": "The Bank of New York Mellon Corporation (BNY) trades as BNY since 2026-05-21 (NYSE)"
+    }
+   ],
+   "now": "The Bank of New York Mellon Corporation (BNY) trades as BNY since 2026-05-21 (NYSE)",
+   "nowType": "renamed",
+   "gone": true
+  },
+  "BMWYY": {
+   "events": [
+    {
+     "symbol": "BMWYY",
+     "type": "form",
+     "date": "2026-12-23",
+     "name": "Bayerische Motoren Werke (BMW)",
+     "to": "BMW.DE",
+     "note": "no price source answers for this over-the-counter ADR; BMW's main listing is BMW.DE (Xetra)",
+     "source": null,
+     "checked": null,
+     "text": "BMWYY isn't a symbol the price sources use - Bayerische Motoren Werke (BMW) is BMW.DE; no price source answers for this over-the-counter ADR; BMW's main listing is BMW.DE (Xetra) (a suggestion - not checked)"
+    }
+   ],
+   "now": "BMWYY isn't a symbol the price sources use - Bayerische Motoren Werke (BMW) is BMW.DE; no price source answers for this over-the-counter ADR; BMW's main listing is BMW.DE (Xetra) (a suggestion - not checked)",
+   "nowType": "form",
+   "gone": true
+  },
+  "CFLT": {
+   "events": [
+    {
+     "symbol": "CFLT",
+     "type": "acquired",
+     "date": "2026-03-17",
+     "name": "Confluent, Inc.",
+     "by": "IBM",
+     "byTicker": "IBM",
+     "terms": "$31 in cash per share",
+     "source": "https://newsroom.ibm.com/2026-03-17-ibm-completes-acquisition-of-confluent,-making-real-time-data-the-engine-of-enterprise-ai-and-agents",
+     "checked": "2026-12-23",
+     "text": "Confluent, Inc. was acquired by IBM (IBM) on 2026-03-17 - $31 in cash per share"
+    }
+   ],
+   "now": "Confluent, Inc. was acquired by IBM (IBM) on 2026-03-17 - $31 in cash per share",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "CMA": {
+   "events": [
+    {
+     "symbol": "CMA",
+     "type": "acquired",
+     "date": "2026-02-02",
+     "name": "Comerica Incorporated",
+     "by": "Fifth Third Bancorp",
+     "byTicker": "FITB",
+     "terms": "1.8663 Fifth Third shares per share",
+     "note": "the merger closed 2026-02-01; CMA delisted from the NYSE before the open on 2026-02-02",
+     "source": "https://www.nasdaq.com/press-release/fifth-third-completes-merger-comerica-become-9th-largest-us-bank-2026-02-02",
+     "checked": "2026-12-23",
+     "text": "Comerica Incorporated was acquired by Fifth Third Bancorp (FITB) on 2026-02-02 - 1.8663 Fifth Third shares per share; the merger closed 2026-02-01; CMA delisted from the NYSE before the open on 2026-02-02"
+    }
+   ],
+   "now": "Comerica Incorporated was acquired by Fifth Third Bancorp (FITB) on 2026-02-02 - 1.8663 Fifth Third shares per share; the merger closed 2026-02-01; CMA delisted from the NYSE before the open on 2026-02-02",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "CMPO": {
+   "events": [
+    {
+     "symbol": "CMPO",
+     "type": "renamed",
+     "date": "2026-01-23",
+     "name": "CompoSecure, Inc. (now GPGI, Inc.)",
+     "to": "GPGI",
+     "toName": "GPGI, Inc.",
+     "exchange": "NYSE",
+     "note": "after its combination with Husky Technologies",
+     "source": "https://www.barchart.com/story/news/37193875/gpgi-inc-completes-rebrand-and-starts-trading-as-gpgi-on-nyse",
+     "checked": "2026-12-23",
+     "text": "CompoSecure, Inc. (now GPGI, Inc.) trades as GPGI since 2026-01-23 (NYSE); after its combination with Husky Technologies"
+    }
+   ],
+   "now": "CompoSecure, Inc. (now GPGI, Inc.) trades as GPGI since 2026-01-23 (NYSE); after its combination with Husky Technologies",
+   "nowType": "renamed",
+   "gone": true
+  },
+  "CNHI": {
+   "events": [
+    {
+     "symbol": "CNHI",
+     "type": "renamed",
+     "date": "2024-05-20",
+     "name": "CNH Industrial N.V.",
+     "to": "CNH",
+     "exchange": "NYSE",
+     "source": "https://www.cnh.com/media/press_releases/2024/may/CNH-is-changing-its-NYSE-ticker-symbol-to-CNH-on-May-20",
+     "checked": "2026-12-23",
+     "text": "CNH Industrial N.V. trades as CNH since 2024-05-20 (NYSE)"
+    }
+   ],
+   "now": "CNH Industrial N.V. trades as CNH since 2024-05-20 (NYSE)",
+   "nowType": "renamed",
+   "gone": true
+  },
+  "CRTX": {
+   "events": [
+    {
+     "symbol": "CRTX",
+     "type": "renamed",
+     "date": "2022-08-01",
+     "name": "Cortexyme, Inc. (now Quince Therapeutics, Inc.)",
+     "to": "QNCX",
+     "toName": "Quince Therapeutics, Inc.",
+     "exchange": "Nasdaq",
+     "source": "https://www.businesswire.com/news/home/20220727005263/en",
+     "checked": "2026-12-23",
+     "text": "Cortexyme, Inc. (now Quince Therapeutics, Inc.) trades as QNCX since 2022-08-01 (Nasdaq)"
+    }
+   ],
+   "now": "Cortexyme, Inc. (now Quince Therapeutics, Inc.) trades as QNCX since 2022-08-01 (Nasdaq)",
+   "nowType": "renamed",
+   "gone": true
+  },
+  "CTLT": {
+   "events": [
+    {
+     "symbol": "CTLT",
+     "type": "acquired",
+     "date": "2024-12-18",
+     "name": "Catalent, Inc.",
+     "by": "Novo Holdings",
+     "source": null,
+     "checked": null,
+     "text": "Catalent, Inc. was acquired by Novo Holdings on 2024-12-18 (general knowledge - not checked on the web)"
+    }
+   ],
+   "now": "Catalent, Inc. was acquired by Novo Holdings on 2024-12-18 (general knowledge - not checked on the web)",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "CYBR": {
+   "events": [
+    {
+     "symbol": "CYBR",
+     "type": "acquired",
+     "date": "2026-02-11",
+     "name": "CyberArk Software Ltd.",
+     "by": "Palo Alto Networks",
+     "byTicker": "PANW",
+     "terms": "$45 in cash plus 2.2005 Palo Alto Networks shares per share",
+     "note": "Palo Alto Networks planned a Tel Aviv secondary listing under CYBR - not the old Nasdaq line",
+     "source": "https://investors.paloaltonetworks.com/news-releases/news-release-details/palo-alto-networks-completes-acquisition-cyberark-secure--ai-era",
+     "checked": "2026-12-23",
+     "text": "CyberArk Software Ltd. was acquired by Palo Alto Networks (PANW) on 2026-02-11 - $45 in cash plus 2.2005 Palo Alto Networks shares per share; Palo Alto Networks planned a Tel Aviv secondary listing under CYBR - not the old Nasdaq line"
+    }
+   ],
+   "now": "CyberArk Software Ltd. was acquired by Palo Alto Networks (PANW) on 2026-02-11 - $45 in cash plus 2.2005 Palo Alto Networks shares per share; Palo Alto Networks planned a Tel Aviv secondary listing under CYBR - not the old Nasdaq line",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "DISH": {
+   "events": [
+    {
+     "symbol": "DISH",
+     "type": "acquired",
+     "date": "2023-12-31",
+     "name": "DISH Network Corporation",
+     "by": "EchoStar",
+     "byTicker": "SATS",
+     "terms": "0.350877 EchoStar shares per DISH class A / C share",
+     "source": "https://ir.echostar.com/node/18006/pdf",
+     "checked": "2026-12-23",
+     "text": "DISH Network Corporation was acquired by EchoStar (SATS) on 2023-12-31 - 0.350877 EchoStar shares per DISH class A / C share"
+    }
+   ],
+   "now": "DISH Network Corporation was acquired by EchoStar (SATS) on 2023-12-31 - 0.350877 EchoStar shares per DISH class A / C share",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "DOGE": {
+   "events": [
+    {
+     "symbol": "DOGE",
+     "type": "form",
+     "date": "2026-12-23",
+     "name": "Dogecoin",
+     "to": "DOGE-USD",
+     "source": null,
+     "checked": "2026-12-23",
+     "text": "DOGE isn't a symbol the price sources use - Dogecoin is DOGE-USD"
+    }
+   ],
+   "now": "DOGE isn't a symbol the price sources use - Dogecoin is DOGE-USD",
+   "nowType": "form",
+   "gone": true
+  },
+  "EA": {
+   "events": [
+    {
+     "symbol": "EA",
+     "type": "acquired",
+     "date": "2026-08-04",
+     "name": "Electronic Arts Inc.",
+     "by": "PIF, Silver Lake and Affinity Partners",
+     "terms": "$210 in cash per share",
+     "note": "taken private; delisted from Nasdaq",
+     "source": "https://www.ea.com/ar/news/ea-announces-completion-of-acquisition",
+     "checked": "2026-12-23",
+     "text": "Electronic Arts Inc. was acquired by PIF, Silver Lake and Affinity Partners on 2026-08-04 - $210 in cash per share; taken private; delisted from Nasdaq"
+    }
+   ],
+   "now": "Electronic Arts Inc. was acquired by PIF, Silver Lake and Affinity Partners on 2026-08-04 - $210 in cash per share; taken private; delisted from Nasdaq",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "EQR": {
+   "events": [
+    {
+     "symbol": "EQR",
+     "type": "merged",
+     "date": "2026-08-17",
+     "name": "Equity Residential",
+     "to": "VMRK",
+     "toName": "Vivmark Residential",
+     "exchange": "NYSE",
+     "note": "merger of equals with AvalonBay; VMRK trades from 2026-08-18",
+     "source": "https://www.goodwinlaw.com/en/news-and-events/news/2026/08/announcements-realestate-ma-goodwin-advises-avalonbay-70-billion-merger-equity-residential",
+     "checked": "2026-12-23",
+     "text": "Equity Residential merged into Vivmark Residential (VMRK) on 2026-08-17; merger of equals with AvalonBay; VMRK trades from 2026-08-18"
+    }
+   ],
+   "now": "Equity Residential merged into Vivmark Residential (VMRK) on 2026-08-17; merger of equals with AvalonBay; VMRK trades from 2026-08-18",
+   "nowType": "merged",
+   "gone": true
+  },
+  "FTSE": {
+   "events": [
+    {
+     "symbol": "FTSE",
+     "type": "form",
+     "date": "2026-12-23",
+     "name": "the FTSE 100 index",
+     "to": "^FTSE",
+     "source": null,
+     "checked": "2026-12-23",
+     "text": "FTSE isn't a symbol the price sources use - the FTSE 100 index is ^FTSE"
+    }
+   ],
+   "now": "FTSE isn't a symbol the price sources use - the FTSE 100 index is ^FTSE",
+   "nowType": "form",
+   "gone": true
+  },
+  "GOLD": {
+   "events": [
+    {
+     "symbol": "GOLD",
+     "type": "renamed",
+     "date": "2025-05-09",
+     "name": "Barrick Gold Corporation (now Barrick Mining Corporation)",
+     "to": "B",
+     "toName": "Barrick Mining Corporation",
+     "exchange": "NYSE",
+     "source": "https://www.barrick.com/English/news/news-details/2025/barrick-Is-now-B-on-the-NYSE/default.aspx",
+     "checked": "2026-12-23",
+     "text": "Barrick Gold Corporation (now Barrick Mining Corporation) trades as B since 2025-05-09 (NYSE)"
+    },
+    {
+     "symbol": "GOLD",
+     "type": "reassigned",
+     "date": "2025-12-02",
+     "name": "Gold.com, Inc.",
+     "was": "AMRK",
+     "exchange": "NYSE (moved from Nasdaq)",
+     "note": "A-Mark Precious Metals renamed itself Gold.com and took the GOLD symbol at the open on 2025-12-02 (S&P Capital IQ lists the ticker change 12-03)",
+     "source": "https://www.barchart.com/story/news/36407291/gold-com-to-begin-trading-on-the-new-york-stock-exchange-under-ticker-symbol-gold",
+     "checked": "2026-12-23",
+     "text": "GOLD is Gold.com, Inc. since 2025-12-02 (it was AMRK); A-Mark Precious Metals renamed itself Gold.com and took the GOLD symbol at the open on 2025-12-02 (S&P Capital IQ lists the ticker change 12-03)"
+    }
+   ],
+   "now": "GOLD is Gold.com, Inc. since 2025-12-02 (it was AMRK); A-Mark Precious Metals renamed itself Gold.com and took the GOLD symbol at the open on 2025-12-02 (S&P Capital IQ lists the ticker change 12-03)",
+   "nowType": "reassigned",
+   "sameCompanySince": "2025-12-02",
+   "formerly": [
+    {
+     "symbol": "AMRK",
+     "on": "2025-12-02",
+     "name": "A-Mark Precious Metals, Inc. (now Gold.com, Inc.)",
+     "type": "renamed",
+     "source": "https://www.barchart.com/story/news/36407291/gold-com-to-begin-trading-on-the-new-york-stock-exchange-under-ticker-symbol-gold",
+     "checked": "2026-12-23",
+     "text": "GOLD was AMRK until 2025-12-02 (A-Mark Precious Metals, Inc. (now Gold.com, Inc.))"
+    }
+   ]
+  },
+  "GPS": {
+   "events": [
+    {
+     "symbol": "GPS",
+     "type": "renamed",
+     "date": "2024-08-22",
+     "name": "Gap Inc.",
+     "to": "GAP",
+     "exchange": "NYSE",
+     "source": "https://investors.gapinc.com/stock-information/default.aspx",
+     "checked": "2026-12-23",
+     "text": "Gap Inc. trades as GAP since 2024-08-22 (NYSE)"
+    }
+   ],
+   "now": "Gap Inc. trades as GAP since 2024-08-22 (NYSE)",
+   "nowType": "renamed",
+   "gone": true
+  },
+  "HAYN": {
+   "events": [
+    {
+     "symbol": "HAYN",
+     "type": "acquired",
+     "date": "2024-11-21",
+     "name": "Haynes International, Inc.",
+     "by": "Acerinox (North American Stainless)",
+     "source": null,
+     "checked": null,
+     "text": "Haynes International, Inc. was acquired by Acerinox (North American Stainless) on 2024-11-21 (general knowledge - not checked on the web)"
+    }
+   ],
+   "now": "Haynes International, Inc. was acquired by Acerinox (North American Stainless) on 2024-11-21 (general knowledge - not checked on the web)",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "HEIA": {
+   "events": [
+    {
+     "symbol": "HEIA",
+     "type": "form",
+     "date": "2026-12-23",
+     "name": "Heineken N.V. (Euronext Amsterdam)",
+     "to": "HEIA.AS",
+     "note": "an Amsterdam listing needs its exchange suffix",
+     "source": null,
+     "checked": null,
+     "text": "HEIA isn't a symbol the price sources use - Heineken N.V. (Euronext Amsterdam) is HEIA.AS; an Amsterdam listing needs its exchange suffix (a suggestion - not checked)"
+    }
+   ],
+   "now": "HEIA isn't a symbol the price sources use - Heineken N.V. (Euronext Amsterdam) is HEIA.AS; an Amsterdam listing needs its exchange suffix (a suggestion - not checked)",
+   "nowType": "form",
+   "gone": true
+  },
+  "HES": {
+   "events": [
+    {
+     "symbol": "HES",
+     "type": "acquired",
+     "date": "2025-07-18",
+     "name": "Hess Corporation",
+     "by": "Chevron",
+     "byTicker": "CVX",
+     "source": null,
+     "checked": null,
+     "text": "Hess Corporation was acquired by Chevron (CVX) on 2025-07-18 (general knowledge - not checked on the web)"
+    }
+   ],
+   "now": "Hess Corporation was acquired by Chevron (CVX) on 2025-07-18 (general knowledge - not checked on the web)",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "IPG": {
+   "events": [
+    {
+     "symbol": "IPG",
+     "type": "acquired",
+     "date": "2025-11-26",
+     "name": "The Interpublic Group of Companies, Inc.",
+     "by": "Omnicom",
+     "byTicker": "OMC",
+     "source": null,
+     "checked": null,
+     "text": "The Interpublic Group of Companies, Inc. was acquired by Omnicom (OMC) on 2025-11-26 (general knowledge - not checked on the web)"
+    }
+   ],
+   "now": "The Interpublic Group of Companies, Inc. was acquired by Omnicom (OMC) on 2025-11-26 (general knowledge - not checked on the web)",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "JNPR": {
+   "events": [
+    {
+     "symbol": "JNPR",
+     "type": "acquired",
+     "date": "2025-07-02",
+     "name": "Juniper Networks, Inc.",
+     "by": "Hewlett Packard Enterprise",
+     "byTicker": "HPE",
+     "source": null,
+     "checked": null,
+     "text": "Juniper Networks, Inc. was acquired by Hewlett Packard Enterprise (HPE) on 2025-07-02 (general knowledge - not checked on the web)"
+    }
+   ],
+   "now": "Juniper Networks, Inc. was acquired by Hewlett Packard Enterprise (HPE) on 2025-07-02 (general knowledge - not checked on the web)",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "K": {
+   "events": [
+    {
+     "symbol": "K",
+     "type": "acquired",
+     "date": "2025-12-11",
+     "name": "Kellanova",
+     "by": "Mars",
+     "source": null,
+     "checked": null,
+     "text": "Kellanova was acquired by Mars on 2025-12-11 (general knowledge - not checked on the web)"
+    }
+   ],
+   "now": "Kellanova was acquired by Mars on 2025-12-11 (general knowledge - not checked on the web)",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "KNBE": {
+   "events": [
+    {
+     "symbol": "KNBE",
+     "type": "acquired",
+     "date": "2023-02-01",
+     "name": "KnowBe4, Inc.",
+     "by": "Vista Equity Partners",
+     "note": "taken private",
+     "source": null,
+     "checked": null,
+     "text": "KnowBe4, Inc. was acquired by Vista Equity Partners on 2023-02-01; taken private (general knowledge - not checked on the web)"
+    }
+   ],
+   "now": "KnowBe4, Inc. was acquired by Vista Equity Partners on 2023-02-01; taken private (general knowledge - not checked on the web)",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "L3HRS": {
+   "events": [
+    {
+     "symbol": "L3HRS",
+     "type": "form",
+     "date": "2026-12-23",
+     "name": "L3Harris Technologies",
+     "to": "LHX",
+     "note": "looks like a misspelling of L3Harris, which trades as LHX",
+     "source": null,
+     "checked": null,
+     "text": "L3HRS isn't a symbol the price sources use - L3Harris Technologies is LHX; looks like a misspelling of L3Harris, which trades as LHX (a suggestion - not checked)"
+    }
+   ],
+   "now": "L3HRS isn't a symbol the price sources use - L3Harris Technologies is LHX; looks like a misspelling of L3Harris, which trades as LHX (a suggestion - not checked)",
+   "nowType": "form",
+   "gone": true
+  },
+  "LAZR": {
+   "events": [
+    {
+     "symbol": "LAZR",
+     "type": "delisted",
+     "date": "2025-12-24",
+     "name": "Luminar Technologies, Inc.",
+     "exchange": "Nasdaq",
+     "otc": "LAZRQ",
+     "removed": "2026-02-02",
+     "note": "Chapter 11 filed 2025-12-15; Nasdaq suspended the stock 2025-12-24 (OTC Pink as LAZRQ); the Form 25-NSE removal took effect 2026-02-02",
+     "source": "https://www.sec.gov/Archives/edgar/data/1758057/000135445726000083/lazrdelistreason.txt",
+     "checked": "2026-12-23",
+     "text": "Luminar Technologies, Inc.: Nasdaq suspended it on 2025-12-24, then over the counter as LAZRQ; removed from listing 2026-02-02; Chapter 11 filed 2025-12-15; Nasdaq suspended the stock 2025-12-24 (OTC Pink as LAZRQ); the Form 25-NSE removal took effect 2026-02-02"
+    },
+    {
+     "symbol": "LAZR",
+     "type": "reassigned",
+     "date": "2026-06-30",
+     "name": "Tema Photonics & Optical ETF",
+     "kind": "ETF",
+     "exchange": "NYSE Arca",
+     "note": "a new ETF, not Luminar",
+     "source": "https://etfgi.com/node/28823",
+     "checked": "2026-12-23",
+     "text": "LAZR is Tema Photonics & Optical ETF (ETF) since 2026-06-30; a new ETF, not Luminar"
+    }
+   ],
+   "now": "LAZR is Tema Photonics & Optical ETF (ETF) since 2026-06-30; a new ETF, not Luminar",
+   "nowType": "reassigned",
+   "sameCompanySince": "2026-06-30"
+  },
+  "LENB": {
+   "events": [
+    {
+     "symbol": "LENB",
+     "type": "form",
+     "date": "2026-12-23",
+     "name": "Lennar class B",
+     "to": "LEN-B",
+     "note": "the class needs its separator (LEN.B or LEN-B)",
+     "source": null,
+     "checked": null,
+     "text": "LENB isn't a symbol the price sources use - Lennar class B is LEN-B; the class needs its separator (LEN.B or LEN-B) (a suggestion - not checked)"
+    }
+   ],
+   "now": "LENB isn't a symbol the price sources use - Lennar class B is LEN-B; the class needs its separator (LEN.B or LEN-B) (a suggestion - not checked)",
+   "nowType": "form",
+   "gone": true
+  },
+  "LPRO": {
+   "events": [
+    {
+     "symbol": "LPRO",
+     "type": "acquired",
+     "date": "2026-07-30",
+     "name": "Open Lending Corporation",
+     "by": "ANV Group Holdings",
+     "terms": "$3.15 in cash per share (tender offer)",
+     "source": "https://www.nasdaq.com/press-release/anv-completes-acquisition-open-lending-2026-07-30",
+     "checked": "2026-12-23",
+     "text": "Open Lending Corporation was acquired by ANV Group Holdings on 2026-07-30 - $3.15 in cash per share (tender offer)"
+    }
+   ],
+   "now": "Open Lending Corporation was acquired by ANV Group Holdings on 2026-07-30 - $3.15 in cash per share (tender offer)",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "LTHM": {
+   "events": [
+    {
+     "symbol": "LTHM",
+     "type": "merged",
+     "date": "2024-01-04",
+     "name": "Livent Corporation",
+     "to": "ALTM",
+     "toName": "Arcadium Lithium",
+     "note": "Arcadium Lithium was itself acquired by Rio Tinto in 2025 - nothing to change the line to",
+     "source": null,
+     "checked": null,
+     "text": "Livent Corporation merged into Arcadium Lithium (ALTM) on 2024-01-04; Arcadium Lithium was itself acquired by Rio Tinto in 2025 - nothing to change the line to (general knowledge - not checked on the web)"
+    }
+   ],
+   "now": "Livent Corporation merged into Arcadium Lithium (ALTM) on 2024-01-04; Arcadium Lithium was itself acquired by Rio Tinto in 2025 - nothing to change the line to (general knowledge - not checked on the web)",
+   "nowType": "merged",
+   "gone": true
+  },
+  "MAERSK-N.CO": {
+   "events": [
+    {
+     "symbol": "MAERSK-N.CO",
+     "type": "form",
+     "date": "2026-12-23",
+     "name": "A.P. Moller - Maersk (Copenhagen)",
+     "to": "MAERSK-B.CO",
+     "note": "Maersk lists A and B shares (MAERSK-A.CO / MAERSK-B.CO); there is no N class",
+     "source": null,
+     "checked": null,
+     "text": "MAERSK-N.CO isn't a symbol the price sources use - A.P. Moller - Maersk (Copenhagen) is MAERSK-B.CO; Maersk lists A and B shares (MAERSK-A.CO / MAERSK-B.CO); there is no N class (a suggestion - not checked)"
+    }
+   ],
+   "now": "MAERSK-N.CO isn't a symbol the price sources use - A.P. Moller - Maersk (Copenhagen) is MAERSK-B.CO; Maersk lists A and B shares (MAERSK-A.CO / MAERSK-B.CO); there is no N class (a suggestion - not checked)",
+   "nowType": "form",
+   "gone": true
+  },
+  "MAXN": {
+   "events": [
+    {
+     "symbol": "MAXN",
+     "type": "delisted",
+     "date": "2026-05-01",
+     "name": "Maxeon Solar Technologies, Ltd.",
+     "exchange": "Nasdaq",
+     "removed": "2026-10-12",
+     "note": "suspended and moved to the over-the-counter market (judicial management); the Form 25-NSE removal took effect 2026-10-12",
+     "source": "https://www.sec.gov/Archives/edgar/data/0001796898/000135445726000941/maxndelistreason.txt",
+     "checked": "2026-12-23",
+     "text": "Maxeon Solar Technologies, Ltd.: Nasdaq suspended it on 2026-05-01; removed from listing 2026-10-12; suspended and moved to the over-the-counter market (judicial management); the Form 25-NSE removal took effect 2026-10-12"
+    }
+   ],
+   "now": "Maxeon Solar Technologies, Ltd.: Nasdaq suspended it on 2026-05-01; removed from listing 2026-10-12; suspended and moved to the over-the-counter market (judicial management); the Form 25-NSE removal took effect 2026-10-12",
+   "nowType": "delisted",
+   "gone": true
+  },
+  "MNMD": {
+   "events": [
+    {
+     "symbol": "MNMD",
+     "type": "renamed",
+     "date": "2026-01-15",
+     "name": "Mind Medicine (MindMed) Inc. (now Definium Therapeutics, Inc.)",
+     "to": "DFTX",
+     "toName": "Definium Therapeutics, Inc.",
+     "exchange": "Nasdaq",
+     "source": "https://www.businesswire.com/news/home/20260113531574/en",
+     "checked": "2026-12-23",
+     "text": "Mind Medicine (MindMed) Inc. (now Definium Therapeutics, Inc.) trades as DFTX since 2026-01-15 (Nasdaq)"
+    }
+   ],
+   "now": "Mind Medicine (MindMed) Inc. (now Definium Therapeutics, Inc.) trades as DFTX since 2026-01-15 (Nasdaq)",
+   "nowType": "renamed",
+   "gone": true
+  },
+  "MODG": {
+   "events": [
+    {
+     "symbol": "MODG",
+     "type": "renamed",
+     "date": "2026-01-16",
+     "name": "Topgolf Callaway Brands Corp. (now Callaway Golf Company)",
+     "to": "CALY",
+     "toName": "Callaway Golf Company",
+     "exchange": "NYSE",
+     "source": "https://www.miaxglobal.com/sites/default/files/alert-files/MODG_Symbol_Change_58188.pdf",
+     "checked": "2026-12-23",
+     "text": "Topgolf Callaway Brands Corp. (now Callaway Golf Company) trades as CALY since 2026-01-16 (NYSE)"
+    }
+   ],
+   "now": "Topgolf Callaway Brands Corp. (now Callaway Golf Company) trades as CALY since 2026-01-16 (NYSE)",
+   "nowType": "renamed",
+   "gone": true
+  },
+  "MPW": {
+   "events": [
+    {
+     "symbol": "MPW",
+     "type": "renamed",
+     "date": "2026-02-02",
+     "name": "Medical Properties Trust, Inc.",
+     "to": "MPT",
+     "exchange": "NYSE",
+     "source": "https://www.businesswire.com/news/home/20260116917105/en/Medical-Properties-Trust-Issues-Letter-to-Shareholders-Regarding-Branding-Refresh/",
+     "checked": "2026-12-23",
+     "text": "Medical Properties Trust, Inc. trades as MPT since 2026-02-02 (NYSE)"
+    }
+   ],
+   "now": "Medical Properties Trust, Inc. trades as MPT since 2026-02-02 (NYSE)",
+   "nowType": "renamed",
+   "gone": true
+  },
+  "NGD": {
+   "events": [
+    {
+     "symbol": "NGD",
+     "type": "acquired",
+     "date": "2026-03-19",
+     "name": "New Gold Inc.",
+     "by": "Coeur Mining",
+     "byTicker": "CDE",
+     "terms": "0.4959 Coeur shares per share",
+     "note": "delisted from the NYSE American and the TSX",
+     "source": "https://www.businesswire.com/news/home/20260319300092/en",
+     "checked": "2026-12-23",
+     "text": "New Gold Inc. was acquired by Coeur Mining (CDE) on 2026-03-19 - 0.4959 Coeur shares per share; delisted from the NYSE American and the TSX"
+    }
+   ],
+   "now": "New Gold Inc. was acquired by Coeur Mining (CDE) on 2026-03-19 - 0.4959 Coeur shares per share; delisted from the NYSE American and the TSX",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "NOVA": {
+   "events": [
+    {
+     "symbol": "NOVA",
+     "type": "delisted",
+     "date": "2025-06",
+     "name": "Sunnova Energy International Inc.",
+     "exchange": "NYSE",
+     "note": "Chapter 11 in June 2025 (the month only)",
+     "source": null,
+     "checked": null,
+     "text": "Sunnova Energy International Inc.: NYSE suspended it on 2025-06; Chapter 11 in June 2025 (the month only) (general knowledge - not checked on the web)"
+    }
+   ],
+   "now": "Sunnova Energy International Inc.: NYSE suspended it on 2025-06; Chapter 11 in June 2025 (the month only) (general knowledge - not checked on the web)",
+   "nowType": "delisted",
+   "gone": true
+  },
+  "OLPX": {
+   "events": [
+    {
+     "symbol": "OLPX",
+     "type": "acquired",
+     "date": "2026-07-07",
+     "lastTrade": "2026-07-06",
+     "name": "Olaplex Holdings, Inc.",
+     "by": "Henkel",
+     "terms": "$2.06 in cash per share",
+     "source": "https://www.nasdaqtrader.com/TraderNews.aspx?id=ECA2026-467",
+     "checked": "2026-12-23",
+     "text": "Olaplex Holdings, Inc. was acquired by Henkel on 2026-07-07 - $2.06 in cash per share"
+    }
+   ],
+   "now": "Olaplex Holdings, Inc. was acquired by Henkel on 2026-07-07 - $2.06 in cash per share",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "PARA": {
+   "events": [
+    {
+     "symbol": "PARA",
+     "type": "merged",
+     "date": "2025-08-07",
+     "lastTrade": "2025-08-06",
+     "name": "Paramount Global",
+     "to": "PSKY",
+     "toName": "Paramount, a Skydance Corporation",
+     "exchange": "Nasdaq",
+     "note": "the Skydance merger closed before the open on 2025-08-07; PARA suspended 2025-08-08",
+     "source": "https://www.nasdaqtrader.com/TraderNews.aspx?id=ECA2025-414",
+     "checked": "2026-12-23",
+     "text": "Paramount Global merged into Paramount, a Skydance Corporation (PSKY) on 2025-08-07; the Skydance merger closed before the open on 2025-08-07; PARA suspended 2025-08-08"
+    },
+    {
+     "symbol": "PARA",
+     "type": "reassigned",
+     "date": "2026-08-07",
+     "name": "Banzai International, Inc.",
+     "was": "BNZI",
+     "exchange": "Nasdaq",
+     "note": "Banzai (d/b/a Parabolic) moved from BNZI to PARA",
+     "source": "https://finviz.com/news/378757/banzai-international-proposes-rebrand-to-parabolic-technologies",
+     "checked": "2026-12-23",
+     "text": "PARA is Banzai International, Inc. since 2026-08-07 (it was BNZI); Banzai (d/b/a Parabolic) moved from BNZI to PARA"
+    },
+    {
+     "symbol": "PARA",
+     "type": "company-renamed",
+     "date": "2026-10-27",
+     "name": "Parabolic Technologies, Inc.",
+     "was": "Banzai International, Inc.",
+     "note": "with a 1-for-10 reverse split that day (new CUSIP 06682J803); the symbol stayed PARA",
+     "source": "https://finviz.com/news/406990/banzai-announces-name-change-to-parabolic-technologies-inc-and-announces-reverse-stock-split",
+     "checked": "2026-12-23",
+     "text": "Banzai International, Inc. renamed itself Parabolic Technologies, Inc. on 2026-10-27 (the symbol stayed PARA); with a 1-for-10 reverse split that day (new CUSIP 06682J803); the symbol stayed PARA"
+    }
+   ],
+   "now": "Banzai International, Inc. renamed itself Parabolic Technologies, Inc. on 2026-10-27 (the symbol stayed PARA); with a 1-for-10 reverse split that day (new CUSIP 06682J803); the symbol stayed PARA",
+   "nowType": "company-renamed",
+   "sameCompanySince": "2026-08-07"
+  },
+  "PFPT": {
+   "events": [
+    {
+     "symbol": "PFPT",
+     "type": "acquired",
+     "date": "2021-08-31",
+     "name": "Proofpoint, Inc.",
+     "by": "Thoma Bravo",
+     "note": "taken private",
+     "source": null,
+     "checked": null,
+     "text": "Proofpoint, Inc. was acquired by Thoma Bravo on 2021-08-31; taken private (general knowledge - not checked on the web)"
+    }
+   ],
+   "now": "Proofpoint, Inc. was acquired by Thoma Bravo on 2021-08-31; taken private (general knowledge - not checked on the web)",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "PSKY": {
+   "events": [
+    {
+     "symbol": "PSKY",
+     "type": "renamed",
+     "date": "2026-10-06",
+     "name": "Paramount Skydance Corporation",
+     "to": "SKYD",
+     "toName": "Skydance Corporation",
+     "exchange": "NYSE (moved from Nasdaq)",
+     "note": "the Warner Bros. Discovery merger closed; the combined company is Skydance Corporation",
+     "source": "https://www.staradvertiser.com/2026/10/02/breaking-news/combined-paramount-and-warner-bros-discovery-to-be-named-skydance/",
+     "checked": "2026-12-23",
+     "text": "Paramount Skydance Corporation trades as SKYD since 2026-10-06 (NYSE (moved from Nasdaq)); the Warner Bros. Discovery merger closed; the combined company is Skydance Corporation"
+    }
+   ],
+   "now": "Paramount Skydance Corporation trades as SKYD since 2026-10-06 (NYSE (moved from Nasdaq)); the Warner Bros. Discovery merger closed; the combined company is Skydance Corporation",
+   "nowType": "renamed",
+   "gone": true,
+   "formerly": [
+    {
+     "symbol": "PARA",
+     "on": "2025-08-07",
+     "name": "Paramount Global",
+     "type": "merged",
+     "source": "https://www.nasdaqtrader.com/TraderNews.aspx?id=ECA2025-414",
+     "checked": "2026-12-23",
+     "text": "PSKY was PARA until 2025-08-07 (Paramount Global, merged)"
+    }
+   ]
+  },
+  "PXD": {
+   "events": [
+    {
+     "symbol": "PXD",
+     "type": "acquired",
+     "date": "2024-05-03",
+     "name": "Pioneer Natural Resources Company",
+     "by": "ExxonMobil",
+     "byTicker": "XOM",
+     "source": null,
+     "checked": null,
+     "text": "Pioneer Natural Resources Company was acquired by ExxonMobil (XOM) on 2024-05-03 (general knowledge - not checked on the web)"
+    }
+   ],
+   "now": "Pioneer Natural Resources Company was acquired by ExxonMobil (XOM) on 2024-05-03 (general knowledge - not checked on the web)",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "QRVO": {
+   "events": [
+    {
+     "symbol": "QRVO",
+     "type": "acquired",
+     "date": "2026-10-05",
+     "name": "Qorvo, Inc.",
+     "by": "Skyworks Solutions",
+     "byTicker": "SWKS",
+     "terms": "$32.50 in cash plus 0.960 Skyworks shares per share",
+     "note": "QRVO was halted before the open on 2026-10-05",
+     "source": "https://www.yolegroup.com/industry-news/skyworks-completes-combination-with-qorvo-creating-a-global-rf-and-semiconductor-powerhouse/",
+     "checked": "2026-12-23",
+     "text": "Qorvo, Inc. was acquired by Skyworks Solutions (SWKS) on 2026-10-05 - $32.50 in cash plus 0.960 Skyworks shares per share; QRVO was halted before the open on 2026-10-05"
+    }
+   ],
+   "now": "Qorvo, Inc. was acquired by Skyworks Solutions (SWKS) on 2026-10-05 - $32.50 in cash plus 0.960 Skyworks shares per share; QRVO was halted before the open on 2026-10-05",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "RDFN": {
+   "events": [
+    {
+     "symbol": "RDFN",
+     "type": "acquired",
+     "date": "2025-07-01",
+     "name": "Redfin Corporation",
+     "by": "Rocket Companies",
+     "byTicker": "RKT",
+     "source": null,
+     "checked": null,
+     "text": "Redfin Corporation was acquired by Rocket Companies (RKT) on 2025-07-01 (general knowledge - not checked on the web)"
+    }
+   ],
+   "now": "Redfin Corporation was acquired by Rocket Companies (RKT) on 2025-07-01 (general knowledge - not checked on the web)",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "ROKU": {
+   "events": [
+    {
+     "symbol": "ROKU",
+     "type": "acquired",
+     "date": "2026-11-06",
+     "name": "Roku, Inc.",
+     "by": "Fox Corporation",
+     "byTicker": "FOXA",
+     "note": "Roku shares stopped trading on Nasdaq the day the deal closed",
+     "source": "https://www.tikr.com/blog/roku-leaves-nasdaq-after-24-growth-as-its-founder-promises-to-stay-open-to-every-content-partner",
+     "checked": "2026-12-23",
+     "text": "Roku, Inc. was acquired by Fox Corporation (FOXA) on 2026-11-06; Roku shares stopped trading on Nasdaq the day the deal closed"
+    }
+   ],
+   "now": "Roku, Inc. was acquired by Fox Corporation (FOXA) on 2026-11-06; Roku shares stopped trading on Nasdaq the day the deal closed",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "SAVA": {
+   "events": [
+    {
+     "symbol": "SAVA",
+     "type": "renamed",
+     "date": "2026-03-11",
+     "name": "Cassava Sciences, Inc. (now Filana Therapeutics, Inc.)",
+     "to": "FLNA",
+     "toName": "Filana Therapeutics, Inc.",
+     "exchange": "Nasdaq",
+     "source": "https://www.nasdaq.com/press-release/cassava-sciences-announces-name-change-filana-therapeutics-inc-2026-03-10",
+     "checked": "2026-12-23",
+     "text": "Cassava Sciences, Inc. (now Filana Therapeutics, Inc.) trades as FLNA since 2026-03-11 (Nasdaq)"
+    }
+   ],
+   "now": "Cassava Sciences, Inc. (now Filana Therapeutics, Inc.) trades as FLNA since 2026-03-11 (Nasdaq)",
+   "nowType": "renamed",
+   "gone": true
+  },
+  "SAVE": {
+   "events": [
+    {
+     "symbol": "SAVE",
+     "type": "delisted",
+     "date": "2024-11-18",
+     "name": "Spirit Airlines, Inc.",
+     "exchange": "NYSE",
+     "otc": "SAVEQ",
+     "note": "Chapter 11, old shares cancelled; the reorganized company listed as FLYY (NYSE American) in 2025 and was suspended again 2025-09-02 (a second Chapter 11)",
+     "source": "https://ir.theice.com/press/news-details/2024/NYSE-to-Commence-Delisting-Proceedings-Against-Spirit-Airlines-Inc.-SAVE/default.aspx",
+     "checked": "2026-12-23",
+     "text": "Spirit Airlines, Inc.: NYSE suspended it on 2024-11-18, then over the counter as SAVEQ; Chapter 11, old shares cancelled; the reorganized company listed as FLYY (NYSE American) in 2025 and was suspended again 2025-09-02 (a second Chapter 11)"
+    }
+   ],
+   "now": "Spirit Airlines, Inc.: NYSE suspended it on 2024-11-18, then over the counter as SAVEQ; Chapter 11, old shares cancelled; the reorganized company listed as FLYY (NYSE American) in 2025 and was suspended again 2025-09-02 (a second Chapter 11)",
+   "nowType": "delisted",
+   "gone": true
+  },
+  "SPLK": {
+   "events": [
+    {
+     "symbol": "SPLK",
+     "type": "acquired",
+     "date": "2024-03-18",
+     "name": "Splunk Inc.",
+     "by": "Cisco",
+     "byTicker": "CSCO",
+     "source": null,
+     "checked": null,
+     "text": "Splunk Inc. was acquired by Cisco (CSCO) on 2024-03-18 (general knowledge - not checked on the web)"
+    }
+   ],
+   "now": "Splunk Inc. was acquired by Cisco (CSCO) on 2024-03-18 (general knowledge - not checked on the web)",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "SPX": {
+   "events": [
+    {
+     "symbol": "SPX",
+     "type": "form",
+     "date": "2026-12-23",
+     "name": "the S&P 500 index",
+     "to": "^GSPC",
+     "source": null,
+     "checked": "2026-12-23",
+     "text": "SPX isn't a symbol the price sources use - the S&P 500 index is ^GSPC"
+    }
+   ],
+   "now": "SPX isn't a symbol the price sources use - the S&P 500 index is ^GSPC",
+   "nowType": "form",
+   "gone": true
+  },
+  "SQ": {
+   "events": [
+    {
+     "symbol": "SQ",
+     "type": "renamed",
+     "date": "2025-01-21",
+     "name": "Block, Inc.",
+     "to": "XYZ",
+     "exchange": "NYSE",
+     "source": "https://investors.block.xyz/investor-news/news-details/2025/Block-Announces-Ticker-Symbol-Change-to-XYZ-To-Report-Fourth-Quarter-Results/default.aspx",
+     "checked": "2026-12-23",
+     "text": "Block, Inc. trades as XYZ since 2025-01-21 (NYSE)"
+    }
+   ],
+   "now": "Block, Inc. trades as XYZ since 2025-01-21 (NYSE)",
+   "nowType": "renamed",
+   "gone": true
+  },
+  "TOELY": {
+   "events": [
+    {
+     "symbol": "TOELY",
+     "type": "form",
+     "date": "2026-12-23",
+     "name": "Tokyo Electron",
+     "to": "8035.T",
+     "note": "no price source answers for this over-the-counter ADR; Tokyo Electron's main listing is 8035.T (Tokyo)",
+     "source": null,
+     "checked": null,
+     "text": "TOELY isn't a symbol the price sources use - Tokyo Electron is 8035.T; no price source answers for this over-the-counter ADR; Tokyo Electron's main listing is 8035.T (Tokyo) (a suggestion - not checked)"
+    }
+   ],
+   "now": "TOELY isn't a symbol the price sources use - Tokyo Electron is 8035.T; no price source answers for this over-the-counter ADR; Tokyo Electron's main listing is 8035.T (Tokyo) (a suggestion - not checked)",
+   "nowType": "form",
+   "gone": true
+  },
+  "UMG": {
+   "events": [
+    {
+     "symbol": "UMG",
+     "type": "not-listed",
+     "date": "2026-03-05",
+     "name": "Universal Music Group N.V.",
+     "to": "UMG.AS",
+     "note": "UMG put its US listing on hold; it trades in Amsterdam (UMG.AS)",
+     "source": "https://www.musicbusinessworldwide.com/umg-puts-us-listing-plans-on-hold/",
+     "checked": "2026-12-23",
+     "text": "Universal Music Group N.V. has no US listing - it trades as UMG.AS; UMG put its US listing on hold; it trades in Amsterdam (UMG.AS)"
+    }
+   ],
+   "now": "Universal Music Group N.V. has no US listing - it trades as UMG.AS; UMG put its US listing on hold; it trades in Amsterdam (UMG.AS)",
+   "nowType": "not-listed",
+   "gone": true
+  },
+  "VERB": {
+   "events": [
+    {
+     "symbol": "VERB",
+     "type": "renamed",
+     "date": "2025-09-02",
+     "name": "Verb Technology Company, Inc. (now TON Strategy Company)",
+     "to": "TONX",
+     "toName": "TON Strategy Company",
+     "exchange": "Nasdaq",
+     "source": "https://www.stocktitan.net/sec-filings/VERB/8-k-verb-technology-company-inc-reports-material-event-17fa8b34b86f.html",
+     "checked": "2026-12-23",
+     "text": "Verb Technology Company, Inc. (now TON Strategy Company) trades as TONX since 2025-09-02 (Nasdaq)"
+    }
+   ],
+   "now": "Verb Technology Company, Inc. (now TON Strategy Company) trades as TONX since 2025-09-02 (Nasdaq)",
+   "nowType": "renamed",
+   "gone": true
+  },
+  "VIX": {
+   "events": [
+    {
+     "symbol": "VIX",
+     "type": "form",
+     "date": "2026-12-23",
+     "name": "the CBOE Volatility Index",
+     "to": "^VIX",
+     "source": null,
+     "checked": "2026-12-23",
+     "text": "VIX isn't a symbol the price sources use - the CBOE Volatility Index is ^VIX"
+    }
+   ],
+   "now": "VIX isn't a symbol the price sources use - the CBOE Volatility Index is ^VIX",
+   "nowType": "form",
+   "gone": true
+  },
+  "VTLE": {
+   "events": [
+    {
+     "symbol": "VTLE",
+     "type": "acquired",
+     "date": "2025-12-15",
+     "name": "Vital Energy, Inc.",
+     "by": "Crescent Energy",
+     "byTicker": "CRGY",
+     "terms": "1.9062 Crescent shares per share",
+     "source": "https://worldoil.com/news/2025/12/15/crescent-finalizes-vital-energy-deal-becoming-top-ten-liquids-weighted-u-s-operator",
+     "checked": "2026-12-23",
+     "text": "Vital Energy, Inc. was acquired by Crescent Energy (CRGY) on 2025-12-15 - 1.9062 Crescent shares per share"
+    }
+   ],
+   "now": "Vital Energy, Inc. was acquired by Crescent Energy (CRGY) on 2025-12-15 - 1.9062 Crescent shares per share",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "WBA": {
+   "events": [
+    {
+     "symbol": "WBA",
+     "type": "acquired",
+     "date": "2025-08-28",
+     "name": "Walgreens Boots Alliance, Inc.",
+     "by": "Sycamore Partners",
+     "note": "taken private",
+     "source": null,
+     "checked": null,
+     "text": "Walgreens Boots Alliance, Inc. was acquired by Sycamore Partners on 2025-08-28; taken private (general knowledge - not checked on the web)"
+    }
+   ],
+   "now": "Walgreens Boots Alliance, Inc. was acquired by Sycamore Partners on 2025-08-28; taken private (general knowledge - not checked on the web)",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "WBD": {
+   "events": [
+    {
+     "symbol": "WBD",
+     "type": "acquired",
+     "date": "2026-10-06",
+     "name": "Warner Bros. Discovery, Inc.",
+     "by": "Skydance Corporation (formerly Paramount Skydance)",
+     "byTicker": "SKYD",
+     "note": "WBD stopped trading when the merger closed",
+     "source": "https://www.shacknews.com/article/150919/paramount-warner-bros-discovery-wb-games-skydance-skyd",
+     "checked": "2026-12-23",
+     "text": "Warner Bros. Discovery, Inc. was acquired by Skydance Corporation (formerly Paramount Skydance) (SKYD) on 2026-10-06; WBD stopped trading when the merger closed"
+    }
+   ],
+   "now": "Warner Bros. Discovery, Inc. was acquired by Skydance Corporation (formerly Paramount Skydance) (SKYD) on 2026-10-06; WBD stopped trading when the merger closed",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "X": {
+   "events": [
+    {
+     "symbol": "X",
+     "type": "acquired",
+     "date": "2025-06-18",
+     "name": "United States Steel Corporation",
+     "by": "Nippon Steel",
+     "source": null,
+     "checked": null,
+     "text": "United States Steel Corporation was acquired by Nippon Steel on 2025-06-18 (general knowledge - not checked on the web)"
+    }
+   ],
+   "now": "United States Steel Corporation was acquired by Nippon Steel on 2025-06-18 (general knowledge - not checked on the web)",
+   "nowType": "acquired",
+   "gone": true
+  },
+  "ZYXI": {
+   "events": [
+    {
+     "symbol": "ZYXI",
+     "type": "delisted",
+     "date": "2025-12-24",
+     "name": "Zynex, Inc.",
+     "exchange": "Nasdaq",
+     "otc": "ZYXIQ",
+     "removed": "2026-02-02",
+     "note": "Chapter 11; the Form 25 was filed 2026-01-23",
+     "source": "https://www.sec.gov/Archives/edgar/data/846475/000110465926009241/zyxi-20260129x8k.htm",
+     "checked": "2026-12-23",
+     "text": "Zynex, Inc.: Nasdaq suspended it on 2025-12-24, then over the counter as ZYXIQ; removed from listing 2026-02-02; Chapter 11; the Form 25 was filed 2026-01-23"
+    }
+   ],
+   "now": "Zynex, Inc.: Nasdaq suspended it on 2025-12-24, then over the counter as ZYXIQ; removed from listing 2026-02-02; Chapter 11; the Form 25 was filed 2026-01-23",
+   "nowType": "delisted",
+   "gone": true
+  },
+  "VMRK": {
+   "formerly": [
+    {
+     "symbol": "AVB",
+     "on": "2026-08-17",
+     "name": "AvalonBay Communities, Inc.",
+     "type": "merged",
+     "source": "https://www.goodwinlaw.com/en/news-and-events/news/2026/08/announcements-realestate-ma-goodwin-advises-avalonbay-70-billion-merger-equity-residential",
+     "checked": "2026-12-23",
+     "text": "VMRK was AVB until 2026-08-17 (AvalonBay Communities, Inc., merged)"
+    },
+    {
+     "symbol": "EQR",
+     "on": "2026-08-17",
+     "name": "Equity Residential",
+     "type": "merged",
+     "source": "https://www.goodwinlaw.com/en/news-and-events/news/2026/08/announcements-realestate-ma-goodwin-advises-avalonbay-70-billion-merger-equity-residential",
+     "checked": "2026-12-23",
+     "text": "VMRK was EQR until 2026-08-17 (Equity Residential, merged)"
+    }
+   ]
+  },
+  "DCH": {
+   "formerly": [
+    {
+     "symbol": "AXL",
+     "on": "2026-02-05",
+     "name": "American Axle & Manufacturing Holdings, Inc. (now Dauch Corporation)",
+     "type": "renamed",
+     "source": "https://www.automotiveworld.com/news/american-axle-changes-name-to-dauch-corporation/",
+     "checked": "2026-12-23",
+     "text": "DCH was AXL until 2026-02-05 (American Axle & Manufacturing Holdings, Inc. (now Dauch Corporation))"
+    }
+   ]
+  },
+  "BNY": {
+   "formerly": [
+    {
+     "symbol": "BK",
+     "on": "2026-05-21",
+     "name": "The Bank of New York Mellon Corporation (BNY)",
+     "type": "renamed",
+     "source": "https://www.bny.com/corporate/global/en/about-us/newsroom/press-release/bny-announces-planned-change-of-stock-ticker-symbol-to-bny-130465.html",
+     "checked": "2026-12-23",
+     "text": "BNY was BK until 2026-05-21 (The Bank of New York Mellon Corporation (BNY))"
+    }
+   ]
+  },
+  "GPGI": {
+   "formerly": [
+    {
+     "symbol": "CMPO",
+     "on": "2026-01-23",
+     "name": "CompoSecure, Inc. (now GPGI, Inc.)",
+     "type": "renamed",
+     "source": "https://www.barchart.com/story/news/37193875/gpgi-inc-completes-rebrand-and-starts-trading-as-gpgi-on-nyse",
+     "checked": "2026-12-23",
+     "text": "GPGI was CMPO until 2026-01-23 (CompoSecure, Inc. (now GPGI, Inc.))"
+    }
+   ]
+  },
+  "CNH": {
+   "formerly": [
+    {
+     "symbol": "CNHI",
+     "on": "2024-05-20",
+     "name": "CNH Industrial N.V.",
+     "type": "renamed",
+     "source": "https://www.cnh.com/media/press_releases/2024/may/CNH-is-changing-its-NYSE-ticker-symbol-to-CNH-on-May-20",
+     "checked": "2026-12-23",
+     "text": "CNH was CNHI until 2024-05-20 (CNH Industrial N.V.)"
+    }
+   ]
+  },
+  "QNCX": {
+   "formerly": [
+    {
+     "symbol": "CRTX",
+     "on": "2022-08-01",
+     "name": "Cortexyme, Inc. (now Quince Therapeutics, Inc.)",
+     "type": "renamed",
+     "source": "https://www.businesswire.com/news/home/20220727005263/en",
+     "checked": "2026-12-23",
+     "text": "QNCX was CRTX until 2022-08-01 (Cortexyme, Inc. (now Quince Therapeutics, Inc.))"
+    }
+   ]
+  },
+  "B": {
+   "formerly": [
+    {
+     "symbol": "GOLD",
+     "on": "2025-05-09",
+     "name": "Barrick Gold Corporation (now Barrick Mining Corporation)",
+     "type": "renamed",
+     "source": "https://www.barrick.com/English/news/news-details/2025/barrick-Is-now-B-on-the-NYSE/default.aspx",
+     "checked": "2026-12-23",
+     "text": "B was GOLD until 2025-05-09 (Barrick Gold Corporation (now Barrick Mining Corporation))"
+    }
+   ]
+  },
+  "GAP": {
+   "formerly": [
+    {
+     "symbol": "GPS",
+     "on": "2024-08-22",
+     "name": "Gap Inc.",
+     "type": "renamed",
+     "source": "https://investors.gapinc.com/stock-information/default.aspx",
+     "checked": "2026-12-23",
+     "text": "GAP was GPS until 2024-08-22 (Gap Inc.)"
+    }
+   ]
+  },
+  "ALTM": {
+   "formerly": [
+    {
+     "symbol": "LTHM",
+     "on": "2024-01-04",
+     "name": "Livent Corporation",
+     "type": "merged",
+     "source": null,
+     "checked": null,
+     "text": "ALTM was LTHM until 2024-01-04 (Livent Corporation, merged)"
+    }
+   ]
+  },
+  "DFTX": {
+   "formerly": [
+    {
+     "symbol": "MNMD",
+     "on": "2026-01-15",
+     "name": "Mind Medicine (MindMed) Inc. (now Definium Therapeutics, Inc.)",
+     "type": "renamed",
+     "source": "https://www.businesswire.com/news/home/20260113531574/en",
+     "checked": "2026-12-23",
+     "text": "DFTX was MNMD until 2026-01-15 (Mind Medicine (MindMed) Inc. (now Definium Therapeutics, Inc.))"
+    }
+   ]
+  },
+  "CALY": {
+   "formerly": [
+    {
+     "symbol": "MODG",
+     "on": "2026-01-16",
+     "name": "Topgolf Callaway Brands Corp. (now Callaway Golf Company)",
+     "type": "renamed",
+     "source": "https://www.miaxglobal.com/sites/default/files/alert-files/MODG_Symbol_Change_58188.pdf",
+     "checked": "2026-12-23",
+     "text": "CALY was MODG until 2026-01-16 (Topgolf Callaway Brands Corp. (now Callaway Golf Company))"
+    }
+   ]
+  },
+  "MPT": {
+   "formerly": [
+    {
+     "symbol": "MPW",
+     "on": "2026-02-02",
+     "name": "Medical Properties Trust, Inc.",
+     "type": "renamed",
+     "source": "https://www.businesswire.com/news/home/20260116917105/en/Medical-Properties-Trust-Issues-Letter-to-Shareholders-Regarding-Branding-Refresh/",
+     "checked": "2026-12-23",
+     "text": "MPT was MPW until 2026-02-02 (Medical Properties Trust, Inc.)"
+    }
+   ]
+  },
+  "SKYD": {
+   "formerly": [
+    {
+     "symbol": "PSKY",
+     "on": "2026-10-06",
+     "name": "Paramount Skydance Corporation",
+     "type": "renamed",
+     "source": "https://www.staradvertiser.com/2026/10/02/breaking-news/combined-paramount-and-warner-bros-discovery-to-be-named-skydance/",
+     "checked": "2026-12-23",
+     "text": "SKYD was PSKY until 2026-10-06 (Paramount Skydance Corporation)"
+    }
+   ]
+  },
+  "FLNA": {
+   "formerly": [
+    {
+     "symbol": "SAVA",
+     "on": "2026-03-11",
+     "name": "Cassava Sciences, Inc. (now Filana Therapeutics, Inc.)",
+     "type": "renamed",
+     "source": "https://www.nasdaq.com/press-release/cassava-sciences-announces-name-change-filana-therapeutics-inc-2026-03-10",
+     "checked": "2026-12-23",
+     "text": "FLNA was SAVA until 2026-03-11 (Cassava Sciences, Inc. (now Filana Therapeutics, Inc.))"
+    }
+   ]
+  },
+  "XYZ": {
+   "formerly": [
+    {
+     "symbol": "SQ",
+     "on": "2025-01-21",
+     "name": "Block, Inc.",
+     "type": "renamed",
+     "source": "https://investors.block.xyz/investor-news/news-details/2025/Block-Announces-Ticker-Symbol-Change-to-XYZ-To-Report-Fourth-Quarter-Results/default.aspx",
+     "checked": "2026-12-23",
+     "text": "XYZ was SQ until 2025-01-21 (Block, Inc.)"
+    }
+   ]
+  },
+  "TONX": {
+   "formerly": [
+    {
+     "symbol": "VERB",
+     "on": "2025-09-02",
+     "name": "Verb Technology Company, Inc. (now TON Strategy Company)",
+     "type": "renamed",
+     "source": "https://www.stocktitan.net/sec-filings/VERB/8-k-verb-technology-company-inc-reports-material-event-17fa8b34b86f.html",
+     "checked": "2026-12-23",
+     "text": "TONX was VERB until 2025-09-02 (Verb Technology Company, Inc. (now TON Strategy Company))"
+    }
+   ]
+  }
+ },
+ "lists": {
+  "TRAPP2": {
+   "listed": 263,
+   "flagged": 12,
+   "byStatus": {
+    "form": 4,
+    "acquired": 4,
+    "unknown": 3,
+    "merged": 1
+   },
+   "lines": [
+    {
+     "line": 37,
+     "listed": "SPX",
+     "symbol": "SPX",
+     "status": "form",
+     "why": "SPX isn't a symbol the price sources use - the S&P 500 index is ^GSPC",
+     "suggest": "change the line to ^GSPC (^GSPC is already in TRAPP2-1 - or remove the line)",
+     "source": null,
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 38,
+     "listed": "VIX",
+     "symbol": "VIX",
+     "status": "form",
+     "why": "VIX isn't a symbol the price sources use - the CBOE Volatility Index is ^VIX",
+     "suggest": "change the line to ^VIX (^VIX is already in TRAPP2 - or remove the line)",
+     "source": null,
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 43,
+     "listed": "DOGE",
+     "symbol": "DOGE",
+     "status": "form",
+     "why": "DOGE isn't a symbol the price sources use - Dogecoin is DOGE-USD",
+     "suggest": "change the line to DOGE-USD (DOGE-USD is already in TRAPP2-1 - or remove the line)",
+     "source": null,
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 45,
+     "listed": "FTSE",
+     "symbol": "FTSE",
+     "status": "form",
+     "why": "FTSE isn't a symbol the price sources use - the FTSE 100 index is ^FTSE",
+     "suggest": "change the line to ^FTSE (^FTSE is already in TRAPP2 - or remove the line)",
+     "source": null,
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 50,
+     "listed": "LPRO",
+     "symbol": "LPRO",
+     "status": "acquired",
+     "why": "Open Lending Corporation was acquired by ANV Group Holdings on 2026-07-30 - $3.15 in cash per share (tender offer)",
+     "suggest": "remove the line",
+     "source": "https://www.nasdaq.com/press-release/anv-completes-acquisition-open-lending-2026-07-30",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 56,
+     "listed": "GDXG",
+     "symbol": "GDXG",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 60,
+     "listed": "MGTN",
+     "symbol": "MGTN",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 61,
+     "listed": "XLRSR",
+     "symbol": "XLRSR",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 178,
+     "listed": "AVB",
+     "symbol": "AVB",
+     "status": "merged",
+     "why": "AvalonBay Communities, Inc. merged into Vivmark Residential (VMRK) on 2026-08-17 - 2.793 Vivmark shares per AvalonBay share; merger of equals with Equity Residential; VMRK trades from 2026-08-18",
+     "suggest": "change the line to VMRK",
+     "source": "https://www.goodwinlaw.com/en/news-and-events/news/2026/08/announcements-realestate-ma-goodwin-advises-avalonbay-70-billion-merger-equity-residential",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 193,
+     "listed": "EA",
+     "symbol": "EA",
+     "status": "acquired",
+     "why": "Electronic Arts Inc. was acquired by PIF, Silver Lake and Affinity Partners on 2026-08-04 - $210 in cash per share; taken private; delisted from Nasdaq",
+     "suggest": "remove the line",
+     "source": "https://www.ea.com/ar/news/ea-announces-completion-of-acquisition",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 221,
+     "listed": "WBD",
+     "symbol": "WBD",
+     "status": "acquired",
+     "why": "Warner Bros. Discovery, Inc. was acquired by Skydance Corporation (formerly Paramount Skydance) (SKYD) on 2026-10-06; WBD stopped trading when the merger closed",
+     "suggest": "remove the line (Skydance Corporation (formerly Paramount Skydance) trades as SKYD)",
+     "source": "https://www.shacknews.com/article/150919/paramount-warner-bros-discovery-wb-games-skydance-skyd",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 235,
+     "listed": "HES",
+     "symbol": "HES",
+     "status": "acquired",
+     "why": "Hess Corporation was acquired by Chevron (CVX) on 2025-07-18 (general knowledge - not checked on the web)",
+     "suggest": "remove the line (Chevron is CVX, already in TRAPP2)",
+     "source": null,
+     "checked": null
+    }
+   ]
+  },
+  "TRAPP2-1": {
+   "listed": 264,
+   "flagged": 26,
+   "byStatus": {
+    "unknown": 13,
+    "form": 9,
+    "expired": 4
+   },
+   "lines": [
+    {
+     "line": 36,
+     "listed": "^IPSA",
+     "symbol": "^IPSA",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 42,
+     "listed": "^MERV",
+     "symbol": "^MERV",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 68,
+     "listed": "043220.KS",
+     "symbol": "043220.KS",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 85,
+     "listed": "5930.KS",
+     "symbol": "5930.KS",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 86,
+     "listed": "6000438.SS",
+     "symbol": "6000438.SS",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 108,
+     "listed": "BTC1!",
+     "symbol": "BTC1!",
+     "status": "form",
+     "why": "BTC1! is TradingView's continuous future - the price sources' symbol is BTC=F",
+     "suggest": "change the line to BTC=F",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 109,
+     "listed": "BULL260522C00001500",
+     "symbol": "BULL260522C00001500",
+     "status": "expired",
+     "why": "BULL260522C00001500 is an option that expired 2026-05-22",
+     "suggest": "remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 116,
+     "listed": "CL1!",
+     "symbol": "CL1!",
+     "status": "form",
+     "why": "CL1! is TradingView's continuous future - the price sources' symbol is CL=F",
+     "suggest": "change the line to CL=F (it is already priced - or remove the line)",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 130,
+     "listed": "ES1!",
+     "symbol": "ES1!",
+     "status": "form",
+     "why": "ES1! is TradingView's continuous future - the price sources' symbol is ES=F",
+     "suggest": "change the line to ES=F (it is already priced - or remove the line)",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 134,
+     "listed": "EURBGP=X",
+     "symbol": "EURBGP=X",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 141,
+     "listed": "EURXHF=X",
+     "symbol": "EURXHF=X",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 167,
+     "listed": "IMST",
+     "symbol": "IMST",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 179,
+     "listed": "LBS=F",
+     "symbol": "LBS=F",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 186,
+     "listed": "MOEX.ME",
+     "symbol": "MOEX.ME",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 188,
+     "listed": "MVIS260522C00002000",
+     "symbol": "MVIS260522C00002000",
+     "status": "expired",
+     "why": "MVIS260522C00002000 is an option that expired 2026-05-22",
+     "suggest": "remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 191,
+     "listed": "NDX",
+     "symbol": "NDX",
+     "status": "form",
+     "why": "NDX is an index name - the price sources' symbol is ^NDX",
+     "suggest": "change the line to ^NDX",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 193,
+     "listed": "NG1!",
+     "symbol": "NG1!",
+     "status": "form",
+     "why": "NG1! is TradingView's continuous future - the price sources' symbol is NG=F",
+     "suggest": "change the line to NG=F (it is already priced - or remove the line)",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 195,
+     "listed": "NQ1!",
+     "symbol": "NQ1!",
+     "status": "form",
+     "why": "NQ1! is TradingView's continuous future - the price sources' symbol is NQ=F",
+     "suggest": "change the line to NQ=F (it is already priced - or remove the line)",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 202,
+     "listed": "PBRG",
+     "symbol": "PBRG",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 209,
+     "listed": "RTY1!",
+     "symbol": "RTY1!",
+     "status": "form",
+     "why": "RTY1! is TradingView's continuous future - the price sources' symbol is RTY=F",
+     "suggest": "change the line to RTY=F (it is already priced - or remove the line)",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 211,
+     "listed": "RUT",
+     "symbol": "RUT",
+     "status": "form",
+     "why": "RUT is an index name - the price sources' symbol is ^RUT",
+     "suggest": "change the line to ^RUT (it is already priced - or remove the line)",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 212,
+     "listed": "S261204C00800000",
+     "symbol": "S261204C00800000",
+     "status": "expired",
+     "why": "S261204C00800000 is an option that expired 2026-12-04",
+     "suggest": "remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 240,
+     "listed": "URKRW=X",
+     "symbol": "URKRW=X",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 267,
+     "listed": "XSP",
+     "symbol": "XSP",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 270,
+     "listed": "YM1!",
+     "symbol": "YM1!",
+     "status": "form",
+     "why": "YM1! is TradingView's continuous future - the price sources' symbol is YM=F",
+     "suggest": "change the line to YM=F (it is already priced - or remove the line)",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 282,
+     "listed": "ZSL260522C00001000",
+     "symbol": "ZSL260522C00001000",
+     "status": "expired",
+     "why": "ZSL260522C00001000 is an option that expired 2026-05-22",
+     "suggest": "remove the line",
+     "source": null,
+     "checked": null
+    }
+   ]
+  },
+  "TRAPP2-2": {
+   "listed": 241,
+   "flagged": 36,
+   "byStatus": {
+    "form": 3,
+    "acquired": 17,
+    "merged": 1,
+    "renamed": 6,
+    "unknown": 6,
+    "delisted": 2,
+    "elsewhere": 1
+   },
+   "lines": [
+    {
+     "line": 23,
+     "listed": "TOELY",
+     "symbol": "TOELY",
+     "status": "form",
+     "why": "TOELY isn't a symbol the price sources use - Tokyo Electron is 8035.T; no price source answers for this over-the-counter ADR; Tokyo Electron's main listing is 8035.T (Tokyo) (a suggestion - not checked)",
+     "suggest": "change the line to 8035.T",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 29,
+     "listed": "PXD",
+     "symbol": "PXD",
+     "status": "acquired",
+     "why": "Pioneer Natural Resources Company was acquired by ExxonMobil (XOM) on 2024-05-03 (general knowledge - not checked on the web)",
+     "suggest": "remove the line (ExxonMobil is XOM, already in TRAPP2)",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 39,
+     "listed": "LTHM",
+     "symbol": "LTHM",
+     "status": "merged",
+     "why": "Livent Corporation merged into Arcadium Lithium (ALTM) on 2024-01-04; Arcadium Lithium was itself acquired by Rio Tinto in 2025 - nothing to change the line to (general knowledge - not checked on the web)",
+     "suggest": "change the line to ALTM",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 45,
+     "listed": "BMWYY",
+     "symbol": "BMWYY",
+     "status": "form",
+     "why": "BMWYY isn't a symbol the price sources use - Bayerische Motoren Werke (BMW) is BMW.DE; no price source answers for this over-the-counter ADR; BMW's main listing is BMW.DE (Xetra) (a suggestion - not checked)",
+     "suggest": "change the line to BMW.DE",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 51,
+     "listed": "X",
+     "symbol": "X",
+     "status": "acquired",
+     "why": "United States Steel Corporation was acquired by Nippon Steel on 2025-06-18 (general knowledge - not checked on the web)",
+     "suggest": "remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 63,
+     "listed": "AXL",
+     "symbol": "AXL",
+     "status": "renamed",
+     "why": "American Axle & Manufacturing Holdings, Inc. (now Dauch Corporation) trades as DCH since 2026-02-05 (NYSE)",
+     "suggest": "change the line to DCH (DCH is already in TRAPP2-4 - or remove the line)",
+     "source": "https://www.automotiveworld.com/news/american-axle-changes-name-to-dauch-corporation/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 71,
+     "listed": "AACTLT",
+     "symbol": "AACTLT",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 81,
+     "listed": "CRTX",
+     "symbol": "CRTX",
+     "status": "renamed",
+     "why": "Cortexyme, Inc. (now Quince Therapeutics, Inc.) trades as QNCX since 2022-08-01 (Nasdaq)",
+     "suggest": "change the line to QNCX",
+     "source": "https://www.businesswire.com/news/home/20220727005263/en",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 83,
+     "listed": "WBA",
+     "symbol": "WBA",
+     "status": "acquired",
+     "why": "Walgreens Boots Alliance, Inc. was acquired by Sycamore Partners on 2025-08-28; taken private (general knowledge - not checked on the web)",
+     "suggest": "remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 89,
+     "listed": "CNHI",
+     "symbol": "CNHI",
+     "status": "renamed",
+     "why": "CNH Industrial N.V. trades as CNH since 2024-05-20 (NYSE)",
+     "suggest": "change the line to CNH (CNH is already in TRAPP2-4 - or remove the line)",
+     "source": "https://www.cnh.com/media/press_releases/2024/may/CNH-is-changing-its-NYSE-ticker-symbol-to-CNH-on-May-20",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 96,
+     "listed": "K",
+     "symbol": "K",
+     "status": "acquired",
+     "why": "Kellanova was acquired by Mars on 2025-12-11 (general knowledge - not checked on the web)",
+     "suggest": "remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 103,
+     "listed": "QRVO",
+     "symbol": "QRVO",
+     "status": "acquired",
+     "why": "Qorvo, Inc. was acquired by Skyworks Solutions (SWKS) on 2026-10-05 - $32.50 in cash plus 0.960 Skyworks shares per share; QRVO was halted before the open on 2026-10-05",
+     "suggest": "remove the line (Skyworks Solutions is SWKS, already in TRAPP2-2)",
+     "source": "https://www.yolegroup.com/industry-news/skyworks-completes-combination-with-qorvo-creating-a-global-rf-and-semiconductor-powerhouse/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 113,
+     "listed": "HAYN",
+     "symbol": "HAYN",
+     "status": "acquired",
+     "why": "Haynes International, Inc. was acquired by Acerinox (North American Stainless) on 2024-11-21 (general knowledge - not checked on the web)",
+     "suggest": "remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 119,
+     "listed": "L3HRS",
+     "symbol": "L3HRS",
+     "status": "form",
+     "why": "L3HRS isn't a symbol the price sources use - L3Harris Technologies is LHX; looks like a misspelling of L3Harris, which trades as LHX (a suggestion - not checked)",
+     "suggest": "change the line to LHX (LHX is already in TRAPP2-2 - or remove the line)",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 130,
+     "listed": "SQ",
+     "symbol": "SQ",
+     "status": "renamed",
+     "why": "Block, Inc. trades as XYZ since 2025-01-21 (NYSE)",
+     "suggest": "change the line to XYZ (XYZ is already in TRAPP2 - or remove the line)",
+     "source": "https://investors.block.xyz/investor-news/news-details/2025/Block-Announces-Ticker-Symbol-Change-to-XYZ-To-Report-Fourth-Quarter-Results/default.aspx",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 142,
+     "listed": "DISH",
+     "symbol": "DISH",
+     "status": "acquired",
+     "why": "DISH Network Corporation was acquired by EchoStar (SATS) on 2023-12-31 - 0.350877 EchoStar shares per DISH class A / C share",
+     "suggest": "remove the line (EchoStar trades as SATS)",
+     "source": "https://ir.echostar.com/node/18006/pdf",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 143,
+     "listed": "WFRBF",
+     "symbol": "WFRBF",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 149,
+     "listed": "MAXN",
+     "symbol": "MAXN",
+     "status": "delisted",
+     "why": "Maxeon Solar Technologies, Ltd.: Nasdaq suspended it on 2026-05-01; removed from listing 2026-10-12; suspended and moved to the over-the-counter market (judicial management); the Form 25-NSE removal took effect 2026-10-12",
+     "suggest": "remove the line",
+     "source": "https://www.sec.gov/Archives/edgar/data/0001796898/000135445726000941/maxndelistreason.txt",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 153,
+     "listed": "NOVA",
+     "symbol": "NOVA",
+     "status": "delisted",
+     "why": "Sunnova Energy International Inc.: NYSE suspended it on 2025-06; Chapter 11 in June 2025 (the month only) (general knowledge - not checked on the web)",
+     "suggest": "remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 161,
+     "listed": "BK",
+     "symbol": "BK",
+     "status": "renamed",
+     "why": "The Bank of New York Mellon Corporation (BNY) trades as BNY since 2026-05-21 (NYSE)",
+     "suggest": "change the line to BNY",
+     "source": "https://www.bny.com/corporate/global/en/about-us/newsroom/press-release/bny-announces-planned-change-of-stock-ticker-symbol-to-bny-130465.html",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 180,
+     "listed": "OHM",
+     "symbol": "OHM",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 188,
+     "listed": "RDFN",
+     "symbol": "RDFN",
+     "status": "acquired",
+     "why": "Redfin Corporation was acquired by Rocket Companies (RKT) on 2025-07-01 (general knowledge - not checked on the web)",
+     "suggest": "remove the line (Rocket Companies is RKT, already in TRAPP2)",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 193,
+     "listed": "CTLT",
+     "symbol": "CTLT",
+     "status": "acquired",
+     "why": "Catalent, Inc. was acquired by Novo Holdings on 2024-12-18 (general knowledge - not checked on the web)",
+     "suggest": "remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 207,
+     "listed": "CFLT",
+     "symbol": "CFLT",
+     "status": "acquired",
+     "why": "Confluent, Inc. was acquired by IBM (IBM) on 2026-03-17 - $31 in cash per share",
+     "suggest": "remove the line (IBM, already in TRAPP2)",
+     "source": "https://newsroom.ibm.com/2026-03-17-ibm-completes-acquisition-of-confluent,-making-real-time-data-the-engine-of-enterprise-ai-and-agents",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 210,
+     "listed": "HUGGZZX",
+     "symbol": "HUGGZZX",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 216,
+     "listed": "PSKY",
+     "symbol": "PSKY",
+     "status": "renamed",
+     "why": "Paramount Skydance Corporation trades as SKYD since 2026-10-06 (NYSE (moved from Nasdaq)); the Warner Bros. Discovery merger closed; the combined company is Skydance Corporation",
+     "suggest": "change the line to SKYD",
+     "source": "https://www.staradvertiser.com/2026/10/02/breaking-news/combined-paramount-and-warner-bros-discovery-to-be-named-skydance/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 218,
+     "listed": "UMG",
+     "symbol": "UMG",
+     "status": "elsewhere",
+     "why": "Universal Music Group N.V. has no US listing - it trades as UMG.AS; UMG put its US listing on hold; it trades in Amsterdam (UMG.AS)",
+     "suggest": "change the line to UMG.AS",
+     "source": "https://www.musicbusinessworldwide.com/umg-puts-us-listing-plans-on-hold/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 220,
+     "listed": "ROKU",
+     "symbol": "ROKU",
+     "status": "acquired",
+     "why": "Roku, Inc. was acquired by Fox Corporation (FOXA) on 2026-11-06; Roku shares stopped trading on Nasdaq the day the deal closed",
+     "suggest": "remove the line (Fox Corporation trades as FOXA)",
+     "source": "https://www.tikr.com/blog/roku-leaves-nasdaq-after-24-growth-as-its-founder-promises-to-stay-open-to-every-content-partner",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 227,
+     "listed": "IPG",
+     "symbol": "IPG",
+     "status": "acquired",
+     "why": "The Interpublic Group of Companies, Inc. was acquired by Omnicom (OMC) on 2025-11-26 (general knowledge - not checked on the web)",
+     "suggest": "remove the line (Omnicom is OMC, already in TRAPP2-2)",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 230,
+     "listed": "DKTA",
+     "symbol": "DKTA",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 231,
+     "listed": "CYBR",
+     "symbol": "CYBR",
+     "status": "acquired",
+     "why": "CyberArk Software Ltd. was acquired by Palo Alto Networks (PANW) on 2026-02-11 - $45 in cash plus 2.2005 Palo Alto Networks shares per share; Palo Alto Networks planned a Tel Aviv secondary listing under CYBR - not the old Nasdaq line",
+     "suggest": "remove the line (Palo Alto Networks is PANW, already in TRAPP2)",
+     "source": "https://investors.paloaltonetworks.com/news-releases/news-release-details/palo-alto-networks-completes-acquisition-cyberark-secure--ai-era",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 232,
+     "listed": "SPLK",
+     "symbol": "SPLK",
+     "status": "acquired",
+     "why": "Splunk Inc. was acquired by Cisco (CSCO) on 2024-03-18 (general knowledge - not checked on the web)",
+     "suggest": "remove the line (Cisco is CSCO, already in TRAPP2)",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 235,
+     "listed": "PFPT",
+     "symbol": "PFPT",
+     "status": "acquired",
+     "why": "Proofpoint, Inc. was acquired by Thoma Bravo on 2021-08-31; taken private (general knowledge - not checked on the web)",
+     "suggest": "remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 236,
+     "listed": "CRNS",
+     "symbol": "CRNS",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 240,
+     "listed": "KNBE",
+     "symbol": "KNBE",
+     "status": "acquired",
+     "why": "KnowBe4, Inc. was acquired by Vista Equity Partners on 2023-02-01; taken private (general knowledge - not checked on the web)",
+     "suggest": "remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 253,
+     "listed": "JNPR",
+     "symbol": "JNPR",
+     "status": "acquired",
+     "why": "Juniper Networks, Inc. was acquired by Hewlett Packard Enterprise (HPE) on 2025-07-02 (general knowledge - not checked on the web)",
+     "suggest": "remove the line (Hewlett Packard Enterprise is HPE, already in TRAPP2-4)",
+     "source": null,
+     "checked": null
+    }
+   ]
+  },
+  "TRAPP2-3": {
+   "listed": 252,
+   "flagged": 46,
+   "byStatus": {
+    "renamed": 10,
+    "acquired": 17,
+    "unknown": 10,
+    "reassigned": 2,
+    "form": 4,
+    "delisted": 3
+   },
+   "lines": [
+    {
+     "line": 39,
+     "listed": "AXL",
+     "symbol": "AXL",
+     "status": "renamed",
+     "why": "American Axle & Manufacturing Holdings, Inc. (now Dauch Corporation) trades as DCH since 2026-02-05 (NYSE)",
+     "suggest": "change the line to DCH (DCH is already in TRAPP2-4 - or remove the line)",
+     "source": "https://www.automotiveworld.com/news/american-axle-changes-name-to-dauch-corporation/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 56,
+     "listed": "CFLT",
+     "symbol": "CFLT",
+     "status": "acquired",
+     "why": "Confluent, Inc. was acquired by IBM (IBM) on 2026-03-17 - $31 in cash per share",
+     "suggest": "remove the line (IBM, already in TRAPP2)",
+     "source": "https://newsroom.ibm.com/2026-03-17-ibm-completes-acquisition-of-confluent,-making-real-time-data-the-engine-of-enterprise-ai-and-agents",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 58,
+     "listed": "CGBS",
+     "symbol": "CGBS",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 63,
+     "listed": "CMA",
+     "symbol": "CMA",
+     "status": "acquired",
+     "why": "Comerica Incorporated was acquired by Fifth Third Bancorp (FITB) on 2026-02-02 - 1.8663 Fifth Third shares per share; the merger closed 2026-02-01; CMA delisted from the NYSE before the open on 2026-02-02",
+     "suggest": "remove the line (Fifth Third Bancorp trades as FITB)",
+     "source": "https://www.nasdaq.com/press-release/fifth-third-completes-merger-comerica-become-9th-largest-us-bank-2026-02-02",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 64,
+     "listed": "CMPO",
+     "symbol": "CMPO",
+     "status": "renamed",
+     "why": "CompoSecure, Inc. (now GPGI, Inc.) trades as GPGI since 2026-01-23 (NYSE); after its combination with Husky Technologies",
+     "suggest": "change the line to GPGI (GPGI is already in TRAPP2-4 - or remove the line)",
+     "source": "https://www.barchart.com/story/news/37193875/gpgi-inc-completes-rebrand-and-starts-trading-as-gpgi-on-nyse",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 65,
+     "listed": "CNHI",
+     "symbol": "CNHI",
+     "status": "renamed",
+     "why": "CNH Industrial N.V. trades as CNH since 2024-05-20 (NYSE)",
+     "suggest": "change the line to CNH (CNH is already in TRAPP2-4 - or remove the line)",
+     "source": "https://www.cnh.com/media/press_releases/2024/may/CNH-is-changing-its-NYSE-ticker-symbol-to-CNH-on-May-20",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 70,
+     "listed": "CTLT",
+     "symbol": "CTLT",
+     "status": "acquired",
+     "why": "Catalent, Inc. was acquired by Novo Holdings on 2024-12-18 (general knowledge - not checked on the web)",
+     "suggest": "remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 71,
+     "listed": "CYBR",
+     "symbol": "CYBR",
+     "status": "acquired",
+     "why": "CyberArk Software Ltd. was acquired by Palo Alto Networks (PANW) on 2026-02-11 - $45 in cash plus 2.2005 Palo Alto Networks shares per share; Palo Alto Networks planned a Tel Aviv secondary listing under CYBR - not the old Nasdaq line",
+     "suggest": "remove the line (Palo Alto Networks is PANW, already in TRAPP2)",
+     "source": "https://investors.paloaltonetworks.com/news-releases/news-release-details/palo-alto-networks-completes-acquisition-cyberark-secure--ai-era",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 76,
+     "listed": "DOM",
+     "symbol": "DOM",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 96,
+     "listed": "FTEL",
+     "symbol": "FTEL",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 100,
+     "listed": "GOLD",
+     "symbol": "GOLD",
+     "status": "reassigned",
+     "why": "GOLD is Gold.com, Inc. since 2025-12-02 (it was AMRK); A-Mark Precious Metals renamed itself Gold.com and took the GOLD symbol at the open on 2025-12-02 (S&P Capital IQ lists the ticker change 12-03). Before that: Barrick Gold Corporation (now Barrick Mining Corporation) trades as B since 2025-05-09 (NYSE)",
+     "suggest": "keep GOLD only if you mean Gold.com, Inc.; Barrick Mining Corporation trades as B (already in TRAPP2-3)",
+     "source": "https://www.barchart.com/story/news/36407291/gold-com-to-begin-trading-on-the-new-york-stock-exchange-under-ticker-symbol-gold",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 102,
+     "listed": "GPS",
+     "symbol": "GPS",
+     "status": "renamed",
+     "why": "Gap Inc. trades as GAP since 2024-08-22 (NYSE)",
+     "suggest": "change the line to GAP (GAP is already in TRAPP2-4 - or remove the line)",
+     "source": "https://investors.gapinc.com/stock-information/default.aspx",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 107,
+     "listed": "HAYN",
+     "symbol": "HAYN",
+     "status": "acquired",
+     "why": "Haynes International, Inc. was acquired by Acerinox (North American Stainless) on 2024-11-21 (general knowledge - not checked on the web)",
+     "suggest": "remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 108,
+     "listed": "HEIA",
+     "symbol": "HEIA",
+     "status": "form",
+     "why": "HEIA isn't a symbol the price sources use - Heineken N.V. (Euronext Amsterdam) is HEIA.AS; an Amsterdam listing needs its exchange suffix (a suggestion - not checked)",
+     "suggest": "change the line to HEIA.AS",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 120,
+     "listed": "IPG",
+     "symbol": "IPG",
+     "status": "acquired",
+     "why": "The Interpublic Group of Companies, Inc. was acquired by Omnicom (OMC) on 2025-11-26 (general knowledge - not checked on the web)",
+     "suggest": "remove the line (Omnicom is OMC, already in TRAPP2-2)",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 126,
+     "listed": "JFBR",
+     "symbol": "JFBR",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 127,
+     "listed": "JNPR",
+     "symbol": "JNPR",
+     "status": "acquired",
+     "why": "Juniper Networks, Inc. was acquired by Hewlett Packard Enterprise (HPE) on 2025-07-02 (general knowledge - not checked on the web)",
+     "suggest": "remove the line (Hewlett Packard Enterprise is HPE, already in TRAPP2-4)",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 129,
+     "listed": "K",
+     "symbol": "K",
+     "status": "acquired",
+     "why": "Kellanova was acquired by Mars on 2025-12-11 (general knowledge - not checked on the web)",
+     "suggest": "remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 132,
+     "listed": "KNBE",
+     "symbol": "KNBE",
+     "status": "acquired",
+     "why": "KnowBe4, Inc. was acquired by Vista Equity Partners on 2023-02-01; taken private (general knowledge - not checked on the web)",
+     "suggest": "remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 136,
+     "listed": "L3HRS",
+     "symbol": "L3HRS",
+     "status": "form",
+     "why": "L3HRS isn't a symbol the price sources use - L3Harris Technologies is LHX; looks like a misspelling of L3Harris, which trades as LHX (a suggestion - not checked)",
+     "suggest": "change the line to LHX (LHX is already in TRAPP2-2 - or remove the line)",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 139,
+     "listed": "LAZR",
+     "symbol": "LAZR",
+     "status": "reassigned",
+     "why": "LAZR is Tema Photonics & Optical ETF (ETF) since 2026-06-30; a new ETF, not Luminar. Before that: Luminar Technologies, Inc.: Nasdaq suspended it on 2025-12-24, then over the counter as LAZRQ; removed from listing 2026-02-02; Chapter 11 filed 2025-12-15; Nasdaq suspended the stock 2025-12-24 (OTC Pink as LAZRQ); the Form 25-NSE removal took effect 2026-02-02",
+     "suggest": "keep LAZR only if you mean Tema Photonics & Optical ETF; Luminar Technologies, Inc. no longer trades under LAZR",
+     "source": "https://etfgi.com/node/28823",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 140,
+     "listed": "LDTC",
+     "symbol": "LDTC",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 141,
+     "listed": "LENB",
+     "symbol": "LENB",
+     "status": "form",
+     "why": "LENB isn't a symbol the price sources use - Lennar class B is LEN-B; the class needs its separator (LEN.B or LEN-B) (a suggestion - not checked)",
+     "suggest": "change the line to LEN-B (LEN-B is already in TRAPP2-4 - or remove the line)",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 149,
+     "listed": "MAERSK-N.CO",
+     "symbol": "MAERSK-N.CO",
+     "status": "form",
+     "why": "MAERSK-N.CO isn't a symbol the price sources use - A.P. Moller - Maersk (Copenhagen) is MAERSK-B.CO; Maersk lists A and B shares (MAERSK-A.CO / MAERSK-B.CO); there is no N class (a suggestion - not checked)",
+     "suggest": "change the line to MAERSK-B.CO",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 155,
+     "listed": "MNMD",
+     "symbol": "MNMD",
+     "status": "renamed",
+     "why": "Mind Medicine (MindMed) Inc. (now Definium Therapeutics, Inc.) trades as DFTX since 2026-01-15 (Nasdaq)",
+     "suggest": "change the line to DFTX",
+     "source": "https://www.businesswire.com/news/home/20260113531574/en",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 156,
+     "listed": "MODG",
+     "symbol": "MODG",
+     "status": "renamed",
+     "why": "Topgolf Callaway Brands Corp. (now Callaway Golf Company) trades as CALY since 2026-01-16 (NYSE)",
+     "suggest": "change the line to CALY (CALY is already in TRAPP2-4 - or remove the line)",
+     "source": "https://www.miaxglobal.com/sites/default/files/alert-files/MODG_Symbol_Change_58188.pdf",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 157,
+     "listed": "MPW",
+     "symbol": "MPW",
+     "status": "renamed",
+     "why": "Medical Properties Trust, Inc. trades as MPT since 2026-02-02 (NYSE)",
+     "suggest": "change the line to MPT (MPT is already in TRAPP2-4 - or remove the line)",
+     "source": "https://www.businesswire.com/news/home/20260116917105/en/Medical-Properties-Trust-Issues-Letter-to-Shareholders-Regarding-Branding-Refresh/",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 164,
+     "listed": "NC.PA",
+     "symbol": "NC.PA",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 165,
+     "listed": "NDB",
+     "symbol": "NDB",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 167,
+     "listed": "NGD",
+     "symbol": "NGD",
+     "status": "acquired",
+     "why": "New Gold Inc. was acquired by Coeur Mining (CDE) on 2026-03-19 - 0.4959 Coeur shares per share; delisted from the NYSE American and the TSX",
+     "suggest": "remove the line (Coeur Mining is CDE, already in TRAPP2-4)",
+     "source": "https://www.businesswire.com/news/home/20260319300092/en",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 168,
+     "listed": "NGNI",
+     "symbol": "NGNI",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 171,
+     "listed": "NOVA",
+     "symbol": "NOVA",
+     "status": "delisted",
+     "why": "Sunnova Energy International Inc.: NYSE suspended it on 2025-06; Chapter 11 in June 2025 (the month only) (general knowledge - not checked on the web)",
+     "suggest": "remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 181,
+     "listed": "OLPX",
+     "symbol": "OLPX",
+     "status": "acquired",
+     "why": "Olaplex Holdings, Inc. was acquired by Henkel on 2026-07-07 - $2.06 in cash per share",
+     "suggest": "remove the line",
+     "source": "https://www.nasdaqtrader.com/TraderNews.aspx?id=ECA2026-467",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 182,
+     "listed": "OMGA",
+     "symbol": "OMGA",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 193,
+     "listed": "PFPT",
+     "symbol": "PFPT",
+     "status": "acquired",
+     "why": "Proofpoint, Inc. was acquired by Thoma Bravo on 2021-08-31; taken private (general knowledge - not checked on the web)",
+     "suggest": "remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 206,
+     "listed": "RDFN",
+     "symbol": "RDFN",
+     "status": "acquired",
+     "why": "Redfin Corporation was acquired by Rocket Companies (RKT) on 2025-07-01 (general knowledge - not checked on the web)",
+     "suggest": "remove the line (Rocket Companies is RKT, already in TRAPP2)",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 218,
+     "listed": "SAVA",
+     "symbol": "SAVA",
+     "status": "renamed",
+     "why": "Cassava Sciences, Inc. (now Filana Therapeutics, Inc.) trades as FLNA since 2026-03-11 (Nasdaq)",
+     "suggest": "change the line to FLNA",
+     "source": "https://www.nasdaq.com/press-release/cassava-sciences-announces-name-change-filana-therapeutics-inc-2026-03-10",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 219,
+     "listed": "SAVE",
+     "symbol": "SAVE",
+     "status": "delisted",
+     "why": "Spirit Airlines, Inc.: NYSE suspended it on 2024-11-18, then over the counter as SAVEQ; Chapter 11, old shares cancelled; the reorganized company listed as FLYY (NYSE American) in 2025 and was suspended again 2025-09-02 (a second Chapter 11)",
+     "suggest": "remove the line (it trades over the counter as SAVEQ, which the books' price sources don't carry)",
+     "source": "https://ir.theice.com/press/news-details/2024/NYSE-to-Commence-Delisting-Proceedings-Against-Spirit-Airlines-Inc.-SAVE/default.aspx",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 234,
+     "listed": "SPLK",
+     "symbol": "SPLK",
+     "status": "acquired",
+     "why": "Splunk Inc. was acquired by Cisco (CSCO) on 2024-03-18 (general knowledge - not checked on the web)",
+     "suggest": "remove the line (Cisco is CSCO, already in TRAPP2)",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 236,
+     "listed": "SQ",
+     "symbol": "SQ",
+     "status": "renamed",
+     "why": "Block, Inc. trades as XYZ since 2025-01-21 (NYSE)",
+     "suggest": "change the line to XYZ (XYZ is already in TRAPP2 - or remove the line)",
+     "source": "https://investors.block.xyz/investor-news/news-details/2025/Block-Announces-Ticker-Symbol-Change-to-XYZ-To-Report-Fourth-Quarter-Results/default.aspx",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 252,
+     "listed": "VERB",
+     "symbol": "VERB",
+     "status": "renamed",
+     "why": "Verb Technology Company, Inc. (now TON Strategy Company) trades as TONX since 2025-09-02 (Nasdaq)",
+     "suggest": "change the line to TONX",
+     "source": "https://www.stocktitan.net/sec-filings/VERB/8-k-verb-technology-company-inc-reports-material-event-17fa8b34b86f.html",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 256,
+     "listed": "VTLE",
+     "symbol": "VTLE",
+     "status": "acquired",
+     "why": "Vital Energy, Inc. was acquired by Crescent Energy (CRGY) on 2025-12-15 - 1.9062 Crescent shares per share",
+     "suggest": "remove the line (Crescent Energy is CRGY, already in TRAPP2-4)",
+     "source": "https://worldoil.com/news/2025/12/15/crescent-finalizes-vital-energy-deal-becoming-top-ten-liquids-weighted-u-s-operator",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": 258,
+     "listed": "WBA",
+     "symbol": "WBA",
+     "status": "acquired",
+     "why": "Walgreens Boots Alliance, Inc. was acquired by Sycamore Partners on 2025-08-28; taken private (general knowledge - not checked on the web)",
+     "suggest": "remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 265,
+     "listed": "X",
+     "symbol": "X",
+     "status": "acquired",
+     "why": "United States Steel Corporation was acquired by Nippon Steel on 2025-06-18 (general knowledge - not checked on the web)",
+     "suggest": "remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 266,
+     "listed": "XLX",
+     "symbol": "XLX",
+     "status": "unknown",
+     "why": "no book prices it and the SEC's ticker list doesn't have it - no record here of what happened to it",
+     "suggest": "check the symbol, or remove the line",
+     "source": null,
+     "checked": null
+    },
+    {
+     "line": 273,
+     "listed": "ZYXI",
+     "symbol": "ZYXI",
+     "status": "delisted",
+     "why": "Zynex, Inc.: Nasdaq suspended it on 2025-12-24, then over the counter as ZYXIQ; removed from listing 2026-02-02; Chapter 11; the Form 25 was filed 2026-01-23",
+     "suggest": "remove the line (it trades over the counter as ZYXIQ, which the books' price sources don't carry)",
+     "source": "https://www.sec.gov/Archives/edgar/data/846475/000110465926009241/zyxi-20260129x8k.htm",
+     "checked": "2026-12-23"
+    }
+   ]
+  },
+  "TRAPP2-4": {
+   "listed": 1577,
+   "flagged": 0,
+   "byStatus": {},
+   "lines": []
+  }
+ }
+}

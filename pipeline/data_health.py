@@ -250,7 +250,7 @@ def dark_books(out, prev=None, now=None, probe=None, why=None):
             repos.append(repo)
     cand = {}
     for repo in repos:
-        rows = [r for r in out if r.get("repo") == repo]
+        rows = [r for r in out if r.get("repo") == repo and not r.get("provenance")]   # z273: not the feeds row
         if rows and all(r.get("status") == "missing" and r.get("http") in GONE for r in rows):
             cand[repo] = rows
     if not cand:
@@ -404,6 +404,76 @@ CREDIT_NOTE = ("GitHub starts this 0730 ET job hours late (it usually commits by
                "Credit (bonds + CDS): running = wait · red = open the failed step · none today = Run workflow")
 
 
+FEED_PATH = "data/intraday/feeds.json"      # z273: TRAPP2-CORE feeds.py - what served each pass's quotes / 5-minute bars
+
+
+def _plan_text(a):
+    if not isinstance(a, dict) or not a.get("plan"):
+        return ""
+    if a.get("sipDelayMin") == 0 and a.get("latest") == "sip":
+        return f"Alpaca {a['plan']}: SIP real time"
+    return f"Alpaca {a['plan']}: SIP to {a.get('sipDelayMin')} min ago + {str(a.get('latest') or 'iex').upper()} since"
+
+
+def feed_rows(now, now_et, fetch_fn=None):
+    """z273 (#23 adapters): one row per book - which sources priced its last pass (quotes, 5-minute bars), the Alpaca
+    plan, and whether the fallback carried it. Fresh by the newest input's 'at' on the intraday rule. A fresh record whose
+    first source served none of the names it could (Alpaca down -> Yahoo for every US name) or answered with an error is
+    flagged 'watch' (the Market Wrap shows it); an old fallback is just a stale row. No record yet (a book before its
+    first pass with TRAPP2-CORE z273) is notDue, not missing."""
+    fetch_fn = fetch_fn or fetch
+    lim = limit_minutes("intraday", now_et)
+    rows = []
+    for b in BOOKS:
+        row = {"name": f"{b} quote sources", "repo": b, "path": FEED_PATH, "feedsBot": False, "rule": "intraday",
+               "maxMinutes": lim, "provenance": True}          # a record about the book, not one of its inputs
+        try:
+            doc = fetch_fn(b, FEED_PATH)
+        except Exception as e:                           # noqa: BLE001
+            if isinstance(e, urllib.error.HTTPError):
+                row["http"] = e.code
+            if getattr(e, "code", None) == 404:
+                row.update(status="notDue", note="no record yet - every pass writes it from TRAPP2-CORE z273 on")
+            else:
+                row.update(status="unknown", note=str(e)[:120])
+            rows.append(row)
+            continue
+        ins = (doc or {}).get("inputs") if isinstance(doc, dict) else None
+        ins = ins if isinstance(ins, dict) else {}
+        stamps = [parse(v.get("at")) for v in ins.values() if isinstance(v, dict)]
+        stamps = [t for t in stamps if t]
+        if not stamps:
+            row.update(status="unknown", note="no inputs recorded")
+            rows.append(row)
+            continue
+        ts = max(stamps)
+        age = (now - ts).total_seconds() / 60
+        row.update(updated=ts.strftime("%Y-%m-%dT%H:%M:%SZ"), ageMinutes=round(age))
+        row["status"] = "notDue" if lim is None else ("ok" if age <= lim else "stale")
+        parts, watch = [], []
+        for kind in ("quotes", "bars"):
+            v = ins.get(kind)
+            if not isinstance(v, dict):
+                continue
+            served = " · ".join(f"{k} {n}" for k, n in (v.get("served") or {}).items()) or "none"
+            plan = _plan_text((v.get("providers") or {}).get("alpaca"))
+            note = (v.get("notes") or {}).get("alpaca")
+            parts.append(f"{kind}: {served}" + (f" ({plan})" if plan and not note else f" (Alpaca: {note})" if note else "")
+                         + (f", {v['missing']} not priced" if v.get("missing") else ""))
+            order = v.get("order") or []
+            errs = v.get("errors") or {}
+            if v.get("fellBack") and order:
+                watch.append(f"{kind}: {order[0]} served none of the {v.get('eligibleFirst')} names it could - "
+                             + " / ".join(order[1:]) + " carried the pass" + (f" ({errs.get(order[0])})" if errs.get(order[0]) else ""))
+            elif errs:
+                watch.append(f"{kind}: " + "; ".join(f"{k} answered {e}" for k, e in errs.items()))
+        row["note"] = "; ".join(parts)
+        if watch and row["status"] == "ok":
+            row.update(watch=True, watchWhy="; ".join(watch))
+        rows.append(row)
+    return rows
+
+
 def limit_minutes(rule, now_et):
     """How old a file may be right now, or None when it isn't due (market closed)."""
     sess = session(now_et)
@@ -452,6 +522,7 @@ def main():
             if isinstance(e, urllib.error.HTTPError):
                 row["http"] = e.code                      # z259: 404 / 403 / 451 = not there; else the network
         out.append(row)
+    out += feed_rows(now, now_et)                        # z273: which source priced each book's last pass
     sb = supabase_live_check(now, now_et)
     if sb:
         out.append(sb)

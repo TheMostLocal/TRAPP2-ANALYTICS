@@ -696,7 +696,7 @@ def test_z268_symbol_registry_cards_in_review():
     fx = fixture_set()
     fx[("TRAPP2-ANALYTICS", "data/symbols/registry.json")] = reg
     doc = mw.build(_src(fx), datetime(2026, 12, 11, 15, 30, tzinfo=timezone.utc))
-    assert a["id"] in [x["id"] for x in doc["_feed"]["items"]] and doc["build"] == "z268"
+    assert a["id"] in [x["id"] for x in doc["_feed"]["items"]] and doc["build"] >= "z268"
     assert "lists.symbols" in _ids(doc)
 
 
@@ -714,3 +714,25 @@ if __name__ == "__main__":                       # plain-python runner (the work
             traceback.print_exc(limit=3)
     print(f"\n{ok} passed, {fail} failed")
     sys.exit(1 if fail else 0)
+
+
+def test_z273_a_pass_the_fallback_carried_is_a_watch_card():
+    """#23 adapters: Data Health's 'TRAPP2-2 quote sources' row is fresh (ok) but flagged watch - Alpaca served none of the
+    US names it could and Yahoo carried the pass. One watch card per book; a stale row is not also a watch card."""
+    now = datetime(2026, 12, 11, 15, 30, tzinfo=timezone.utc)
+    fx = fixture_set()
+    h = fx[("TRAPP2-ANALYTICS", "data/health.json")]
+    h["checks"] = [{"name": "TRAPP2-2 quote sources", "repo": "TRAPP2-2", "path": "data/intraday/feeds.json", "status": "ok",
+                    "rule": "intraday", "watch": True,
+                    "watchWhy": "quotes: alpaca served none of the 412 names it could - yahoo carried the pass (RuntimeError: HTTP 503)",
+                    "note": "quotes: alpaca 0 · yahoo 458"},
+                   {"name": "TRAPP2-3 quote sources", "repo": "TRAPP2-3", "path": "data/intraday/feeds.json", "status": "stale",
+                    "rule": "intraday", "watch": True, "watchWhy": "old"}] + h["checks"]
+    doc = mw.build(_src(fx), now)
+    c = _ids(doc)
+    w = c["health.feeds.TRAPP2-2"]
+    assert w["sev"] == "watch" and w["area"] == "Inputs", w
+    assert w["title"] == "Data Health: TRAPP2-2 quote sources - the fallback carried the last pass", w["title"]
+    assert "HTTP 503" in w["detail"] and "feeds.json" in w["fix"]
+    assert "health.feeds.TRAPP2-3" not in c
+    assert doc["build"] >= "z273", doc["build"]

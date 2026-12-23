@@ -291,9 +291,68 @@ class Books(unittest.TestCase):
                       doc["checks"][0]["note"])
         self.assertEqual(doc["summary"]["missing"], 3)                         # the whole-book row + its two files
         self.assertIn("TRAPP2-2 - the whole book", doc["botInputsDown"])
-        self.assertEqual([c["http"] for c in doc["checks"] if c["repo"] == "TRAPP2-2" and c["rule"] != "book"], [404, 404])
+        self.assertEqual([c["http"] for c in doc["checks"] if c["repo"] == "TRAPP2-2" and c["rule"] != "book"
+                          and not c.get("provenance")], [404, 404])
+        feeds = [c for c in doc["checks"] if c["repo"] == "TRAPP2-2" and c.get("provenance")]   # z273: its feeds row
+        self.assertEqual([(c["status"], c["book"]) for c in feeds], [("notDue", "dark")])
         self.assertIn("::error title=Data health - TRAPP2-2 unreadable::every file this loop reads from TRAPP2-2 is missing (2) "
                       "since 12-22 16:19 ET, check 2 in a row - GitHub has disabled the repo", buf.getvalue())
+
+
+
+class TestFeedRows(unittest.TestCase):
+    """z273 (#23 adapters): which source priced each book's last pass, and the fallback flagged."""
+    NOW = datetime(2026, 12, 23, 15, 0, tzinfo=timezone.utc)                # 1000 ET, regular session
+
+    def rec(self, at="2026-12-23T14:52:00Z", **q):
+        base = {"at": at, "order": ["alpaca", "yahoo"], "served": {"alpaca": 412, "yahoo": 46}, "wanted": 460,
+                "missing": 2, "eligibleFirst": 414, "fellBack": False, "errors": {}, "notes": {},
+                "providers": {"alpaca": {"plan": "free", "sipDelayMin": 16, "latest": "iex"}, "yahoo": {}}}
+        base.update(q)
+        return {"inputs": {"quotes": base, "bars": dict(base, served={"alpaca": 380, "yahoo": 60}, missing=0)}}
+
+    def run_rows(self, docs, now=None):
+        import urllib.error
+
+        def fetch(repo, path):
+            self.assertEqual(path, "data/intraday/feeds.json")
+            d = docs.get(repo)
+            if d is None:
+                raise urllib.error.HTTPError(path, 404, "Not Found", {}, None)
+            return d
+        now = now or self.NOW
+        return {r["repo"]: r for r in dh.feed_rows(now, now.astimezone(ZoneInfo("America/New_York")), fetch_fn=fetch)}
+
+    def test_a_normal_pass(self):
+        r = self.run_rows({"TRAPP2": self.rec()})["TRAPP2"]
+        self.assertEqual((r["status"], r["ageMinutes"], r.get("watch")), ("ok", 8, None))
+        self.assertEqual(r["note"], "quotes: alpaca 412 · yahoo 46 (Alpaca free: SIP to 16 min ago + IEX since), 2 not priced; "
+                                    "bars: alpaca 380 · yahoo 60 (Alpaca free: SIP to 16 min ago + IEX since)")
+
+    def test_no_record_yet_is_not_due(self):
+        rows = self.run_rows({})
+        self.assertEqual(sorted(rows), sorted(dh.BOOKS))
+        self.assertTrue(all(r["status"] == "notDue" and r["http"] == 404 for r in rows.values()))
+
+    def test_the_fallback_carried_it_is_watch(self):
+        r = self.run_rows({"TRAPP2-2": self.rec(served={"alpaca": 0, "yahoo": 458}, fellBack=True,
+                                                errors={"alpaca": "RuntimeError: HTTP 503"})})["TRAPP2-2"]
+        self.assertEqual((r["status"], r["watch"]), ("ok", True))
+        self.assertIn("alpaca served none of the 414 names it could - yahoo carried the pass (RuntimeError: HTTP 503)", r["watchWhy"])
+
+    def test_an_old_fallback_is_only_stale(self):
+        r = self.run_rows({"TRAPP2-3": self.rec(at="2026-12-23T13:00:00Z", fellBack=True)})["TRAPP2-3"]
+        self.assertEqual((r["status"], r.get("watch")), ("stale", None))
+
+    def test_closed_market_not_due_and_keys_note(self):
+        sat = datetime(2026, 12, 26, 15, 0, tzinfo=timezone.utc)
+        r = self.run_rows({"TRAPP2-4": self.rec(notes={"alpaca": "keys not set"}, served={"alpaca": 0, "yahoo": 460})}, now=sat)["TRAPP2-4"]
+        self.assertEqual(r["status"], "notDue")
+        self.assertIn("(Alpaca: keys not set)", r["note"])
+
+    def test_paid_plan_reads_real_time(self):
+        r = self.run_rows({"TRAPP2": self.rec(providers={"alpaca": {"plan": "sip", "sipDelayMin": 0, "latest": "sip"}})})["TRAPP2"]
+        self.assertIn("(Alpaca sip: SIP real time)", r["note"])
 
 
 if __name__ == "__main__":

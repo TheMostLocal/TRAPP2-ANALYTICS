@@ -94,7 +94,7 @@ if os.environ.get("WRAP_OFFLINE") != "1":
     except Exception:                             # noqa: BLE001 - GitHub only
         t21_mirror = None
 
-BUILD = "z268"                    # z268: the symbol registry's per-book tickers.txt cards (data/symbols/registry.json) in Review + the report line; z265: the SEC leadership's same-person questions (data/sec/same_person/open.json) in Review; z259: a whole book missing is one card (Data Health booksDown); z250: no negative zero ("-0 bp"); z239 before
+BUILD = "z273"                    # z273: a book's quote sources row flagged watch (the fallback carried its last pass) is a Market Wrap card; z268: the symbol registry's per-book tickers.txt cards (data/symbols/registry.json) in Review + the report line; z265: the SEC leadership's same-person questions (data/sec/same_person/open.json) in Review; z259: a whole book missing is one card (Data Health booksDown); z250: no negative zero ("-0 bp"); z239 before
 SCHEMA = "valuatio-market-wrap/v1"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -1302,6 +1302,13 @@ def build_checks(now, S, state, tl, th, health, mk, periods, macro, quad, cert, 
                            f"Data Health: {x.get('name')} ({x.get('repo')}) {x.get('status')}"
                            + (f" - {x.get('ageMinutes')} min old, limit {x.get('maxMinutes')}" if x.get("ageMinutes") is not None else ""),
                            str(x.get("note") or x.get("why") or ""), feedsBot=x.get("feedsBot")))
+        for x in health.get("checks") or []:                 # z273: a fresh pass the fallback source carried
+            if isinstance(x, dict) and x.get("watch") and x.get("status") == "ok":
+                out.append(chk("health.feeds." + str(x.get("repo")), "watch", "Inputs",
+                               f"Data Health: {x.get('name')} - the fallback carried the last pass",
+                               str(x.get("watchWhy") or x.get("note") or ""),
+                               fix="TRAPP2-CORE pipeline/feeds.json is the switch (an input's order, the Alpaca plan); "
+                                   "the book's data/intraday/feeds.json says what served what"))
         s = health.get("summary") or {}
         if not bad:
             out.append(chk("health", "ok", "Inputs", f"Data Health: {s.get('ok', 0)} fresh, {s.get('notDue', 0)} not due, 0 stale",

@@ -219,8 +219,108 @@ with _tf.TemporaryDirectory() as td:
     Path(td, "holders").mkdir()
     Path(td, "holders", "decisions.json").write_text(_json.dumps({"decisions": {"TSL": {key: {"answer": "yes"}}}}))
     b = ms.build(TODAY, sec_dir=td)
-    check("build reads Review's answers", b["scores"]["TSL"]["score"] == 66 and b["build"] == "z276", b["scores"]["TSL"])
+    check("build reads Review's answers", b["scores"]["TSL"]["score"] == 66 and b["build"] >= "z276", b["scores"]["TSL"])
     n = ms.write_questions(b, Path(td, "holders", "open.json"))
     check("no question once answered", n == 0 and _json.loads(Path(td, "holders", "open.json").read_text())["items"] == [])
+
+# ------------------------------------------------------------------------------------------------------------- z277
+# The 5.02's pay sentences (sec_more.pay_502 -> doc.k502Pay) and the guarded conduct check, on NVIDIA's real 8-Ks
+# (tests/test_sec_more.py: K1111, K1122 and K1207_REAL - the 12-09 5.02(e) as it reads on EDGAR).
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sec_more as sm  # noqa: E402
+from test_sec_more import K1111, K1122, K1207_REAL  # noqa: E402
+
+A11, A22, A07 = "0001045810-26-000082", "0001045810-26-000090", "0001045810-26-000100"
+ev11 = [dict(e, acc=A11, filed="2026-11-12", eventDate="2026-11-11") for e in
+        sm.parse_502(sm.html_text(K1111), filed="2026-11-12", acc=A11, event_date="2026-11-11", company="NVIDIA")[0]]
+ev22 = [dict(e, acc=A22, filed="2026-11-23", eventDate="2026-11-22") for e in
+        sm.parse_502(sm.html_text(K1122), filed="2026-11-23", acc=A22, event_date="2026-11-22", company="NVIDIA")[0]]
+pay07 = [dict(p, acc=A07, filed="2026-12-09", eventDate="2026-12-07") for p in sm.pay_502(sm.html_text(K1207_REAL))]
+nv = {"ticker": "NVDA", "cik": 1045810, "events": [], "insiderTx": [], "k502Seen": {A11: "2026-11-12", A22: "2026-11-23", A07: "2026-12-09"},
+      "k502": ev11 + ev22, "k502Pay": pay07, "k502PaySeen": {A11: "2026-11-12", A22: "2026-11-23", A07: "2026-12-09"}}
+r = ms.score_company(nv, TODAY)
+by = {}
+for x in r["reasons"]:
+    by.setdefault(x["kind"], []).append(x)
+con = by.get("conduct") or []
+check("z277 NVDA: the 5.02(e)'s conduct is scored", len(con) == 1 and con[0]["pts"] == -20 and con[0]["date"] == "2026-12-07"
+      and "due to his violations of the Company’s Code of Conduct" in con[0]["text"]
+      and con[0]["url"].endswith("/000104581026000100/0001045810-26-000100-index.htm"), con)
+acc_ = by.get("accountability") or []
+check("z277 NVDA: accountability - the board cut his pay", len(acc_) == 1 and acc_[0]["pts"] == 3
+      and acc_[0]["text"].startswith("the board cut the officer's pay after the conduct / restatement on file")
+      and "reduce his annual base salary to $1" in acc_[0]["text"], acc_)
+pay = by.get("pay") or []
+check("z277 NVDA: retention money after the CEO's departure", [x["pts"] for x in pay if x["pts"]] == [-3]
+      and any(x["text"].startswith("retention money within 180 days of Jen-Hsun Huang's departure") for x in pay), pay)
+check("z277 NVDA: the forfeiture is shown beside the conduct, 0 points",
+      any(x["pts"] == 0 and "Mr. Huang forfeited all equity awards" in x["text"] for x in pay), pay)
+check("z277 NVDA: the score", r["score"] == 60 - 8 - 6 - 3 - 20 + 3 - 3 and r["label"] == "poor", (r["score"], r["reasons"]))
+# without k502Pay (before z277) the same record never saw the conduct, the pay cut or the retention money
+r0 = ms.score_company(dict(nv, k502Pay=[], k502PaySeen={}), TODAY)
+check("z277 NVDA: before - turnover only", r0["score"] == 60 - 8 - 6 - 3 and not any(x["kind"] in ("conduct", "accountability", "pay") for x in r0["reasons"]), r0)
+
+
+def rec(**kw):
+    base = {"ticker": "PAY", "cik": 77, "events": [], "insiderTx": [], "k502Seen": {}, "k502": [], "k502PaySeen": {"x": "2026-01-01"}}
+    base.update(kw)
+    return base
+
+
+def pp(kind, sentence, day="2026-10-01", acc="0000000077-26-000005"):
+    return {"kind": kind, "sentence": sentence, "acc": acc, "filed": day, "eventDate": day}
+
+
+CLAW = "On October 1, 2026, the Committee determined to seek recovery of $2.4 million of incentive compensation paid to Mr. Smith."
+r = ms.score_company(rec(k502Pay=[pp("clawback", CLAW)]), TODAY)
+check("z277 a clawback alone is shown, not scored", r["score"] == 60 and [x["pts"] for x in r["reasons"]] == [0]
+      and "shown, not scored" in r["reasons"][0]["text"], r["reasons"])
+r = ms.score_company(rec(k502Pay=[pp("clawback", CLAW)], events=[{"date": "2026-08-01", "items": ["4.02"], "acc": "0000000077-26-000003"}]), TODAY)
+check("z277 a clawback after a restatement: accountability +3", r["score"] == 60 - 20 + 3
+      and any(x["kind"] == "accountability" and x["text"].startswith("pay clawed back after") for x in r["reasons"]), r["reasons"])
+r = ms.score_company(rec(k502Pay=[pp("clawback", CLAW, day="2026-07-01")], events=[{"date": "2026-08-01", "items": ["4.02"], "acc": "0000000077-26-000003"}]), TODAY)
+check("z277 a clawback 31+ days before the restatement is not its consequence", r["score"] == 60 - 20
+      and not any(x["kind"] == "accountability" for x in r["reasons"]), r["reasons"])
+ceo = {"name": "Ann Lee", "action": "resigned", "titles": ["CEO"], "effective": "2026-09-01", "filed": "2026-09-02",
+       "acc": "0000000077-26-000001", "sentence": "Ms. Lee resigned as Chief Executive Officer."}
+succ = {"name": "Bo Ray", "action": "appointed", "titles": ["CEO"], "effective": "2026-09-01", "filed": "2026-09-02",
+        "acc": "0000000077-26-000001", "sentence": "Mr. Ray was appointed Chief Executive Officer."}
+WAIVE = "The Committee determined that recovery of the erroneously awarded compensation from Ms. Lee would be impracticable."
+RET = "The Committee approved a special one-time retention award of 50,000 RSUs to Mr. Kim."
+r = ms.score_company(rec(k502=[ceo, succ], k502Pay=[pp("clawback_waived", WAIVE, acc="0000000077-26-000006"), pp("retention", RET)]), TODAY)
+pts = sorted(x["pts"] for x in r["reasons"] if x["kind"] == "pay")
+check("z277 a recovery not made -4 and retention money -3, pay capped at -6", pts == [-4, -2] and r["score"] == 60 - 8 - 6, r["reasons"])
+r = ms.score_company(rec(k502=[ceo, succ], k502Pay=[pp("retention", RET, day="2027-04-01")]), date(2027, 4, 2))
+check("z277 retention money 180+ days after the departure is not turmoil pay", not any(x["kind"] == "pay" for x in r["reasons"]), r["reasons"])
+FW = "The Board waived the forfeiture of Mr. Smith's unvested equity awards."
+r = ms.score_company(rec(k502Pay=[pp("forfeit_waived", FW)]), TODAY)
+check("z277 a waived forfeiture with nothing adverse on file is not scored", r["score"] == 60 and not r["reasons"], r["reasons"])
+cause = dict(ceo, action="terminated", sentence="The Board terminated Ms. Lee's employment for cause.", acc="0000000077-26-000004")
+r = ms.score_company(rec(k502=[cause, succ], k502Pay=[pp("forfeit_waived", FW)]), TODAY)
+check("z277 a forfeiture waived after conduct -4", any(x["pts"] == -4 and x["text"].startswith("a forfeiture waived after") for x in r["reasons"]), r["reasons"])
+neg = dict(ceo, sentence="Ms. Lee's resignation was not the result of any disagreement with the Company or any violation of its policies.")
+r = ms.score_company(rec(k502=[neg, succ]), TODAY)
+check("z277 a negated conduct word is not conduct", not any(x["kind"] == "conduct" for x in r["reasons"]), r["reasons"])
+r = ms.score_company(rec(k502=[cause, succ], k502Pay=[pp("conduct", "The Board terminated Ms. Lee's employment for cause.", acc=cause["acc"])]), TODAY)
+check("z277 conduct counted once per filing", sum(1 for x in r["reasons"] if x["kind"] == "conduct") == 1, r["reasons"])
+tko = [{"date": "2026-11-02", "items": ["2.01", "3.01", "3.03", "5.01", "5.02"], "acc": "0000000077-26-000009", "doc": "t.htm"}]
+r = ms.score_company(rec(events=tko), TODAY)
+check("z277 3.01 with 2.01 / 5.01 is a takeover, shown, not scored", r["score"] == 60 and [x["kind"] for x in r["reasons"]] == ["listing"]
+      and r["reasons"][0]["pts"] == 0, r["reasons"])
+r = ms.score_company(rec(events=tko + [{"date": "2026-10-02", "items": ["3.01"], "acc": "0000000077-26-000008"}]), TODAY)
+check("z277 a 3.01 alone still counts", r["score"] == 60 - 6, r["reasons"])
+# a record not re-read for pay yet: its unrecognised 5.02s' excerpts are read the same way (z228's rule read any pay word)
+achr = {"acc": "0001628280-25-036072", "filed": "2025-07-21", "eventDate": "2025-07-21",
+        "excerpt": "Item 5.02 Departure of Directors or Principal Officers; Election of Directors; Appointment of Principal Officers. "
+                   "Appointment of Chief Legal & Strategy Officer. Ms. Doe will receive an annual base salary of $500,000 and an equity grant."}
+old_ceo = dict(ceo, effective="2025-06-01", filed="2025-06-02")
+r = ms.score_company(rec(k502=[old_ceo, dict(succ, effective="2025-06-01")], k502PaySeen={}, k502Review=[achr]), date(2025, 12, 1))
+check("z277 a new officer's pay package is not retention money (ACHR 2025-07-21)", not any(x["kind"] == "pay" for x in r["reasons"]), r["reasons"])
+ret_rev = dict(achr, acc="0000000077-25-000002", excerpt="Item 5.02(e). On July 21, 2025, the Committee approved retention awards of RSUs to Mr. Kim and Ms. Cho.")
+r = ms.score_company(rec(k502=[old_ceo, dict(succ, effective="2025-06-01")], k502PaySeen={}, k502Review=[ret_rev]), date(2025, 12, 1))
+check("z277 a review excerpt's retention money counts", [x["pts"] for x in r["reasons"] if x["kind"] == "pay"] == [-3], r["reasons"])
+r = ms.score_company(rec(k502=[old_ceo, dict(succ, effective="2025-06-01")], k502PaySeen={ret_rev["acc"]: "2025-07-21"}, k502Review=[ret_rev]),
+                     date(2025, 12, 1))
+check("z277 ... but not twice once the filing is re-read", not any(x["kind"] == "pay" for x in r["reasons"]), r["reasons"])
 
 print(f"{ok} passed")

@@ -11,7 +11,7 @@
 #  z202 - market cap by the formula (pipeline/shares.py): the SEC's own share counts (XBRL frames, 3 requests) x the
 #  books' price, checked against Yahoo -> data/sec/shares.json (the app's market caps; Yahoo kept where they disagree).
 #  z219 - Form 144, 8-K Item 5.02 read, the newest 10-Q / 10-K's XBRL instance, the leadership timeline
-#  (pipeline/sec_more.py) - their self-test first (a failure switches only those reads off); then
+#  (pipeline/sec_more.py) - their self-test first (a failure switches only those reads off, z277's pay re-read too); then
 #  pipeline/sec_leadership_sync.py fills the Supabase leadership database (supabase/leadership_schema.sql) with
 #  SUPABASE_URL + SUPABASE_SERVICE_ROLE (the repo's existing secrets; dry run without them).
 #  z220 - the financial statements as filed (pipeline/sec_statements.py -> data/fin/<T>.json) ride every facts read
@@ -87,7 +87,7 @@ jobs:
       - name: Self-test - Schedule 13D / 13G reader (offline, < 1 s; a failure switches the ownership read off, not the run)
         run: python tests/test_sec.py || { echo "::warning::13D/13G self-test failed - ownership read off this run"; echo "SEC_SCHED13_DOCS=0" >> "$GITHUB_ENV"; }
       - name: Self-test - Form 144 / 8-K 5.02 / 10-Q / leadership readers (z219, offline, < 1 s; a failure switches those reads off)
-        run: python tests/test_sec_more.py || { echo "::warning::z219 self-test failed - Form 144 / 8-K 5.02 / 10-Q reads off this run"; printf 'SEC_F144_DOCS=0\nSEC_K502_DOCS=0\nSEC_PERIODIC_DOCS=0\n' >> "$GITHUB_ENV"; }
+        run: python tests/test_sec_more.py || { echo "::warning::z219 self-test failed - Form 144 / 8-K 5.02 / 10-Q reads off this run"; printf 'SEC_F144_DOCS=0\nSEC_K502_DOCS=0\nSEC_PERIODIC_DOCS=0\nSEC_K502_PAY_DOCS=0\n' >> "$GITHUB_ENV"; }
       - name: Self-test - the statements as filed (z220, offline, < 1 s; a failure switches the statements off, not the run)
         run: python tests/test_sec_statements.py && python tests/test_eps_history.py || { echo "::warning::z220 statements self-test failed - data/fin not written this run"; echo "SEC_FIN=0" >> "$GITHUB_ENV"; }
       - name: People - Review's same-person answers from XTRAPP (z265; self-test first; never blocks the run)

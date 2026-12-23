@@ -523,6 +523,151 @@ def parse_502(text, filed=None, acc=None, event_date=None, company=None, entity=
     return out, bool(out) or comp_only
 
 
+# --------------------------------------------------------------------------------------- z277: a 5.02's pay sentences
+# A 5.02 is also where a company says what it did about pay - a clawback (pay recovered), a recovery it chose not to
+# make, an officer's pay cut or awards given up, retention money - and, in a compensation-only 5.02(e), sometimes why
+# (NVIDIA's 12-09-2026 8-K: 'resigned on November 11, 2026 due to his violations of the Company's Code of Conduct').
+# Before z277 a 5.02(e) was recognised and its text dropped, so none of it reached the management score. pay_502()
+# keeps what HAPPENED, one sentence per kind per filing: a sentence about what a plan or an agreement WOULD do ('if',
+# 'in the event of', 'upon a termination', 'may', 'subject to') is a term, not an event, and is not kept; a conduct word
+# under a negation ('not the result of any violation', 'other than for cause') is not conduct.
+CONDUCT_RX = re.compile(r"\b(for cause|misconduct|violat\w*|investigation|investigat\w+ (?:by|into)|code of (?:business )?conduct|"
+                        r"inappropriate|wrongdoing|fraud\w*|terminated (?:his|her|their) employment for)\b", re.I)   # z228's, moved here
+_GAP = r"(?:[^.;]|\.(?=\d)|(?<=\bMr)\.|(?<=\bMs)\.|(?<=\bMrs)\.|(?<=\bDr)\.|(?<=\bNo)\.|(?<=\b[A-Z])\.)"   # ok across 'Mr.', 'S.', '$2.4'
+_NEG_RX = re.compile(r"\b(?:not|no|without|other\s+than|unrelated|neither|nor|never|absence\s+of)\b(?![^,;]*\bbut\b)[^;:]{0,70}$", re.I)
+_EXONERATE_RX = re.compile(r"\b(?:no|not|without|nor|did\s+not\s+(?:find|identify|reveal|uncover))\b" + _GAP + r"{0,50}?\b(?:wrongdoing|misconduct|"
+                           r"violations?|fraud|impropriety|improper)", re.I)
+_COND_RX = re.compile(r"\b(?:if|unless|should|would|could|might|whether|may(?!\s+\d{1,2}\b)|in\s+the\s+event|in\s+(?:the\s+)?case\s+of|"
+                      r"upon\s+(?:a|an|any|such|the\s+(?:executive|officer|participant|holder|employee|grantee)(?:[’']s)?)\b|"
+                      r"provided\s+that|to\s+the\s+extent|subject\s+to|in\s+accordance\s+with\s+the\s+terms|"
+                      r"had\s+(?:[A-Z][\w.’']*\s+){0,3}been)", re.I)
+_PAY_NOUN = (r"(?:compensation|bonus(?:es)?|incentive|awards?|equity|RSUs?|PSUs?|restricted\s+stock|stock\s+units?|options?|"
+             r"salary|severance|payments?|payouts?|shares|stipend)")
+_PERSON_RX = re.compile(r"\b(?:Mr|Ms|Mrs|Dr)\.\s+[A-Z]|\b(?:he|she|his|her|him)\b|\b[A-Z][a-z]+(?:-[A-Z][a-z]+)?\s+(?:[A-Z]\.\s+)?[A-Z][a-z]+(?:-[A-Z][a-z]+)?[’']s\b")
+PAY_RX = {
+    # recovery of pay already paid or awarded: the company recovered / is seeking it, or the officer repaid / agreed to repay
+    "clawback": re.compile(
+        r"\b(?:recovered|recouped|clawed\s+back|(?:has|have|had)\s+repaid|repaid|(?:has|have|had)\s+reimbursed|"
+        r"agreed\s+to\s+(?:repay|reimburse|the\s+(?:repayment|recovery|recoupment)\s+of)|"
+        r"(?:determined|decided|resolved|voted|elected|approved)\s+to\s+(?:seek\s+(?:the\s+)?(?:recovery|recoupment|repayment|reimbursement)|"
+        r"seek\s+to\s+(?:recover|recoup)|recover|recoup|claw\s+back|demand\s+(?:the\s+)?repayment)|"
+        r"(?:demanded|sought|is\s+seeking|are\s+seeking|has\s+sought|will\s+seek|intends\s+to\s+seek)\s+(?:the\s+)?(?:repayment|recovery|recoupment|reimbursement|to\s+recover|to\s+recoup)|"
+        r"exercised\s+(?:its|their)\s+(?:right|rights|discretion|authority)\s+(?:under\s+" + _GAP + r"{0,80}?)?to\s+(?:recover|recoup|claw\s+back|cancel|reduce))"
+        rf"{_GAP}{{0,120}}?\b{_PAY_NOUN}", re.I),
+    # a recovery the company chose not to make, or a forfeiture it waived
+    "clawback_waived": re.compile(
+        r"(?:recovery|recoupment|repayment|to\s+recover|to\s+recoup)" + _GAP + r"{0,80}?\b(?:would\s+be|is|was|were|to\s+be|as)\s+impracticable|"
+        r"\bimpracticab\w+\s+(?:to\s+(?:recover|recoup|seek)|exception)|"
+        r"\b(?:determined|decided|elected|agreed)\s+not\s+to\s+(?:seek|pursue|require|demand|enforce|exercise)" + _GAP + r"{0,60}?\b(?:recovery|recoupment|repayment|recover|recoup|clawback|claw\s*back)|"
+        r"\b(?:will|shall|did)\s+not\s+(?:seek|pursue|require|demand|enforce)" + _GAP + r"{0,60}?\b(?:recovery|recoupment|repayment|to\s+recover|to\s+recoup|clawback|claw\s*back)|"
+        r"\bwaived\s+(?:its|the|any|all)\s+(?:right|rights|claims?)" + _GAP + r"{0,60}?\b(?:recover\w*|recoup\w*|repayment|clawback|claw\s*back)|"
+        r"\bwaived\s+(?:the\s+)?(?:application|operation|enforcement)\s+of\s+(?:the|its|our)\s+" + _GAP + r"{0,40}?(?:clawback|recoupment|recovery)\s+polic", re.I),
+    "forfeit_waived": re.compile(r"\bwaived?\s+(?:the\s+)?forfeiture\s+of\b|\b(?:will|shall)\s+not\s+be\s+forfeited\b", re.I),
+    # the board cut a named officer's pay, or the officer will not get an incentive / new equity
+    "pay_cut": re.compile(
+        r"\b(?:reduc\w+|lower\w*|cut)\s+(?:his|her|their|[A-Z][\w.\-]+(?:\s+[A-Z][\w.\-]+)?[’']s)\s+(?:annual\s+)?(?:base\s+salary|salary|target\s+bonus|"
+        r"bonus|annual\s+incentive|cash\s+incentive|incentive\s+(?:compensation|award|opportunity))|"
+        r"\b(?:base\s+)?salary\s+(?:of|to|at)\s+\$1(?:\.00)?(?![\d,])|"
+        r"\bwill\s+not\s+(?:participate\s+in|receive|be\s+(?:eligible|granted)\s+(?:for\s+|to\s+receive\s+)?)\s*(?:any\s+|a\s+)?(?:new\s+)?"
+        r"(?:cash\s+incentive|annual\s+(?:cash\s+)?(?:bonus|incentive)|bonus|equity\s+awards?|long-term\s+incentive)|"
+        r"\b(?:cancel(?:l)?ed|rescinded)\s+(?:his|her|their)\s+(?:[\w\-]+\s+){0,3}(?:bonus|incentive|award|grant|payout)", re.I),
+    # the officer gave pay up of their own accord
+    "forfeit_voluntary": re.compile(
+        r"\bvoluntar\w+\s+(?:\w+\s+){0,3}(?:forfeit\w*|waive[ds]?|waiving|declin\w+|relinquish\w*|surrender\w*|forg[oe]\w*|forwent|repa\w+|reduc\w+)|"
+        rf"\b(?:requested|asked|offered|volunteered)\s+(?:that\s+)?(?:the\s+(?:Board|Committee|Company)\s+)?(?:to\s+)?(?:forfeit|forgo|forego|waive|decline|relinquish|reduce){_GAP}{{0,80}}?\b{_PAY_NOUN}", re.I),
+    # awards given up (on leaving, mostly - routine; the score shows it only beside a conduct event)
+    "forfeit": re.compile(r"\b(?:forfeited|forfeits|will\s+forfeit|agreed\s+to\s+forfeit|(?:was|were|has\s+been|have\s+been|will\s+be)\s+forfeited|"
+                          r"the\s+forfeiture\s+of\s+(?:his|her|their|all\s+of\s+(?:his|her|their)|[A-Z][\w.\-]+[’']s))\b", re.I),
+    # retention money: a retention / stay / special one-time award (a new hire's sign-on package is not retention)
+    "retention": re.compile(r"\b(?:retention|stay)\s+(?:\w+\s+){0,3}?(?:awards?|grants?|bonus(?:es)?|RSUs?|PSUs?|payments?|agreements?|program|"
+                            r"equity|cash|restricted\s+stock|stock\s+units?|options?)\b|"
+                            r"\b(?:special|one-time)\s+(?:\w+\s+){0,3}?(?:retention|awards?|grants?|bonus(?:es)?|RSUs?)\b", re.I),
+}
+PAY_ORDER = ("clawback_waived", "clawback", "forfeit_waived", "pay_cut", "forfeit_voluntary", "forfeit", "retention")
+_GRANT_VERB_RX = re.compile(r"\b(?:approv\w+|grant(?:ed|ing)?|award(?:ed|ing)|entered\s+into|receiv\w+|provid\w+|payable|paid|"
+                            r"eligible|made|issu\w+|vest\w*)\b", re.I)   # retention: a heading or a table header is not a grant
+_ROUTINE_CUT_RX = re.compile(r"\b(?:retir\w+|transition\w*|consult\w*|advis[oe]r\w*|separation|severance|part-time|reduced\s+schedule)\b", re.I)
+_NEW_HIRE_RX = re.compile(r"\b(?:sign-?on|signing|inducement|make-?whole|new\s+hire|in\s+connection\s+with\s+(?:his|her|their)\s+"
+                          r"(?:appointment|hiring|hire|joining|commencement))\b", re.I)
+
+
+def _clause_before(s, start, n=160):
+    """The words before position start in its clause: back to the previous ';' / ':' or the sentence start, <= n chars."""
+    return re.split(r"[;:]", s[max(0, start - n):start])[-1]
+
+
+def _pay_units(sec):
+    """The 5.02 text's sentences with its headings apart ('Other Executive Officer Retention Awards' is not part of the
+    next sentence): a short line (< 120 chars) or one that ends a sentence closes a unit; a long unpunctuated line is a
+    wrapped paragraph and joins the next."""
+    out, buf = [], ""
+    for line in (sec or "").split("\n"):
+        line = line.strip()
+        if not line:
+            continue
+        buf = f"{buf} {line}" if buf else line
+        if len(line) < 120 or re.search(r"[.;:][”\"’)]?\s*$", line):
+            out.extend(_sentences(buf))
+            buf = ""
+    if buf:
+        out.extend(_sentences(buf))
+    return out
+
+
+def conduct_hit(s):
+    """z277: the first conduct word in sentence s that is said, not denied or supposed -> the match, else None.
+    'not the result of any violation' (negated), 'if terminated for cause' (a term) and 'an investigation, which found
+    no wrongdoing' (exonerated) are not conduct."""
+    s = re.sub(r"\s+", " ", s or "")
+    exonerated = bool(_EXONERATE_RX.search(s))
+    for m in CONDUCT_RX.finditer(s):
+        before = _clause_before(s, m.start(), 90)
+        if _NEG_RX.search(before) or _COND_RX.search(before):
+            continue
+        if exonerated and m.group(1).lower().startswith("investigat"):
+            continue
+        return m
+    return None
+
+
+def pay_502(text, item=True):
+    """z277: the pay sentences of an 8-K's Item 5.02 -> [{kind, sentence}], at most one per kind (the first), in the
+    order PAY_ORDER then 'conduct'. kind: clawback / clawback_waived / forfeit_waived / pay_cut / forfeit_voluntary /
+    forfeit / retention, and conduct (a sentence citing cause / misconduct / a violation / an investigation that is
+    not a negation or a term). item=False: text is already the 5.02 section (or an excerpt of it)."""
+    sec = (item502_text(text) or text or "") if item else (text or "")
+    routine = bool(_ROUTINE_CUT_RX.search(sec))                   # a retirement / transition / separation 5.02: its pay terms
+    found = {}
+    for s in _pay_units(sec):
+        if re.match(r"Item\s*5\.02", s, re.I) and len(s) < 260:
+            continue
+        flat = re.sub(r"\s+", " ", s)
+        if len(flat.split()) < 6:                                 # a heading, a table cell
+            continue
+        if "conduct" not in found and conduct_hit(flat):
+            found["conduct"] = flat[:300]
+        for kind in PAY_ORDER:
+            if kind in found:
+                continue
+            m = PAY_RX[kind].search(flat)
+            if not m or _COND_RX.search(_clause_before(flat, m.start())):
+                continue
+            if kind in ("forfeit", "forfeit_waived", "pay_cut", "forfeit_voluntary") and not _PERSON_RX.search(flat):
+                continue                                          # a plan's own wording names no one
+            if kind in ("forfeit", "forfeit_voluntary", "pay_cut", "retention", "forfeit_waived") and \
+                    not re.search(_PAY_NOUN, flat, re.I):
+                continue
+            if kind == "retention" and (_NEW_HIRE_RX.search(flat) or not _GRANT_VERB_RX.search(flat)):
+                continue
+            if kind == "pay_cut" and routine:
+                continue                                          # a retiring / transitioning officer's terms, not a cut
+            if kind == "forfeit" and re.search(r"\bsubject\s+to\s+forfeiture\b", flat, re.I):
+                continue
+            found[kind] = flat[:300]
+            break                                                 # one kind per sentence: the most specific
+    return [{"kind": k, "sentence": found[k]} for k in PAY_ORDER + ("conduct",) if k in found]
+
+
 # --------------------------------------------------------------------------------------- 10-Q / 10-K XBRL instance
 def periodic_list(sub, today, days=400):
     """[(filed, acc, doc, form, report)] the 10-Q / 10-K filings, newest first."""

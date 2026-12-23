@@ -448,6 +448,172 @@ def test_z264_an_8k_naming_a_unit_head():
                          "as Secretary of the U.S. Department of Education.")
     assert ev and ev[0]["titles"] == ["Director"], ev
 
+# ------------------------------------------------------------------------------------------------- z277: pay sentences
+# NVIDIA's 8-K 0001045810-26-000100 (event 12-07, filed 12-09), Item 5.02 as it reads on EDGAR (copied 12-23 through a
+# browser - not the shortened K1207 above): a compensation-only 5.02(e) that gives the reason for the 11-11 resignation.
+K1207_REAL = """<div>Date of Report (Date of earliest event reported): <b>December 7, 2026</b></div><div>NVIDIA CORPORATION</div>
+<div>Item 5.02. Departure of Directors or Certain Officers; Election of Directors; Appointment of Certain Officers; Compensatory Arrangements of Certain Officers.</div>
+<div>(e)</div>
+<div>On December 7, 2026, the Compensation Committee, or the Committee, of the Board of Directors of NVIDIA Corporation, or the Company, approved certain compensation changes for the Company’s executive officers, as described below.</div>
+<div>Chief Executive Officer Compensation</div>
+<div>Jen-Hsun Huang, the Company’s President and Chief Executive Officer, resigned on November 11, 2026 due to his violations of the Company’s Code of Conduct and Conflict of Interest Policy. Upon his resignation, Mr. Huang forfeited all equity awards that were unvested, valued at approximately $189 million based on the Company’s closing stock price on November 11, 2026, assuming maximum achievement of associated corporate performance goals.</div>
+<div>After Mr. Huang’s reinstatement as the Company’s President and Chief Executive Officer, the Committee determined, and Mr. Huang agreed, to reduce his annual base salary to $1 (after deductions for amounts necessary to cover employee benefit contributions), and that he will not participate in any cash incentive plan, through the end of the Company’s fiscal year 2028, or Fiscal 2028, nor receive any new equity awards during the Fiscal 2028 annual executive compensation process expected in March 2027.</div>
+<div>Other Executive Officer Retention Awards</div>
+<div>The Committee approved the grant, effective December 8, 2026, of retention awards of restricted stock units, or RSUs, under the Company’s Amended and Restated 2007 Equity Incentive Plan, or the Plan, to each executive officer set forth below, vesting quarterly over a two-year period, subject to the executive officer’s continuous service to the Company through each applicable vesting date. The awards are intended to support leadership team continuity and consistent execution of the Company’s strategic and operating priorities.</div>
+<table><tr><td>Executive Officer</td><td></td><td>Retention RSU Target Value</td></tr>
+<tr><td><div>Colette M. Kress</div><div>Executive Vice President and Chief Financial Officer</div></td><td></td><td>$15,000,000</td></tr>
+<tr><td><div>Nicholas Parker</div><div>Chief Commercial Officer</div></td><td></td><td>$15,000,000</td></tr>
+<tr><td><div>Debora Shoquist</div><div>Executive Vice President, Operations</div></td><td></td><td>$15,000,000</td></tr>
+<tr><td><div>Timothy S. Teter</div><div>Executive Vice President, General Counsel and Secretary</div></td><td></td><td>$15,000,000</td></tr></table>
+<div>Interim Chief Executive Officer Compensation</div>
+<div>In recognition of the significant additional responsibilities assumed by Ms. Kress during her tenure as the Company’s Interim Chief Executive Officer in November 2026, the Committee determined that Ms. Kress would also receive (i) a cash stipend of $250,000 and, (ii) effective December 8, 2026, a grant of RSUs under the Plan with a target value of $20,000,000, vesting quarterly over a two-year period, subject to Ms. Kress’s continuous service to the Company through each applicable vesting date.</div>
+<div>SIGNATURE</div><div>Pursuant to the requirements of the Securities Exchange Act of 1934, the registrant has duly caused this report to be signed on its behalf by the undersigned hereunto duly authorized.</div>
+"""
+
+# Real 5.02 wording read on EDGAR 12-23 with nothing to keep: Fastly 0001517413-26-000343 (a retirement + transition
+# agreement), NIKE 0000320187-26-000211 (a director resigns, 'not because of a disagreement').
+FSLY_1030 = """<div>Item 5.02. Departure of Directors or Certain Officers; Election of Directors; Appointment of Certain Officers; Compensatory Arrangements of Certain Officers.</div>
+<div>Retirement of President, Go to Market</div>
+<div>On October 30, 2026, Scott R. Lovett notified Fastly, Inc. (the “Company”) of his planned retirement as the Company's President, Go to Market, on a date to be determined during 2027.</div>
+<div>During this period, Mr. Lovett will continue to receive his annual base salary of $450,000, remain eligible to earn commissions under the Company’s Global Sales Compensation Plan with a target annual commission amount of $450,000, and remain eligible for the Company’s employee benefits, but will not be eligible for any new equity awards.</div>
+<div>Following the Retirement Date (or, if earlier, a termination of his employment without “cause” or his resignation for “good reason”), Mr. Lovett will serve as a non-employee Senior Advisor during a consulting period (the “Consulting Period”), through June 30, 2027 (the “Initial Consulting End Date”), or such later date as may be agreed to in writing.</div>
+<div>Mr. Lovett will continue to vest in his outstanding equity awards in accordance with their existing vesting schedules through the Consulting Period End Date.</div>
+<div>In addition, if a Change in Control (as defined in the Company's 2022 Change in Control and Severance Benefit Plan (the “Severance Plan”)) occurs (i) at any time prior to the Retirement Date, or (ii) within three months following a termination of Mr. Lovett’s employment by the Company without “cause” or by Mr. Lovett for “good reason” (each as defined in the Severance Plan) prior to the Retirement Date, 100% of Mr. Lovett’s then-unvested equity awards will vest, with any performance-based vesting conditions deemed achieved at the greater of target level and actual performance.</div>
+<div>Item 7.01. Regulation FD Disclosure.</div>"""
+NKE_1113 = """<div>Item 5.02. Departure of Directors or Certain Officers; Election of Directors; Appointment of Certain Officers; Compensatory Arrangements of Certain Officers</div>
+<div>On November 13, 2026, Mónica Gil notified NIKE, Inc. (the “Company”) of her decision to resign as a member of the Board of Directors of the Company (the “Board”) and the Compensation Committee of the Board, effective November 19, 2026. In connection with Ms. Gil’s resignation, the size of the Board will decrease to eleven directors, effective November 19, 2026. Ms. Gil was a director in good standing, and her decision to resign is not because of a disagreement with the Company or the Board on any matter relating to the Company’s operations, policies, or practices.</div>
+<div>SIGNATURES</div>"""
+
+
+def _kinds(text, item=False):
+    return [p["kind"] for p in sm.pay_502(text, item=item)]
+
+
+def test_z277_nvda_1209_real():
+    text = sm.html_text(K1207_REAL)
+    ev, ok = sm.parse_502(text, filed="2026-12-09", acc="0001045810-26-000100", event_date="2026-12-07", company="NVIDIA")
+    assert ok and ev == []                                   # recognised, no one changed - before z277 its text was dropped
+    pay = {p["kind"]: p["sentence"] for p in sm.pay_502(text)}
+    assert list(pay) == ["pay_cut", "forfeit", "retention", "conduct"], pay
+    assert pay["conduct"].startswith("Jen-Hsun Huang, the Company’s President and Chief Executive Officer, resigned on November 11, 2026 "
+                                     "due to his violations of the Company’s Code of Conduct"), pay["conduct"]
+    assert pay["forfeit"].startswith("Upon his resignation, Mr. Huang forfeited all equity awards that were unvested"), pay["forfeit"]
+    assert "reduce his annual base salary to $1" in pay["pay_cut"], pay["pay_cut"]
+    assert pay["retention"].startswith("The Committee approved the grant, effective December 8, 2026, of retention awards"), pay["retention"]
+    assert all(len(v) <= 300 for v in pay.values())
+
+
+def test_z277_real_filings_with_nothing_to_keep():
+    assert _kinds(sm.html_text(FSLY_1030), item=True) == []     # a retiring officer's terms are not a pay cut
+    assert _kinds(sm.html_text(NKE_1113), item=True) == []      # 'not because of a disagreement'
+    assert sm.conduct_hit("Ms. Gil was a director in good standing, and her decision to resign is not because of a disagreement") is None
+
+
+def test_z277_terms_are_not_events():
+    for s in ["In the event of a termination for cause, all unvested awards will be forfeited.",
+              "If Mr. Smith's employment is terminated for Cause, he will forfeit all unvested equity awards.",
+              "The RSUs are subject to forfeiture if Ms. Lee resigns before the first anniversary of the grant date.",
+              "All awards are subject to the Company's Compensation Recovery Policy.",
+              "The Policy provides for the recovery of erroneously awarded incentive-based compensation in the event of an accounting restatement.",
+              "On December 1, 2023, the Board adopted a Compensation Recovery Policy, which requires the recovery of erroneously awarded compensation.",
+              "Had Mr. Smith been terminated for cause, he would have forfeited his unvested awards.",
+              "Any unvested RSUs will be forfeited upon a termination of employment.",
+              "In connection with his appointment, Mr. Park will receive a sign-on retention bonus of $500,000.",
+              "Other Executive Officer Retention Awards",
+              "Mr. Smith repaid the outstanding principal of the loan.",
+              "Mr. Smith has returned to the Company as Chief Financial Officer and will receive an annual base salary of $600,000.",
+              "The Company will reimburse Mr. Smith for legal fees up to $25,000."]:
+        assert _kinds(s) == [], (s, _kinds(s))
+
+
+def test_z277_events():
+    cases = [
+        ("On June 2, 2026, the Compensation Committee determined to seek recovery of $2.4 million of incentive compensation paid to "
+         "Mr. Smith under the Company's Compensation Recovery Policy.", ["clawback"]),
+        ("Mr. Smith has agreed to repay $1.2 million of his fiscal 2025 annual bonus.", ["clawback"]),
+        ("The Committee exercised its discretion under the Clawback Policy to cancel 25,000 of Mr. Smith's unvested PSUs.", ["clawback"]),
+        ("The Committee determined that recovery of the erroneously awarded compensation from Ms. Lee would be impracticable because "
+         "the direct costs would exceed the amount to be recovered.", ["clawback_waived"]),
+        ("The Company will not seek recovery of any compensation previously paid to Mr. Smith.", ["clawback_waived"]),
+        ("The Board waived the forfeiture of Mr. Smith's unvested equity awards.", ["forfeit_waived"]),
+        ("The Board reduced Mr. Smith's target bonus by 50% for fiscal 2026.", ["pay_cut"]),
+        ("Ms. Lee voluntarily forfeited her fiscal 2026 annual cash bonus.", ["forfeit_voluntary"]),
+        ("Mr. Smith requested that the Committee reduce his 2026 annual incentive payout to zero.", ["forfeit_voluntary"]),
+        ("On May 1, 2026, Mr. Smith forfeited 10,000 unvested RSUs.", ["forfeit"]),
+        ("The Committee approved a special one-time retention award of 50,000 RSUs to Ms. Lee.", ["retention"]),
+        ("On May 3, 2026, the Board terminated Mr. Smith's employment for cause following an investigation by the Audit Committee.", ["conduct"]),
+        ("Mr. Smith resigned not for personal reasons but due to violations of the Company's insider trading policy.", ["conduct"]),
+    ]
+    for s, exp in cases:
+        assert _kinds(s) == exp, (s, _kinds(s))
+
+
+def test_z277_conduct_hit_negations():
+    assert sm.conduct_hit("Mr. Smith's resignation was not the result of any disagreement with the Company or any violation of its policies.") is None
+    assert sm.conduct_hit("Mr. Smith's employment was terminated other than for cause, effective March 1, 2026.") is None
+    assert sm.conduct_hit("The Board's investigation, which found no wrongdoing by Mr. Smith, concluded on May 1, 2026.") is None
+    assert sm.conduct_hit("The Company does not believe that Mr. Smith engaged in any misconduct.") is None
+    assert sm.conduct_hit("If Mr. Smith is terminated for cause, he forfeits the award.") is None
+    m = sm.conduct_hit("On May 3, 2026, the Board terminated Mr. Smith's employment for cause.")
+    assert m and m.group(1) == "for cause"
+
+
+def test_z277_read_more_pay_and_reread():
+    import fetch_sec as fs
+    today = date(2026, 12, 17)
+    sub = {"name": "NVIDIA CORP", "filings": {"recent": {
+        "form": ["8-K", "8-K", "8-K", "8-K"],
+        "filingDate": ["2026-12-09", "2026-11-23", "2026-11-12", "2024-03-01"],
+        "reportDate": ["2026-12-07", "2026-11-22", "2026-11-11", "2024-02-28"],
+        "accessionNumber": ["0001045810-26-000100", "0001045810-26-000090", "0001045810-26-000082", "0001045810-24-000010"],
+        "primaryDocument": ["nvda-20261207.htm", "nvda-20261122.htm", "nvda-20261111.htm", "nvda-20240228.htm"],
+        "items": ["5.02", "5.02,9.01", "5.02,9.01", "5.02"]}}}
+    pages = {"000104581026000100/nvda-20261207.htm": K1207_REAL.encode(), "000104581026000090/nvda-20261122.htm": K1122.encode(),
+             "000104581026000082/nvda-20261111.htm": K1111.encode(), "000104581024000010/nvda-20240228.htm": K1207_REAL.encode()}
+    asked = []
+
+    def fetch(u):
+        asked.append(u)
+        for k, v in pages.items():
+            if u.endswith(k):
+                return v
+        raise OSError("404 " + u)
+    # a record from before z277: all four 5.02s read, the 11-11 and 11-22 ones with their events, no pay sentences
+    ev11 = sm.parse_502(sm.html_text(K1111), filed="2026-11-12", acc="0001045810-26-000082", event_date="2026-11-11", company="NVIDIA")[0]
+    ev22 = sm.parse_502(sm.html_text(K1122), filed="2026-11-23", acc="0001045810-26-000090", event_date="2026-11-22", company="NVIDIA")[0]
+    doc = {"ticker": "NVDA", "k502Seen": {"0001045810-26-000100": "2026-12-09", "0001045810-26-000090": "2026-11-23",
+                                          "0001045810-26-000082": "2026-11-12", "0001045810-24-000010": "2024-03-01"},
+           "k502": [dict(e, acc="0001045810-26-000082", filed="2026-11-12", eventDate="2026-11-11") for e in ev11]
+           + [dict(e, acc="0001045810-26-000090", filed="2026-11-23", eventDate="2026-11-22") for e in ev22]}
+    k502_before = [dict(e) for e in doc["k502"]]
+    budget = {"f144": 0, "k502": 5, "periodic": 0}            # an old-style budget: no "k502pay" -> no re-read, no error
+    fs.read_more("NVDA", 1045810, sub, doc, today, budget, fetch=fetch, company="NVIDIA")
+    assert not asked and doc["k502Pay"] == [] and doc["k502PaySeen"] == {}
+    budget = {"f144": 0, "k502": 5, "periodic": 0, "k502pay": 2}
+    assert fs.read_more("NVDA", 1045810, sub, doc, today, budget, fetch=fetch, company="NVIDIA")
+    # the compensation-only 12-09 first (it changed no one), then the 11-11 departure; the 11-22 waits; 2024 is past 24 months
+    assert [u.split("/")[-1] for u in asked] == ["nvda-20261207.htm", "nvda-20261111.htm"], asked
+    assert budget["k502pay"] == 0 and budget["k502"] == 5
+    assert doc["k502"] == k502_before                          # a re-read is for pay only: the events stay as they were
+    assert set(doc["k502PaySeen"]) == {"0001045810-26-000100", "0001045810-26-000082"}
+    kinds = [(p["acc"], p["kind"]) for p in doc["k502Pay"]]
+    assert kinds == [("0001045810-26-000100", k) for k in ("pay_cut", "forfeit", "retention", "conduct")], kinds
+    assert all(p["eventDate"] == "2026-12-07" and p["filed"] == "2026-12-09" for p in doc["k502Pay"])
+    n = len(asked)
+    budget = {"f144": 0, "k502": 5, "periodic": 0, "k502pay": 5}
+    fs.read_more("NVDA", 1045810, sub, doc, today, budget, fetch=fetch, company="NVIDIA")
+    assert [u.split("/")[-1] for u in asked[n:]] == ["nvda-20261122.htm"] and budget["k502pay"] == 4   # the rest, once
+    n = len(asked)
+    fs.read_more("NVDA", 1045810, sub, doc, today, budget, fetch=fetch, company="NVIDIA")
+    assert len(asked) == n                                     # each filing read for pay once
+    # a new 5.02 is read once for both: its events and its pay sentences
+    doc2 = {"ticker": "NVDA"}
+    budget = {"f144": 0, "k502": 1, "periodic": 0, "k502pay": 0}
+    fs.read_more("NVDA", 1045810, sub, doc2, today, budget, fetch=fetch, company="NVIDIA")
+    assert list(doc2["k502Seen"]) == ["0001045810-26-000100"] and list(doc2["k502PaySeen"]) == ["0001045810-26-000100"]
+    assert len(doc2["k502Pay"]) == 4 and doc2["k502"] == []
+
+
 if __name__ == "__main__":
     fails = 0
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]

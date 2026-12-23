@@ -1,7 +1,7 @@
 {
  "schema": "valuatio-transitions/v1",
- "build": "z245",
- "generatedAt": "2026-12-22T14:45:42Z",
+ "build": "z247",
+ "generatedAt": "2026-12-23T14:45:52Z",
  "note": "Counts of state A followed by state B k steps later; 'smoothed' adds 1 per cell. The walk-forward test predicts each step from the history before it only, against persistence (it stays) and the base rates.",
  "families": {
   "regime": {
@@ -13,15 +13,15 @@
     "neutral",
     "risk_off"
    ],
-   "observations": 141,
+   "observations": 142,
    "first": "2026-05-24",
-   "last": "2026-12-22",
+   "last": "2026-12-23",
    "segments": 5,
    "baseRates": {
-    "risk_on_melt_up": 0.2057,
-    "expansion": 0.4043,
-    "neutral": 0.3688,
-    "risk_off": 0.0213
+    "risk_on_melt_up": 0.2042,
+    "expansion": 0.4014,
+    "neutral": 0.3732,
+    "risk_off": 0.0211
    },
    "runLengths": {
     "risk_on_melt_up": {
@@ -51,14 +51,14 @@
    },
    "current": {
     "state": "neutral",
-    "steps": 3,
+    "steps": 4,
     "since": "2026-12-19",
     "complete": true
    },
    "horizons": {
     "1": {
      "k": 1,
-     "pairs": 136,
+     "pairs": 137,
      "counts": [
       [
        27,
@@ -75,7 +75,7 @@
       [
        0,
        10,
-       37,
+       38,
        1
       ],
       [
@@ -100,9 +100,9 @@
       ],
       [
        0.0,
-       0.2083,
-       0.7708,
-       0.0208
+       0.2041,
+       0.7755,
+       0.0204
       ],
       [
        0.0,
@@ -125,10 +125,10 @@
        0.0164
       ],
       [
-       0.0192,
-       0.2115,
-       0.7308,
-       0.0385
+       0.0189,
+       0.2075,
+       0.7358,
+       0.0377
       ],
       [
        0.1667,
@@ -139,47 +139,47 @@
      ],
      "fromHere": {
       "state": "neutral",
-      "n": 48,
+      "n": 49,
       "dist": {
-       "risk_on_melt_up": 0.0192,
-       "expansion": 0.2115,
-       "neutral": 0.7308,
-       "risk_off": 0.0385
+       "risk_on_melt_up": 0.0189,
+       "expansion": 0.2075,
+       "neutral": 0.7358,
+       "risk_off": 0.0377
       },
       "interval95": {
        "risk_on_melt_up": [
         0.0,
-        0.0741
+        0.0727
        ],
        "expansion": [
-        0.1173,
-        0.3426
+        0.1148,
+        0.3364
        ],
        "neutral": [
-        0.6346,
-        0.8669
+        0.6412,
+        0.8698
        ],
        "risk_off": [
-        0.0037,
-        0.109
+        0.0036,
+        0.1069
        ]
       },
       "top": "neutral"
      },
      "walkForward": {
-      "tested": 124,
+      "tested": 125,
       "warmup": 12,
       "model": {
-       "hitRate": 0.7984,
-       "brier": 0.3622
+       "hitRate": 0.8,
+       "brier": 0.3602
       },
       "persistence": {
-       "hitRate": 0.7984,
-       "brier": 0.4032
+       "hitRate": 0.8,
+       "brier": 0.4
       },
       "baseRates": {
-       "hitRate": 0.371,
-       "brier": 0.7017
+       "hitRate": 0.368,
+       "brier": 0.7012
       },
       "beatsPersistence": true,
       "beatsBaseRates": true
@@ -187,7 +187,7 @@
     },
     "5": {
      "k": 5,
-     "pairs": 121,
+     "pairs": 122,
      "counts": [
       [
        20,
@@ -210,7 +210,7 @@
       [
        0,
        0,
-       0,
+       1,
        0
       ]
      ],
@@ -234,10 +234,10 @@
        0.0
       ],
       [
-       null,
-       null,
-       null,
-       null
+       0.0,
+       0.0,
+       1.0,
+       0.0
       ]
      ],
      "smoothed": [
@@ -260,10 +260,10 @@
        0.0238
       ],
       [
-       0.25,
-       0.25,
-       0.25,
-       0.25
+       0.2,
+       0.2,
+       0.4,
+       0.2
       ]
      ],
      "fromHere": {
@@ -296,19 +296,19 @@
       "top": "neutral"
      },
      "walkForward": {
-      "tested": 109,
+      "tested": 110,
       "warmup": 12,
       "model": {
-       "hitRate": 0.5229,
-       "brier": 0.6559
+       "hitRate": 0.5182,
+       "brier": 0.6568
       },
       "persistence": {
-       "hitRate": 0.633,
-       "brier": 0.7339
+       "hitRate": 0.6273,
+       "brier": 0.7455
       },
       "baseRates": {
-       "hitRate": 0.3394,
-       "brier": 0.7361
+       "hitRate": 0.3364,
+       "brier": 0.736
       },
       "beatsPersistence": true,
       "beatsBaseRates": true
@@ -316,10 +316,10 @@
     }
    },
    "stationary": [
-    0.1795,
-    0.4112,
-    0.3697,
-    0.0396
+    0.1784,
+    0.4083,
+    0.3741,
+    0.0393
    ]
   },
   "quad.official": {
@@ -510,6 +510,402 @@
     0.2755,
     0.2136
    ]
+  },
+  "credit.hy": {
+   "label": "High-yield credit band (daily, ICE BofA via FRED)",
+   "step": "session",
+   "states": [
+    "tight",
+    "normal",
+    "wide",
+    "stressed",
+    "distressed"
+   ],
+   "observations": 784,
+   "first": "2023-12-26",
+   "last": "2026-12-21",
+   "segments": 1,
+   "baseRates": {
+    "tight": 0.4872,
+    "normal": 0.5102,
+    "wide": 0.0026,
+    "stressed": 0.0,
+    "distressed": 0.0
+   },
+   "runLengths": {
+    "tight": {
+     "runs": 10,
+     "mean": 38.2,
+     "median": 12,
+     "max": 124
+    },
+    "normal": {
+     "runs": 10,
+     "mean": 13.4,
+     "median": 4,
+     "max": 58
+    },
+    "wide": {
+     "runs": 1,
+     "mean": 2.0,
+     "median": 2,
+     "max": 2
+    },
+    "stressed": {
+     "runs": 0,
+     "mean": null,
+     "median": null,
+     "max": null
+    },
+    "distressed": {
+     "runs": 0,
+     "mean": null,
+     "median": null,
+     "max": null
+    }
+   },
+   "current": {
+    "state": "normal",
+    "steps": 61,
+    "since": "2026-09-28",
+    "complete": true
+   },
+   "horizons": {
+    "5": {
+     "k": 5,
+     "pairs": 779,
+     "counts": [
+      [
+       354,
+       28,
+       0,
+       0,
+       0
+      ],
+      [
+       28,
+       365,
+       2,
+       0,
+       0
+      ],
+      [
+       0,
+       2,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "shares": [
+      [
+       0.9267,
+       0.0733,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0709,
+       0.9241,
+       0.0051,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      [
+       null,
+       null,
+       null,
+       null,
+       null
+      ]
+     ],
+     "smoothed": [
+      [
+       0.9173,
+       0.0749,
+       0.0026,
+       0.0026,
+       0.0026
+      ],
+      [
+       0.0725,
+       0.915,
+       0.0075,
+       0.0025,
+       0.0025
+      ],
+      [
+       0.1429,
+       0.4286,
+       0.1429,
+       0.1429,
+       0.1429
+      ],
+      [
+       0.2,
+       0.2,
+       0.2,
+       0.2,
+       0.2
+      ],
+      [
+       0.2,
+       0.2,
+       0.2,
+       0.2,
+       0.2
+      ]
+     ],
+     "fromHere": {
+      "state": "normal",
+      "n": 395,
+      "dist": {
+       "tight": 0.0725,
+       "normal": 0.915,
+       "wide": 0.0075,
+       "stressed": 0.0025,
+       "distressed": 0.0025
+      },
+      "interval95": {
+       "tight": [
+        0.0495,
+        0.1005
+       ],
+       "normal": [
+        0.8936,
+        0.9463
+       ],
+       "wide": [
+        0.0014,
+        0.0183
+       ],
+       "stressed": [
+        0.0,
+        0.0096
+       ],
+       "distressed": [
+        0.0,
+        0.0096
+       ]
+      },
+      "top": "normal"
+     },
+     "walkForward": {
+      "tested": 764,
+      "warmup": 15,
+      "model": {
+       "hitRate": 0.9215,
+       "brier": 0.1553
+      },
+      "persistence": {
+       "hitRate": 0.9215,
+       "brier": 0.1571
+      },
+      "baseRates": {
+       "hitRate": 0.4843,
+       "brier": 0.5271
+      },
+      "beatsPersistence": true,
+      "beatsBaseRates": true
+     }
+    },
+    "21": {
+     "k": 21,
+     "pairs": 763,
+     "counts": [
+      [
+       298,
+       83,
+       1,
+       0,
+       0
+      ],
+      [
+       84,
+       294,
+       1,
+       0,
+       0
+      ],
+      [
+       0,
+       2,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "shares": [
+      [
+       0.7801,
+       0.2173,
+       0.0026,
+       0.0,
+       0.0
+      ],
+      [
+       0.2216,
+       0.7757,
+       0.0026,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      [
+       null,
+       null,
+       null,
+       null,
+       null
+      ]
+     ],
+     "smoothed": [
+      [
+       0.7726,
+       0.2171,
+       0.0052,
+       0.0026,
+       0.0026
+      ],
+      [
+       0.2214,
+       0.7682,
+       0.0052,
+       0.0026,
+       0.0026
+      ],
+      [
+       0.1429,
+       0.4286,
+       0.1429,
+       0.1429,
+       0.1429
+      ],
+      [
+       0.2,
+       0.2,
+       0.2,
+       0.2,
+       0.2
+      ],
+      [
+       0.2,
+       0.2,
+       0.2,
+       0.2,
+       0.2
+      ]
+     ],
+     "fromHere": {
+      "state": "normal",
+      "n": 379,
+      "dist": {
+       "tight": 0.2214,
+       "normal": 0.7682,
+       "wide": 0.0052,
+       "stressed": 0.0026,
+       "distressed": 0.0026
+      },
+      "interval95": {
+       "tight": [
+        0.1827,
+        0.2661
+       ],
+       "normal": [
+        0.7311,
+        0.8148
+       ],
+       "wide": [
+        0.0005,
+        0.0148
+       ],
+       "stressed": [
+        0.0,
+        0.01
+       ],
+       "distressed": [
+        0.0,
+        0.01
+       ]
+      },
+      "top": "normal"
+     },
+     "walkForward": {
+      "tested": 748,
+      "warmup": 15,
+      "model": {
+       "hitRate": 0.7714,
+       "brier": 0.4189
+      },
+      "persistence": {
+       "hitRate": 0.7714,
+       "brier": 0.4572
+      },
+      "baseRates": {
+       "hitRate": 0.4345,
+       "brier": 0.5722
+      },
+      "beatsPersistence": true,
+      "beatsBaseRates": true
+     }
+    }
+   }
   }
  },
  "missing": []

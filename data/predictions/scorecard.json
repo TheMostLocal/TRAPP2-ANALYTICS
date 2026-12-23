@@ -1,23 +1,31 @@
 {
  "schema": "valuatio-prediction-scorecard/v1",
- "build": "z245",
- "generatedAt": "2026-12-22T14:45:42Z",
+ "build": "z247",
+ "generatedAt": "2026-12-23T14:45:52Z",
  "note": "Live predictions only (the table is append-only). Skill = 1 - Brier / Brier of the naive forecast: above 0 beats it.",
  "subjects": {
   "regime": {
-   "made": 2,
-   "resolved": 0,
+   "made": 4,
+   "resolved": 1,
    "void": 0,
-   "open": 2,
-   "hitRate": null,
-   "persistenceHitRate": null,
-   "brier": null,
-   "brierPersistence": null,
-   "brierBaseRates": null,
+   "open": 3,
+   "hitRate": 1.0,
+   "persistenceHitRate": 1.0,
+   "brier": 0.1191,
+   "brierPersistence": 0.0,
+   "brierBaseRates": 0.6046,
    "skillVsPersistence": null,
-   "skillVsBaseRates": null,
-   "logLoss": null,
-   "calibration": [],
+   "skillVsBaseRates": 0.803,
+   "logLoss": 0.3136,
+   "calibration": [
+    {
+     "from": 0.7,
+     "to": 0.9,
+     "n": 1,
+     "avgP": 0.7308,
+     "hitRate": 1.0
+    }
+   ],
    "latest": [
     {
      "id": "regime:1:2026-12-22",
@@ -25,12 +33,30 @@
      "state": "neutral",
      "top": "neutral",
      "p": 0.7308,
-     "actual": null,
-     "hit": null
+     "actual": "neutral",
+     "hit": true
     },
     {
      "id": "regime:5:2026-12-22",
      "madeAt": "2026-12-22T14:45:42Z",
+     "state": "neutral",
+     "top": "neutral",
+     "p": 0.5714,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "regime:1:2026-12-23",
+     "madeAt": "2026-12-23T14:45:52Z",
+     "state": "neutral",
+     "top": "neutral",
+     "p": 0.7358,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "regime:5:2026-12-23",
+     "madeAt": "2026-12-23T14:45:52Z",
      "state": "neutral",
      "top": "neutral",
      "p": 0.5714,
@@ -60,6 +86,41 @@
      "state": "2",
      "top": "2",
      "p": 0.5932,
+     "actual": null,
+     "hit": null
+    }
+   ]
+  },
+  "credit.hy": {
+   "made": 2,
+   "resolved": 0,
+   "void": 0,
+   "open": 2,
+   "hitRate": null,
+   "persistenceHitRate": null,
+   "brier": null,
+   "brierPersistence": null,
+   "brierBaseRates": null,
+   "skillVsPersistence": null,
+   "skillVsBaseRates": null,
+   "logLoss": null,
+   "calibration": [],
+   "latest": [
+    {
+     "id": "credit.hy:21:2026-12-21",
+     "madeAt": "2026-12-23T14:45:52Z",
+     "state": "normal",
+     "top": "normal",
+     "p": 0.7682,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "credit.hy:5:2026-12-21",
+     "madeAt": "2026-12-23T14:45:52Z",
+     "state": "normal",
+     "top": "normal",
+     "p": 0.915,
      "actual": null,
      "hit": null
     }

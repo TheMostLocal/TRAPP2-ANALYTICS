@@ -1528,3 +1528,302 @@ def proxy_list(sub, today, days=PROXY_DAYS):
                                                          r.get("accessionNumber") or [], r.get("primaryDocument") or [])
             if form == "DEF 14A" and fd >= cut and doc]
     return sorted(rows, reverse=True)
+
+
+# ---------------------------------------------------------------------------------------------- 10-K: customers, Item 1
+# z288 (#21 Business Web P1 continued): who buys from whom, named in the company's own 10-K, and what the company says it
+# is (Item 1). XBRL concentration facts name customers only as 'Customer A' / 'Major Customer One' (135 SEC records
+# 12-23: 4 real names), so the text is read. Real sentences the reader is built on:
+#   Clorox 2016   'Net sales to the Company's largest customer, Walmart Stores, Inc. and its affiliates, were 27%, 26% and
+#                 27% of consolidated net sales for each of the fiscal years ended June 30, 2016, 2015 and 2014, respectively'
+#   Skyworks 2021 'In fiscal 2021, 2020, and 2019, Apple, through sales to multiple distributors, contract manufacturers, and
+#                 direct sales for multiple applications including smartphones, …, in the aggregate accounted for 59 %, 56 %,
+#                 and 51 % of the Company's net revenue, respectively' / '…, constituted more than ten percent of our net
+#                 revenue'
+#   AbbVie 2025   'three wholesale distributors (McKesson Corporation, Cardinal Health, Inc. and Cencora, Inc.) accounted for
+#                 substantially all of AbbVie's pharmaceutical product sales in the United States'
+#   Church & Dwight 2025 'A group of four customers accounted for approximately 44 % … , of which a single customer ( Walmart
+#                 Inc. and its affiliates ) accounted for approximately 23 % …'
+# Names are kept as the filing writes them; matching them to tickers is the Business Web's (web_build.py), so a better
+# matcher never needs the filings read again. A product ('sales of liquid bleach represented 13%'), a group with no name
+# ('our five largest customers accounted for 46%'), 'No other customer accounted for more than 10%', a share repurchase
+# ('represented 80% of the total shares') are not customers.
+K10_VER = 1
+K10_DAYS = 460                     # the newest 10-K within ~15 months
+_CVERB = re.compile(r"\b(?:accounted\s+for|account\s+for|represented|represent|constituted|comprised|made\s+up|amounted\s+to|"
+                    r"contributed|were|was)\b", re.I)
+_COF = re.compile(r"\b(?:of\s+(?:(?:our|the|its|[A-Z][\w&'’.-]*['’]s|the\s+Company['’]s|aggregate)\s+)*(?:total\s+|consolidated\s+|"
+                  r"gross\s+|net\s+|worldwide\s+|U\.?S\.?\s+|annual\s+|product\s+|pharmaceutical\s+product\s+|segment\s+|"
+                  r"(?!shares\b|employees\b|workforce\b|assets\b)[a-z]{3,}\s+){0,3}"
+                  r"(?P<of>net\s+revenues?|revenues?|net\s+sales|sales|gross\s+revenues?|accounts\s+receivable|receivables|"
+                  r"trade\s+receivables|purchases|cost\s+of\s+(?:sales|goods\s+sold|revenue)|inventory\s+purchases|backlog))\b", re.I)
+_PCT = re.compile(r"(\d{1,3}(?:\.\d+)?)\s*(?:%|percent\b)")
+_ATLEAST = re.compile(r"\b(?:more|greater)\s+than\s+(?:ten|10)\s*(?:%|percent)|\bover\s+(?:ten|10)\s*(?:%|percent)|\bin\s+excess\s+of\s+(?:ten|10)\s*(?:%|percent)", re.I)
+_ALL = re.compile(r"\b(?:substantially\s+all|nearly\s+all|almost\s+all|the\s+majority|a\s+majority)\b", re.I)
+_SUFFIX = r"(?:Inc|Incorporated|Corp|Corporation|Co|Company|Ltd|Limited|LLC|L\.L\.C|plc|PLC|N\.V|S\.A|AG|SE|LP|L\.P|Holdings|Group)\.?"
+_NOT_NAME = set("a an the our its their his her we us you it this that these those each every any all no none other another our "
+                "in during for fiscal year years net sales sales revenue revenues customer customers company company's companies "
+                "largest single one two three four five six seven eight nine ten group distributor distributors wholesaler wholesalers "
+                "retailer retailers oem oems approximately including include through and or of to from with by on at as "
+                "january february march april may june july august september october november december item note part "
+                "u.s u.s. united states america north south europe asia china japan international domestic federal government "
+                "department agency agencies state states segment segments product products business businesses customer’s "
+                "total consolidated our largest top major key certain significant contract manufacturers subsidiaries affiliates "
+                "table contents page fiscal2025 sale revenue's".split())
+_GEO = set("taiwan korea japan germany india mexico canada brazil france singapore malaysia vietnam thailand israel ireland "
+           "netherlands switzerland italy spain australia philippines indonesia emea apac americas latin pacific middle east "
+           "africa kingdom hong kong greater rest world china europe asia north south america united states u.s u.s. us".split())
+_GOV = re.compile(r"\b(?:U\.?\s?S\.?|United\s+States|federal)\s+(?:Federal\s+)?government\b|\bDepartment\s+of\s+(?:Defense|Energy|Veterans\s+Affairs|"
+                  r"Health\s+and\s+Human\s+Services)\b|\bU\.?S\.?\s+(?:Navy|Army|Air\s+Force)\b|\b(?:DoD|Medicare|Medicaid)\b", re.I)
+
+
+def _names_in(s):
+    """Company-like names in a clause: runs of capitalised words ('Walmart Stores, Inc.', 'McKesson Corporation', 'Cardinal
+    Health, Inc.'), a trailing corporate suffix kept with its name; sentence words and months dropped."""
+    s = re.sub(r"[()“”\"]", " ", s)
+    s = re.sub(r"\s+", " ", s)
+    out = []
+    for m in re.finditer(r"(?:[A-Z][\w&'’.\-]*|&)(?:\s+(?:[A-Z][\w&'’.\-]*|&|de|du|von|van|and(?=\s+[A-Z][a-z]+\s+(?:Inc|Corp|Co|Company)\b)))*"
+                         r"(?:,?\s+" + _SUFFIX + r")?", s):
+        w = m.group(0).strip(" ,.")
+        toks = w.split()
+        while toks and _nn(toks[0]):
+            toks = toks[1:]
+        while toks and _nn(toks[-1]) and not re.fullmatch(_SUFFIX, toks[-1]):
+            toks = toks[:-1]
+        w = " ".join(toks).strip(" ,")
+        if not w or not re.search(r"[A-Za-z]{2}", w) or re.fullmatch(r"(?:Customer|Distributor|Client|Vendor|Payor|Supplier|Party)"
+                                                                       r"\s*(?:[A-Z]|\d+|One|Two|Three|Four|Five)", w, re.I):
+            continue
+        if re.fullmatch(_SUFFIX, w) and out:
+            out[-1] = out[-1] + ", " + w                       # 'Cardinal Health' + 'Inc.'
+            continue
+        if _nn(w) or re.fullmatch(r"\d.*", w) or all(_nn(x) or x.lower().strip(".,") in _GEO for x in w.split()):
+            continue                                           # a sentence word, a number or a place ('Taiwan', 'North America')
+        out.append(w)
+    return out
+
+
+def _nn(tok):
+    """A word that is no name ('Company’s', 'The', 'Table', a month …)."""
+    x = tok.lower().replace("’", "'").strip(".,'\"")
+    x = x[:-2] if x.endswith("'s") else x
+    return x in _NOT_NAME
+
+
+def _sentences(t):
+    """Sentences of a filing's text - a period after Inc. / Corp. / Co. / Ltd. / U.S. / No. / an initial doesn't end one."""
+    out, a = [], 0
+    for m in re.finditer(r"[.!?](?=\s+[A-Z(“\"\d]|\s*$)", t):
+        pre = t[max(a, m.start() - 6):m.start()]
+        if re.search(r"(?:\bInc|\bCorp|\bCo|\bLtd|\bU\.S|\bNo|\bMr|\bMs|\bDr|\bJr|\bSr|\bSt|\bvs|\bL\.P|\bN\.V|\bS\.A|\b[A-Z])$", pre):
+            continue
+        out.append(t[a:m.end()].strip())
+        a = m.end()
+    if a < len(t):
+        out.append(t[a:].strip())
+    return out
+
+
+def customers_10k(text, company=None, names=None):
+    """A 10-K's text -> {"customers": [{name, pct, together?, with?, atLeast, all, of, kind, cue, text}],
+    "groups": [{pct, of, kind, who, text}]}. kind: 'revenue' (sales / revenue), 'receivables', 'backlog', 'supplier' (the
+    company's purchases from the name). cue: the sentence (or the one before it) speaks of customers / sales to / a
+    supplier, or the name carries a corporate suffix - without one a bare name ('Skyrizi and Rinvoq each represented
+    more than 10 % of net revenues' - two drugs) is only used where it matches a company exactly. company / names: the
+    filer's own names (never its own customer)."""
+    t = re.sub(r"\s+", " ", str(text or "").replace("\u00a0", " "))
+    found, groups = [], []
+    me = {name_core(x) for x in (list(names or []) or [company]) if x}     # full names when given ('GENERAL' alone would hide General Motors)
+    me.discard("")
+    prev_sent = ""
+    for sent in _sentences(t):
+        ctx, prev_sent = prev_sent, sent
+        if len(sent) > 900 or not re.search(r"\d\s*%|percent|substantially all|nearly all|majority", sent, re.I) or not _COF.search(sent):
+            continue
+        sent = re.sub(r"^\d{0,3}\s*Table of Contents\s*", "", sent)
+        cue_s = bool(_CUE.search(sent) or _CUE.search(ctx[-300:]))
+        verbs = list(_CVERB.finditer(sent))
+        prev, last_of = 0, None
+        for i, vm in enumerate(verbs):
+            nxt = verbs[i + 1].start() if i + 1 < len(verbs) else len(sent)
+            subj, region = sent[prev:vm.start()], sent[vm.end():nxt]
+            prev = vm.end()
+            of = _COF.search(sent, vm.end(), min(len(sent), vm.end() + 320))   # 'A accounted for 15% and B … for 12% of revenue'
+            if of:
+                head_ = region[:max(0, of.start() - vm.end()) + 1] if of.start() < nxt else region
+                ofw = of.group("of").lower()
+                last_of = ofw
+            elif last_of and _PCT.search(region):                 # '…, and our largest customer represented approximately 9%.'
+                head_, ofw = region, last_of
+            else:
+                continue
+            pcts = [float(x) for x in _PCT.findall(head_)]
+            atl = bool(_ATLEAST.search(head_))
+            allf = bool(_ALL.search(head_))
+            if not pcts and not atl and not allf:
+                continue
+            if re.search(r"\bsales\s+of\b(?!\s+(?:our|its)\s+products\s+to)", subj, re.I) and not re.search(r"\bsales\s+to\b|\bto\s+[A-Z]", subj):
+                continue                                         # a product line, not a customer
+            if re.search(r"\b(?:no|none\s+of\s+(?:our|its|the))\s+(?:other\s+)?(?:single\s+|individual\s+)?(?:customer|distributor|client|wholesaler)s?\b",
+                         subj, re.I):
+                continue
+            if (re.search(r"\b(?:product\s+lines?|products?|brands?|franchises?|programs?|platforms?|drugs?|therapies)\b", subj, re.I)
+                    and not re.search(r"\b(?:customer|client|distributor|wholesaler|retailer|sales\s+to)\b", subj, re.I)):
+                continue                                         # a product, brand or program, not a buyer
+            if re.search(r"\b(?:international|foreign|domestic|overseas|outside\s+(?:of\s+)?the\s+United|export|geograph|region|countr)|"
+                         r"\b(?:customers?|clients?|sales)\s+(?:located\s+|based\s+|headquartered\s+)?in\s+(?:the\s+)?(?-i:[A-Z])(?!\w*\s+aggregate)", subj, re.I):
+                continue                                         # where the sales are, not who buys
+            kind = ("supplier" if re.search(r"purchase|cost\s+of", ofw) or re.search(r"\b(?:purchases|purchased|bought)\s+from\b", subj, re.I)
+                    else "receivables" if "receivable" in ofw else "backlog" if "backlog" in ofw else "revenue")
+            subj_names = subj
+            if kind == "supplier":
+                fm = re.search(r"\bfrom\s+(.+)$", subj, re.I)
+                subj_names = fm.group(1) if fm else subj
+            gov = _GOV.search(subj_names)
+            nm = [n for n in _names_in(_GOV.sub(" ", subj_names)) if not _is_self(n, me)]
+            if gov:
+                nm.append("U.S. government")
+            if len(nm) > 6:
+                continue                                         # a list of brands or products, not of buyers
+            sn = sent if len(sent) <= 420 else sent[max(0, vm.start() - 260):vm.end() + 160]
+            pct = pcts[0] if pcts else None
+
+            def cue(n):
+                return cue_s or n == "U.S. government" or bool(re.search(r"(?:^|[\s,])" + _SUFFIX + r"$", n))
+            if not nm:
+                if pct is not None and re.search(r"\b(?:customers?|distributors?|wholesalers?|clients?|retailers?|accounts?|suppliers?|vendors?)\b", subj, re.I):
+                    groups.append({"pct": pct, "of": ofw, "kind": kind, "who": _who(subj), "text": sn[:420]})
+                continue
+            if len(nm) == 1:
+                found.append({"name": nm[0], "pct": pct, "atLeast": atl and pct is None, "all": allf and pct is None, "of": ofw, "kind": kind,
+                              "cue": cue(nm[0]), "text": sn[:420]})
+            elif len(pcts) >= len(nm):                             # 'A, B and C accounted for 31%, 28% and 24%, respectively'
+                for n, pp in zip(nm, pcts):
+                    found.append({"name": n, "pct": pp, "atLeast": False, "all": False, "of": ofw, "kind": kind, "cue": cue(n), "text": sn[:420]})
+            else:                                                   # together: each named, the share is the group's
+                for n in nm:
+                    found.append({"name": n, "pct": None, "together": pct, "atLeast": atl, "all": allf and pct is None, "of": ofw,
+                                  "kind": kind, "cue": cue(n), "text": sn[:420], "with": [x for x in nm if x != n]})
+    best = {}
+    for c in found:                                                 # one line per name and kind: a stated % first
+        k = (name_core(c["name"]), c["kind"])
+        old = best.get(k)
+        rank = (c["pct"] is not None, c.get("together") is not None, c["atLeast"] or c["all"], c["cue"])
+        if old is None or rank > (old["pct"] is not None, old.get("together") is not None, old["atLeast"] or old["all"], old["cue"]):
+            best[k] = c
+    seen_g, gl = set(), []
+    for g in groups:
+        k = (g["pct"], g["of"])
+        if k not in seen_g:
+            seen_g.add(k)
+            gl.append(g)
+    return {"customers": sorted(best.values(), key=lambda c: (c["kind"] != "revenue", -(c["pct"] or c.get("together") or 0)))[:16],
+            "groups": gl[:6]}
+
+
+def _who(subj):
+    """The unnamed customers a share belongs to, in the filing's words: 'our ten largest customers', 'Customer A', 'A group
+    of four customers', 'The largest of these wholesalers'."""
+    m = re.search(r"\b(?:Customer|Distributor|Client|Wholesaler|Payor|Payer|Partner)\s+(?:[A-Z]|\d{1,2}|One|Two|Three|Four|Five)\b", subj)
+    if m:
+        return m.group(0)
+    last = None
+    for last in re.finditer(r"\b(?:customers?|distributors?|wholesalers?|clients?|retailers?|accounts?|suppliers?|vendors?)\b", subj, re.I):
+        pass
+    if not last:
+        return None
+    a = max(0, last.start() - 70)
+    cut = [x.end() for x in re.finditer(r"[,;:]", subj[a:last.start()])]
+    a += cut[-1] if cut else 0                                     # '…, and our largest customer' -> after the last comma
+    d = re.search(r"\b(?:our|its|the|their|a|an|one|two|three|four|five|six|seven|eight|nine|ten|twenty|\d{1,2}(?=\s+[a-z]))\b",
+                  subj[a:last.end()], re.I)
+    w = subj[a + d.start() if d else last.start():last.end()]
+    w = re.sub(r"\s+", " ", w).strip(" ,")
+    return w[:80] or None
+
+
+_CUE = re.compile(r"\b(?:customers?|clients?|distributors?|wholesalers?|retailers?|resellers?|sales\s+to|sold\s+to|revenues?\s+from|"
+                  r"purchases?\s+from|purchased\s+from|suppliers?|vendors?|licensees?|counterpart(?:y|ies)|concentration)\b", re.I)
+_CORE_DROP = set("the inc incorporated corp corporation co company com ltd limited llc plc nv sa ag se lp holdings holding group "
+                 "de del n v s a l p l l c and its affiliates subsidiaries".split())
+
+
+def name_core(s):
+    """A company name's condensed core for matching: 'Walmart Stores, Inc.' -> 'walmartstores', 'WAL MART STORES INC' ->
+    'walmartstores', 'CLOROX CO /DE/' -> 'clorox', 'The Home Depot, Inc.' -> 'homedepot', 'AT&T Inc.' -> 'atandt'."""
+    x = re.sub(r"/[A-Za-z]{2,4}/?", " ", str(s or ""))              # EDGAR's state tags: 'CLOROX CO /DE/'
+    x = x.lower().replace("&", " and ").replace("’", "'")
+    x = re.sub(r"'s\b", "", x)
+    w = [y for y in re.split(r"[^a-z0-9]+", x) if y]
+    while w and w[0] in ("the",):
+        w = w[1:]
+    while len(w) > 1 and w[-1] in _CORE_DROP:
+        w = w[:-1]
+    return "".join(w)
+
+
+def _is_self(n, me):
+    c = name_core(n)
+    return bool(c) and any(c == m or (len(m) >= 5 and c.startswith(m)) for m in me)
+
+
+def k10_list(sub, today, days=K10_DAYS):
+    """[(filed, acc, doc, report)] the 10-K filings (annual reports) within `days`, newest first."""
+    r = (sub.get("filings") or {}).get("recent") or {}
+    cut = (today - timedelta(days=days)).isoformat()
+    rows = [(fd, acc, doc, rd) for form, fd, acc, doc, rd in zip(r.get("form") or [], r.get("filingDate") or [],
+                                                                 r.get("accessionNumber") or [], r.get("primaryDocument") or [],
+                                                                 r.get("reportDate") or [""] * len(r.get("form") or []))
+            if form == "10-K" and fd >= cut and doc]
+    return sorted(rows, reverse=True)
+
+
+_NOT_DESC = re.compile(r"\b(?:was\s+(?:incorporated|organized|founded|formed|established)|incorporated\s+in|headquartered|principal\s+"
+                       r"executive\s+offices?|our\s+website|web\s+site|free\s+of\s+charge|forward[-\s]looking|Securities\s+and\s+"
+                       r"Exchange\s+Commission|telephone\s+number|fiscal\s+year\s+ends?|refer(?:s|red)?\s+to|unless\s+the\s+context)", re.I)
+
+
+def business_profile(text, company=None, names=None):
+    """Item 1's opening - what the company says it is ('The Clorox Company is a leading multinational manufacturer and
+    marketer of consumer and professional products …'): the first sentence that describes the business (not where it was
+    incorporated, not its website), and the next one when it does too. None when the section or such a sentence isn't
+    found. company / names: the filer's names - the paragraph that starts with one is preferred."""
+    t = re.sub(r"\s+", " ", str(text or "").replace("\u00a0", " "))
+    best = None
+    for m in re.finditer(r"\bITEM\s*1\s*[.:\-–—]?\s*BUSINESS\b\.?", t, re.I):
+        nxt = t[m.end():m.end() + 400]
+        if re.search(r"\bItem\s*1\s*\.?\s*A\b|\bRisk\s+Factors\b", nxt[:160], re.I):
+            continue                                                # the table of contents
+        best = m
+        break
+    if not best:
+        return None
+    w = t[best.end():best.end() + 4000]
+    firsts = []
+    for x in [company] + list(names or []):
+        c = re.sub(r"/[A-Za-z]{2,4}/?", " ", str(x or "")).strip()
+        wd = [y for y in re.split(r"[^\w&'’.-]+", c) if y and y.lower() not in ("the",)]
+        if wd and len(wd[0]) >= 3:
+            firsts.append(wd[0].strip(".,"))
+    start = None
+    for pat in [r"\b" + re.escape(f) + r"\b" for f in dict.fromkeys(firsts)] + [r"\bWe\b", r"\bThe\s+Company\b", r"\bOur\s+Company\b"]:
+        mm = re.search(pat, w[:1200], re.I if pat not in (r"\bWe\b",) else 0)
+        if mm and (start is None or mm.start() < start):
+            start = mm.start()
+    if start is None:
+        return None
+    if w[max(0, start - 4):start].lower() == "the ":
+        start -= 4
+    out = []
+    for snt in _sentences(w[start:start + 2400])[:10]:
+        snt = snt.strip()
+        if len(snt) < 30 or _NOT_DESC.search(snt) or re.match(r"(?:References|Unless|In\s+this|As\s+used|This\s+Annual)\b", snt):
+            if out:
+                break
+            continue
+        out.append(snt)
+        if len(" ".join(out)) > 280 or len(out) == 2:
+            break
+    p = " ".join(out).strip()
+    return (p[:520].rsplit(" ", 1)[0] + "…") if len(p) > 520 else (p or None)

@@ -4,6 +4,7 @@
 #  z197 - the Business Web build (pipeline/web_build.py) and the SEC facts queue (pipeline/fetch_sec.py).
 #  z199 - ownership from the filings: filing_edges (corporate 5 %+ stakes in, institutions' client money out, curated
 #         edges confirmed, one ticker per CIK), sec_owners, nodes' own / sic / formerNames.
+#  z288 - who buys from whom, named in the 10-Ks: name_index (exact names only, never guessed), customer_edges, the build.
 #  Offline: python -m pytest tests/test_web.py -q
 # ============================================================
 import json
@@ -308,7 +309,8 @@ def test_sec_owners_reads_holders_profiles_and_ciks():
     holders, stakes, profiles, ciks = so["holders"], so["stakes"], so["profiles"], so["ciks"]
     assert list(holders) == ["CRWV"] and profiles["CRWV"]["sic"] == "7374" and ciks == {"CRWV": 1769628, "NVDA": 1045810}
     assert stakes["NVDA"][0]["issuerCik"] == 1769628
-    assert wb.sec_owners("/no/such/dir") == {"holders": {}, "stakes": {}, "f13": {}, "profiles": {}, "ciks": {}, "shares": {}}
+    assert wb.sec_owners("/no/such/dir") == {"holders": {}, "stakes": {}, "f13": {}, "profiles": {}, "ciks": {}, "shares": {},
+                                             "k10": {}, "secNames": {}}          # z288: + the 10-K's customers, the SEC name
 
 
 def test_build_carries_filed_ownership_into_nodes_and_money():
@@ -411,6 +413,104 @@ def test_chain_audit_z200_no_dead_tickers_new_subsectors():
 def test_web_priority_reads_configs():
     p = fs.web_priority(ROOT)
     assert {"NVDA", "GOOGL", "MSFT", "ANT", "AMD"} <= p and "" not in p
+
+
+
+# ---- z288: customers named in the 10-Ks -----------------------------------------------------------------------------
+def C(name, pct=None, kind="revenue", of="sales", cue=True, **kw):
+    return dict({"name": name, "pct": pct, "atLeast": False, "all": False, "of": of, "kind": kind, "cue": cue,
+                 "text": f"Net sales to {name} were {pct}% of consolidated net sales."}, **kw)
+
+
+BOOKS288 = {"CLX": {"name": "The Clorox Company"}, "WMT": {"name": "Walmart Inc."}, "SWKS": {"name": "Skyworks Solutions, Inc."},
+            "AAPL": {"name": "Apple Inc."}, "APLE": {"name": "Apple Hospitality REIT, Inc."}, "NVDA": {"name": "NVIDIA Corporation"},
+            "TSM": {"name": "Taiwan Semiconductor Manufacturing Company Limited"}, "ABBV": {"name": "AbbVie Inc."},
+            "MCK": {"name": "McKesson Corporation"}, "CAH": {"name": "Cardinal Health, Inc."}, "COR": {"name": "Cencora, Inc."},
+            "GOOGL": {"name": "Alphabet Inc."}, "GOOG": {"name": "Alphabet Inc."}, "SPY": {"name": "Walmart Index ETF", "isEtf": True},
+            "AAA": {"name": "Twin Holdings Corp"}, "BBB": {"name": "Twin Holdings Inc."},
+            "TM": {"name": "Toyota Motor Corporation", "book": "TRAPP2-2"}, "7203.T": {"name": "Toyota Motor Corporation", "book": "TRAPP2-1"}}
+K10S = {"CLX": {"acc": "0000021076-26-000020", "filed": "2026-08-10", "period": "2026-06-30", "url": "https://www.sec.gov/x/clx.htm",
+                "customers": [C("Walmart Stores, Inc", 27.0)], "profile": "The Clorox Company is a leading multinational manufacturer.",
+                "groups": [{"pct": 46.0, "of": "sales", "kind": "revenue", "who": "the Company’s five largest customers", "text": "…"}]},
+        "SWKS": {"acc": "0000004127-25-000040", "filed": "2025-11-12", "customers": [C("Apple", 59.0, of="revenue")]},
+        "ABBV": {"acc": "0001551152-26-000007", "filed": "2026-02-20",
+                 "customers": [C("McKesson Corporation", all=True, **{"with": ["Cardinal Health, Inc", "Cencora, Inc"]}),
+                               C("Cardinal Health, Inc", all=True), C("Cencora, Inc", all=True), C("Skyrizi", cue=False, together=10.0)]},
+        "NVDA": {"acc": "0001045810-26-000020", "filed": "2026-02-25",
+                 "customers": [C("Taiwan Semiconductor Manufacturing Company Limited", 80.0, kind="supplier", of="purchases"),
+                               C("Alphabet Inc.", 11.0, of="revenue"), C("Twin Holdings", 12.0, of="revenue"), C("NVIDIA Corp", 5.0)]}}
+
+
+def test_z288_name_index_exact_names_only():
+    profiles = {"WMT": {"formerNames": [{"name": "WAL MART STORES INC"}]}}
+    pick = lambda t: "GOOGL" if t == "GOOG" else t                          # noqa: E731 - one ticker per CIK
+    idx = wb.name_index(BOOKS288, {"ANT": {"name": "Anthropic"}}, profiles, {"CLX": "CLOROX CO /DE/"},
+                        {"TSMC": "TSM", "Samsung": None, "Gone Co": "ZZZZ"}, pick)
+    assert idx["walmartstores"] == "WMT" and idx["walmart"] == "WMT" and idx["apple"] == "AAPL" and idx["applehospitalityreit"] == "APLE"
+    assert idx["clorox"] == "CLX" and idx["tsmc"] == "TSM" and idx["anthropic"] == "ANT" and idx["alphabet"] == "GOOGL"
+    assert idx["twin"] is None                                              # two companies answer to it (Twin Holdings Corp / Inc.): never guessed
+    assert idx["toyotamotor"] == "7203.T"                                    # one company, two listings: the default prefer (A-Z)
+    idx2 = wb.name_index(BOOKS288, {}, {}, {}, {}, pick, prefer=lambda ts: "TM" if "TM" in ts else sorted(ts)[0])
+    assert idx2["toyotamotor"] == "TM" and idx2["twin"] is None
+    b3 = {"AA": {"name": "Alcoa Corporation"}, "HWM": {"name": "Howmet Aerospace Inc."}}
+    idx3 = wb.name_index(b3, {}, {"HWM": {"formerNames": [{"name": "ALCOA INC"}]}}, {}, {})
+    assert idx3["alcoa"] == "AA" and idx3["howmetaerospace"] == "HWM"            # a name today beats another's former name
+    assert "samsung" in idx and idx["samsung"] is None and "gone" not in idx  # known unlisted; an alias outside the books ignored
+    assert "walmartindexetf" not in idx                                      # funds are no one's customer
+
+
+def test_z288_customer_edges():
+    pick = lambda t: "GOOGL" if t == "GOOG" else t                          # noqa: E731
+    idx = wb.name_index(BOOKS288, {}, {"WMT": {"formerNames": [{"name": "WAL MART STORES INC"}]}}, {}, {}, pick)
+    curated = [E("R050", "supplies", "SWKS", "AAPL", label="Skyworks RF front-end modules in the iPhone")]
+    edges = list(curated)
+    new, conf, lists = wb.customer_edges(K10S, idx, BOOKS288, edges, {"CLX": {"rev": 7.1e9}}, pick)
+    by = {e["id"]: e for e in new}
+    assert sorted(by) == ["K10-ABBV-CAH", "K10-ABBV-COR", "K10-ABBV-MCK", "K10-CLX-WMT", "K10-NVDA-GOOGL", "K10-TSM-NVDA"]
+    w = by["K10-CLX-WMT"]
+    assert (w["type"], w["from"], w["to"], w["confidence"], w["pctOfRevenue"], w["amountUSD"]) == ("supplies", "CLX", "WMT", "filing", 27.0, 1917000000)
+    assert w["label"] == "The Clorox Company sells to Walmart Inc.: 27 % of The Clorox Company's net sales (10-K)"
+    assert w["events"][0]["acc"] == "0000021076-26-000020" and w["events"][0]["text"].startswith("10-K (2026-06-30): Net sales to Walmart")
+    assert wb.flow(w) == ("WMT", "CLX")                                      # the customer pays the supplier
+    assert conf == 1 and len(edges[0]["events"]) == 1 and edges[0]["pctOfRevenue"] == 59.0   # curated SWKS -> AAPL confirmed, not doubled
+    assert "pctOfRevenue" not in by["K10-ABBV-MCK"] and "substantially all of AbbVie Inc.'s net sales (with Cardinal Health, Inc, Cencora, Inc)" in by["K10-ABBV-MCK"]["label"]
+    t = by["K10-TSM-NVDA"]                                                   # a share of purchases: the supplier -> the filer
+    assert (t["from"], t["to"], t["kind10k"], t["pctOf"]) == ("TSM", "NVDA", "supplier", [80.0, "purchases"]) and "amountUSD" not in t
+    assert t["label"] == "Taiwan Semiconductor Manufacturing Company Limited supplies NVIDIA Corporation: 80 % of NVIDIA Corporation's purchases (10-K)"
+    assert by["K10-NVDA-GOOGL"]["to"] == "GOOGL"                              # GOOG / GOOGL: one ticker
+    abbv = {c["name"]: c for c in lists["ABBV"]["customers"]}
+    assert abbv["Skyrizi"] == {"name": "Skyrizi", "together": 10.0, "of": "sales", "kind": "revenue"}       # listed, not linked
+    nv = {c["name"]: c.get("t") for c in lists["NVDA"]["customers"]}
+    assert nv == {"Alphabet Inc.": "GOOGL", "Twin Holdings": None, "NVIDIA Corp": None}                    # ambiguous; itself
+    assert lists["NVDA"]["suppliers"][0]["t"] == "TSM" and lists["TSM"]["supplierOf"] == [{"t": "NVDA", "pct": 80.0, "of": "purchases", "filed": "2026-02-25"}]
+    assert lists["WMT"]["customerOf"] == [{"t": "CLX", "pct": 27.0, "of": "sales", "filed": "2026-08-10"}]
+    assert lists["CLX"]["customerGroups"][0]["who"] == "the Company’s five largest customers" and lists["CLX"]["profile10k"].startswith("The Clorox")
+    assert lists["CLX"]["k10"] == {"acc": "0000021076-26-000020", "filed": "2026-08-10", "period": "2026-06-30", "url": "https://www.sec.gov/x/clx.htm"}
+    again, conf2, _ = wb.customer_edges(K10S, idx, BOOKS288, edges + new, {"CLX": {"rev": 7.1e9}}, pick)
+    assert again == [] and conf2 == 7                                         # every pair now linked: confirmations, no duplicates
+
+
+def test_z288_build_carries_customers():
+    with tempfile.TemporaryDirectory() as d:
+        Path(d, "CLX.json").write_text(json.dumps({"ticker": "CLX", "cik": 21076, "secName": "CLOROX CO /DE/", "k10": K10S["CLX"]}))
+        Path(d, "WMT.json").write_text(json.dumps({"ticker": "WMT", "cik": 104169, "profile": {"formerNames": [{"name": "WAL MART STORES INC"}]}}))
+        books = wb.books_from({"TRAPP2": [{"ticker": "CLX", "name": "The Clorox Company", "isetf": "false"},
+                                          {"ticker": "WMT", "name": "Walmart Inc.", "isetf": "false"}]})
+        out = wb.build(TODAY, books, d, None, None)
+    n = out["nodes"]["nodes"]
+    assert n["CLX"]["customers"] == [{"name": "Walmart Stores, Inc", "t": "WMT", "pct": 27.0, "of": "sales", "kind": "revenue"}]
+    assert n["WMT"]["customerOf"][0]["t"] == "CLX" and n["CLX"]["profile10k"].startswith("The Clorox Company")
+    assert any(e["id"] == "K10-CLX-WMT" for e in out["money"]["edges"]) and n["WMT"]["money"]["edges"] == ["K10-CLX-WMT"]
+    st = out["stats"]
+    assert (st["k10Read"], st["k10NamingCustomers"], st["customerNames"], st["customerNamesMapped"], st["customerEdges"]) == (1, 1, 1, 1, 1)
+    assert out["nodes"]["build"] == "z288"
+    assert out["about"] == {"c": {"CLX": {"p": "The Clorox Company is a leading multinational manufacturer.", "f": "2026-08-10",
+                                          "per": "2026-06-30", "u": "https://www.sec.gov/x/clx.htm"}}}
+    with tempfile.TemporaryDirectory() as d:
+        assert wb.write_about(out["about"], "2026-12-23T00:00:00Z", d) == 1
+        assert json.loads(Path(d, "about", "c.json").read_text())["about"]["CLX"]["f"] == "2026-08-10"
+        assert wb.write_about(out["about"], "2026-12-24T00:00:00Z", d) == 0          # unchanged: not rewritten
+    assert (wb.shard_of("AAPL"), wb.shard_of("7203.T"), wb.shard_of("^GSPC"), wb.shard_of("")) == ("a", "7", "_", "_")
 
 
 if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)

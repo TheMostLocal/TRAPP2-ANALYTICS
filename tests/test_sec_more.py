@@ -8,6 +8,7 @@
 #  The 8-K sentences are written in the filings' standard wording (EDGAR isn't reachable from the build sandbox; the
 #  live run reads the real text - live check #712). Offline, < 1 s.  Run: python tests/test_sec_more.py
 #  z285 - the board from the proxy (DEF 14A). z288 - the 10-K's customers by name and Item 1's opening.
+#  z289 - segments: two-dimension segment facts, the filing's label file, parts under their parent, the re-read, run order.
 # ============================================================
 import json
 import sys
@@ -1016,6 +1017,136 @@ def test_z288_k10_list_and_read_more():
     assert doc3["k10"]["err"] == "OSError" and doc3["k10Acc"] == "0000021076-26-000020" and "customers" not in doc3["k10"] and b3["k10"] == 2
     fs.read_more("CLX", 21076, sub, doc3, today, b3, fetch=fetch, company="CLOROX", entity=ent)
     assert b3["k10"] == 2
+
+
+# ---- z289: segments - the two-dimension tagging, the filing's own labels, parts under their parent --------------------
+# Real XBRL instances and label files (tests/fixtures/xbrl, gzipped): Apple's FY2026 10-K (aapl-20260926, accession
+# 0000320193-26-000026) and FY2023 10-K (aapl-20230930), cut here to the cover facts, the revenue facts and their contexts
+# and labels; NVIDIA's FY2026 10-K (nvda-20260125) and Q2 FY2027 10-Q (nvda-20260726), Uber's and Caterpillar's Q3 2026
+# 10-Qs (uber-20260930, cat-20260930) as cut down in the public fundterm test suite (github.com/OleFabS/fundterm).
+# Not re-checked against EDGAR from the sandbox (sec.gov isn't reachable here).
+XB = ROOT / "tests" / "fixtures" / "xbrl"
+
+
+def _xb(name):
+    with gzip.open(XB / f"{name}.gz", "rb") as f:
+        return f.read()
+
+
+def _split(name, labels=True):
+    lab = sm.lab_labels(_xb(name + "_lab.xml")) if labels else None
+    return sm.parse_instance(_xb(name + "_htm.xml"), labels=lab)
+
+
+def _rows(d, kind):
+    return [(r["label"], round(r["value"] / 1e9, 2), r.get("in"), r.get("parts"), r.get("total")) for r in (d["split"].get(kind) or [])]
+
+
+def test_z289_label_file():
+    lab = sm.lab_labels(_xb("aapl-20260926_lab.xml"))
+    assert (lab["IPhoneMember"], lab["WearablesHomeandAccessoriesMember"], lab["IPadMember"], lab["US"], lab["CN"]) == (
+        "iPhone", "Wearables, Home and Accessories", "iPad", "U.S.", "China")
+    assert lab["GreaterChinaSegmentMember"] == "Greater China" and lab["OperatingSegmentsMember"] == "Operating segments"
+    assert sm.schema_ref(_xb("aapl-20260926_htm.xml")) == "aapl-20260926.xsd" and sm.lab_name("aapl-20260926.xsd") == "aapl-20260926_lab.xml"
+    assert sm.lab_name("https://xbrl.fasb.org/us-gaap/2026/elts/us-gaap-2026.xsd") is None and sm.lab_name(None) is None
+
+
+def test_z289_apple_two_dimension_segments_and_parts():
+    d = _split("aapl-20260926")
+    assert (d["form"], d["period"], d["quarter"]["revenue"], d["labels"], d["schema"]) == ("10-K", "2026-09-26", 478834000000.0, True, "aapl-20260926.xsd")
+    # FY2026 tags its segments with two dimensions (ASU 2023-07): read now - before z289 Apple had no segment split
+    assert _rows(d, "segment") == [("Americas", 198.08, None, None, None), ("Europe", 127.6, None, None, None),
+                                   ("Greater China", 82.38, None, None, None), ("Rest of Asia Pacific", 39.86, None, None, None),
+                                   ("Japan", 30.91, None, None, None)]          # 127.6 + 39.86 + 30.91 is within 0.15 % of Americas: no parts
+    assert _rows(d, "product") == [("Products", 355.53, None, 4, None), ("iPhone", 254.1, "Products", None, None),
+                                   ("Services", 123.3, None, None, None), ("Mac", 37.93, "Products", None, None),
+                                   ("Wearables, Home and Accessories", 35.58, "Products", None, None), ("iPad", 27.93, "Products", None, None)]
+    assert [r[0] for r in _rows(d, "region")] == ["Other countries", "U.S.", "China"]
+    old = _split("aapl-20230930")                                              # FY2023: one dimension, as before
+    assert [r[0] for r in _rows(old, "segment")] == ["Americas", "Europe", "Greater China", "Rest of Asia Pacific", "Japan"]
+    bare = _split("aapl-20260926", labels=False)                               # no label file: member names, countries by name
+    assert [r[0] for r in _rows(bare, "region")] == ["Other Countries", "United States", "China"]
+    assert "I Phone" in [r[0] for r in _rows(bare, "product")] and bare["labels"] is False
+
+
+def test_z289_nvidia_uber_caterpillar():
+    nv = _split("nvda-20260125")
+    assert _rows(nv, "segment") == [("Compute & Networking", 193.48, None, None, None), ("Graphics", 22.46, None, None, None)]
+    assert _rows(nv, "product")[:3] == [("Data Center", 193.74, None, 2, None), ("Compute", 162.36, "Data Center", None, None),
+                                        ("Networking", 31.38, "Data Center", None, None)]
+    assert ("OEM and Other", 0.62, None, None, None) in _rows(nv, "product")   # not a part of Data Center (sums must match exactly)
+    assert [r[0] for r in _rows(nv, "region")] == ["United States", "Taiwan", "China (including Hong Kong)", "Other"]   # 'UNITED STATES' as filed
+    q = _split("nvda-20260726")                                                # no DocumentType in the cut: a quarter by its ~90-day context
+    assert q["quarter"]["revenue"] == 96221000000.0 and _rows(q, "product")[0] == ("Data Center", 89.02, None, 2, None)
+    ub = _split("uber-20260930")
+    assert [r[:2] for r in _rows(ub, "segment")] == [("Mobility", 7.52), ("Delivery", 5.49), ("Freight", 1.76)]
+    cat = _rows(_split("cat-20260930"), "segment")
+    assert cat[0] == ("Total sales and revenues from reportable segments", 22.56, None, 4, True)
+    assert [r[0] for r in cat if r[2]] == ["Power & Energy", "Construction Industries", "Resource Industries", "Financial Products Segment"]
+    assert ("All Other Segment", 0.07, None, None, None) in cat
+
+
+def test_z289_nest_exact_sums_only():
+    rows = [{"label": "A", "value": 100e9}, {"label": "B", "value": 60e9}, {"label": "C", "value": 40e9}, {"label": "D", "value": 39.99e9}]
+    out = sm._nest(rows)
+    assert [(r["label"], r.get("in"), r.get("parts")) for r in out] == [("A", None, 2), ("B", "A", None), ("C", "A", None), ("D", None, None)]
+    assert all("in" not in r for r in sm._nest([{"label": "A", "value": 100e9}, {"label": "B", "value": 60e9}, {"label": "C", "value": 39.9e9}]))   # 0.1 % off: no
+
+
+def test_z289_read_more_labels_and_reread():
+    import fetch_sec as fs
+    today = date(2026, 12, 17)
+    sub = {"name": "Apple Inc.", "filings": {"recent": {"form": ["10-K"], "filingDate": ["2026-10-31"],
+           "accessionNumber": ["0000320193-26-000026"], "primaryDocument": ["aapl-20260926.htm"], "reportDate": ["2026-09-26"], "items": [""]}}}
+    files = {"000032019326000026/aapl-20260926_htm.xml": _xb("aapl-20260926_htm.xml"),
+             "000032019326000026/aapl-20260926_lab.xml": _xb("aapl-20260926_lab.xml")}
+    asked = []
+
+    def fetch(u):
+        asked.append(u)
+        for k, v in files.items():
+            if u.endswith(k):
+                return v
+        raise OSError("404 " + u)
+    doc = {"ticker": "AAPL"}
+    budget = {"f144": 0, "k502": 0, "periodic": 2, "periodicRe": 2, "proxy": 0, "k10": 0}
+    assert fs.read_more("AAPL", 320193, sub, doc, today, budget, fetch=fetch, company="Apple")
+    p = doc["periodic"]
+    assert (p["ver"], p["labels"], budget["periodic"], budget["periodicRe"], len(asked)) == (sm.PERIODIC_VER, True, 1, 2, 2)
+    assert [r["label"] for r in p["split"]["segment"]][:3] == ["Americas", "Europe", "Greater China"] and p["split"]["product"][1]["label"] == "iPhone"
+    fs.read_more("AAPL", 320193, sub, doc, today, budget, fetch=fetch, company="Apple")
+    assert len(asked) == 2                                                     # read once
+    # a split on file from the old reader (ver 1, member names): read again from its own budget
+    doc2 = {"ticker": "AAPL", "periodicAcc": "0000320193-26-000026",
+            "periodic": {"acc": "0000320193-26-000026", "form": "10-K", "split": {"product": [{"label": "I Phone", "value": 1.0}]}}}
+    fs.read_more("AAPL", 320193, sub, doc2, today, budget, fetch=fetch, company="Apple")
+    assert (doc2["periodic"]["ver"], doc2["periodic"]["split"]["product"][1]["label"], budget["periodicRe"], budget["periodic"]) == (
+        sm.PERIODIC_VER, "iPhone", 1, 1)
+    # no label file: read with the member names; a failed re-read keeps what was on file and isn't asked again
+    del files["000032019326000026/aapl-20260926_lab.xml"]
+    doc3 = {"ticker": "AAPL"}
+    fs.read_more("AAPL", 320193, sub, doc3, today, budget, fetch=fetch, company="Apple")
+    assert doc3["periodic"]["labels"] is False and doc3["periodic"]["split"]["region"][1]["label"] == "United States"
+    files.clear()
+    doc4 = {"ticker": "AAPL", "periodicAcc": "0000320193-26-000026", "periodic": {"acc": "0000320193-26-000026", "form": "10-K", "split": {"x": []}}}
+    b4 = {"f144": 0, "k502": 0, "periodic": 0, "periodicRe": 1, "proxy": 0, "k10": 0}
+    fs.read_more("AAPL", 320193, sub, doc4, today, b4, fetch=fetch, company="Apple")
+    assert (doc4["periodic"]["ver"], doc4["periodic"]["reErr"], doc4["periodic"]["split"], b4["periodicRe"]) == (sm.PERIODIC_VER, "OSError", {"x": []}, 0)
+    doc5 = {"ticker": "AAPL"}                                                  # an old-style budget (no "periodicRe"): no error
+    fs.read_more("AAPL", 320193, sub, dict(doc4, periodic=dict(doc4["periodic"], ver=1)), today, {"f144": 0, "k502": 0, "periodic": 0}, fetch=fetch)
+    assert doc5 == {"ticker": "AAPL"}
+
+
+def test_z289_run_order_fair():
+    import fetch_sec as fs
+    tick = ["AAPL", "ABBV", "AMD", "MSFT", "NVDA", "ZTS", "COST"]
+    cik = {t: i for i, t in enumerate(tick)}
+    hot = {cik[t] for t in ("AAPL", "ABBV", "AMD", "NVDA", "ZTS")}
+    old = {"AAPL": {"moreAt": "2026-12-23T12:00:00Z"}, "ABBV": {"moreAt": "2026-12-22T12:00:00Z"}, "AMD": {"moreAt": "2026-12-23T23:00:00Z"},
+           "MSFT": {"secAt": "2026-12-20T00:00:00Z"}, "COST": {"secAt": "2026-12-19T00:00:00Z"}}
+    first, rest = fs.run_order(tick, cik, hot, old, {"NVDA", "AMD"})
+    assert first == ["NVDA", "AMD", "ZTS", "ABBV", "AAPL"]                     # the web's names, then never read, then the oldest
+    assert rest == ["COST", "MSFT"]
 
 if __name__ == "__main__":
     fails = 0

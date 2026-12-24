@@ -43,6 +43,13 @@
 #         by (us, china, taiwan, japan, korea, india, europe, uk, canada, mexico, other), with `geoOf` [form, period, from];
 #         `segN` / `prodN` - how many segments / product lines it reports. The full splits stay in data/sec (the app's
 #         filings card).
+#  z290 - THE BOOKS' ETFs IN THE WEB, AND THE WEB FOR THE BOT: from z287's N-PORT read (data/funds) each company's `etf`
+#         - how many of the books' funds hold it, the share of its stock they hold together (N-PORT balances / shares
+#         outstanding), their value, the three that weigh it most - and each fund's `holds` (holdings, top-10 weight, the
+#         five largest, period, derivatives). data/web/context.json: a compact per-company read of the web for TRAPP2-BOT
+#         (money links, loops, back-to-revenue, 5%+ holders, 13D filers and a fresh one (30 days), the largest named
+#         customer, other 10-Ks naming it, China / Taiwan revenue, the books' ETFs' share, chains) - the bot records it on
+#         every trade as context and grades it; nothing in the bot's decisions reads it.
 #  Env: WEB_OFFLINE=1 (no raw fetches) · WEB_NOW=YYYY-MM-DD (tests)
 # ============================================================
 try:                                   # z211: TRAPP2-1 (disabled on GitHub since 11-24) from the local runner's mirror
@@ -69,7 +76,7 @@ OWNER = os.environ.get("GITHUB_REPOSITORY_OWNER") or "TheMostLocal"
 RAW = f"https://raw.githubusercontent.com/{OWNER}"
 BOOKS = ("TRAPP2", "TRAPP2-1", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4")
 STAGES = (("upstream", "up"), ("midstream", "mid"), ("downstream", "down"))
-BUILD = "z289"
+BUILD = "z290"
 
 
 def _get_json(url, timeout=60):
@@ -622,6 +629,86 @@ GEO_KEYS = (("china", r"\b(?:greater\s+)?china\b|\bprc\b|\bmainland\b"), ("taiwa
             ("europe", r"\beurope\b|\bemea\b"))
 
 
+def funds_view(funds_dir):
+    """z290: the books' ETFs from z287's N-PORT read -> (held {company: {funds: [[fund, % of the fund, $, shares, period]],
+    sharesHeld, pctOfCompany, swaps}}, index {fund: summary}); ({}, {}) when there is none yet."""
+    d = Path(funds_dir) if funds_dir else None
+    if not d or not d.exists():
+        return {}, {}
+    held = {}
+    for p in sorted((d / "held").glob("*.json")):
+        held.update((_read(p, {}) or {}).get("by") or {})
+    return held, (_read(d / "index.json", {}) or {}).get("funds") or {}
+
+
+def etf_of(h):
+    """A company's line from the books' funds: {n, pct (of its shares), usd, top [[fund, % of the fund]] (3), swaps}."""
+    fl = [f for f in (h or {}).get("funds") or [] if isinstance(f, (list, tuple)) and len(f) >= 2]
+    if not fl:
+        return None
+    usd = sum(float(f[2] or 0) for f in fl if len(f) > 2)
+    out = {"n": len(fl), "pct": h.get("pctOfCompany"), "usd": round(usd) if usd else None,
+           "top": [[f[0], f[1]] for f in sorted(fl, key=lambda f: -(f[1] or 0))[:3]], "swaps": len(h.get("swaps") or []) or None}
+    return {k: v for k, v in out.items() if v is not None}
+
+
+def holds_of(fi):
+    """A fund's line from its newest N-PORT: {n, top10 (% of net assets), top [[ticker or name, %]] (5), period, filed,
+    netAssets, mappedPct, derivPct}."""
+    if not fi:
+        return None
+    top = [x for x in fi.get("top") or [] if isinstance(x, (list, tuple)) and len(x) >= 2]
+    out = {"n": fi.get("n"), "top10": round(sum(float(x[1] or 0) for x in top), 1) if top else None,
+           "top": [[x[0], x[1]] for x in top[:5]], "period": fi.get("period"), "filed": fi.get("filed"),
+           "netAssets": fi.get("netAssets"), "mappedPct": fi.get("mappedPct"), "derivPct": fi.get("derivPct")}
+    return {k: v for k, v in out.items() if v not in (None, [])}
+
+
+def web_context(nodes, holders, today):
+    """z290: data/web/context.json's rows - for each company, the web in a few numbers the bot can record on a trade:
+    links (money links), loops, backToRev (commitments back / revenue), n5 / sum5 (5%+ holders, their % within the main
+    class), d13 (13D filers on file) and d13new [filer, filed, %] (one filed in the last 30 days), cust [name, ticker, %]
+    (the largest customer its 10-K names, % of revenue), namedBy (other 10-Ks naming it as a customer), china / taiwan
+    (% of revenue), etfPct (% of its shares the books' ETFs hold), chains. Absent = none on file."""
+    cut = (today - timedelta(days=30)).isoformat()
+    out = {}
+    for t, n in nodes.items():
+        if n.get("kind") == "private":
+            continue
+        c = {}
+        mo, ci, own = n.get("money") or {}, n.get("circularity") or {}, n.get("own") or {}
+        if mo.get("edges"):
+            c["links"] = len(mo["edges"])
+        if ci.get("loops"):
+            c["loops"] = ci["loops"]
+        if ci.get("committedBackToRevenue") is not None:
+            c["backToRev"] = ci["committedBackToRevenue"]
+        if own.get("n5"):
+            c["n5"], c["sum5"] = own["n5"], own.get("sum5")
+        d13 = sorted([h for h in holders.get(t) or [] if str(h.get("kind") or "").upper() == "13D"], key=lambda h: h.get("filed") or "", reverse=True)
+        if d13:
+            c["d13"] = len(d13)
+            if (d13[0].get("filed") or "") >= cut:
+                c["d13new"] = [d13[0].get("name"), d13[0].get("filed"), d13[0].get("pct")]
+        cu = [x for x in n.get("customers") or [] if x.get("pct") is not None and x.get("kind", "revenue") == "revenue"]
+        if cu:
+            top = max(cu, key=lambda x: x["pct"])
+            c["cust"] = [top.get("name"), top.get("t"), top["pct"]]
+        if n.get("customerOf"):
+            c["namedBy"] = len(n["customerOf"])
+        g = n.get("geo") or {}
+        for k in ("china", "taiwan"):
+            if g.get(k) is not None:
+                c[k] = g[k]
+        if (n.get("etf") or {}).get("pct") is not None:
+            c["etfPct"] = n["etf"]["pct"]
+        if n.get("chains"):
+            c["chains"] = len(n["chains"])
+        if c:
+            out[t] = c
+    return out
+
+
 def geo_key(label):
     """A region label as filed -> one of GEO_KEYS' keys, else 'other' ('China (including Hong Kong)' -> china, 'U.S.' ->
     us, 'Rest of Asia Pacific' -> other)."""
@@ -733,7 +820,7 @@ def chain_index(chains):
     return out
 
 
-def build(today=None, books=None, sec_dir=None, universe=None, ratings=None):
+def build(today=None, books=None, sec_dir=None, universe=None, ratings=None, funds_dir=None):
     today = today or date.today()
     chains_doc = _read(CFG / "supply_chains.json", {}) or {}
     chains = chains_doc.get("chains") or []
@@ -746,6 +833,7 @@ def build(today=None, books=None, sec_dir=None, universe=None, ratings=None):
     edges = list(rel.get("edges") or [])
     # z199: 5 %+ stakes from Schedule 13D / 13G - corporate cross-ownership straight from the filings
     so = sec_owners(sec_dir or DATA / "sec", today)
+    f_held, f_idx = funds_view(funds_dir)                              # z290: z287's N-PORT read (data/funds)
     holders, stakes, profiles, ciks = so["holders"], so["stakes"], so["profiles"], so["ciks"]
     curated_names = {x for e in edges for x in (e["from"], e["to"])}
     f_edges, f_confirmed = filing_edges(holders, ciks, edges, books, curated_names, stakes)
@@ -825,6 +913,12 @@ def build(today=None, books=None, sec_dir=None, universe=None, ratings=None):
             n["f13"] = {"period": f3.get("period"), "n": f3.get("n"), "total": f3.get("total")}
         for key, val in (k10_lists.get(t) or {}).items():         # z288: customers / suppliers / groups / named by / Item 1
             n[key] = val
+        etf = etf_of(f_held.get(t))                                # z290: the books' ETFs holding it / a fund's holdings
+        if etf:
+            n["etf"] = etf
+        hold = holds_of(f_idx.get(t))
+        if hold:
+            n["holds"] = hold
         sg = so["split"].get(t)                                    # z289: where the revenue comes from
         if sg:
             g, src = geo_of(sg["split"])
@@ -857,14 +951,26 @@ def build(today=None, books=None, sec_dir=None, universe=None, ratings=None):
              "customerEdges": len(k10e), "customerConfirmed": k10_conf,
              "withSplits": len(so["split"]), "withGeo": sum(1 for t in nodes if nodes[t].get("geo")),
              "withChinaRevenue": sum(1 for t in nodes if (nodes[t].get("geo") or {}).get("china")),
+             "etfHeld": sum(1 for t in nodes if nodes[t].get("etf")), "fundsRead": sum(1 for t in nodes if nodes[t].get("holds")),
              "loops": len(loops), "chainNamesNotInBooks": missing}
     about = {}                                                       # z288: Item 1's opening per company, sharded for the app
     for t, k in so["k10"].items():
         if k.get("profile"):
             about.setdefault(shard_of(t), {})[t] = {x: y for x, y in (("p", k["profile"]), ("f", k.get("filed")), ("per", k.get("period")),
                                                                       ("u", k.get("url"))) if y}
+    ctx = web_context(nodes, so["holders"], today)                   # z290: the web, compact, for the bot
+    stats["contextRows"] = len(ctx)
     return {"nodes": {"asOf": asof, "build": BUILD, "stats": stats, "nodes": nodes},
             "about": about,
+            "context": {"asOf": asof, "build": BUILD,
+                        "note": ("Per company, the Business Web in a few numbers (z290) - TRAPP2-BOT records it on each trade as "
+                                 "webAtEntry and grades it on closed trades; no decision reads it. links: money links · loops · "
+                                 "backToRev: commitments back from companies it funds or owns / one year's revenue · n5 / sum5: "
+                                 "5%+ holders and their % in the main class · d13: 13D filers on file · d13new: [filer, filed, %] "
+                                 "within 30 days · cust: [the largest customer its 10-K names, its ticker, % of revenue] · "
+                                 "namedBy: other 10-Ks naming it as a customer · china / taiwan: % of revenue (newest 10-Q / 10-K) "
+                                 "· etfPct: % of its shares the books' ETFs hold (N-PORT) · chains: supply chains it is in."),
+                        "ctx": ctx},
             "money": money,
             "chains": {"asOf": asof, "build": BUILD, "note": chains_doc.get("note"), "chains": chains},
             "ipo": {"asOf": asof, "build": BUILD, "note": ipo_cfg.get("note"), "events": ipos, "ipos": ipo_cfg.get("ipos") or {}},
@@ -875,9 +981,9 @@ def main():
     today = date.fromisoformat(os.environ["WEB_NOW"]) if os.environ.get("WEB_NOW") else datetime.now(timezone.utc).date()
     books = load_books()
     ratings = _get_json(f"{RAW}/TRAPP2-CREDIT/main/data/ratings.json")
-    out = build(today, books, DATA / "sec", None, ratings)
+    out = build(today, books, DATA / "sec", None, ratings, funds_dir=DATA / "funds")
     OUT.mkdir(parents=True, exist_ok=True)
-    for name in ("nodes", "money", "chains", "ipo"):
+    for name in ("nodes", "money", "chains", "ipo", "context"):
         (OUT / f"{name}.json").write_text(json.dumps(out[name], separators=(",", ":"), default=str))
     n_about = write_about(out["about"], out["nodes"]["asOf"], OUT)                 # z288
     s = out["stats"]
@@ -889,7 +995,8 @@ def main():
           f"{s['f13Attached']} attached; {s['cusipsMapped']} CUSIPs mapped; {s['customerEdges']} from 10-K customers - "
           f"{s['customerNamesMapped']} of {s['customerNames']} names mapped in {s['k10NamingCustomers']} 10-Ks naming any, "
           f"{s['customerConfirmed']} curated confirmed), {s['loops']} loops · z289: {s['withSplits']} companies with revenue splits, "
-          f"{s['withGeo']} with revenue by place ({s['withChinaRevenue']} report China)")
+          f"{s['withGeo']} with revenue by place ({s['withChinaRevenue']} report China) · z290: {s['etfHeld']} companies held by the "
+          f"books' ETFs, {s['fundsRead']} funds' holdings, context.json {s['contextRows']} rows")
     for L in out["money"]["loops"]:
         print("  loop:", " -> ".join(L["path"]), L["edges"])
     if s["chainNamesNotInBooks"]:

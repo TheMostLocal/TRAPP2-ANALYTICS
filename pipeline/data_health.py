@@ -21,6 +21,8 @@
 #  one Tuesday, 12-01, none). Under "daily" (30 h on Tuesdays) it read stale every Tuesday until that run landed -
 #  12-08 1519 ET "1 input behind", 71 h after Saturday's run. Now 80 h Sunday-Tuesday (back to Saturday's run), 40 h
 #  Wednesday-Saturday (a late start after an early one), and a stale row says what to look at.
+#  z286: + "Management score (SEC)" (data/sec/management/index.json) and "Supabase management scores" - the table the app
+#         reads first keeps up with the SEC run (its newest as_of within an hour of the score file's asOf).
 #  z241: + "Supabase integrity" - the PORT + ANALYTICS project's own self-check (supabase/keep_forever.sql): no browser
 #  write grants or policies beyond the app's own rows, the keep-forever triggers on, kept_rows append-only. ok / missing
 #  (a protection is gone - the Market Wrap makes it an error) / unknown (the self-check isn't in the database yet).
@@ -140,6 +142,8 @@ CHECKS += [
     ("Credit index (bonds / CDS)", "TRAPP2-CREDIT", "data/credit_index.json", "doc", "tue-sat", False),   # z212
     # z158: the new official sources
     ("SEC filings (8-K / Form 4)", "TRAPP2-ANALYTICS", "data/sec/index.json", "doc", "daily", True),
+    # z286: the management score (rewritten by every SEC run; the bot reads it, and the app's fallback after Supabase)
+    ("Management score (SEC)", "TRAPP2-ANALYTICS", "data/sec/management/index.json", "doc", "daily", True),
     ("FINRA short selling", "TRAPP2-ANALYTICS", "data/short/index.json", "doc", "daily", True),
     ("CBOE volatility", "TRAPP2-1", "data/extras/vol.json", "doc", "daily", True),
     ("Treasury auctions", "TRAPP2-1", "data/extras/treasury.json", "doc", "daily", False),
@@ -400,6 +404,49 @@ def supabase_integrity_check(now):
                    + " - " + INTEGRITY_FIX)
     return row
 
+SCORES_FIX = ("the SEC run's 'Management score' step syncs it - its log says why ('::warning::management_scores sync "
+              "failed'); the app reads the GitHub shard instead once a row is 4 days old")
+
+
+def supabase_scores_check(now, fetch_fn=None):
+    """z286: public.management_scores keeps up with the SEC run - the app reads a ticker's score there first. The table's
+    newest as_of against the score file's asOf (data/sec/management/index.json, rewritten by every SEC run, same step):
+    more than an hour behind = stale. None when the job has no Supabase secrets (the row is simply left out)."""
+    import os
+    url = (os.environ.get("SUPABASE_URL") or "").strip().rstrip("/").replace("/rest/v1", "")
+    key = (os.environ.get("SUPABASE_SERVICE_ROLE") or os.environ.get("SUPABASE_SERVICE_KEY") or "").strip()
+    if not (url and key):
+        return None
+    row = {"name": "Supabase management scores", "repo": "Supabase (Analytics)", "path": "management_scores",
+           "feedsBot": False, "rule": "same-run", "maxMinutes": None}
+    try:
+        req = urllib.request.Request(f"{url}/rest/v1/management_scores?select=as_of&order=as_of.desc.nullslast&limit=1",
+                                     headers={"apikey": key, "Authorization": f"Bearer {key}", "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            rows = json.loads(r.read().decode() or "[]")
+    except Exception as e:
+        row.update(status="unknown", note=f"management_scores unreadable: {str(e)[:100]}")
+        return row
+    tab = parse(rows[0].get("as_of")) if rows and isinstance(rows[0], dict) else None
+    try:
+        doc = (fetch_fn or fetch)("TRAPP2-ANALYTICS", "data/sec/management/index.json")
+        idx = parse(doc.get("asOf")) if isinstance(doc, dict) else None
+    except Exception:
+        idx = None
+    if tab is None:
+        row.update(status="missing", note="the table has no rows - " + SCORES_FIX)
+        return row
+    row.update(updated=tab.strftime("%Y-%m-%dT%H:%M:%SZ"), ageMinutes=round((now - tab).total_seconds() / 60))
+    if idx is None:
+        row.update(status="unknown", note=f"rows as of {et_hm(row['updated'])}; the score file's date couldn't be read to compare")
+    elif (idx - tab).total_seconds() > 3600:
+        row.update(status="stale", note=f"behind the SEC run: rows as of {et_hm(row['updated'])}, the score file "
+                                        f"{et_hm(idx.strftime('%Y-%m-%dT%H:%M:%SZ'))} - " + SCORES_FIX)
+    else:
+        row.update(status="ok", note=f"rows from the same SEC run as the score file ({et_hm(row['updated'])})")
+    return row
+
+
 CREDIT_NOTE = ("GitHub starts this 0730 ET job hours late (it usually commits by ~1800 ET) - TRAPP2-CREDIT → Actions → "
                "Credit (bonds + CDS): running = wait · red = open the failed step · none today = Run workflow")
 
@@ -529,6 +576,9 @@ def main():
     ig = supabase_integrity_check(now)                   # z241: the write lock + keep-forever net
     if ig:
         out.append(ig)
+    ms = supabase_scores_check(now)                      # z286: the management scores the app reads first
+    if ms:
+        out.append(ms)
     # z211: a TRAPP2-1 input behind -> say where TRAPP2-1 runs now (the computer off, or that one job failing)
     runner = next((r for r in out if r["path"] == "data/_runner/status.json"), None)
     quiet = runner is not None and runner["status"] in ("stale", "missing", "unknown")

@@ -226,7 +226,9 @@ class Books(unittest.TestCase):
 
     def test_eleven_files_need_no_probe(self):
         down, _, calls = self.dark(self.rows(dark=("TRAPP2-ANALYTICS",)))
-        self.assertEqual(([b["repo"] for b in down], [b["files"] for b in down], calls), (["TRAPP2-ANALYTICS"], [11], []))
+        n = len([c for c in dh.CHECKS if c[1] == "TRAPP2-ANALYTICS"])            # 11 until z286 added the management score file
+        self.assertEqual(([b["repo"] for b in down], [b["files"] for b in down], calls), (["TRAPP2-ANALYTICS"], [n], []))
+        self.assertGreaterEqual(n, 11)
 
     def test_since_and_passes_carry_over(self):
         prev = {"booksDown": [{"repo": "TRAPP2-3", "since": "2026-12-22T21:19:00Z", "passes": 1}]}
@@ -353,6 +355,71 @@ class TestFeedRows(unittest.TestCase):
     def test_paid_plan_reads_real_time(self):
         r = self.run_rows({"TRAPP2": self.rec(providers={"alpaca": {"plan": "sip", "sipDelayMin": 0, "latest": "sip"}})})["TRAPP2"]
         self.assertIn("(Alpaca sip: SIP real time)", r["note"])
+
+
+class Scores(unittest.TestCase):
+    """z286: supabase_scores_check() - the table the app reads first against the score file of the same SEC run."""
+
+    NOW = datetime(2026, 12, 24, 12, 30, tzinfo=timezone.utc)
+
+    def run_with(self, rows=None, error=None, index=None):
+        import io
+        seen = {}
+
+        class Resp(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        def fake(req, timeout=None):
+            seen["url"], seen["auth"] = req.full_url, req.get_header("Authorization")
+            if error is not None:
+                raise error
+            return Resp(json.dumps(rows).encode())
+        saved_open = dh.urllib.request.urlopen
+        saved_env = {k: os.environ.get(k) for k in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE")}
+        os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE"] = "https://abc.supabase.co", "svc"
+        dh.urllib.request.urlopen = fake
+        try:
+            return dh.supabase_scores_check(self.NOW, fetch_fn=lambda repo, path: index), seen
+        finally:
+            dh.urllib.request.urlopen = saved_open
+            for k, v in saved_env.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
+    def test_same_run_is_ok(self):
+        row, seen = self.run_with([{"as_of": "2026-12-24T12:16:03Z"}], index={"asOf": "2026-12-24T12:16:03Z"})
+        self.assertEqual((row["status"], row["path"], row["updated"]), ("ok", "management_scores", "2026-12-24T12:16:03Z"))
+        self.assertEqual(row["note"], "rows from the same SEC run as the score file (12-24 07:16 ET)")
+        self.assertTrue(seen["url"].startswith("https://abc.supabase.co/rest/v1/management_scores?select=as_of&order=as_of.desc"))
+        self.assertEqual(seen["auth"], "Bearer svc")
+
+    def test_behind_the_run_is_stale_and_says_where(self):
+        row, _ = self.run_with([{"as_of": "2026-12-22T23:31:59Z"}], index={"asOf": "2026-12-24T12:16:03Z"})
+        self.assertEqual(row["status"], "stale")
+        self.assertIn("behind the SEC run: rows as of 12-22 18:31 ET, the score file 12-24 07:16 ET", row["note"])
+        self.assertIn("management_scores sync failed", row["note"])
+
+    def test_empty_unreadable_and_no_secrets(self):
+        self.assertEqual(self.run_with([], index={"asOf": "2026-12-24T12:16:03Z"})[0]["status"], "missing")
+        self.assertEqual(self.run_with(error=OSError("timed out"))[0]["status"], "unknown")
+        self.assertEqual(self.run_with([{"as_of": "2026-12-24T12:16:03Z"}], index=None)[0]["status"], "unknown")
+        saved = {k: os.environ.pop(k, None) for k in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE", "SUPABASE_SERVICE_KEY")}
+        try:
+            self.assertIsNone(dh.supabase_scores_check(self.NOW))
+        finally:
+            for k, v in saved.items():
+                if v is not None:
+                    os.environ[k] = v
+
+    def test_the_score_file_is_checked_daily_and_feeds_the_bot(self):
+        c = [c for c in dh.CHECKS if c[2] == "data/sec/management/index.json"]
+        self.assertEqual(c, [("Management score (SEC)", "TRAPP2-ANALYTICS", "data/sec/management/index.json", "doc", "daily", True)])
 
 
 if __name__ == "__main__":

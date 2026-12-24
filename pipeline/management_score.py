@@ -674,13 +674,15 @@ def build(today=None, sec_dir=SEC_DIR, shares=None, decisions=None):
     for v in out.values():
         by[v["label"]] = by.get(v["label"], 0) + 1
     return {
-        "asOf": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "version": VERSION, "build": "z285",
+        "asOf": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "version": VERSION, "build": "z286",
         "shards": "data/sec/management/<first letter of the ticker, lower case>.json",
         "method": ("60 = nothing adverse on file; points from 8-K 5.02 (turnover, interim, no successor, conduct sentences), "
                    "8-K 4.02 / 4.01 / 5.05 / 3.01 / 1.03, Form 4 (selling clusters, open-market buys, sales within 90 days of a "
                    "10b5-1 adoption), the 5.02's pay sentences (z277: retention money after a CEO / CFO exit, a recovery not made, "
                    "accountability after conduct - a clawback, a pay cut, pay given up), officer tenure, ownership held by officers and directors "
-                   "(z275: newest Form 4 holdings ÷ the SEC share count, >= 1 % +3, >= 5 % +6); clamped 0-100. Labels: 75+ strong, 60-74 "
+                   "(z275: newest Form 4 holdings ÷ the SEC share count, >= 1 % +3, >= 5 % +6), the board from the newest proxy (z285: a "
+                   "controlled company -3, directors independent under half -4 / under two thirds -2, the CEO also Chair or an executive "
+                   "Chair with no lead independent director -2; capped -6); clamped 0-100. Labels: 75+ strong, 60-74 "
                    "steady, 45-59 watch, 30-44 weak, < 30 poor. A summary of disclosed events - not a judgement of people."),
         "points": PTS, "caps": CAPS,
         "counts": {"companies": n, "scored": len(scored), "byLabel": by,

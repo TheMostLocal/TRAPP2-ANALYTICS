@@ -1175,3 +1175,356 @@ def same_person_questions(people, same=None, apart=None):
                         "b": {"key": kb, "name": b.get("name"), "cik": b.get("cik"), "roles": desc(b)},
                         "why": why, "both": sorted(both)})
     return out
+
+
+# ---------------------------------------------------------------------------------------------- DEF 14A: the board
+# z285 (build order #20, part 4): how independent the board is, from the company's newest proxy (DEF 14A). Wording
+# read on real proxies (Apple 2026; Berkshire 2023; Amazon 2018; small Nasdaq filers 2022-2026: MDB Capital, Immix,
+# Greenidge, Caliber, IsoPlexis, Cytori-style 'all … with the exception of …'), and the forms they use:
+#   counts  'Three of our current directors are independent' (+ 'Our Board … is currently composed of seven members'),
+#           'four of the seven members of the Board are independent', 'comprised of seven directors of which four are
+#           independent', 'consists of nine directors, five of whom are not independent', '11 of 12 of our director
+#           nominees … are independent', 'A majority (six (6) of ten (10) directors) are independent'
+#   all but 'all Board members, other than Mr. Cook, are independent', 'all our directors and nominees, with the exception
+#           of Sean Mackay, our Chief Executive Officer and President, are independent', 'with the exception of Dr. Zocca,
+#           our Chief Executive Officer, each member of our board of directors is an "independent director"', 'all
+#           directors of the Company are independent with the exception of Robert F. Clarke, an employee director'
+#   lists   'the following directors are independent …: Mr. Alberg, Mr. Brown, …', '… act as an independent director:
+#           Stephen B. Burke; Kenneth I. Chenault; …' (counted against the board's size when the proxy states it)
+#   control 'the Company is a controlled company under the Nasdaq listing rules', 'As a "controlled company," …', 'we can be
+#           classified as a "controlled company"'; 'following the time at which we are no longer a "controlled company"'
+#           and 'we anticipate losing our controlled company qualification' are the future, not the present
+#   chair   combined: 'The Chief Executive Officer, Ilya Rachman, also serves as Chairman of the Board', 'having the role of
+#           Chief Executive Officer and Chairman of the Board combined', "Warren E. Buffett is Berkshire's Chief Executive
+#           Officer and Chairman of the Board", a letter signed '/s/ … Chairman and Chief Executive Officer';
+#           independent: 'our independent Chair', 'serves as our independent Chairman', 'Our Board has an independent
+#           Chairman'; separate: 'the roles of Chief Executive Officer and Chairman of the Board are separated'.
+#           A director's other company ('founder, chairman and Chief Executive Officer of Rayliant'), a shareholder
+#           proposal ('require the Chair of the Board to be an independent director') and a policy ('may be separated or
+#           combined') are not this company's structure.
+#   lead    "Susan A. Decker is the Board's lead independent director", 'have appointed a lead director'; 'the creation of a
+#           lead independent director position is not necessary at this time' is none.
+# Anything not recognised stays None and is shown as not read - never guessed, never scored.
+PROXY_VER = 1          # z285: the board reader's version - a proxy read by an older reader is read again
+PROXY_DAYS = 548       # z285: the newest DEF 14A within ~18 months (one annual meeting a year)
+
+_NW = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+                                  "fifteen sixteen seventeen eighteen nineteen twenty".split())}
+_NUM = r"(?:\d{1,2}|" + "|".join(sorted(_NW, key=len, reverse=True)) + r")(?:\s*\(\d{1,2}\))?"
+_DIRS = (r"(?:current\s+|continuing\s+|incumbent\s+)?(?:director\s+nominees|directors|nominees|Board\s+members|members\s+of\s+(?:our|the)\s+"
+         r"(?:Board|board)(?:\s+of\s+[Dd]irectors)?)")
+_IS_IND = (r"(?:are|is|were|qualify\s+as|qualifies\s+as|(?:have|has)\s+been\s+(?:determined|deemed)\s+to\s+be|to\s+be)\s+(?:an?\s+)?"
+           r"(?:(?!not\b|non\b)\w+\s+)?\"?independent")                           # 'are not independent' is not a count of independents
+_END = re.compile(r"(?<![A-Z])(?<!\bMr)(?<!\bMs)(?<!\bDr)(?<!\bMx)(?<!\bMrs)(?<!\bJr)(?<!\bSr)(?<!\bSt)(?<!\bNo)(?<!\bInc)"
+                  r"(?<!\bCo)(?<!\bMessrs)(?<!\bMses)(?<!\bvs)[.?!]\"?\s+(?=[A-Z\"(•●▪■]|\d)|[•●▪■]")
+_TITLE_W = set("chief executive officer president chair chairman chairwoman chairperson ceo cfo coo cto founder co-founder "
+               "director directors board company vice senior general counsel financial operating technology our the of "
+               "jr sr ii iii iv md phd mba esq secretary treasurer employee management member members executive-chair "
+               "ceopres presceo chairceo lead independent non-employee".split())
+_CO_STOP = set("the first new american united general national international global china west east north south great royal "
+               "bank trust capital group holdings pacific atlantic central southern northern western eastern".split())
+_HYPO = re.compile(r"\b(?:proposals?|proponents?|request(?:s|ed|ing)?|should|shall|would|could|whether|requir(?:e|es|ed|ing)|if|when|"
+                   r"whenever|might|may|future|wish(?:es)?|believes?\s+it\s+would)\b", re.I)
+
+
+def _n(s):
+    """'seven (7)' / '7' / 'Seven' -> 7; None if not a number."""
+    w = re.sub(r"\s*\(\d+\)", "", str(s or "")).strip().lower()
+    return int(w) if w.isdigit() else _NW.get(w)
+
+
+def _flat(text):
+    t = str(text or "").replace("\u201c", '"').replace("\u201d", '"').replace("\u2019", "'").replace("\u2018", "'")
+    return re.sub(r"\s+", " ", t.replace("\u00a0", " "))
+
+
+def _sent(t, i, j, cap=340):
+    """The sentence of t around [i, j): from the previous sentence end to the next (honorifics, initials, 'Inc.'
+    don't end one), trimmed to cap characters around the match."""
+    a = 0
+    for m in _END.finditer(t, max(0, i - 700), i):
+        a = m.end()
+    m = _END.search(t, j, min(len(t), j + 700))
+    b = m.start() + 1 if m else min(len(t), j + 300)
+    s = t[a:b].strip(" •●▪■")
+    if len(s) > cap:
+        k = max(0, (i - a) - cap // 3)
+        s = ("…" if k else "") + s[k:k + cap].strip() + "…"
+    return s
+
+
+def _people(s):
+    """How many people a phrase names: 'Mr. Cook' 1, 'Steve Jobs and Fred Anderson' 2, 'Messrs. Neuscheler, Rogers, Lowe
+    and Zeynel' 4, 'Sean Mackay, our Chief Executive Officer and President' 1, 'our CEO' 1; 0 when it can't tell."""
+    s = re.sub(r"\([^)]*\)", " ", str(s or ""))
+    s = re.sub(r"\bChair(?:man|woman|person)?(?:\s+of\s+the\s+Board)?\s*(?:,|and|&)\s*(?:Chief\s+Executive\s+Officer|CEO)\b", "chairceo", s)
+    s = re.sub(r"\b(?:Chief\s+Executive\s+Officer|CEO)\s*(?:,|and|&)\s*(?:President|Chair(?:man|woman|person)?(?:\s+of\s+the\s+Board)?)\b", "ceopres", s)
+    s = re.sub(r"\bPresident\s*(?:,|and|&)\s*(?:Chief\s+Executive\s+Officer|CEO)\b", "presceo", s)
+    s = re.sub(r"\bExecutive\s+Chair(?:man|woman|person)?\b", "executive-chair", s)
+    n = 0
+    for m in list(re.finditer(r"\b(?:Messrs|Mses|Mmes|Drs)\.?\s+((?:(?:Mr|Ms|Mrs|Dr)\.?\s+)?[A-Z][\w'-]+(?:\s*(?:,\s*(?:and\s+)?|\s+and\s+|&\s*)"
+                              r"(?:(?:Mr|Ms|Mrs|Dr)\.?\s+)?[A-Z][\w'-]+)*)", s)):
+        n += len([p for p in re.split(r"\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*", m.group(1)) if p.strip()])
+        s = s.replace(m.group(0), " ")
+    n += len(re.findall(r"\b(?:Mr|Ms|Mrs|Dr|Mx)\.?\s+[A-Z]", s))
+    if n:
+        return n
+    pieces = [re.sub(r"^(?:and|&)\s+", "", p.strip()) for p in re.split(r"\s*[,;]\s*|\s+and\s+|\s*&\s*", s)]
+    roles = 0
+    for p in pieces:
+        if not p:
+            continue
+        words = re.findall(r"[A-Za-z][\w'.-]*", p)
+        low = [w.lower().strip(".") for w in words]
+        if p[0].islower():
+            roles += any(w in ("ceo", "ceopres", "presceo", "chairceo", "president", "executive-chair", "founder", "co-founder", "chairman",
+                               "chair", "cfo", "coo") or w == "chief" for w in low)
+            continue
+        if not words or all(w in _TITLE_W for w in low):
+            continue
+        n += 1
+    return n or roles
+
+
+def _board_size(t):
+    """(n, how, sentence) - the board's size: its stated composition first, then a fixed size, then the number to be
+    elected (not on a classified board, where that is one class)."""
+    m = re.search(r"\b[Bb]oard(?:\s+of\s+[Dd]irectors)?\b(?:(?![Cc]ommittee)[^.]){0,40}?\b(?:consists|consisting|is\s+comprised|comprised|"
+                  r"is\s+composed|composed|comprises|is\s+made\s+up)\s+of\s+(" + _NUM + r")\s+(?:directors|members)\b", t)
+    if m and 3 <= (_n(m.group(1)) or 0) <= 30:
+        return _n(m.group(1)), "board", _sent(t, m.start(), m.end())
+    m = re.search(r"\bfixed\s+the\s+(?:number|size)\s+of\s+(?:directors|the\s+Board)(?:\s+constituting\s+the\s+Board)?\s+at\s+(" + _NUM + r")\b", t)
+    if m and 3 <= (_n(m.group(1)) or 0) <= 30:
+        return _n(m.group(1)), "fixed", _sent(t, m.start(), m.end())
+    if re.search(r"\bclassified\s+board|\bdivided\s+into\s+(?:three|two)\s+classes|\bstaggered\s+board|\bClass\s+I+\s+[Dd]irectors?\b", t):
+        return None, None, None
+    m = re.search(r"\b(?:elect(?:ion\s+of)?\s+(?:the\s+|our\s+)?(" + _NUM + r")\s+(?:director\s+)?(?:nominees|directors)\b|(?:the|our)\s+("
+                  + _NUM + r")\s+director\s+nominees\b)", t, re.I)
+    if m:
+        v = _n(m.group(1) or m.group(2))
+        if v and 3 <= v <= 30:
+            return v, "elect", _sent(t, m.start(), m.end())
+    return None, None, None
+
+
+def _independence(t):
+    """{n, of, share, allBut, pct, how, text} from the proxy's board-level independence statement, or None."""
+    size, size_how, size_text = _board_size(t)
+    cands = []
+    rx = [  # n of total
+        (r"\b(" + _NUM + r")\s+(?:out\s+)?of\s+(?:our\s+|the\s+|its\s+)?(" + _NUM + r")\s+(?:of\s+(?:our|the)\s+)?" + _DIRS +
+         r"\b(?:(?![Cc]ommittee)[^.]){0,80}?\b" + _IS_IND, "count", (1, 2)),
+        (r"\bOf\s+(?:the|our)\s+(" + _NUM + r")\s+" + _DIRS + r"\s*,\s*(" + _NUM + r")\s+(?:are|is|were|have\s+been\s+determined\s+to\s+be)\s+"
+         r"(?:(?!not\b|non\b)\w+\s+)?independent", "count", (2, 1)),
+        (r"\b[Bb]oard(?:\s+of\s+[Dd]irectors)?\b(?:(?![Cc]ommittee)[^.]){0,40}?\b(?:consists|consisting|is\s+comprised|comprised|is\s+composed|"
+         r"composed|comprises|is\s+made\s+up)\s+of\s+(" + _NUM + r")\s+(?:directors|members)\s*,?\s*(?:(?:of\s+which|of\s+whom)\s+(" + _NUM +
+         r")|(" + _NUM + r")\s+of\s+(?:which|whom))\s+(?:are|is)\s+(not\s+)?independent", "board", (2, 1)),
+    ]
+    for pat, how, (ia, ib) in rx:
+        for m in re.finditer(pat, t, re.I):
+            if how == "board":                                  # '… of which four are' / '…, five of whom are not'
+                a, b = _n(m.group(2) or m.group(3)), _n(m.group(1))
+            else:
+                a, b = _n(m.group(ia)), _n(m.group(ib))
+            if how == "board" and m.group(4):
+                a = b - a if a is not None and b is not None else None
+            if a is None or not b or not (3 <= b <= 30) or not (0 <= a <= b):
+                continue
+            cands.append((1 if "nominee" in m.group(0).lower() else 2, m.start(), {"n": a, "of": b, "how": "count",
+                                                                                   "text": _sent(t, m.start(), m.end())}))
+    # all but (the exception before or after 'are independent')
+    allbut = [
+        r"\b(?:all|each)\s+(?:of\s+)?(?:our\s+|the\s+|its\s+)?" + _DIRS + r"(?:\s+and\s+(?:director\s+)?nominees)?(?:\s+of\s+the\s+Company)?\s*,?\s*"
+        r"(?:other\s+than|except(?:\s+for)?|with\s+the\s+exception\s+of|excluding)\s+(.{3,220}?)\s*,?\s+" + _IS_IND,
+        r"\b(?:all|each)\s+(?:of\s+)?(?:our\s+|the\s+|its\s+)?" + _DIRS + r"(?:\s+of\s+the\s+Company)?\s+" + _IS_IND +
+        r"\s*\"?\s*,?\s+(?:other\s+than|except(?:\s+for)?|with\s+the\s+exception\s+of|excluding)\s+(.{3,220}?)(?=\.\s+[A-Z]|\.\s*$|;|\s+\()",
+        r"\b(?:other\s+than|except(?:\s+for)?|with\s+the\s+exception\s+of|excluding)\s+(.{3,160}?)\s*,\s*(?:all|each)\s+(?:of\s+)?(?:the\s+)?"
+        r"(?:members?\s+of\s+(?:our|the)\s+[Bb]oard(?:\s+of\s+[Dd]irectors)?|(?:our\s+|the\s+)?(?:directors|director\s+nominees|nominees))\s+"
+        r"(?:is|are)\s+(?:an?\s+)?\"?independent",
+    ]
+    for pat in allbut:
+        for m in re.finditer(pat, t, re.I):
+            exc = m.group(1)
+            if re.search(r"[Cc]ommittee", exc):
+                continue
+            k = _people(exc)
+            if not k or k > 6:
+                continue
+            d = {"allBut": k, "text": _sent(t, m.start(), m.end()), "how": "allbut", "n": None, "of": None}
+            if size and size_how in ("board", "fixed", "elect") and k < size:
+                d.update(n=size - k, of=size, size=size_how)
+            cands.append((3 if d["of"] else 5, m.start(), d))
+    # n only, against the board's size
+    for m in re.finditer(r"\b(" + _NUM + r")\s+of\s+(?:our|the)\s+(?:current\s+)?(?:directors|director\s+nominees|nominees|Board\s+members)\s+"
+                         r"(?:are|is|were|qualify\s+as)\s+independent", t, re.I):
+        a = _n(m.group(1))
+        if a and size and a <= size:
+            cands.append((4, m.start(), {"n": a, "of": size, "size": size_how, "how": "count", "text": _sent(t, m.start(), m.end())}))
+    # a named list
+    for m in re.finditer(r"(?:\bfollowing\s+(?:directors|director\s+nominees|nominees|individuals|persons)\s+(?:are|is|were|to\s+be|qualify\s+as)\s+"
+                         r"independent[^:.]{0,120}|\b(?:act|serve)\s+as\s+(?:an\s+)?independent\s+director)\s*:\s*", t, re.I):
+        if re.search(r"[Cc]ommittee", t[max(0, m.start() - 160):m.start()]):
+            continue
+        e = _END.search(t, m.end(), min(len(t), m.end() + 900))
+        names = t[m.end():e.start() if e else m.end() + 600]
+        k = _people(names)
+        if k and size and size_how == "board" and k < size:
+            cands.append((4, m.start(), {"n": k, "of": size, "size": size_how, "how": "list", "text": _sent(t, m.start(), m.end())}))
+        elif k:
+            cands.append((6, m.start(), {"n": k, "of": None, "size": size_how, "sizeN": size, "how": "list",
+                                         "text": _sent(t, m.start(), m.end())}))
+    # a percentage
+    for m in re.finditer(r"\b(\d{2,3})\s*%\s+(?:of\s+(?:our|the)\s+)?(?:(?:director\s+nominees|directors|nominees|Board(?:\s+members)?)\s+"
+                         r"(?:are|is)\s+)?independent\b(?!\s+(?:committees?|audit|compensation|nominating|key))", t, re.I):
+        if re.search(r"[Cc]ommittee", t[max(0, m.start() - 60):m.start()]) or not (30 <= int(m.group(1)) <= 100):
+            continue
+        cands.append((5, m.start(), {"pct": int(m.group(1)), "how": "pct", "n": None, "of": None, "text": _sent(t, m.start(), m.end())}))
+    # all of them
+    for m in re.finditer(r"\b(?:all|each)\s+(?:of\s+)?(?:our\s+|the\s+)?(?:current\s+)?(?:directors|director\s+nominees|nominees|Board\s+members|"
+                         r"members\s+of\s+(?:our|the)\s+Board)(?:\s+and\s+(?:director\s+)?nominees)?\s+(?:are|is|were|qualify\s+as)\s+independent\b"
+                         r"(?!\s*,?\s*(?:other\s+than|except|with\s+the\s+exception|excluding))", t, re.I):
+        cands.append((7, m.start(), {"allBut": 0, "how": "all", "n": size, "of": size, "text": _sent(t, m.start(), m.end())}))
+    if not cands:
+        return None
+    cands.sort(key=lambda c: (c[0], c[1]))
+    d = dict(cands[0][2])
+    share = d["n"] / d["of"] if d.get("n") is not None and d.get("of") else (d["pct"] / 100 if d.get("pct") else None)
+    if share is None and d.get("how") == "all":
+        share = 1.0
+    d["share"] = round(share, 3) if share is not None else None
+    if size and "sizeText" not in d:
+        d["sizeN"], d["sizeHow"], d["sizeText"] = size, size_how, size_text
+    return d
+
+
+def _controlled(t):
+    """(True / False / None, sentence): the company says it is a controlled company (the exchange's exemptions), says it
+    no longer is, or doesn't say."""
+    yes = no = None
+    for m in re.finditer(r"\"?controlled\s+company\"?", t, re.I):
+        s = _sent(t, m.start(), m.end(), cap=400)
+        pre = t[max(0, m.start() - 160):m.end()]
+        cond = r"(?:\b(?:at\s+which|when|if|once|after|until|following|unless)\s+|\bin\s+the\s+event(?:\s+that)?\s+)$"
+        for nm in re.finditer(r"\b(?:we|the\s+company|it)\s+(?:are|is)\s+no\s+longer\s+(?:a\s+)?\"?controlled\s+company|\b(?:has|have)?\s*ceased\s+to\s+"
+                              r"(?:be|qualify\s+as)\s+(?:a\s+)?\"?controlled\s+company|\bno\s+longer\s+(?:qualif(?:y|ies)|considered|deemed)\s+(?:as\s+)?"
+                              r"(?:a\s+)?\"?controlled\s+company|\b(?:we|the\s+company)\s+(?:are|is)\s+not\s+(?:a\s+)?\"?controlled\s+company", pre, re.I):
+            if not re.search(cond, pre[:nm.start()], re.I):
+                no = no or s
+        for am in re.finditer(r"\b(?:we|the\s+company|company|it|[A-Z][\w&.'-]*)\s+(?:is|are|remains?|continues?\s+to\s+be|qualif(?:y|ies)\s+as|(?:can|may)\s+be\s+"
+                              r"(?:classified|considered|deemed)\s+(?:as\s+)?|(?:is|are)\s+(?:considered|deemed|classified\s+as))\s+(?:a\s+)?\"?controlled\s+company|"
+                              r"\bas\s+a\s+\"?controlled\s+company|\b(?:determined|concluded)\s+that\s+(?:the\s+company|we|it)\s+(?:is|are|qualifies\s+as)\s+(?:a\s+)?"
+                              r"\"?controlled", pre, re.I):
+            if not re.search(cond, pre[:am.start()], re.I) and not re.search(r"\bno\s+longer\s*$", pre[:am.start() + 40][-60:], re.I):
+                yes = yes or s
+    if no:
+        return False, no
+    return (True, yes) if yes else (None, None)
+
+
+def _chair(t, company=None):
+    """('combined' | 'executive' | 'independent' | 'separate' | 'mixed' | None, sentence, other sentence)."""
+    ceo = r"(?:Chief\s+Executive\s+Officer|CEO)"
+    chair = r"Chair(?:man|woman|person)?(?:\s+of\s+(?:the|our)\s+[Bb]oard(?:\s+of\s+[Dd]irectors)?)?"
+    co = company if company and len(company) >= 4 and company.lower() not in _CO_STOP else None      # 'Berkshire's', 'Amazon's'
+    own = r"(?:our|the\s+Company's|the\s+Corporation's" + (r"|" + re.escape(co) + r"'s" if co else "") + r")"
+    of_own = r"(?:the\s+Company|the\s+Corporation|our\s+Company)"            # never 'of <name>' - biographies name other companies
+    combined = [
+        r"\b(?:roles?|positions?|offices?)\s+(?:and\s+responsibilities\s+)?of\s+(?:the\s+)?(?:" + ceo + r"|" + chair + r")\s+and\s+(?:the\s+)?(?:" + chair + r"|" + ceo +
+        r")\s+(?:are|is)\s+(?:currently\s+)?(?:combined|held\s+by\s+(?:the\s+same|one|a\s+single))",
+        r"\b(?:roles?|positions?|offices?)\s+of\s+(?:the\s+)?(?:" + ceo + r"|" + chair + r")\s+and\s+(?:the\s+)?(?:" + chair + r"|" + ceo + r")\s+combined\b",
+        r"\b(?:our|the|" + own + r")\s+(?:founder\s+and\s+)?" + ceo + r"(?:\s*\(CEO\))?(?:\s*,?\s*[^,.]{3,60}?,?)?\s+(?:also\s+)?(?:serves?|serving|to\s+serve|serve|acts?)\s+as\s+"
+        r"(?:our\s+|the\s+)?(?:Board\s+)?Chair",
+        r"\b(?:our|the)\s+(?:founder\s+and\s+)?" + ceo + r"\s*,\s*[^,.]{3,60},\s+as\s+(?:our\s+|the\s+)?Chair",
+        r"\bChair(?:man|woman|person)?\s+of\s+the\s+[Bb]oard\b[^.]{0,60}?\b(?:currently\s+)?is\s+(?:also\s+)?(?:our|the)\s+(?:founder\s+and\s+)?" + ceo + r"\b",
+        r"\b(?:service|serving|serves?)\s+as\s+(?:both\s+)?(?:our\s+|the\s+)?" + chair + r"\s+and\s+(?:as\s+)?(?:our\s+|the\s+)?" + ceo + r"\b(?!\s+of\s+(?!the\s+Company|our))",
+        r"\bthe\s+combined\s+(?:role|position|office)s?\s+of\s+(?:" + chair + r"|" + ceo + r")\s+and\s+(?:" + ceo + r"|" + chair + r")",
+        r"\b" + own + r"\s+(?:Executive\s+)?" + chair + r"(?:\s*,\s*President)?\s*(?:,|and|&)\s*(?:President\s+and\s+)?" + ceo + r"\b",
+        r"\b" + own + r"\s+(?:President\s*,\s*)?" + ceo + r"(?:\s*,\s*President)?\s*,?\s*(?:and\s+|&\s*)?(?:President\s+and\s+)?Chair(?:man|woman|person)?\b",
+        r"\b(?:" + chair + r"(?:\s*,\s*President)?\s*(?:,|and|&)\s*(?:President\s+and\s+)?" + ceo + r"|" + ceo + r"\s+and\s+Chair(?:man|woman|person)?)\s+of\s+"
+        r"(?:" + of_own + r"|" + own + r"\s+[Bb]oard)\b",
+        r"(?:/s/|\bSincerely,)[^/]{0,90}?\b(?:Chair(?:man|woman|person)?(?:\s+of\s+the\s+Board)?(?:\s*,\s*President)?\s*(?:,|and|&)\s*(?:President\s+and\s+)?" + ceo +
+        r"|" + ceo + r"\s+and\s+Chair(?:man|woman|person)?)\b",
+    ]
+    indep = [                                         # the leadership section's own wording first, a fee table's last
+        r"\b(?:our\s+)?[Bb]oard\s+(?:has|is\s+led\s+by)\s+an\s+(?:independent|non-executive)\s+Chair",
+        r"\b(?:serves?|serving)\s+as\s+(?:our\s+|the\s+)?(?:independent|non-executive|non-employee)\s+Chair",
+        r"\bour\s+(?:independent|non-executive|non-employee)\s+Chair(?:man|woman|person)?\b",
+        r"\b(?:our\s+)?Chair(?:man|woman|person)?(?:\s+of\s+the\s+[Bb]oard)?\s+is\s+(?:an\s+)?independent\b",
+        r"\bthe\s+(?:independent|non-executive|non-employee)\s+Chair(?:man|woman|person)?\s+of\s+our\s+[Bb]oard",
+    ]
+    separate = [
+        r"\b(?:roles?|positions?|offices?)\s+(?:and\s+responsibilities\s+)?of\s+(?:the\s+)?(?:" + ceo + r"|" + chair + r")\s+and\s+(?:the\s+)?(?:" + chair + r"|" + ceo +
+        r")\s+(?:are|is|have\s+been|remain)\s+(?:currently\s+)?(?:separated|separate|split|held\s+by\s+(?:two\s+)?(?:different|separate))",
+    ]
+    execu = [r"\bour\s+Executive\s+Chair(?:man|woman|person)?\b(?!\s*(?:,|and|&)\s*(?:President|Chief|CEO))",
+             r"\bExecutive\s+Chair(?:man|woman|person)?\s+of\s+(?:our|the\s+Company's)\s+[Bb]oard"]
+
+    def first(pats, hypo=True):
+        for pat in pats:
+            for m in re.finditer(pat, t, re.I if pat not in execu else 0):
+                s0 = t[max(0, m.start() - 140):m.start()]
+                s0 = s0[max(s0.rfind(". ") + 1, 0):]
+                if hypo and _HYPO.search(s0):
+                    continue
+                return _sent(t, m.start(), m.end())
+        return None
+    c, i, s, e = first(combined), first(indep), first(separate), first(execu)
+    other = i or s
+    if c and other:
+        return "mixed", c, other
+    if c:
+        return "combined", c, None
+    if i:
+        return "independent", i, None
+    if e:
+        return "executive", e, None
+    if s:
+        return "separate", s, None
+    return None, None, None
+
+
+def _lead(t):
+    """('yes' | 'no' | None, sentence): a lead independent (or presiding) director named, said not to exist, or not said."""
+    yes = no = None
+    neg = re.compile(r"(?:do|does|did)\s+not\s+(?:currently\s+)?have\s+(?:a|an)\s+(?:designated\s+)?(?:lead|presiding)|(?:has|have)\s+not\s+(?:designated|appointed|"
+                     r"elected|named|selected|established|created)\s+(?:a|an)\s+(?:lead|presiding)|\bno\s+(?:designated\s+)?(?:lead|presiding)\s+(?:independent\s+)?"
+                     r"director|(?:lead|presiding)\s+(?:independent\s+)?director\s+(?:position|role)\s+(?:is|was)\s+(?:not\s+(?:necessary|needed|required|warranted)|"
+                     r"unnecessary)|\bwithout\s+a\s+(?:lead|presiding)", re.I)
+    for m in re.finditer(r"\b(?:lead\s+independent\s+director|independent\s+lead\s+director|lead\s+director|presiding\s+(?:independent\s+)?director)s?\b", t, re.I):
+        s = _sent(t, m.start(), m.end())
+        if neg.search(s):
+            no = no or s
+            continue
+        before = t[max(0, m.start() - 110):m.start()]
+        before = before[max(before.rfind(". ") + 1, 0):]
+        if re.search(r"\b(?:if|whenever|in\s+the\s+event|should|would|may|when|unless|absence\s+of)\b", before, re.I):
+            continue
+        if re.match(r"s?\s+(?:at|of|for)\s+(?!the\s+[Bb]oard|our\s+[Bb]oard|the\s+Company|[A-Z][\w&.-]*'s\s+[Bb]oard)[A-Z]", t[m.end():m.end() + 60]):
+            continue                                                          # another company's lead director (a biography)
+        yes = yes or s
+    return ("yes", yes) if yes else ("no", no) if no else (None, None)
+
+
+def proxy_board(text, company=None):
+    """z285: a DEF 14A's text -> {independent, controlled, chair, lead, read, chars, ver} (see the section's note)."""
+    t = _flat(text)
+    ind = _independence(t)
+    ctl, ctl_s = _controlled(t)
+    ch, ch_s, ch_o = _chair(t, company)
+    ld, ld_s = _lead(t)
+    out = {"ver": PROXY_VER, "chars": len(t), "independent": ind, "controlled": ctl, "controlledText": ctl_s,
+           "chair": ch, "chairText": ch_s, "lead": ld, "leadText": ld_s}
+    if ch == "mixed":
+        out["chairOther"] = ch_o
+    out["read"] = bool(ind or ctl is not None or ch or ld)
+    return out
+
+
+def proxy_list(sub, today, days=PROXY_DAYS):
+    """[(filed, acc, doc)] the DEF 14A filings (definitive proxies) within `days`, newest first."""
+    r = (sub.get("filings") or {}).get("recent") or {}
+    cut = (today - timedelta(days=days)).isoformat()
+    rows = [(fd, acc, doc) for form, fd, acc, doc in zip(r.get("form") or [], r.get("filingDate") or [],
+                                                         r.get("accessionNumber") or [], r.get("primaryDocument") or [])
+            if form == "DEF 14A" and fd >= cut and doc]
+    return sorted(rows, reverse=True)

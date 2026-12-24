@@ -54,6 +54,11 @@
 #         clawback, a recovery not made, a pay cut, awards given up, retention money, and the conduct a compensation-only
 #         5.02(e) gives as the reason (NVIDIA 12-09-2026). The 5.02s read before z277 are read again for them, the last
 #         24 months, SEC_K502_PAY_DOCS a run (300) - compensation-only filings first, then departures.
+#  z285 - the board, from the newest proxy (DEF 14A, within ~18 months; sec_more.proxy_board -> doc.proxy): how many
+#         directors the board calls independent, a 'controlled company' (the exchange's governance exemptions), the
+#         CEO also Chair or not, and a lead independent director - each sentence kept as the reason. Each filing read
+#         once (doc.proxyAcc), again when the reader's version moves (sm.PROXY_VER); SEC_PROXY_DOCS a run (250). A
+#         special meeting's proxy (a merger, a plan) says nothing of the board: then the one before it is read.
 #  z220 - THE STATEMENTS AS FILED (pipeline/sec_statements.py; owner 12-17 "I really need the financials to load, all of
 #         them"): every facts read also builds the full income statement, balance sheet and cash flow - annual and
 #         quarterly, in the app's field names, each number's concept or formula kept - -> data/fin/<T>.json (written
@@ -101,6 +106,7 @@ K502_DAYS = 1100                     # ~3 years of leadership history from the 8
 K502_PAY_DOCS = int(os.environ.get("SEC_K502_PAY_DOCS", "300"))        # z277: 5.02s read before z277, read again for their pay sentences
 K502_PAY_DAYS = 730                  # z277: ... the last 24 months of them (what the management score reads)
 PERIODIC_DOCS = int(os.environ.get("SEC_PERIODIC_DOCS", "80"))         # z219: 10-Q / 10-K XBRL instances read per run
+PROXY_DOCS = int(os.environ.get("SEC_PROXY_DOCS", "250"))             # z285: proxies (DEF 14A) read per run - the board
 
 ITEMS = {"1.01": "material agreement", "1.02": "agreement terminated", "1.03": "bankruptcy / receivership", "1.04": "mine safety",
          "1.05": "cybersecurity incident", "2.01": "acquisition / disposition completed", "2.02": "results of operations",
@@ -822,7 +828,8 @@ def k502_list(sub, today, days=K502_DAYS):
 
 def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=None, decided=None):
     """z219: Form 144s, 8-K 5.02s and the newest 10-Q / 10-K for one company, each filing read once; then its
-    leadership timeline. budget: {"f144", "k502", "periodic"} counters, decremented. -> True when anything new was read."""
+    leadership timeline. budget: {"f144", "k502", "periodic"} counters, decremented (+ "k502pay" z277, "proxy" z285 - the
+    newest DEF 14A's board). -> True when anything new was read."""
     fetch = fetch or (lambda u: get(u, raw=True))
     arch = f"https://www.sec.gov/Archives/edgar/data/{c}"
     new = False
@@ -920,6 +927,30 @@ def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=No
                 log(f"{t}: {form} {acc} instance {type(e).__name__}")
                 doc["periodic"] = dict(doc.get("periodic") or {}, err=f"{acc}: {type(e).__name__}")
         doc["periodicAcc"] = acc
+    # z285: the newest proxy (DEF 14A) - the board's independence, a controlled company, the Chair / CEO, the lead
+    # independent director (sm.proxy_board); each filing read once, again when the reader's version moves
+    px = sm.proxy_list(sub, today)
+    if px and budget.get("proxy", 0) > 0 and (px[0][1] != doc.get("proxyAcc")
+                                              or ((doc.get("proxy") or {}).get("ver") or 0) < sm.PROXY_VER):
+        rec = None
+        for fd, acc, pdoc in px[:2]:            # a special meeting's proxy says nothing of the board: then the one before it
+            if budget["proxy"] <= 0:
+                break
+            budget["proxy"] -= 1
+            url = f"{arch}/{acc.replace('-', '')}/{pdoc.split('/')[-1]}"
+            r = {"acc": acc, "filed": fd, "doc": pdoc, "url": url, "ver": sm.PROXY_VER}
+            try:
+                r["board"] = sm.proxy_board(sm.html_text(fetch(url)), company=company)
+            except Exception as e:
+                log(f"{t}: DEF 14A {acc} {type(e).__name__}")
+                r["err"] = type(e).__name__                         # read once: an unreadable proxy waits for the next one
+            rec = rec or r                                          # the newest, unless an older one reads the board
+            if (r.get("board") or {}).get("read"):
+                rec = r
+                break
+        if rec:
+            doc["proxy"], doc["proxyAcc"] = rec, px[0][1]
+            new = True
     # Form 4 people seen over time (insiderTx keeps 120 days; who holds a title needs longer)
     f4p = dict(doc.get("f4People") or {})
     for x in doc.get("insiderTx") or []:
@@ -1079,7 +1110,8 @@ def main():
     log(f"{len(tick)} companies with a CIK · {len(first)} with new 8-K / Form 4 filings first · {len(order)} this run")
     f4_budget, facts_budget = FORM4_DOCS, FACTS_PER_RUN
     more = {"f144": F144_DOCS, "k502": K502_DOCS, "periodic": PERIODIC_DOCS,          # z219
-            "k502pay": K502_PAY_DOCS}                                                  # z277: the pay re-read
+            "k502pay": K502_PAY_DOCS,                                                  # z277: the pay re-read
+            "proxy": PROXY_DOCS}                                                       # z285: the board (DEF 14A)
     more_new = 0
     fin_written = 0                                                                    # z220
     mass13 = []                                                              # z199: mass filers (institutions)
@@ -1243,6 +1275,11 @@ def main():
         f" · z277: 5.02s re-read for pay {K502_PAY_DOCS - more['k502pay']}, pay sentences kept "
         f"{sum(len(d.get('k502Pay') or []) for d in old.values())} (clawbacks {sum(1 for d in old.values() for x in d.get('k502Pay') or [] if x.get('kind') in ('clawback', 'clawback_waived'))}), "
         f"5.02s still to re-read {sum(1 for d in old.values() for a, fd in (d.get('k502Seen') or {}).items() if fd >= (today - timedelta(days=K502_PAY_DAYS)).isoformat() and a not in (d.get('k502PaySeen') or {}))}"
+        f" · z285: proxies read {PROXY_DOCS - more['proxy']}, on file {sum(1 for d in old.values() if (d.get('proxy') or {}).get('board'))} "
+        f"(controlled {sum(1 for d in old.values() if ((d.get('proxy') or {}).get('board') or {}).get('controlled'))}, CEO also Chair "
+        f"{sum(1 for d in old.values() if ((d.get('proxy') or {}).get('board') or {}).get('chair') == 'combined')}, wording not recognised "
+        f"{sum(1 for d in old.values() if (d.get('proxy') or {}).get('board') and not d['proxy']['board'].get('read'))}, unreadable "
+        f"{sum(1 for d in old.values() if (d.get('proxy') or {}).get('err'))})"
         f" · 13F-HR read {read_f13n} of {len(f13pend)} ({', '.join(t for t in sorted(f13pend) if (old.get(t) or {}).get('f13', {}).get('holdings'))[:200] or 'none with a corporate-size table'})")
     return 0
 

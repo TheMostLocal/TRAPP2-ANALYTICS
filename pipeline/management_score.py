@@ -31,6 +31,14 @@
 #               board cutting the officer's pay, or the officer giving pay up: +3 once. A clawback with nothing adverse
 #               on file is shown, not scored (it says pay was wrongly awarded, not why); awards forfeited on leaving are
 #               shown beside conduct, not scored (the plans' own rule)
+#    board      z285: the newest proxy (DEF 14A, within ~18 months; sec_more.proxy_board), capped -6: a 'controlled
+#               company' (it says it relies on, or qualifies for, the exchange's governance exemptions - one holder or group
+#               controls the vote) -3; otherwise directors the board calls independent under half -4, under two thirds -2
+#               (the exchanges require a majority; two thirds is the investor-council standard). A controlled company's
+#               share is shown, not scored again - the control is the reason. The CEO also Chair (or an executive chairing
+#               the board) with no lead independent director in the proxy -2. The rest is shown at 0: the count and its
+#               sentence, the Chair / CEO structure, the lead independent director. Wording the reader doesn't recognise is
+#               shown as not read, never scored.
 #    stability  median tenure of the current officers whose start the 8-Ks give (3+ needed)
 #  Score = 60 (nothing adverse on file) + the points below, clamped 0-100. Labels: 75+ strong, 60-74 steady,
 #  45-59 watch, 30-44 weak, < 30 poor. Every point carries its reason, its date and the filing's link.
@@ -59,7 +67,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SEC_DIR = ROOT / "data" / "sec"
 SHARDS = SEC_DIR / "management"                   # its own folder: nothing that reads data/sec/*.json mistakes it for a company
 OUT = SHARDS / "index.json"                       # compact: {T: [score, label, evidence]} for the bot, QUANT, lists
-VERSION = 2                                       # z275: + ownership held (Form 4 post-transaction holdings)
+VERSION = 3                                       # z275: + ownership held (Form 4 post-transaction holdings); z285: + the board (DEF 14A)
 SHARES = SEC_DIR / "shares.json"                  # z275: the SEC share count per ticker (pipeline/shares.py, "tickers" -> {"s": …})
 HOLDERS = SEC_DIR / "holders"                     # z276: Review's 'is this 5 %+ holder management?' - asked (open.json) and answered
 HOLD_ASK_SCHEMA = "valuatio-holder-questions/v1"  #       (decisions.json, written by people_review.py)
@@ -87,9 +95,14 @@ PTS = {
     "accountability": 3,          # z277: after conduct / a restatement: pay clawed back, cut by the board, or given up
     "tenure_long": 6, "tenure_mid": 3, "tenure_short": -4,
     "owners_some": 3, "owners_strong": 6,   # z275: officers + directors still hold >= 1 % / >= 5 % of the shares (Form 4)
+    "controlled": -3,             # z285: a 'controlled company' (the proxy) - minority holders can't change the board
+    "indep_under_half": -4, "indep_under_two_thirds": -2,   # z285: directors the board calls independent (not controlled)
+    "no_independent_leader": -2,  # z285: the CEO also Chair / an executive Chair, and no lead independent director
 }
 CAPS = {"conduct": -30, "turnover": -24, "sell_cluster": -6, "sale_after_plan": -8, "buyer": 12,   # one selling cluster counts
-        "ownership": 6, "pay": -6, "accountability": 3}                                     # z277: pay, accountability
+        "ownership": 6, "pay": -6, "accountability": 3,                                     # z277: pay, accountability
+        "board": -6}                                                                        # z285: the board (DEF 14A)
+PROXY_DAYS = sm.PROXY_DAYS          # z285: a proxy older than this (~18 months) isn't read into the score
 OWN_MAX_AGE_DAYS = 3 * 365          # z275: a holder's latest Form 4 holding older than this isn't counted (left, or never trades)
 OWN_SOME, OWN_STRONG = 0.01, 0.05   # z275: share of the SEC share count held by officers and directors
 CONDUCT_RX = sm.CONDUCT_RX                 # z277: one pattern (sec_more), read through sm.conduct_hit (negations, terms)
@@ -505,6 +518,58 @@ def score_company(doc, today=None, shares_out=None, decided=None):
             f"each one's newest Form 4 holding, direct and indirect, or 13D / 13G stake): {top}" + (f" and {more} more" if more > 0 else ""),
             own["asOf"], own["holders"][0].get("acc"), cap="ownership")
 
+    # ---------------------------------------------------------------------- z285: the board (the newest DEF 14A)
+    px = doc.get("proxy") or {}
+    bd = px.get("board") or {}
+    board_read = None
+    if bd and (px.get("filed") or "") >= (today - timedelta(days=PROXY_DAYS)).isoformat():
+        n_evidence += 1
+        fd, pacc, pdoc = px.get("filed"), px.get("acc"), px.get("doc")
+        board_read = {"filed": fd, "acc": pacc, "read": bool(bd.get("read"))}
+
+        def q(s, n=240):
+            s = str(s or "").strip()
+            return "\u201c" + (s[:n] + "…" if len(s) > n else s) + "\u201d"
+        ctl = bd.get("controlled")
+        if ctl:
+            add("board", PTS["controlled"], f"a controlled company (proxy {fd}): {q(bd.get('controlledText'))}", fd, pacc, pdoc, cap="board")
+        ind = bd.get("independent") or {}
+        sh = ind.get("share")
+        if ind:
+            what = (f"{ind['n']} of {ind['of']} directors independent" if ind.get("n") is not None and ind.get("of")
+                    else f"{ind['pct']}% of directors independent" if ind.get("pct")
+                    else f"all directors but {ind['allBut']} independent" if ind.get("allBut")
+                    else f"{ind['n']} directors named independent (the board's size not stated beside it)" if ind.get("n")
+                    else "all directors independent")
+            if ctl:
+                add("board", 0, f"{what} (proxy {fd}) - shown, not scored again: the exchange exempts a controlled company "
+                    f"from the majority rule: {q(ind.get('text'))}", fd, pacc, pdoc)
+            elif sh is not None and sh < 0.5:
+                add("board", PTS["indep_under_half"], f"{what} - under half (proxy {fd}): {q(ind.get('text'))}", fd, pacc, pdoc, cap="board")
+            elif sh is not None and sh < 2 / 3 - 1e-9:
+                add("board", PTS["indep_under_two_thirds"], f"{what} - under two thirds (proxy {fd}): {q(ind.get('text'))}", fd, pacc, pdoc, cap="board")
+            else:
+                add("board", 0, f"{what} (proxy {fd}){'' if sh is not None or ind.get('allBut') == 1 else ' - the share not read, not scored'}: "
+                    f"{q(ind.get('text'))}", fd, pacc, pdoc)
+        ch, ld = bd.get("chair"), bd.get("lead")
+        lead_txt = {"yes": "a lead independent director", "no": "no lead independent director (the proxy says so)",
+                    None: "no lead independent director in the proxy"}[ld]
+        if ch in ("combined", "executive") and ld != "yes" and (bd.get("chars") or 0) >= 20000:
+            who = "the CEO is also Chair" if ch == "combined" else "an executive chairs the board"
+            add("board", PTS["no_independent_leader"], f"{who}, and {lead_txt} (proxy {fd}): {q(bd.get('chairText'))}"
+                + (f" / {q(bd.get('leadText'), 160)}" if ld == "no" else ""), fd, pacc, pdoc, cap="board")
+        elif ch:
+            txt = {"combined": f"the CEO is also Chair, with {lead_txt}", "executive": f"an executive chairs the board, with {lead_txt}",
+                   "independent": "an independent Chair", "separate": "the Chair and CEO roles are separate",
+                   "mixed": "the Chair / CEO structure reads both combined and separate (a transition?) - not scored"}[ch]
+            add("board", 0, f"{txt} (proxy {fd}): {q(bd.get('chairText'))}", fd, pacc, pdoc)
+        elif ld == "yes":
+            add("board", 0, f"a lead independent director (proxy {fd}): {q(bd.get('leadText'))}", fd, pacc, pdoc)
+        if not bd.get("read"):
+            add("board", 0, f"the proxy ({fd}) was read; its board wording wasn't recognised - not scored", fd, pacc, pdoc)
+    elif px.get("err") and (px.get("filed") or "") >= (today - timedelta(days=PROXY_DAYS)).isoformat():
+        board_read = {"filed": px.get("filed"), "acc": px.get("acc"), "read": False, "err": px.get("err")}
+
     # ---------------------------------------------------------------------- stability: tenure of current officers
     starts = []
     for pk, p in ((doc.get("leadership") or {}).get("people") or {}).items():
@@ -521,6 +586,7 @@ def score_company(doc, today=None, shares_out=None, decided=None):
             add("stability", PTS["tenure_short"], f"current officers' median tenure {tenure} years ({len(starts)} with a start date on file)")
 
     window = {"k502": bool(read502), "events": len(events), "form4": len(tx), "form144": len(doc.get("form144") or []),
+              "proxy": board_read,                                                                    # z285
               "plans": len((doc.get("periodic") or {}).get("plans") or []), "from": c180 if not read502 else c24, "to": t_iso}
     if not read502 and len(tx) + len(doc.get("form144") or []) < 5:
         return {"score": None, "label": "not scored", "why": "too few filings read yet (no 8-K 5.02 read line by line, fewer than 5 Form 4 trades / Form 144 notices)",
@@ -608,7 +674,7 @@ def build(today=None, sec_dir=SEC_DIR, shares=None, decisions=None):
     for v in out.values():
         by[v["label"]] = by.get(v["label"], 0) + 1
     return {
-        "asOf": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "version": VERSION, "build": "z280",
+        "asOf": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "version": VERSION, "build": "z285",
         "shards": "data/sec/management/<first letter of the ticker, lower case>.json",
         "method": ("60 = nothing adverse on file; points from 8-K 5.02 (turnover, interim, no successor, conduct sentences), "
                    "8-K 4.02 / 4.01 / 5.05 / 3.01 / 1.03, Form 4 (selling clusters, open-market buys, sales within 90 days of a "

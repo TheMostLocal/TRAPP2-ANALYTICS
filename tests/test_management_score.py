@@ -191,7 +191,7 @@ with _tf.TemporaryDirectory() as td:
     Path(td, "OWN.json").write_text(_json.dumps(d))
     Path(td, "shares.json").write_text(_json.dumps({"tickers": {"OWN": {"s": 100_000_000, "p": "sec"}}}))
     b = ms.build(TODAY, sec_dir=td)
-    check("build reads the share count", b["scores"]["OWN"]["score"] == 63 and b["version"] == 2 and b["build"] >= "z275"
+    check("build reads the share count", b["scores"]["OWN"]["score"] == 63 and b["version"] >= 2 and b["build"] >= "z275"   # z285: version 3 (the board)
           and "ownership held" in b["method"], b["scores"]["OWN"])
 
 
@@ -333,5 +333,62 @@ check("z280 conduct read by this reader is scored", r["score"] == 40, r["reasons
 JT = ("Mr. Tucker will also receive a one-time grant consisting of restricted stock units (“RSUs”) equal to an LTI value of $500,000.")
 r = ms.score_company(rec(k502=[ceo, succ], k502Pay=[pp("retention", JT)]), TODAY)
 check("z280 a new officer's one-time grant is not retention money (JACK 2025-02-20)", not any(x["kind"] == "pay" for x in r["reasons"]), r["reasons"])
+
+
+# z285: the board (the newest DEF 14A) - capped -6; a controlled company -3 (its share shown, not scored again); under
+# half independent -4, under two thirds -2; the CEO also Chair with no lead independent director -2; the rest shown at 0
+def board(**kw):
+    b = {"ver": 1, "chars": 90000, "independent": None, "controlled": None, "controlledText": None, "chair": None, "chairText": None,
+         "lead": None, "leadText": None, "read": True}
+    b.update(kw)
+    return {"acc": "0000000077-26-000020", "filed": "2026-04-20", "doc": "def14a.htm", "ver": 1, "board": b}
+
+
+def ind(n, of, how="count", text="Our board is comprised of seven directors of which four are independent."):
+    return {"n": n, "of": of, "share": round(n / of, 3), "how": how, "text": text}
+
+
+def bpts(r):
+    return sorted(x["pts"] for x in r["reasons"] if x["kind"] == "board")
+
+
+r = ms.score_company(rec(proxy=board(independent=ind(4, 7), chair="combined", chairText="The Chief Executive Officer, Ilya Rachman, "
+                                     "also serves as Chairman of the Board.", lead="no", leadText="We therefore believe that the creation "
+                                     "of a lead independent director position is not necessary at this time.")), TODAY)
+check("z285 4 of 7 independent -2, CEO also Chair with no lead independent director -2", bpts(r) == [-2, -2] and r["score"] == 56
+      and r["window"]["proxy"]["acc"] == "0000000077-26-000020"
+      and all(x["url"].endswith("/000000007726000020/def14a.htm") for x in r["reasons"] if x["kind"] == "board"), r["reasons"])
+r = ms.score_company(rec(proxy=board(independent=ind(3, 7), controlled=True, controlledText="Therefore, the Company is a controlled company "
+                                     "under the Nasdaq listing rules.", chair="combined", chairText="x", lead="yes", leadText="y")), TODAY)
+check("z285 a controlled company -3; its 3 of 7 shown, not scored again; combined with a lead independent director 0",
+      bpts(r) == [-3, 0, 0] and r["score"] == 57 and any("not scored again" in x["text"] for x in r["reasons"]), r["reasons"])
+r = ms.score_company(rec(proxy=board(independent=ind(3, 7), chair="executive", chairText="our Executive Chairman")), TODAY)
+check("z285 under half -4, an executive Chair and no lead director -2", bpts(r) == [-4, -2] and r["score"] == 54, r["reasons"])
+r = ms.score_company(rec(proxy=board(independent=ind(2, 7), controlled=True, controlledText="c", chair="combined", chairText="x")), TODAY)
+check("z285 the cap: a controlled company and no independent leader -5 (within -6)", bpts(r) == [-3, -2, 0] and r["score"] == 55, r["reasons"])
+r = ms.score_company(rec(proxy=board(independent={"n": 9, "of": 10, "share": 0.9, "allBut": 1, "how": "allbut", "text": "t"},
+                                     chair="independent", chairText="Dr. Peter Hirth serves as our independent Chairman.")), TODAY)
+check("z285 9 of 10 and an independent Chair: shown, 0", bpts(r) == [0, 0] and r["score"] == 60, r["reasons"])
+r = ms.score_company(rec(proxy=board(independent={"n": None, "of": None, "share": None, "allBut": 1, "how": "allbut", "text": "t"})), TODAY)
+check("z285 all but one, the size not stated: shown, 0", bpts(r) == [0] and r["score"] == 60
+      and "not scored" not in [x for x in r["reasons"] if x["kind"] == "board"][0]["text"], r["reasons"])
+r = ms.score_company(rec(proxy=board(independent=ind(4, 7), chair="combined", chairText="x", chars=5000)), TODAY)
+check("z285 a short text never scores a missing lead director", bpts(r) == [-2, 0], r["reasons"])
+r = ms.score_company(rec(proxy=board(read=False)), TODAY)
+check("z285 wording not recognised: shown as not read, 0", bpts(r) == [0] and "wasn't recognised" in r["reasons"][0]["text"]
+      and r["score"] == 60, r["reasons"])
+old = board(independent=ind(3, 7), controlled=True, controlledText="c")
+old["filed"] = "2025-05-01"
+r = ms.score_company(rec(proxy=old), TODAY)
+check("z285 a proxy older than ~18 months isn't read into the score", bpts(r) == [] and r["score"] == 60 and r["window"]["proxy"] is None, r)
+r = ms.score_company(rec(proxy={"acc": "0000000077-26-000020", "filed": "2026-04-20", "doc": "d.htm", "ver": 1, "err": "OSError"}), TODAY)
+check("z285 an unreadable proxy: in the window, not scored", bpts(r) == [] and r["window"]["proxy"]["err"] == "OSError", r)
+# end to end on a real proxy (Immix 2022's text, tests/fixtures/def14a): 4 of 7, the CEO also Chair, no lead director
+import gzip as _gz  # noqa: E402
+with _gz.open(next((Path(__file__).resolve().parent / "fixtures" / "def14a").glob("immix-2022_*.txt.gz")), "rt", encoding="utf-8") as _f:
+    _bd = sm.proxy_board(_f.read(), company="IMMIX")
+r = ms.score_company(rec(proxy={"acc": "0001493152-22-010781", "filed": "2026-04-20", "doc": "formdef14a.htm", "ver": 1, "board": _bd}), TODAY)
+check("z285 Immix's real proxy: -2 and -2", bpts(r) == [-2, -2] and r["score"] == 56
+      and any("4 of 7 directors independent - under two thirds" in x["text"] for x in r["reasons"]), r["reasons"])
 
 print(f"{ok} passed")

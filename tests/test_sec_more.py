@@ -655,7 +655,9 @@ def test_z280_terms_kept_as_events_by_z277():
 def test_z280_pay_entry_ok():
     snow = {"kind": "conduct", "sentence": Z280_NOT[0][1], "acc": "a"}
     assert not sm.pay_entry_ok(snow)                                   # kept by z277's reader: read again, no longer conduct
-    assert sm.pay_entry_ok(dict(snow, v=sm.PAY_V))                     # kept by this one: as it is
+    assert sm.pay_entry_ok({"kind": "retention", "sentence": Z280_NOT[0][1], "acc": "a", "v": sm.PAY_V})   # kept by this one: as it is
+    assert not sm.pay_entry_ok(dict(snow, v=sm.PAY_V))                 # z292: but a conduct sentence is always judged again
+    assert sm.pay_entry_ok({"kind": "conduct", "sentence": "On May 3, 2026, the Board terminated Mr. Smith's employment for cause.", "v": sm.PAY_V})
     assert sm.pay_entry_ok({"kind": "retention", "sentence": Z280_YES[0][2], "acc": "b"})
     assert not sm.pay_entry_ok({"kind": "conduct", "sentence": ""}) and not sm.pay_entry_ok(None)
 
@@ -1147,6 +1149,189 @@ def test_z289_run_order_fair():
     first, rest = fs.run_order(tick, cik, hot, old, {"NVDA", "AMD"})
     assert first == ["NVDA", "AMD", "ZTS", "ABBV", "AAPL"]                     # the web's names, then never read, then the oldest
     assert rest == ["COST", "MSFT"]
+
+
+# ---------------------------------------------------------------------------------------------- z292
+# Live check #938 (12-24 07:05 ET run): five proxies against EDGAR (BLNK, CLW, VIRT, AJG, ANET) and the rest of the 373
+# board reasons by their own quotes. The sentences below are the filings' own words (BLNK 2026-05-20, CLW 2026-03-27,
+# VIRT 2026-04-29, AJG 2026-03-23 read on EDGAR 12-24; the others as the reader quoted them from their 2026 proxies).
+def test_z292_independence_misreads():
+    def ind(txt):
+        return sm.proxy_board(txt)["independent"] or {}
+    i = ind("Elect four directors to the Board for a one-year term. Michael C. Battaglia has been our President, Chief Executive Officer and a "
+            "director since February 2025. We believe that having a Chief Executive Officer and an independent Chairman, each with distinct "
+            "responsibilities, works well for us because all but one of our directors are independent, and our Chairman is independent.")
+    assert (i["n"], i["of"], i["allBut"], i["share"]) == (3, 4, 1, 0.75), i                       # BLNK: was 1 of 4 (-4)
+    i = ind("CORPORATE GOVERNANCE AND BOARD OF DIRECTORS GOVERNANCE HIGHLIGHTS 57% of our independent Board members are diverse. "
+            "88% of our Board members are independent. As of the Annual Meeting the Board will have 8 members, 7 of whom are independent "
+            "and 4 of whom reflect diversity in gender, ethnicity, or race.")
+    assert (i["n"], i["of"], i["share"]) == (7, 8, 0.875), i                                     # CLW: was 57 % (-2)
+    i = ind("CORPORATE GOVERNANCE HIGHLIGHTS 57% of our independent Board members are diverse. 88% of our Board members are independent.")
+    assert (i["pct"], i["share"]) == (88, 0.88), i                                               # a share OF the independents is not the board's
+    i = ind("7/9 of the directors are independent: We are committed to maintaining a substantial majority of directors who are independent "
+            "of the Company and management. To elect nine directors.")
+    assert (i["n"], i["of"]) == (7, 9), i                                                        # ANET: was 9 of 9
+    i = ind("Elect each of the 9 nominees named in the accompanying Proxy Statement as directors. Pat Gallagher currently serves as Chairman "
+            "of the Board and CEO. With the exception of Mr. Gallagher, all Board members are independent and actively oversee management.")
+    assert (i["n"], i["of"], i["allBut"], i["how"]) == (8, 9, 1, "allbut"), i                   # AJG: was 'all directors independent'
+    i = ind("To elect nine directors. The Board determined that each of our directors and director nominees is independent under applicable "
+            "Nasdaq rules, except for John C. Rademacher, who is not considered independent due to his role as our President and Chief "
+            "Executive Officer.")
+    assert (i["n"], i["of"], i["allBut"]) == (8, 9, 1), i                                         # OPCH: was 9 of 9
+    i = ind("To elect seven directors. The Board has determined, in its business judgment, that each of the director nominees is independent "
+            "under the listing standards of the New York Stock Exchange (\"NYSE\") except for our Chief Executive Officer, Jean-Michel Ribieras.")
+    assert (i["n"], i["of"], i["allBut"]) == (6, 7, 1), i                                         # SLVM: was 7 of 7
+    i = ind("The Board consists of 11 directors. All of the director nominees are independent directors, except Ms. Collawn, our Executive "
+            "Chairman, and Mr. Tarry, our President and Chief Executive Officer.")
+    assert (i["n"], i["of"], i["allBut"]) == (9, 11, 2), i                                        # TXNM: was 'all directors independent'
+    # unchanged: the z285 forms
+    i = ind("Our Board is comprised of eight directors. The Board has determined that all Board members, other than Mr. Cook, are independent.")
+    assert (i["n"], i["of"], i["share"]) == (7, 8, 0.875), i
+    i = ind("Highlights of our directors include the following: 10 out of 11 Directors are independent 8.8 years Average Director Tenure")
+    assert (i["n"], i["of"]) == (10, 11), i                                                      # AXS
+    i = ind("All of our directors are independent. Our Board consists of seven directors.")
+    assert (i["how"], i["n"], i["of"]) == ("all", 7, 7), i
+
+
+def test_z292_chair_and_lead_past_and_lists():
+    def ch(txt, co=None):
+        b = sm.proxy_board(txt, company=co)
+        return b["chair"], b["lead"]
+    # a biography's past is not today's structure (VIRT -2 was an executive Chair from 2013-2017; today the roles are separate)
+    assert ch("Mr. Viola is our founder and has served as a member and Chairman Emeritus of our board of directors since July 2017. From "
+              "November 2013 until July 2017, Mr. Viola served as our Executive Chairman and Chairman of our board of directors. Board of "
+              "Directors Leadership Structure We currently separate the roles of chairman of the board of directors and CEO. Mr. Michael T. "
+              "Viola serves as Chairman of our board of directors.") == ("separate", None)
+    assert ch("Mr. Haddad was our President and Chief Executive Officer and Chairman of our Board from May 2016 until October 2021.") == (None, None)
+    assert ch("Richard B. Leeds joined the Company in 1982 and served as our Chairman and CEO from April 1995 until becoming our Executive "
+              "Chairman in March 2016.")[0] is None                                                                          # GIC
+    assert ch("Mr. Byrne, who served as our Chief Executive Officer through February 2026 and continues to serve as our Chairman, also serves "
+              "as President of the Advisor.")[0] is None                                                                     # FBRT
+    assert ch("Mr. Collis entered into the Collis Employment Agreement in March 2024 that provided for his continued service as Chairman and "
+              "CEO until September 30, 2024 and his subsequent service as Executive Chairman through his retirement.")[0] is None     # COR
+    assert ch("Prior to his current role as Chief Executive Officer, Aneel was our Executive Chair from February 2024 to February 2026.")[0] is None
+    assert ch("Mr. Spence previously served as Zevia's Chief Executive Officer and Chair of the board of directors from March 2021 through "
+              "July 2022.")[0] is None                                                                                       # ZVIA
+    assert ch("Named executive officers consisting of (1) each individual who served as our Executive Chairman, CEO or CFO at any time during "
+              "the previous fiscal year.")[0] is None                                                                        # TXNM
+    assert ch("A lead independent director to be appointed in the event the roles of Chair and CEO are held by the same person.") == (None, None)
+    # today's, said so
+    assert ch("Hilton H. Howell, Jr. has served as our Executive Chairman and Chief Executive Officer since January 2, 2019.")[0] == "combined"
+    assert ch("Joseph DeVivo has served as our Chief Executive Officer and Chairperson of our board of directors since April 2023.")[0] == "combined"
+    assert ch("Pat Gallagher currently serves as Chairman of the Board and CEO.")[0] == "combined"                           # AJG
+    assert ch("Mr. Lacerte is our Chairman and Chief Executive Officer and Ms. Kline is the Lead Independent Director of the Board.") == ("combined", "yes")
+    # a former, a hypothetical, another company's or a listed lead director is not this board's
+    for txt in ("John E. Rau served as a director of the Company since June 1994 and as Lead Independent Director since January 2016 until his "
+                "passing in April 2025.",                                                                                    # FR
+                "Ms. Reichelderfer previously served as Lead Independent Director and Chair of the Compensation and Benefits Committee until "
+                "April 22, 2025.",                                                                                           # FSS
+                "Mr. Aggarwal previously served as our Lead Independent Director from April 2023 to August 2025.",           # LYFT
+                "Prior to his appointment as Chairman, Mr. Safenowitz served as the Company's Lead Independent Director.",     # GTY
+                "In 2024, Mr. Landesberg served as executive chair of the Board and Mr. Replogle as lead independent director.",  # GROV
+                "Mr. Logan brings more than 20 years of board experience, having served as Lead Director, Board Chair and Audit Committee "
+                "Chair for public companies and nonprofit organizations.",                                                   # AGM
+                "Board leadership As a Board chair, lead director or committee chair equips directors to lead our Board.",   # AVTR
+                "In the event the Chairperson is not independent, the independent directors will designate one independent director to serve "
+                "as the Lead Director until an independent Chairperson is appointed.",                                       # FCPT
+                "The chairman or lead independent director of the Board (currently, Mr. van Montfrans) receives a supplemental fee."):  # BLNK
+        assert ch(txt)[1] is None, txt
+    assert ch("Since January 1, 2025, Ms. Wittman has served as the lead independent director.")[1] == "yes"                 # NTST
+    assert ch("On May 5, 2026, the Board appointed Mr. Chen as the Lead Independent Director of the Company.")[1] == "yes"   # FFAI: 'May 5' is a date
+    assert ch("The Board may appoint a lead independent director.")[1] is None
+    assert ch("Ursula Capital Partners served as a financial advisor to Michael Walrath, our Chief Executive Officer and Chairman of our Board "
+              "of Directors, in connection with his proposal.")[0] == "combined"                                          # YEXT: another's past
+    assert ch("Prior to serving as the Non-Executive Chairman, Ms. Haussler was the Chief Executive Officer of Opus Capital Management LLC "
+              "from 1996 until 2019.")[0] == "independent"                                                                  # VRT: today's role
+    assert ch("Susan A. Decker is the Board's lead independent director.")[1] == "yes"
+    assert sm.PROXY_VER == 2
+
+
+def test_z292_conduct_definition_is_a_term():
+    cpri = ("The Reddien Employment Agreement defines \u201cCause\u201d as the occurrence of any of the following events: (i) Mr. Reddien\u2019s gross "
+            "negligence, willful misconduct or dishonesty in performing his duties under the Reddien Employment Agreement; (ii) Mr.")
+    assert sm.conduct_hit(cpri) is None
+    assert sm.pay_502("Item 5.02 Appointment of Chief Financial Officer. " + cpri + " conviction of a felony.", item=False) == []
+    assert sm.pay_entry_ok({"kind": "conduct", "sentence": cpri, "v": 2}) is False                      # kept by z280's reader: judged again
+    real = "On March 3, 2026, the Board terminated Mr. Smith's employment for cause following an investigation into violations of the Code."
+    assert sm.conduct_hit(real) and sm.pay_entry_ok({"kind": "conduct", "sentence": real, "v": 2})
+    long_one = "On March 3, 2026, the Board accepted the resignation of Mr. Smith " + "and approved the related agreements " * 9 + "for cause."
+    assert sm.pay_entry_ok({"kind": "conduct", "sentence": long_one[:300], "v": 2})                  # the word past 300 chars: kept as read
+
+
+def _embed_in_schema(lab_bytes):
+    """A Donnelley-style schema: the label linkbase (and a presentation link beside it) inside the .xsd."""
+    lab = lab_bytes.decode("utf-8")
+    lab = lab[lab.index("<link:linkbase"):] if "<link:linkbase" in lab else lab[lab.index("?>") + 2:]
+    pre = ('<link:presentationLink xlink:type="extended" xlink:role="http://www.apple.com/role/x">'
+           '<link:loc xlink:type="locator" xlink:href="aapl-20260926.xsd#aapl_IPhoneMember" xlink:label="loc_0"/></link:presentationLink>')
+    lab = lab.replace("</link:linkbase>", pre + "</link:linkbase>", 1)
+    return ('<?xml version="1.0" encoding="utf-8"?><xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" '
+            'targetNamespace="http://www.apple.com/20260926"><xs:annotation><xs:appinfo>' + lab +
+            '</xs:appinfo></xs:annotation><xs:element name="IPhoneMember" id="aapl_IPhoneMember"/></xs:schema>').encode("utf-8")
+
+
+def test_z292_labels_inside_the_schema():
+    xsd = _embed_in_schema(_xb("aapl-20260926_lab.xml"))
+    lab = sm.lab_labels(xsd)
+    assert (lab["IPhoneMember"], lab["IPadMember"], lab["US"], lab["GreaterChinaSegmentMember"]) == ("iPhone", "iPad", "U.S.", "Greater China")
+    assert lab == sm.lab_labels(_xb("aapl-20260926_lab.xml"))                       # the same labels as the separate file
+    assert sm.lab_labels(b'<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="x"/></xs:schema>') == {}
+    import fetch_sec as fs
+    today = date(2026, 12, 17)
+    sub = {"name": "Apple Inc.", "filings": {"recent": {"form": ["10-K"], "filingDate": ["2026-10-31"],
+           "accessionNumber": ["0000320193-26-000026"], "primaryDocument": ["aapl-20260926.htm"], "reportDate": ["2026-09-26"], "items": [""]}}}
+    files = {"000032019326000026/aapl-20260926_htm.xml": _xb("aapl-20260926_htm.xml"), "000032019326000026/aapl-20260926.xsd": xsd}
+    asked = []
+
+    def fetch(u):
+        asked.append(u.split("/")[-1])
+        for k, v in files.items():
+            if u.endswith(k):
+                return v
+        raise OSError("404 " + u)
+    doc = {"ticker": "AAPL"}
+    budget = {"f144": 0, "k502": 0, "periodic": 1, "periodicRe": 1, "proxy": 0, "k10": 0}
+    fs.read_more("AAPL", 320193, sub, doc, today, budget, fetch=fetch, company="Apple")
+    p = doc["periodic"]
+    assert asked == ["aapl-20260926_htm.xml", "aapl-20260926_lab.xml", "aapl-20260926.xsd"], asked
+    assert (p["labels"], p["labelsFrom"], p["labelsV"], p["split"]["product"][1]["label"]) == (True, "xsd", sm.LABELS_V, "iPhone"), p
+    # read by z289 without labels (the 07:05 ET run's 25): read once more from the re-read budget, then not again
+    doc2 = {"ticker": "AAPL", "periodicAcc": "0000320193-26-000026",
+            "periodic": dict(p, labels=False, labelsFrom=None, labelsV=None, split={"product": [{"label": "I Phone", "value": 1.0}]})}
+    b2 = {"f144": 0, "k502": 0, "periodic": 0, "periodicRe": 2, "proxy": 0, "k10": 0}
+    fs.read_more("AAPL", 320193, sub, doc2, today, b2, fetch=fetch, company="Apple")
+    assert (doc2["periodic"]["labels"], doc2["periodic"]["labelsFrom"], b2["periodicRe"]) == (True, "xsd", 1), doc2["periodic"]
+    del files["000032019326000026/aapl-20260926.xsd"]                               # no labels anywhere: member names, asked once
+    doc3 = {"ticker": "AAPL", "periodicAcc": "0000320193-26-000026", "periodic": dict(doc2["periodic"], labels=False, labelsV=None)}
+    fs.read_more("AAPL", 320193, sub, doc3, today, b2, fetch=fetch, company="Apple")
+    assert (doc3["periodic"]["labels"], doc3["periodic"]["labelsV"], b2["periodicRe"]) == (False, sm.LABELS_V, 0), doc3["periodic"]
+    n = len(asked)
+    fs.read_more("AAPL", 320193, sub, doc3, today, {"f144": 0, "k502": 0, "periodic": 0, "periodicRe": 5, "proxy": 0, "k10": 0}, fetch=fetch)
+    assert len(asked) == n                                                          # not again
+
+
+def test_z292_older_proxies_read_again_first():
+    import fetch_sec as fs
+    today = date(2026, 12, 17)
+    sub = {"name": "IMMIX BIOPHARMA, INC.", "filings": {"recent": {
+        "form": ["DEF 14A"], "filingDate": ["2026-04-20"], "accessionNumber": ["0001493152-26-000005"],
+        "primaryDocument": ["formdef14a.htm"], "reportDate": [""], "items": [""]}}}
+    html = ("<html><body>" + _px("immix-2022").replace("\n", "<br>") + "</body></html>").encode()
+
+    def fetch(u):
+        return html
+    doc = {"ticker": "IMMX", "proxyAcc": "0001493152-26-000005",
+           "proxy": {"acc": "0001493152-26-000005", "filed": "2026-04-20", "ver": 1, "board": {"ver": 1, "read": True}}}
+    budget = {"f144": 0, "k502": 0, "periodic": 0, "proxy": 0, "proxyRe": 1, "k10": 0}
+    fs.read_more("IMMX", 1873835, sub, doc, today, budget, fetch=fetch, company="IMMIX")
+    assert (doc["proxy"]["ver"], doc["proxy"]["board"]["ver"], budget["proxyRe"], budget["proxy"]) == (sm.PROXY_VER, sm.PROXY_VER, 0, 0), doc["proxy"]
+    assert doc["proxy"]["board"]["independent"]["n"] == 4
+    tick = ["AAA", "BBB", "CCC", "DDD"]
+    cik = {t: i for i, t in enumerate(tick)}
+    old = {"AAA": {"secAt": "2026-12-01T00:00:00Z"}, "BBB": {"secAt": "2026-12-20T00:00:00Z", "proxy": {"acc": "x", "ver": 1}},
+           "CCC": {"secAt": "2026-12-10T00:00:00Z", "proxy": {"acc": "y", "ver": sm.PROXY_VER}}, "DDD": {"secAt": "2026-12-05T00:00:00Z"}}
+    first, rest = fs.run_order(tick, cik, set(), old, set())
+    assert first == [] and rest == ["BBB", "AAA", "DDD", "CCC"]                     # an older reader's proxy first, then the longest unvisited
 
 if __name__ == "__main__":
     fails = 0

@@ -679,6 +679,197 @@ def test_z280_read_more_reads_old_entries_again():
     assert doc["k502Pay"] == [] and "0001628280-26-048373" in doc["k502PaySeen"]
 
 
+
+# ---------------------------------------------------------------------------------------------- z285: the board (DEF 14A)
+# Five real proxies, their text as sec_more.html_text extracts it (tests/fixtures/def14a, gzipped; copied from EDGAR
+# filings 0001493152-25-023188 MDB Capital, 0001493152-22-010781 Immix, 0001193805-26-000547 Greenidge,
+# 0001193125-22-105529 IO Biotech, 0001193125-23-073948 Berkshire), and single sentences quoted from others (Apple 2026
+# 0001308179-26-000008, Amazon 2018, Apple 2006, NVIDIA 2006, Hawaiian Electric 2006, IsoPlexis 2022, Resolute,
+# CompoSecure, Oil-Dri, ProFrac).
+import gzip  # noqa: E402
+
+FIX = ROOT / "tests" / "fixtures" / "def14a"
+
+
+def _px(name):
+    p = next(FIX.glob(name + "_*.txt.gz"))
+    with gzip.open(p, "rt", encoding="utf-8") as f:
+        return f.read()
+
+
+def test_z285_real_proxies():
+    b = sm.proxy_board(_px("mdb-capital-2025"), company="MDB")
+    i = b["independent"]
+    assert b["controlled"] is True and "controlled company under the Nasdaq listing rules" in b["controlledText"], b
+    assert (i["n"], i["of"], i["how"]) == (3, 7, "count") and "Three of our current directors are independent" in i["text"], i
+    assert b["chair"] == "combined" and b["lead"] == "yes" and "Daniel Torpey" in b["leadText"], b
+    b = sm.proxy_board(_px("immix-2022"), company="IMMIX")
+    i = b["independent"]
+    assert (i["n"], i["of"], i["share"]) == (4, 7, 0.571) and "seven directors of which four are independent" in i["text"], i
+    assert b["chair"] == "combined" and "also serves as Chairman of the Board" in b["chairText"], b
+    assert b["lead"] == "no" and "is not necessary at this time" in b["leadText"] and b["controlled"] is None, b
+    b = sm.proxy_board(_px("greenidge-2026"), company="Greenidge")
+    i = b["independent"]
+    assert b["controlled"] is True, b         # '… at which we are no longer a "controlled company"' and 'anticipate losing' are the future
+    assert (i["n"], i["of"]) == (4, 9) and "five of whom are not independent" in i["text"], i
+    assert b["chair"] == "separate" and "are separated" in b["chairText"] and b["lead"] is None, b
+    b = sm.proxy_board(_px("io-biotech-2022"), company="IO")
+    i = b["independent"]
+    assert (i["n"], i["of"], i["allBut"], i["how"]) == (9, 10, 1, "allbut") and "with the exception of Dr. Zocca" in i["text"], i
+    assert b["chair"] == "independent" and "serves as our independent Chairman" in b["chairText"] and b["controlled"] is None, b
+    b = sm.proxy_board(_px("berkshire-2023"), company="BERKSHIRE")
+    i = b["independent"]
+    assert (i["n"], i["of"], i["how"]) == (8, 15, "list") and "Wallace R. Weitz" in i["text"], i     # 8 named of a board of 15
+    assert b["chair"] == "combined" and b["lead"] == "yes" and "Susan A. Decker" in b["leadText"], b
+    assert all(sm.proxy_board(_px(n))["read"] and sm.proxy_board(_px(n))["ver"] == sm.PROXY_VER for n in ("immix-2022", "berkshire-2023"))
+
+
+def test_z285_independence_sentences():
+    def ind(txt):
+        return sm.proxy_board(txt)["independent"] or {}
+    i = ind("The Board has determined that all Board members, other than Mr. Cook, are independent. Apple's Corporate Governance "
+            "Guidelines require a majority of Board members to be independent.")                                         # Apple 2026
+    assert (i["allBut"], i["n"], i["share"]) == (1, None, None), i            # no size beside it: 'all but one', share not read
+    i = ind("Our Board is comprised of eight directors. The Board has determined that all Board members, other than Mr. Cook, are independent.")
+    assert (i["n"], i["of"], i["share"]) == (7, 8, 0.875), i
+    i = ind("Independent Directors 11 of 12 of our director nominees (all except CEO) are independent, and only independent directors serve on committees.")
+    assert (i["n"], i["of"]) == (11, 12), i
+    i = ind("A majority (six (6) of ten (10) directors) are independent.")                                                    # Resolute
+    assert (i["n"], i["of"]) == (6, 10), i
+    i = ind("The Board has determined that, after considering all relevant facts and circumstances, that all of the Board members, other "
+            "than Jen-Hsun Huang, our President and Chief Executive Officer, are \"independent\" as defined by the rules.")       # NVIDIA 2006
+    assert i["allBut"] == 1, i
+    i = ind("The Board has determined that all Board members, excluding Steve Jobs and Fred Anderson, are independent under the applicable "
+            "National Association of Securities Dealers rules. Proposal No. 1 requests the election of seven directors to the Company's Board.")
+    assert (i["allBut"], i["n"], i["of"]) == (2, 5, 7), i                                                                    # Apple 2006
+    i = ind("In its annual review of director independence, the board affirmatively determined that all directors of the Company are independent "
+            "with the exception of Robert F. Clarke, an employee director. The Board of Directors currently consists of 12 directors divided into three classes.")
+    assert (i["allBut"], i["n"], i["of"]) == (1, 11, 12), i                                                                  # Hawaiian Electric 2006
+    i = ind("Our Board has affirmatively determined that all our directors and nominees, with the exception of Sean Mackay, our Chief Executive "
+            "Officer and President, are independent directors within the meaning of the applicable Nasdaq listing standards. Our Board is "
+            "divided into three classes. To elect three directors.")                                                          # IsoPlexis 2022
+    assert i["allBut"] == 1 and i["of"] is None, i           # a classified board: 'elect three' is one class, not the board's size
+    i = ind("The Board has determined that the following directors are independent as defined by Nasdaq rules: Mr. Alberg, Mr. Brown, Ms. Gorelick, "
+            "Mr. Huttenlocher, Ms. McGrath, Mr. Rubinstein, Mr. Ryder, Ms. Stonesifer, and Mr. Weeks. In accordance with our Bylaws, the Board has "
+            "fixed the number of directors constituting the Board at nine, effective as of the Annual Meeting.")              # Amazon 2018
+    assert (i["n"], i["of"], i["share"]) == (9, None, None), i   # 9 named against a size set for after the meeting: not a share
+    assert not ind("Two of our seven directors are not independent under the Nasdaq rules.")   # a count of the others is no share
+    i = ind("Our Board currently consists of nine directors, five of whom are not independent within the meaning of Nasdaq's rules.")
+    assert (i["n"], i["of"]) == (4, 9), i
+    # a committee's members are not the board
+    assert not ind("In accordance with Rule 5605 of the Nasdaq rules, all such directors are independent.")
+    assert not ind("Our Board of Directors has determined that Jane Buchan and Magda Marquet are independent directors under Nasdaq rules.")
+    assert not ind("The Compensation Committee is currently comprised of three directors: Messrs. Egholm, Myers and Dr. Wieschhaus. Each of "
+                   "Messrs. Egholm, Myers and Dr. Wieschhaus are independent.")
+
+
+def test_z285_people_counted():
+    assert sm._people("Mr. Cook") == 1 and sm._people("Steve Jobs and Fred Anderson") == 2
+    assert sm._people("Messrs. Neuscheler, Rogers, Lowe and Zeynel") == 4 and sm._people("Messrs. Egholm, Myers and Dr. Wieschhaus") == 3
+    assert sm._people("Sean Mackay, our Chief Executive Officer and President") == 1 and sm._people("Dr. Zocca, our Chief Executive Officer") == 1
+    assert sm._people("our CEO") == 1 and sm._people("our Chairman and Chief Executive Officer") == 1
+    assert sm._people("Stephen B. Burke; Kenneth I. Chenault; Thomas S. Murphy, Jr.; Meryl B. Witmer; and Wallace R. Weitz") == 5
+
+
+def test_z285_controlled_company():
+    def ctl(txt):
+        return sm.proxy_board(txt)["controlled"]
+    assert ctl('As a "controlled company" within the meaning of the Nasdaq listing rules, the Company qualifies for and relies on certain '
+               'exemptions from the corporate governance requirements.') is True                                            # CompoSecure
+    assert ctl("Our Board has determined that the Company is a \u201ccontrolled company\u201d within the meaning of the NYSE Corporate "
+               "Governance Standards.") is True                                                                             # Oil-Dri
+    assert ctl("As a result, we are a controlled company under the rules of Nasdaq.") is True                               # ProFrac
+    assert ctl("Pursuant to this Power of Attorney and Proxy, the Co-Founders collectively hold more than 70% of the voting power of our common "
+               "stock and therefore, we can be classified as a \u201ccontrolled company\u201d.") is True
+    assert ctl('two members of our Board, each of whom, following the time at which we are no longer a "controlled company," shall qualify as '
+               'independent.') is None                                                                                      # the future
+    assert ctl("We ceased to be a \"controlled company\" in March 2025 and the phase-in periods apply.") is False
+    assert ctl("The Board reviews the independence of each director annually.") is None
+
+
+def test_z285_chair_and_lead():
+    def ch(txt, co=None):
+        b = sm.proxy_board(txt, company=co)
+        return b["chair"], b["lead"]
+    assert ch("The Board believes its current leadership structure, in which the roles of Chair and CEO are separated, is in the best interests "
+              "of shareholders. Our CEO is focused on managing Apple and our independent Chair drives accountability at the Board level.")[0] in ("independent", "separate")
+    assert ch("The Chair of the Board is selected by the Board and currently is the CEO, Jeff Bezos. In addition, the independent directors on "
+              "the Board have appointed a lead director from the Board's independent directors, currently Jonathan J. Rubinstein.") == ("combined", "yes")
+    assert ch("Warren E. Buffett is Berkshire's Chief Executive Officer and Chairman of the Board of Directors.", "BERKSHIRE")[0] == "combined"
+    assert ch("Warren E. Buffett is Berkshire's Chief Executive Officer and Chairman of the Board of Directors.", "THE")[0] is None    # 'THE' is no name
+    assert ch("By Order of the Board of Directors, /s/ John C. Loeffler, II John C. Loeffler, II Chairman and Chief Executive Officer")[0] == "combined"
+    # another company's titles, a shareholder proposal, a policy: not this company's structure
+    assert ch("Mr. Hsu is also the founder, chairman and Chief Executive Officer of Rayliant Global Advisors, an asset manager.") == (None, None)
+    assert ch("Ms. McGrath served as Chair and Chief Executive Officer of MTV Networks Entertainment Group worldwide from July 2004 until May 2011.") == (None, None)
+    assert ch("RESOLVED: Shareholders ask the Board of Directors to adopt a policy, and amend the bylaws as necessary, to require the Chair of the "
+              "Board to be an independent director.") == (None, None)
+    assert ch("Selection of the Chairman of the Board: The Board requires the separation of the offices of the Chairman of the Board and the "
+              "Chief Executive Officer. Whenever possible, the Chairman of the Board shall be an Independent Director.") == (None, None)
+    assert ch("Our Corporate Governance Guidelines provide that the roles may be separated or combined.") == (None, None)
+    assert ch("Ms. Smith serves as lead independent director of Acme Corp. and as a trustee of the museum.") == (None, None)       # a biography
+    assert ch("If the Chair is not independent, the independent directors will designate a lead independent director.") == (None, None)
+    assert ch("We do not have a lead independent director.")[1] == "no"
+    # both a combined and a separate structure described: mixed (a transition), never guessed
+    assert ch("Mr. Lee, our Chairman and Chief Executive Officer, will retire at the meeting. Currently, the roles of Chief Executive Officer and "
+              "Chairman of the Board are separated at our subsidiary.")[0] == "mixed"
+
+
+def test_z285_proxy_list_and_read_more():
+    import fetch_sec as fs
+    today = date(2026, 12, 17)
+    sub = {"name": "IMMIX BIOPHARMA, INC.", "filings": {"recent": {
+        "form": ["8-K", "DEF 14A", "DEFA14A", "DEF 14A", "DEF 14A"],
+        "filingDate": ["2026-11-01", "2026-04-20", "2026-04-20", "2025-07-01", "2025-04-18"],
+        "accessionNumber": ["0001493152-26-000009", "0001493152-26-000005", "0001493152-26-000006", "0001493152-25-000004", "0001493152-24-000003"],
+        "primaryDocument": ["form8-k.htm", "formdef14a.htm", "formdefa14a.htm", "formdef14a.htm", "formdef14a.htm"],
+        "reportDate": [""] * 5, "items": [""] * 5}}}
+    assert [a for _, a, _ in sm.proxy_list(sub, today)] == ["0001493152-26-000005", "0001493152-25-000004"]   # newest first; 2025-04-18 is past 18 months
+    html = "<html><body>" + _px("immix-2022").replace("\n", "<br>") + "</body></html>"
+    asked = []
+
+    def fetch(u):
+        asked.append(u)
+        if u.endswith("000149315226000005/formdef14a.htm"):
+            return html.encode()
+        raise OSError("404 " + u)
+    doc = {"ticker": "IMMX"}
+    budget = {"f144": 0, "k502": 0, "periodic": 0, "proxy": 2}
+    assert fs.read_more("IMMX", 1873835, sub, doc, today, budget, fetch=fetch, company="IMMIX")
+    px = doc["proxy"]
+    assert px["acc"] == "0001493152-26-000005" and px["filed"] == "2026-04-20" and px["ver"] == sm.PROXY_VER and budget["proxy"] == 1
+    assert (px["board"]["independent"]["n"], px["board"]["chair"], px["board"]["lead"]) == (4, "combined", "no"), px["board"]
+    n = len(asked)
+    fs.read_more("IMMX", 1873835, sub, doc, today, budget, fetch=fetch, company="IMMIX")
+    assert len(asked) == n and budget["proxy"] == 1                       # read once
+    doc["proxy"]["ver"] = sm.PROXY_VER - 1                                # an older reader: read again
+    fs.read_more("IMMX", 1873835, sub, doc, today, budget, fetch=fetch, company="IMMIX")
+    assert len(asked) == n + 1 and budget["proxy"] == 0 and doc["proxy"]["ver"] == sm.PROXY_VER
+    doc2 = {"ticker": "IMMX"}                                             # an old-style budget (no "proxy"): nothing read, no error
+    fs.read_more("IMMX", 1873835, sub, doc2, today, {"f144": 0, "k502": 0, "periodic": 0}, fetch=fetch, company="IMMIX")
+    assert "proxy" not in doc2
+    # a special meeting's proxy (newest) says nothing of the board: the annual one before it is read, the newest remembered
+    sub["filings"]["recent"]["primaryDocument"][3] = "annual.htm"
+    pages = {"000149315226000005/formdef14a.htm": b"<p>SPECIAL MEETING OF STOCKHOLDERS. To approve the reverse stock split.</p>" * 50,
+             "000149315225000004/annual.htm": html.encode()}
+    got = []
+
+    def fetch2(u):
+        got.append(u)
+        return next(v for k, v in pages.items() if u.endswith(k))
+    doc4 = {"ticker": "IMMX"}
+    b4 = {"f144": 0, "k502": 0, "periodic": 0, "proxy": 5}
+    fs.read_more("IMMX", 1873835, sub, doc4, today, b4, fetch=fetch2, company="IMMIX")
+    assert doc4["proxy"]["acc"] == "0001493152-25-000004" and doc4["proxyAcc"] == "0001493152-26-000005" and b4["proxy"] == 3, doc4["proxy"]
+    assert doc4["proxy"]["board"]["independent"]["n"] == 4 and len(got) == 2
+    fs.read_more("IMMX", 1873835, sub, doc4, today, b4, fetch=fetch2, company="IMMIX")
+    assert len(got) == 2                                                  # not asked again
+    sub["filings"]["recent"]["primaryDocument"][3] = "formdef14a.htm"
+    sub["filings"]["recent"]["primaryDocument"][1] = "missing.htm"        # unreadable: kept with its error, not asked again
+    doc3 = {"ticker": "IMMX"}
+    b3 = {"f144": 0, "k502": 0, "periodic": 0, "proxy": 1}
+    fs.read_more("IMMX", 1873835, sub, doc3, today, b3, fetch=fetch, company="IMMIX")
+    assert doc3["proxy"]["err"] == "OSError" and doc3["proxyAcc"] == "0001493152-26-000005" and "board" not in doc3["proxy"] and b3["proxy"] == 0
+
 if __name__ == "__main__":
     fails = 0
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]

@@ -614,6 +614,71 @@ def test_z277_read_more_pay_and_reread():
     assert len(doc2["k502Pay"]) == 4 and doc2["k502"] == []
 
 
+# ------------------------------------------------------------------------------------------------- z280
+# z277's first live run (12-23 18:10 ET) kept these real 5.02 sentences (SEC filings, as kept in data/sec/<T>.json) as
+# conduct, forfeitures or retention money; each is a term, a new officer's package or a cited agreement.
+Z280_NOT = [
+    ("SNOW", "In the event (i) it is determined by the Board that, either during a performance period or during the three (3) year period immediately preceding such performance period, Mr. Ramaswamy has engaged in Misconduct (as defined pursuant to the terms of the CEO Performance Award), or (ii) either during a"),
+    ("AXS", "Mr. Kirk will also receive a buyout award of $1,060,000, payable within his first month of employment, which is subject to forfeiture if he voluntarily terminates his employment with the Company for any reason or he is involuntarily terminated for cause within his first year."),
+    ("BILL", "Ms. Jain and Mr. Cieri each entered into a repayment agreement on December 18, 2026 and December 21, 2026, respectively (each, a “Repayment Agreement”), with the Company under which the executive officer will be required to repay the accelerated compensation if, before the earlier of the closing of"),
+    ("BTBT", "The agreement is also terminable for Cause (as defined)."),
+    ("CPRI", "Ms. McDonough will be obligated to repay to the Company the gross amount of the Retention Bonus if she terminates her employment (other than for good reason or due to death or disability) or the Company terminates her employment for cause prior to the date that is twelve (12) months following the da"),
+    ("CPRI", "If on or before the first (1st) anniversary of the Commencement Date, Mr. Reddien resigns (other than for Good Reason (as defined in the Reddien Employment Agreement) or the Company terminates Mr. Reddien’s employment for Cause (as defined in the Reddien Employment Agreement), Mr. Reddien shall prom"),
+    ("VRSN", "In addition, the Company will enter into an indemnity agreement with Mr. Desch pursuant to which the Company is required to indemnify him against certain liabilities that may arise by reason of his status or service as a director of the Company and to advance expenses to him arising from the investi"),
+    ("HOOD", "If Mr. Tenev resigns other than for good reason or is terminated for cause, all unvested PSUs (including PSUs that have become eligible to vest based on achievement of applicable stock price and financial goals but have not yet time vested) will be immediately forfeited."),
+    ("TMUS", "Under the Letter Agreement, upon Mr. Osvaldik’s termination due to a Non-Extension Termination or due to a qualifying termination at any time during the term of the Letter Agreement, Mr. Osvaldik will forfeit any outstanding and unvested LTI awards (after taking into account the accelerated vesting"),
+    ("CRM", "In addition, to compensate Ms. Washington for unvested equity awards and other compensation that will be forfeited in connection with her appointment, she will receive a cash sign-on bonus of $8,500,000, to be paid soon after the Effective Date."),
+    ("CRM", "Mr. Millham will not receive any remuneration for his services as an advisor other than continued vesting of his option and RSU awards in accordance with the Retention Agreement and the terms of those awards."),
+    ("JACK", "Mr. Tucker will also receive a one-time grant consisting of restricted stock units (“RSUs”) equal to an LTI value of $500,000, with the number of shares determined by reference to the 20-day average closing stock price of the Company’s common stock as of the last business day preceding the grant dat"),
+    ("COR", "He will also receive a one-time restricted stock unit award under the Company’s 2022 Omnibus Incentive Plan with a value of $6,000,000, subject to three-year ratable vesting, to be granted on the Effective Date."),
+    ("TMUS", "In addition, in connection with Mr. Drobac’s commencement as Vice President and CAO of the Company, he will be granted a one-time award of time-based restricted stock units (the “RSUs”) on May 1, 2025 with an aggregate grant-date target value of $233,606."),
+]
+Z280_YES = [
+    ("JACK", "retention", "On April 26, 2025, the Compensation Committee of the Board of Directors of Jack in the Box Inc. (the “Company”) approved the grant of stock retention awards (the “Retention Awards”) to the Company’s executive leadership team."),
+    ("CDRE", "retention", "(ii) a one-time cash retention bonus of $100,000, payable on June 30, 2027, subject to Mr. Appleby’s continued employment with the Company through such date."),
+    ("HTZ", "retention", "The Committee approved a program, pursuant to which cash retention bonuses (each, a “ Retention Bonus ”) will be awarded to members of the Company’s senior leadership team."),
+    ("USBC", "forfeit", "All of Mr. Chapman’s unvested option awards as of December 31, 2025, his last day of employment with the Company, will be forfeited."),
+]
+
+
+def test_z280_terms_kept_as_events_by_z277():
+    for t, s in Z280_NOT:
+        assert _kinds(s) == [], (t, _kinds(s), s[:80])
+    for t, k, s in Z280_YES:
+        assert _kinds(s) == [k], (t, _kinds(s), s[:80])
+    assert all(p["v"] == sm.PAY_V for p in sm.pay_502(sm.html_text(K1207_REAL)))     # NVIDIA's still read the same
+    assert [p["kind"] for p in sm.pay_502(sm.html_text(K1207_REAL))] == ["pay_cut", "forfeit", "retention", "conduct"]
+
+
+def test_z280_pay_entry_ok():
+    snow = {"kind": "conduct", "sentence": Z280_NOT[0][1], "acc": "a"}
+    assert not sm.pay_entry_ok(snow)                                   # kept by z277's reader: read again, no longer conduct
+    assert sm.pay_entry_ok(dict(snow, v=sm.PAY_V))                     # kept by this one: as it is
+    assert sm.pay_entry_ok({"kind": "retention", "sentence": Z280_YES[0][2], "acc": "b"})
+    assert not sm.pay_entry_ok({"kind": "conduct", "sentence": ""}) and not sm.pay_entry_ok(None)
+
+
+def test_z280_read_more_reads_old_entries_again():
+    import fetch_sec as fs
+    today = date(2026, 12, 23)
+    sub = {"name": "SNOWFLAKE", "filings": {"recent": {"form": ["8-K"], "filingDate": ["2026-07-17"], "reportDate": ["2026-07-15"],
+           "accessionNumber": ["0001628280-26-048373"], "primaryDocument": ["snow-20260715.htm"], "items": ["5.02"]}}}
+    page = ("<div>Item 5.02. Departure of Directors or Certain Officers; Compensatory Arrangements of Certain Officers.</div><div>"
+            + Z280_NOT[0][1] + " the award will be forfeited.</div><div>SIGNATURES</div>")
+    asked = []
+
+    def fetch(u):
+        asked.append(u)
+        return page.encode()
+    doc = {"ticker": "SNOW", "k502Seen": {"0001628280-26-048373": "2026-07-17"}, "k502": [],
+           "k502PaySeen": {"0001628280-26-048373": "2026-07-17"},
+           "k502Pay": [{"kind": "conduct", "sentence": Z280_NOT[0][1], "acc": "0001628280-26-048373", "filed": "2026-07-17", "eventDate": "2026-07-15"}]}
+    budget = {"f144": 0, "k502": 0, "periodic": 0, "k502pay": 5}
+    assert fs.read_more("SNOW", 1640147, sub, doc, today, budget, fetch=fetch, company="Snowflake")
+    assert len(asked) == 1 and budget["k502pay"] == 4                  # its filing read again, whole
+    assert doc["k502Pay"] == [] and "0001628280-26-048373" in doc["k502PaySeen"]
+
+
 if __name__ == "__main__":
     fails = 0
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]

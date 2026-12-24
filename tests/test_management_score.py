@@ -323,4 +323,15 @@ r = ms.score_company(rec(k502=[old_ceo, dict(succ, effective="2025-06-01")], k50
                      date(2025, 12, 1))
 check("z277 ... but not twice once the filing is re-read", not any(x["kind"] == "pay" for x in r["reasons"]), r["reasons"])
 
+# z280: a sentence kept by z277's first reader is checked again before it is scored (SNOW 2026-07-15 was a term)
+SNOW_TERM = ("In the event (i) it is determined by the Board that, either during a performance period or during the three (3) year period "
+             "immediately preceding such performance period, Mr. Ramaswamy has engaged in Misconduct (as defined pursuant to the terms of the CEO Performance Award)")
+r = ms.score_company(rec(k502Pay=[pp("conduct", SNOW_TERM)]), TODAY)
+check("z280 a term kept as conduct by z277's reader is not scored", r["score"] == 60 and not any(x["kind"] == "conduct" for x in r["reasons"]), r["reasons"])
+r = ms.score_company(rec(k502Pay=[dict(pp("conduct", "On May 3, 2026, the Board terminated Mr. Smith's employment for cause."), v=sm.PAY_V)]), TODAY)
+check("z280 conduct read by this reader is scored", r["score"] == 40, r["reasons"])
+JT = ("Mr. Tucker will also receive a one-time grant consisting of restricted stock units (“RSUs”) equal to an LTI value of $500,000.")
+r = ms.score_company(rec(k502=[ceo, succ], k502Pay=[pp("retention", JT)]), TODAY)
+check("z280 a new officer's one-time grant is not retention money (JACK 2025-02-20)", not any(x["kind"] == "pay" for x in r["reasons"]), r["reasons"])
+
 print(f"{ok} passed")

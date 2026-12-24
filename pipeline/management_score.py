@@ -23,7 +23,10 @@
 #    conduct    + z277: the conduct a 5.02's text gives even when it changes no one (NVIDIA's 12-09-2026 5.02(e):
 #               'resigned … due to his violations of the Company's Code of Conduct'); a conduct word under a negation
 #               ('not the result of any violation', 'other than for cause') or in a term ('if terminated for cause') is
-#               not conduct (sec_more.conduct_hit); one reason per filing
+#               not conduct (sec_more.conduct_hit); one reason per filing. z280: a term anywhere earlier in the sentence
+#               ('In the event (i) it is determined …', 'terminable for Cause', an indemnity, an obligation to repay) - z277's
+#               first run scored 8 such terms as conduct (AXS, BILL, BTBT, CPRI, SNOW, VRSN); sentences kept by that
+#               reader are checked again here (sec_more.pay_entry_ok) and their filings read again
 #    accountability  z277: after conduct or a restatement on file (within 24 months before), pay clawed back, the
 #               board cutting the officer's pay, or the officer giving pay up: +3 once. A clawback with nothing adverse
 #               on file is shown, not scored (it says pay was wrongly awarded, not why); awards forfeited on leaving are
@@ -382,7 +385,7 @@ def score_company(doc, today=None, shares_out=None, decided=None):
     def quote(p, n=200):
         x = re.sub(r"\s+", " ", p.get("sentence") or "").strip()
         return f"\u201c{x[:n]}{'…' if len(x) > n else ''}\u201d"
-    pay = [p for p in (doc.get("k502Pay") or []) if (p_day(p) or "") >= c24]
+    pay = [p for p in (doc.get("k502Pay") or []) if (p_day(p) or "") >= c24 and sm.pay_entry_ok(p)]   # z280: older reads checked again
     pay_seen = doc.get("k502PaySeen") or {}
     for r in doc.get("k502Review") or []:              # a 5.02 not re-read for pay yet: its excerpt, read the same way
         if r.get("acc") in pay_seen or (r.get("eventDate") or r.get("filed") or "") < c24:
@@ -605,7 +608,7 @@ def build(today=None, sec_dir=SEC_DIR, shares=None, decisions=None):
     for v in out.values():
         by[v["label"]] = by.get(v["label"], 0) + 1
     return {
-        "asOf": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "version": VERSION, "build": "z277",
+        "asOf": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "version": VERSION, "build": "z280",
         "shards": "data/sec/management/<first letter of the ticker, lower case>.json",
         "method": ("60 = nothing adverse on file; points from 8-K 5.02 (turnover, interim, no successor, conduct sentences), "
                    "8-K 4.02 / 4.01 / 5.05 / 3.01 / 1.03, Form 4 (selling clusters, open-market buys, sales within 90 days of a "

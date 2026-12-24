@@ -541,6 +541,17 @@ _COND_RX = re.compile(r"\b(?:if|unless|should|would|could|might|whether|may(?!\s
                       r"upon\s+(?:a|an|any|such|the\s+(?:executive|officer|participant|holder|employee|grantee)(?:[’']s)?)\b|"
                       r"provided\s+that|to\s+the\s+extent|subject\s+to|in\s+accordance\s+with\s+the\s+terms|"
                       r"had\s+(?:[A-Z][\w.’']*\s+){0,3}been)", re.I)
+# z280: a term anywhere before the word, not just in the last ~90 chars - legal sentences put the 'if' far ahead ('In the
+# event (i) it is determined by the Board that, either during a performance period or during the three (3) year period
+# immediately preceding …, Mr. Ramaswamy has engaged in Misconduct' - SNOW 2026-07-15) - and the agreement words that only
+# terms use: 'terminable for Cause', an indemnity, an obligation to repay, a qualifying termination, good reason
+_TERM_RX = re.compile(r"\b(?:if|unless|should|would|could|might|whether|may(?!\s+\d{1,2}\b)|in\s+the\s+event|in\s+(?:the\s+)?case\s+of|"
+                      r"upon\s+(?:a|an|any|such|the\s+(?:executive|officer|participant|holder|employee|grantee)(?:[’']s)?)\b|"
+                      r"provided\s+that|to\s+the\s+extent|subject\s+to|in\s+accordance\s+with\s+the\s+terms|"
+                      r"had\s+(?:[A-Z][\w.’']*\s+){0,3}been|terminable|indemni\w*|(?:obligated|required)\s+to\s+(?:re)?pay|"
+                      r"repayment\s+agreement|qualifying\s+(?:termination|retirement)|non-extension|good\s+reason|"
+                      r"change\s+(?:in|of)\s+control|under\s+the\s+(?:[\w-]+\s+){0,3}(?:agreement|plan|letter|policy))", re.I)
+PAY_V = 2     # z280: the classifier's version - an entry kept by an older one is checked again (pay_entry_ok)
 _PAY_NOUN = (r"(?:compensation|bonus(?:es)?|incentive|awards?|equity|RSUs?|PSUs?|restricted\s+stock|stock\s+units?|options?|"
              r"salary|severance|payments?|payouts?|shares|stipend)")
 _PERSON_RX = re.compile(r"\b(?:Mr|Ms|Mrs|Dr)\.\s+[A-Z]|\b(?:he|she|his|her|him)\b|\b[A-Z][a-z]+(?:-[A-Z][a-z]+)?\s+(?:[A-Z]\.\s+)?[A-Z][a-z]+(?:-[A-Z][a-z]+)?[’']s\b")
@@ -578,17 +589,19 @@ PAY_RX = {
     # awards given up (on leaving, mostly - routine; the score shows it only beside a conduct event)
     "forfeit": re.compile(r"\b(?:forfeited|forfeits|will\s+forfeit|agreed\s+to\s+forfeit|(?:was|were|has\s+been|have\s+been|will\s+be)\s+forfeited|"
                           r"the\s+forfeiture\s+of\s+(?:his|her|their|all\s+of\s+(?:his|her|their)|[A-Z][\w.\-]+[’']s))\b", re.I),
-    # retention money: a retention / stay / special one-time award (a new hire's sign-on package is not retention)
+    # retention money: a retention / stay award, named so (z280: a 'one-time' or 'special' grant alone is mostly a new
+    # officer's - JACK 2025-02-20, COR, CHD, CABO - so the word itself is needed)
     "retention": re.compile(r"\b(?:retention|stay)\s+(?:\w+\s+){0,3}?(?:awards?|grants?|bonus(?:es)?|RSUs?|PSUs?|payments?|agreements?|program|"
-                            r"equity|cash|restricted\s+stock|stock\s+units?|options?)\b|"
-                            r"\b(?:special|one-time)\s+(?:\w+\s+){0,3}?(?:retention|awards?|grants?|bonus(?:es)?|RSUs?)\b", re.I),
+                            r"equity|cash|restricted\s+stock|stock\s+units?|options?)\b", re.I),
 }
 PAY_ORDER = ("clawback_waived", "clawback", "forfeit_waived", "pay_cut", "forfeit_voluntary", "forfeit", "retention")
 _GRANT_VERB_RX = re.compile(r"\b(?:approv\w+|grant(?:ed|ing)?|award(?:ed|ing)|entered\s+into|receiv\w+|provid\w+|payable|paid|"
                             r"eligible|made|issu\w+|vest\w*)\b", re.I)   # retention: a heading or a table header is not a grant
 _ROUTINE_CUT_RX = re.compile(r"\b(?:retir\w+|transition\w*|consult\w*|advis[oe]r\w*|separation|severance|part-time|reduced\s+schedule)\b", re.I)
-_NEW_HIRE_RX = re.compile(r"\b(?:sign-?on|signing|inducement|make-?whole|new\s+hire|in\s+connection\s+with\s+(?:his|her|their)\s+"
-                          r"(?:appointment|hiring|hire|joining|commencement))\b", re.I)
+_NEW_HIRE_RX = re.compile(r"\b(?:sign-?on|signing|inducement|make-?whole|new\s+hire|to\s+compensate|replacement\s+(?:award|equity)|"
+                          r"(?:prior|former)\s+employer|in\s+connection\s+with\s+(?:his|her|their|[A-Z][\w.’']*(?:\s+[A-Z][\w.’']*)?[’']s)\s+"
+                          r"(?:appointment|hiring|hire|joining|commencement|promotion))\b", re.I)   # z280: + Mr. Eck's appointment, a make-whole
+_CITED_RX = re.compile(r"(?:in\s+accordance\s+with|under|pursuant\s+to|per)\s+(?:the|his|her|its|their)\s*$", re.I)    # an existing agreement named
 
 
 def _clause_before(s, start, n=160):
@@ -622,7 +635,7 @@ def conduct_hit(s):
     exonerated = bool(_EXONERATE_RX.search(s))
     for m in CONDUCT_RX.finditer(s):
         before = _clause_before(s, m.start(), 90)
-        if _NEG_RX.search(before) or _COND_RX.search(before):
+        if _NEG_RX.search(before) or _TERM_RX.search(s[:m.start()]):       # z280: a term anywhere before it
             continue
         if exonerated and m.group(1).lower().startswith("investigat"):
             continue
@@ -650,22 +663,36 @@ def pay_502(text, item=True):
             if kind in found:
                 continue
             m = PAY_RX[kind].search(flat)
-            if not m or _COND_RX.search(_clause_before(flat, m.start())):
+            if not m or _TERM_RX.search(flat[:m.start()]):              # z280: a term anywhere before it (HOOD 'If Mr. Tenev resigns …')
                 continue
             if kind in ("forfeit", "forfeit_waived", "pay_cut", "forfeit_voluntary") and not _PERSON_RX.search(flat):
                 continue                                          # a plan's own wording names no one
             if kind in ("forfeit", "forfeit_voluntary", "pay_cut", "retention", "forfeit_waived") and \
                     not re.search(_PAY_NOUN, flat, re.I):
                 continue
-            if kind == "retention" and (_NEW_HIRE_RX.search(flat) or not _GRANT_VERB_RX.search(flat)):
-                continue
+            if kind == "retention" and (_NEW_HIRE_RX.search(flat) or not _GRANT_VERB_RX.search(flat) or _CITED_RX.search(flat[:m.start()])):
+                continue                                          # z280: 'in accordance with the Retention Agreement' grants nothing
+            if kind in ("forfeit", "forfeit_voluntary", "forfeit_waived") and _NEW_HIRE_RX.search(flat):
+                continue                                          # z280: awards a new officer leaves at the last employer
             if kind == "pay_cut" and routine:
                 continue                                          # a retiring / transitioning officer's terms, not a cut
             if kind == "forfeit" and re.search(r"\bsubject\s+to\s+forfeiture\b", flat, re.I):
                 continue
             found[kind] = flat[:300]
             break                                                 # one kind per sentence: the most specific
-    return [{"kind": k, "sentence": found[k]} for k in PAY_ORDER + ("conduct",) if k in found]
+    return [{"kind": k, "sentence": found[k], "v": PAY_V} for k in PAY_ORDER + ("conduct",) if k in found]
+
+
+def pay_entry_ok(p):
+    """z280: is a kept pay sentence ({kind, sentence, v}) still what this reader says it is? An entry kept by an older
+    classifier (no v, or v < PAY_V) is read again from its own sentence - z277's first run kept terms as conduct (SNOW,
+    CPRI, AXS …) - so nothing has to be fetched again to correct it. (A pay cut's whole-filing check can't be redone
+    from one sentence; it is kept as read.)"""
+    if not isinstance(p, dict) or not p.get("sentence") or not p.get("kind"):
+        return False
+    if (p.get("v") or 1) >= PAY_V:
+        return True
+    return p["kind"] in {x["kind"] for x in pay_502(p["sentence"], item=False)}
 
 
 # --------------------------------------------------------------------------------------- 10-Q / 10-K XBRL instance

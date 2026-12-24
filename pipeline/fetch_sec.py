@@ -851,6 +851,14 @@ def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=No
     review = list(doc.get("k502Review") or [])
     pay = list(doc.get("k502Pay") or [])
     pay_seen = dict(doc.get("k502PaySeen") or {})
+    # z280: sentences kept by an older reader (z277's first run kept terms as conduct - SNOW, CPRI, AXS …) are dropped and
+    # their filings read again with the whole text (a kept sentence is cut at 300 chars, too short to judge again)
+    old = [p for p in pay if (p.get("v") or 1) < sm.PAY_V]
+    if old:
+        pay = [p for p in pay if (p.get("v") or 1) >= sm.PAY_V]
+        for p in old:
+            pay_seen.pop(p.get("acc"), None)
+        new = True
     pay_cut = (today - timedelta(days=K502_PAY_DAYS)).isoformat()
     ev_by_acc = {}
     for e in evs:

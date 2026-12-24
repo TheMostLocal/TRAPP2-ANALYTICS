@@ -78,6 +78,11 @@
 #         10-K label files not found (24 filed by Donnelley, 0001193125-: no <base>_lab.xml - its linkbases sit inside the
 #         schema, <base>.xsd): the labels are read from the schema then; a report read without labels is read once more
 #         (sm.LABELS_V, the z289 re-read budget).
+#  z293 - live checks #944 / #947 (the 12-24 runs): sm.K10_VER 2 - the 10-K customer reader asks for evidence (sec_more's
+#         z293 note); the 10-Ks read by z288 are read again from their own budget (SEC_K10_REREAD, 120) and their
+#         companies go first among a run's rest with the older proxies; customers_10k gets the books' names and tickers
+#         (known). NVDA had no 10-Q / 10-K / proxy read: the Business Web's names went first only among the companies with
+#         filings in the day's feeds - now a web name with none of those reads goes first among the rest too.
 #  z220 - THE STATEMENTS AS FILED (pipeline/sec_statements.py; owner 12-17 "I really need the financials to load, all of
 #         them"): every facts read also builds the full income statement, balance sheet and cash flow - annual and
 #         quarterly, in the app's field names, each number's concept or formula kept - -> data/fin/<T>.json (written
@@ -129,6 +134,7 @@ PERIODIC_REREAD = int(os.environ.get("SEC_PERIODIC_REREAD", "60"))     # z289: t
 PROXY_DOCS = int(os.environ.get("SEC_PROXY_DOCS", "250"))             # z285: proxies (DEF 14A) read per run - the board
 PROXY_REREAD = int(os.environ.get("SEC_PROXY_REREAD", "250"))         # z292: proxies read by an older board reader, read again
 K10_DOCS = int(os.environ.get("SEC_K10_DOCS", "120"))                 # z288: 10-K documents read per run - customers, Item 1
+K10_REREAD = int(os.environ.get("SEC_K10_REREAD", "120"))             # z293: 10-Ks read by an older customer reader, read again
 
 ITEMS = {"1.01": "material agreement", "1.02": "agreement terminated", "1.03": "bankruptcy / receivership", "1.04": "mine safety",
          "1.05": "cybersecurity incident", "2.01": "acquisition / disposition completed", "2.02": "results of operations",
@@ -827,10 +833,17 @@ def run_order(tick, cik, hot, old, prio):
     first = sorted([t for t in tick if cik.get(t) in hot], key=lambda t: (t not in prio, (old.get(t) or {}).get("moreAt") or "", t))
     seen = set(first)
 
-    def stale(t):                                                # z292: a proxy read by an older board reader
-        px = (old.get(t) or {}).get("proxy") or {}
-        return bool(px.get("acc")) and (px.get("ver") or 0) < sm.PROXY_VER
-    rest = sorted([t for t in tick if t not in seen], key=lambda t: (not stale(t), (old.get(t) or {}).get("secAt") or "", t))
+    def stale(t):                                                # z292: a proxy read by an older board reader (z293: or a 10-K)
+        d = old.get(t) or {}
+        px, kx = d.get("proxy") or {}, d.get("k10") or {}
+        return ((bool(px.get("acc")) and (px.get("ver") or 0) < sm.PROXY_VER)
+                or (bool(kx.get("acc")) and not kx.get("err") and (kx.get("ver") or 0) < sm.K10_VER))
+
+    def unread(t):                                               # z293: a web name never read for its 10-Q / 10-K / proxy (NVDA)
+        d = old.get(t) or {}
+        return t in prio and not (d.get("periodicAcc") and d.get("k10Acc") and d.get("proxyAcc"))
+    rest = sorted([t for t in tick if t not in seen],
+                  key=lambda t: (not stale(t), not unread(t), (old.get(t) or {}).get("secAt") or "", t))
     return first, rest
 
 
@@ -863,7 +876,7 @@ def k502_list(sub, today, days=K502_DAYS):
     return sorted(rows, reverse=True)
 
 
-def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=None, decided=None):
+def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=None, decided=None, known=None, tickers=None):
     """z219: Form 144s, 8-K 5.02s and the newest 10-Q / 10-K for one company, each filing read once; then its
     leadership timeline. budget: {"f144", "k502", "periodic"} counters, decremented (+ "k502pay" z277, "proxy" z285 - the
     newest DEF 14A's board, "k10" z288 - the newest 10-K's customers and Item 1, "proxyRe" z292 - a proxy read by an
@@ -1026,16 +1039,18 @@ def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=No
     # z288: the newest 10-K - the customers it names and their share of revenue as filed, groups of unnamed ones, and
     # Item 1's opening; each filing read once, again when the reader's version moves
     kx = sm.k10_list(sub, today)
-    if kx and budget.get("k10", 0) > 0 and (kx[0][1] != doc.get("k10Acc")
-                                            or ((doc.get("k10") or {}).get("ver") or 0) < sm.K10_VER):
+    knew = bool(kx) and kx[0][1] != doc.get("k10Acc")
+    kold = bool(kx) and not knew and ((doc.get("k10") or {}).get("ver") or 0) < sm.K10_VER
+    kkey = "k10" if knew else "k10Re" if kold and "k10Re" in budget else "k10" if kold else None    # z293: its own budget
+    if kkey and budget.get(kkey, 0) > 0:
         fd, acc, kdoc, rd = kx[0]
-        budget["k10"] -= 1
+        budget[kkey] -= 1
         url = f"{arch}/{acc.replace('-', '')}/{kdoc.split('/')[-1]}"
         r = {"acc": acc, "filed": fd, "period": rd or None, "doc": kdoc, "url": url, "ver": sm.K10_VER}
         own = list((entity or {}).get("names") or []) + list((entity or {}).get("former") or [])
         try:
             txt = sm.html_text(fetch(url))
-            cu = sm.customers_10k(txt, company=company, names=own)
+            cu = sm.customers_10k(txt, company=company, names=own, known=known, tickers=tickers)     # z293: known names
             r["customers"], r["groups"] = cu["customers"], cu["groups"]
             r["profile"] = sm.business_profile(txt, company=company, names=own)
             r["chars"] = len(txt)
@@ -1199,6 +1214,13 @@ def main():
         SIB.setdefault(cik[t], []).append(t)
     prio = web_priority()
     first, rest = run_order(tick, cik, hot, old, prio)                # z289: a fair order for the hot companies
+    tick_set = set(tick)                                              # z293: what the 10-K customer reader may name
+    known_names = {sm.name_core(n) for n in sec_name.values() if n}
+    try:
+        known_names |= {sm.name_core(a) for a, v in (json.loads((ROOT / "config" / "company_aliases.json").read_text()).get("aliases") or {}).items() if v}
+    except Exception:
+        pass
+    known_names.discard("")
     order = (first + rest)[:PER_RUN]
     log(f"{len(tick)} companies with a CIK · {len(first)} with new 8-K / Form 4 filings first · {len(order)} this run")
     f4_budget, facts_budget = FORM4_DOCS, FACTS_PER_RUN
@@ -1207,7 +1229,8 @@ def main():
             "k502pay": K502_PAY_DOCS,                                                  # z277: the pay re-read
             "proxy": PROXY_DOCS,                                                       # z285: the board (DEF 14A)
             "proxyRe": PROXY_REREAD,                                                   # z292: read again by the z292 reader
-            "k10": K10_DOCS}                                                           # z288: the 10-K's customers, Item 1
+            "k10": K10_DOCS,                                                           # z288: the 10-K's customers, Item 1
+            "k10Re": K10_REREAD}                                                       # z293: read again by the z293 reader
     more_new = 0
     fin_written = 0                                                                    # z220
     mass13 = []                                                              # z199: mass filers (institutions)
@@ -1255,7 +1278,7 @@ def main():
         try:                                                     # z219: Form 144, 8-K 5.02, 10-Q / 10-K, leadership
             got = bool(read_more(t, c, sub, doc, today, more, company=(sub.get("name") or "").split()[0] if sub.get("name") else None,
                                  entity=entity_names(dict(sub, profile=doc.get("profile")), sec_name.get(t), t),
-                                 decided=decided_for(DEC, t, SIB.get(c))))
+                                 decided=decided_for(DEC, t, SIB.get(c)), known=known_names, tickers=tick_set))
             more_new += got
             if got:
                 doc["moreAt"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")    # z289: the fair order's clock
@@ -1377,6 +1400,8 @@ def main():
         f" · z292: proxies read again by the z292 reader {PROXY_REREAD - more['proxyRe']}, still on the z285 reader "
         f"{sum(1 for d in old.values() if (d.get('proxy') or {}).get('acc') and ((d.get('proxy') or {}).get('ver') or 0) < sm.PROXY_VER)}"
         f" · labels from the schema (no _lab.xml) {sum(1 for d in old.values() if (d.get('periodic') or {}).get('labelsFrom') == 'xsd')}"
+        f" · z293: 10-Ks read again by the z293 customer reader {K10_REREAD - more['k10Re']}, still on the z288 reader "
+        f"{sum(1 for d in old.values() if (d.get('k10') or {}).get('acc') and not d['k10'].get('err') and ((d.get('k10') or {}).get('ver') or 0) < sm.K10_VER)}"
         f" · z285: proxies read {PROXY_DOCS - more['proxy']}, on file {sum(1 for d in old.values() if (d.get('proxy') or {}).get('board'))} "
         f"(controlled {sum(1 for d in old.values() if ((d.get('proxy') or {}).get('board') or {}).get('controlled'))}, CEO also Chair "
         f"{sum(1 for d in old.values() if ((d.get('proxy') or {}).get('board') or {}).get('chair') == 'combined')}, wording not recognised "

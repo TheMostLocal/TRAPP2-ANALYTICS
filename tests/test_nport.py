@@ -227,6 +227,72 @@ def test_run_end_to_end():
     assert c4["listsAsked"] == 0 and c4["read"] == 3 and json.loads((out / "VTI.json").read_text())["acc"] == "0000036405-26-000663"
 
 
+
+# ---------------------------------------------------------------------------------------------- z293
+# Live check #942 (12-24 07:05 ET): DIA refused as 'another fund's (N/A)' - a unit investment trust's series name is
+# 'N/A'; IVV's Microsoft / Broadcom / Meta rows unmapped (no ticker on file, CUSIP unknown to the maps).
+def test_z293_names_map_share_rows_only():
+    nodes = {"nodes": {"MSFT": {"name": "Microsoft Corporation", "kind": "public"}, "GOOGL": {"name": "Alphabet Inc.", "kind": "public"},
+                       "GOOG": {"name": "Alphabet Inc.", "kind": "public"}, "META": {"name": "Meta Platforms, Inc.", "kind": "public"},
+                       "IVV": {"name": "iShares Core S&P 500 ETF", "kind": "fund"}, "TSM": {"name": "Taiwan Semiconductor Manufacturing "
+                       "Company Limited", "kind": "public"}}}
+    nm = fn.name_map(nodes)
+    assert (nm["microsoft"], nm["alphabet"], nm["metaplatforms"]) == ("MSFT", None, "META") and "isharescoresand500etf" not in nm
+    u = frozenset(nodes["nodes"])
+    row = {"name": "Microsoft Corp.", "cusip": "594918104", "cat": "EC", "units": "NS"}
+    assert fn.map_ticker(row, u, {}, nm) == "MSFT"
+    assert fn.map_ticker(dict(row, name="Alphabet, Inc.", cusip="02079K305"), u, {}, nm) is None            # two listings: not guessed
+    assert fn.map_ticker(dict(row, cat="DBT"), u, {}, nm) is None                                             # a bond is no stake
+    assert fn.map_ticker(dict(row, units="PA"), u, {}, nm) is None
+    assert fn.map_ticker({"name": "Taiwan Semiconductor Manufacturing Co. Ltd.", "cusip": None, "cat": "EC", "units": "NS"}, u, {}, nm) is None
+    assert fn.map_ticker(row, u, {"594918104": "META"}, nm) == "META"                                        # a CUSIP map wins
+    assert fn.map_ticker(row, u, {}, None) is None                                                           # z287's behaviour
+    assert fn.learn_by_name([row, dict(row, name="Alphabet, Inc.", cusip="02079K305")], u, {}, nm) == {"594918104": "MSFT"}
+    assert fn.learn_by_name([row], u, {"594918104": "MSFT"}, nm) == {}                                       # already known
+    doc = {"rows": [["NVDA", "NVIDIA Corp", "67066G104", 8.0, 1, 1, "NS", "EC", "US", None, "CORP"],
+                    [None, "Microsoft Corp.", "594918104", 5.0, 1, 1, "NS", "EC", "US", None, "CORP"],
+                    [None, "Alphabet, Inc.", "02079K305", 3.0, 1, 1, "NS", "EC", "US", None, "CORP"],
+                    [None, "S&P 500 E-mini", "ESZ6", 0.1, 1, 1, "NC", "DFE", "US", 1000, None]], "nMapped": 1, "mappedPct": 8.0}
+    assert fn.remap(doc, u | {"NVDA"}, {}, nm) and (doc["rows"][1][0], doc["rows"][2][0], doc["nMapped"], doc["mappedPct"]) == ("MSFT", None, 2, 13.0)
+    assert not fn.remap(doc, u | {"NVDA"}, {}, nm)                                                           # nothing more to map
+
+
+def test_z293_unit_trust_read_under_its_registrant():
+    td = Path(tempfile.mkdtemp())
+    nodes_path, sec = _env(td)
+    nodes = json.loads(nodes_path.read_text())
+    nodes["nodes"]["MSFT"]["name"] = "Microsoft Corporation"
+    nodes_path.write_text(json.dumps(nodes))
+    out = td / "funds"
+    out.mkdir()
+    spy_xml = VTI.replace(b"<regName>VANGUARD INDEX FUNDS</regName>", b"<regName>SPDR S&amp;P 500 ETF TRUST</regName>").replace(
+        b"<seriesName>VANGUARD TOTAL STOCK MARKET INDEX FUND</seriesName>", b"<seriesName>N/A</seriesName>").replace(
+        b"<seriesId>S000002848</seriesId>", b"<seriesId>N/A</seriesId>")
+    (out / "index.json").write_text(json.dumps({"funds": {}, "none": {"SPY": "the newest N-PORT under its CIK is another fund's (N/A) - not used"}}))
+    (out / "_run.json").write_text(json.dumps({"checked": {"SPY": "2026-12-24T11:00:00Z"}}))       # asked an hour ago
+    mf = {"fields": ["cik", "seriesId", "classId", "symbol"], "data": [[36405, "S000002848", "C000007806", "VTI"]]}   # SPY isn't in it
+
+    def get(u):
+        if u == fn.MF_URL:
+            return json.dumps(mf).encode()
+        if "CIK=0000884394" in u:
+            return ATOM.encode()
+        if u.endswith("/884394/000141036826123764/primary_doc.xml"):
+            return spy_xml
+        if "CIK=" in u:
+            return b"<feed></feed>" if u.endswith("output=atom") else b"<html>No matching filings</html>"
+        raise OSError("404 " + u)
+    now = datetime(2026, 12, 24, 12, 0, tzinfo=timezone.utc)
+    c = fn.run(get_fn=get, now=now, out=out, nodes_path=nodes_path, sec_dir=sec, docs=5, lists=50)
+    idx = json.loads((out / "index.json").read_text())
+    assert "SPY" in idx["funds"] and "SPY" not in idx["none"], (c, idx["none"].get("SPY"))
+    spy = json.loads((out / "SPY.json").read_text())
+    assert spy["reg"] == "SPDR S&P 500 ETF TRUST" and spy["cik"] == 884394
+    ms = [r for r in spy["rows"] if r[1].startswith("Microsoft")]
+    assert ms and ms[0][0] == "MSFT", ms                                                  # mapped by the issuer's name
+    assert json.loads((out / "cusips.json").read_text())["byName"].get(ms[0][2]) == "MSFT"
+    assert c["cusipsByName"] >= 1
+
 if __name__ == "__main__":
     fails = 0
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]

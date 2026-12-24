@@ -51,6 +51,12 @@
 #         customer, other 10-Ks naming it, China / Taiwan revenue, the books' ETFs' share, chains) - the bot records it on
 #         every trade as context and grades it; nothing in the bot's decisions reads it.
 #  Env: WEB_OFFLINE=1 (no raw fetches) · WEB_NOW=YYYY-MM-DD (tests)
+#  z293 - live check #944 / #945 (the 12-24 runs): z288's reader listed headings and sentence words as customers ('Operating
+#         Expenses Operating' 32 % for AAPL - into context.json's cust -, 'Minimum', 'Furthermore', 'INC AND SUBSIDIARIES
+#         Dollars' …, ≈140 of 185 names) and read KIM's 'respectively' list as one share. A 10-K block kept by that reader
+#         (ver 1) is made over here from the sentences it kept (sec_more.k10_refresh - a suffix, a company the name index
+#         knows or the government only; Item 1's opening up to its first contents line / definition) until fetch_sec reads
+#         the 10-K again; a slash name ('Amazon/Whole Foods Market') maps by either part.
 # ============================================================
 try:                                   # z211: TRAPP2-1 (disabled on GitHub since 11-24) from the local runner's mirror
     import t21_mirror as _t21          # - every urlopen of a TRAPP2-1 raw URL in this process tries it first (t21_mirror.py)
@@ -568,6 +574,8 @@ def customer_edges(k10, idx, books, edges, facts, pick=None):
             L["customerGroups"] = [{"pct": g.get("pct"), "of": g.get("of"), "kind": g.get("kind"), "who": g.get("who")} for g in k["groups"]]
         for c in k.get("customers") or []:
             o = idx.get(_sm.name_core(c.get("name")))
+            if not o and "/" in str(c.get("name")):                # z293: 'Amazon/Whole Foods Market', 'Walmart/Sam’s Club'
+                o = next((idx.get(_sm.name_core(x)) for x in str(c["name"]).split("/") if idx.get(_sm.name_core(x))), None)
             o = pick(o) if o else None
             if o == me:
                 o = None
@@ -849,6 +857,10 @@ def build(today=None, books=None, sec_dir=None, universe=None, ratings=None, fun
     prefer = lambda ts: sorted(ts, key=lambda t: (t not in curated_names, t not in ciks, border.get((books.get(t) or {}).get("book"), 9), t))[0]   # noqa: E731
     nidx = name_index(books, rel.get("entities") or {}, profiles, so["secNames"],
                       (_read(CFG / "company_aliases.json", {}) or {}).get("aliases") or {}, pick, prefer)
+    known = {c for c in nidx if c}                                  # z293: a 10-K block kept by an older reader, made over
+    for t in list(so["k10"]):
+        own = [x for x in ((books.get(t) or {}).get("name"), so["secNames"].get(t)) if x]
+        so["k10"][t] = _sm.k10_refresh(so["k10"][t], known=known, tickers=set(books), company=(own[0].split()[0] if own else t), names=own)
     k10e, k10_conf, k10_lists = customer_edges(so["k10"], nidx, books, edges, facts, pick)
     edges += k10e
     loops = find_loops(edges)

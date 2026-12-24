@@ -942,11 +942,12 @@ def test_z288_supplier_government_and_cue():
     assert [(c["name"], c["pct"], c["kind"], c["cue"]) for c in r] == [("Taiwan Semiconductor Manufacturing Company Limited", 80.0, "supplier", True)]
     r = sm.customers_10k("Sales to the U.S. government, including the Department of Defense, accounted for 72% of our net sales in 2025.")["customers"]
     assert [(c["name"], c["pct"], c["cue"]) for c in r] == [("U.S. government", 72.0, True)]
-    r = sm.customers_10k("Walmart accounted for approximately 87% of our revenue for fiscal 2026. No other customer accounted for more "
-                         "than 10% of revenue.")["customers"]
-    assert [(c["name"], c["pct"], c["cue"]) for c in r] == [("Walmart", 87.0, False)]          # no cue: the web takes it on an exact name only
+    wmt = "Walmart accounted for approximately 87% of our revenue for fiscal 2026. No other customer accounted for more than 10% of revenue."
+    r = sm.customers_10k(wmt, known={"walmart"})["customers"]
+    assert [(c["name"], c["pct"], c["cue"]) for c in r] == [("Walmart", 87.0, False)]          # no cue: a company the books know only
+    assert sm.customers_10k(wmt)["customers"] == []                                            # z293: no cue, not known - not listed
     r = sm.customers_10k("Skyrizi and Rinvoq each represented greater than 10% of AbbVie's total net revenues.")["customers"]
-    assert [(c["name"], c["together"], c["atLeast"], c["cue"]) for c in r] == [("Skyrizi", 10.0, True, False), ("Rinvoq", 10.0, True, False)]
+    assert r == []                                                                             # z293: two drugs are no customers
 
 
 def test_z288_not_customers():
@@ -1332,6 +1333,107 @@ def test_z292_older_proxies_read_again_first():
            "CCC": {"secAt": "2026-12-10T00:00:00Z", "proxy": {"acc": "y", "ver": sm.PROXY_VER}}, "DDD": {"secAt": "2026-12-05T00:00:00Z"}}
     first, rest = fs.run_order(tick, cik, set(), old, set())
     assert first == [] and rest == ["BBB", "AAA", "DDD", "CCC"]                     # an older reader's proxy first, then the longest unvisited
+
+
+# ---------------------------------------------------------------------------------------------- z293
+# Live checks #944 / #945 (12-24): the 10-K customer names z288 kept - sentences from the filings' 10-Ks as the reader
+# quoted them (KIM, CHD, MUX, EVC, MTZ, AIR, ASPN, AM 2025 10-Ks; AAPL's heading line shortened).
+Z293_KIM = ("At December 31, 2025, the Company’s five largest tenants were The TJX Companies, Ross Stores, Burlington Stores, Inc., "
+            "Amazon/Whole Foods Market, and Albertsons Companies, Inc., which represented 3.8%, 1.9%, 1.8%, 1.8% and 1.7%, respectively, "
+            "of the Company’s annualized base rental revenues.")
+
+
+def test_z293_customer_names_need_evidence():
+    known = {"tjx", "rossstores", "amazon", "gm", "anteroresources", "walmart"}
+    r = sm.customers_10k(Z293_KIM, "Kimco", ["Kimco Realty Corporation"], known=known, tickers={"TJX", "GM"})["customers"]
+    assert [(c["name"], c["pct"], c.get("together")) for c in r] == [
+        ("TJX", 3.8, None), ("Ross Stores", 1.9, None), ("Burlington Stores, Inc", 1.8, None), ("Amazon/Whole Foods Market", 1.8, None),
+        ("Albertsons Companies, Inc", 1.7, None)], r                                 # one share each - not 3.8 % together
+    r = sm.customers_10k(Z293_KIM, "Kimco", ["Kimco Realty Corporation"])["customers"]
+    assert [(c["name"], c["pct"]) for c in r][:2] == [("Ross Stores", 1.9), ("Burlington Stores, Inc", 1.8)]   # a dropped name moves no share
+    chd = ("49 CHURCH & DWIGHT CO., INC AND SUBSIDIARIES (Dollars in millions, except share and per share data) OTHER ITEMS Market risk "
+           "Concentration of Risk A group of four customers accounted for approximately 44%, 43% and 44% of consolidated net sales in 2025, "
+           "2024, and 2023, respectively, of which a single customer (Walmart Inc. and its affiliates) accounted for approximately 23%, 23% "
+           "and 23% of consolidated net sales in 2025, 2024, and 2023, respectively. The market risk of our concentration is managed.")
+    r = sm.customers_10k(chd, "CHURCH", ["CHURCH & DWIGHT CO INC /DE/"])
+    assert [(c["name"], c["pct"]) for c in r["customers"]] == [("Walmart Inc", 23.0)] and [(g["pct"], g["who"]) for g in r["groups"]] == [
+        (44.0, "A group of four customers")], r                                    # no 'INC AND SUBSIDIARIES Dollars', 'Concentration'
+    mux = ("The mining operations sold to customers. During the year ended December 31, 2025, 55% of the total sales from the San José mine "
+           "were made to three companies: Aurubis accounted for 21% of the total sales; LS Mining, a Korean Company accounted for 20% of the "
+           "total sales and Trafigura, accounted for 14% of the total sales.")
+    assert [(c["name"], c["pct"]) for c in sm.customers_10k(mux, "McEwen", ["McEwen Mining Inc."])["customers"]] == [("Aurubis", 21.0), ("Trafigura", 14.0)]
+    none = {"customers": [], "groups": []}
+    for t in ("Minimum base rental revenues, operating expense reimbursements, and percentage rents accounted for 98% of the Company's total revenues.",
+              "Operating Expenses Operating expenses accounted for 32% of net sales in 2026 and 31% in 2025, and operating expenses rose.",
+              "Of this amount, revenue generated by our media segment accounted for approximately 39%, and revenue generated by our ATS "
+              "segment accounted for approximately 61% of total revenue.",
+              "These acquisitions are included in the 2025 consolidated financial statements in this Form 10-K. Collectively, these four "
+              "acquisitions’ total assets constituted approximately 2% of the Company’s total assets and less than 1% of the Company’s revenue.",
+              "Management excluded the internal control activities of American Distributors Holding Co., LLC, HAECO Americas and Aerostrat "
+              "Corp. which constituted approximately 7.6% of total sales and 11.8% of total assets."):
+        assert sm.customers_10k(t, known=known | {"ats", "form"}, tickers={"ATS", "FORM"}) == none, (t, sm.customers_10k(t, known=known | {"ats"}))
+    r = sm.customers_10k("In 2024, GM represented 64% of our total revenue and was our only customer representing 10% or more of our revenue.",
+                         "Aspen", ["Aspen Aerogels Inc"], known=known, tickers={"GM"})["customers"]
+    assert [(c["name"], c["pct"]) for c in r] == [("GM", 64.0)]
+    am = ("Antero Resources is our most significant customer and has accounted for substantially all of our revenue since inception. "
+          "Antero accounted for 99% of our revenue in 2025.")
+    r = sm.customers_10k(am, "Antero", ["Antero Midstream Corporation"], known=known)["customers"]
+    assert [(c["name"], c["all"]) for c in r] == [("Antero Resources", True)], r       # 'Antero' alone is the filer's own word
+    r = sm.customers_10k("Gallagher Re accounted for 12% of brokerage revenues from customers.", "Arthur", ["Arthur J. Gallagher & Co."])
+    assert r["customers"] == [], r                                                    # its own unit
+    assert sm.customer_name_ok("Walgreens", lower={"stores"}) and not sm.customer_name_ok("Furthermore", lower=set())
+    assert not sm.customer_name_ok("California", lower=set()) and not sm.customer_name_ok("Sterno’s", lower=set())
+    assert not sm.customer_name_ok("NBC-affiliated", lower=set()) and not sm.customer_name_ok("AUM", tickers={"GM"}, lower=set())
+    assert sm.customer_name_ok("McLane Company, Inc") and not sm.customer_name_ok("Korean Company")
+    assert not sm.customer_name_ok("Form", known={"form"}) and sm.customer_name_ok("Walmart/Sam’s Club", known={"walmart"})
+
+
+def test_z293_k10_made_over_and_profile():
+    junk = {"acc": "x", "ver": 1, "profile": "AutoZone Websites 11 \u200b Information about our Executive Officers 11 Item 1A.",
+            "customers": [{"name": "Operating Expenses Operating", "pct": 32.0, "kind": "revenue", "cue": True,
+                           "text": "Operating Expenses Operating expenses accounted for 32% of net sales in 2026."},
+                          {"name": "TJX", "pct": None, "together": 3.8, "kind": "revenue", "cue": True, "text": Z293_KIM},
+                          {"name": "Ross Stores", "pct": None, "together": 3.8, "kind": "revenue", "cue": True, "text": Z293_KIM}]}
+    r = sm.k10_refresh(junk, known={"tjx", "rossstores", "amazon"}, tickers={"TJX"}, company="Kimco", names=["Kimco Realty Corporation"])
+    assert [(c["name"], c["pct"]) for c in r["customers"]] == [("TJX", 3.8), ("Ross Stores", 1.9), ("Burlington Stores, Inc", 1.8),
+                                                              ("Amazon/Whole Foods Market", 1.8), ("Albertsons Companies, Inc", 1.7)], r
+    assert r["profile"] is None and r["madeOver"] == sm.K10_VER and junk["customers"][0]["name"] == "Operating Expenses Operating"
+    assert sm.k10_refresh(dict(junk, ver=sm.K10_VER)) == dict(junk, ver=sm.K10_VER)              # today's reader: as it is
+    bhr = ("Our Company We are an externally-advised Maryland corporation formed in 2013 that invests primarily in high revenue per available "
+           "room luxury hotels and resorts. High RevPAR, for purposes of our investment strategy, means RevPAR of at least twice the average.")
+    assert sm.k10_refresh({"ver": 1, "profile": bhr})["profile"].endswith("luxury hotels and resorts.")
+    for p in ("eBay” or the “Company” in this Annual Report on Form 10-K, we mean eBay Inc. and its consolidated subsidiaries.",
+              "ARMOUR Residential REIT, Inc. (“ARMOUR”) and its subsidiaries.", "Amounts may not reconcile due to rounding differences.",
+              "Millrose and any Lennar Related Ventures, as described in “Part I, Item 1. Business—Operational Agreements with Lennar.” "
+              "Board means the Board of Directors."):
+        assert not sm.profile_ok(p), p
+    for p in ("The Company designs, manufactures and markets smartphones, personal computers, tablets, wearables and accessories.",
+              "We have been building homes for nearly 70 years, with over 700,000 homes built since our founding in 1957.",
+              "Clients We provide diversified investment management and related services through our three distribution channels."):
+        assert sm.profile_ok(p), p
+    assert sm.K10_VER == 2
+
+
+def test_z293_read_order_and_k10_reread_budget():
+    import fetch_sec as fs
+    tick = ["AAA", "BBB", "CCC", "NVDA", "EEE"]
+    cik = {t: i for i, t in enumerate(tick)}
+    old = {"AAA": {"secAt": "2026-12-01T00:00:00Z", "periodicAcc": "p", "k10Acc": "k", "proxyAcc": "x"},
+           "BBB": {"secAt": "2026-12-20T00:00:00Z", "k10": {"acc": "k", "ver": 1}},
+           "CCC": {"secAt": "2026-12-10T00:00:00Z", "k10": {"acc": "k", "ver": sm.K10_VER}},
+           "NVDA": {"secAt": "2026-12-23T00:00:00Z"}, "EEE": {"secAt": "2026-12-05T00:00:00Z"}}
+    first, rest = fs.run_order(tick, cik, set(), old, {"NVDA", "AAA"})
+    assert rest == ["BBB", "NVDA", "AAA", "EEE", "CCC"], rest        # an older 10-K read, then a web name never read, then the oldest visit
+    today = date(2026, 12, 17)
+    sub = {"name": "CLOROX CO /DE/", "filings": {"recent": {"form": ["10-K"], "filingDate": ["2026-08-10"],
+           "accessionNumber": ["0000021076-26-000020"], "primaryDocument": ["clx-20260630.htm"], "reportDate": ["2026-06-30"], "items": [""]}}}
+    html = ("<html><body>" + _k10("clorox-2016-10k").replace("\n", "<br>") + "</body></html>").encode()
+    doc = {"ticker": "CLX", "k10Acc": "0000021076-26-000020", "k10": {"acc": "0000021076-26-000020", "ver": 1, "customers": []}}
+    budget = {"f144": 0, "k502": 0, "periodic": 0, "proxy": 0, "k10": 0, "k10Re": 1}
+    assert fs.read_more("CLX", 21076, sub, doc, today, budget, fetch=lambda u: html, company="CLOROX",
+                        entity={"names": ["Clorox Co", "CLOROX CO /DE/"], "former": []}, known={"walmartstores"}, tickers={"WMT"})
+    assert (doc["k10"]["ver"], budget["k10Re"], budget["k10"]) == (sm.K10_VER, 0, 0)
+    assert [(c["name"], c["pct"]) for c in doc["k10"]["customers"]] == [("Walmart Stores, Inc", 27.0)]
 
 if __name__ == "__main__":
     fails = 0

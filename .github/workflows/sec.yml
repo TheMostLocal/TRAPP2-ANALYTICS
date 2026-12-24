@@ -90,7 +90,7 @@ jobs:
       - name: Self-test - Schedule 13D / 13G reader (offline, < 1 s; a failure switches the ownership read off, not the run)
         run: python tests/test_sec.py || { echo "::warning::13D/13G self-test failed - ownership read off this run"; echo "SEC_SCHED13_DOCS=0" >> "$GITHUB_ENV"; }
       - name: Self-test - Form 144 / 8-K 5.02 / 10-Q / leadership / proxy (z285) / 10-K customers (z288) readers (z219, offline, ~2 s; a failure switches those reads off)
-        run: python tests/test_sec_more.py || { echo "::warning::z219 self-test failed - Form 144 / 8-K 5.02 / 10-Q reads off this run"; printf 'SEC_F144_DOCS=0\nSEC_K502_DOCS=0\nSEC_PERIODIC_DOCS=0\nSEC_PERIODIC_REREAD=0\nSEC_K502_PAY_DOCS=0\nSEC_PROXY_DOCS=0\nSEC_PROXY_REREAD=0\nSEC_K10_DOCS=0\n' >> "$GITHUB_ENV"; }
+        run: python tests/test_sec_more.py || { echo "::warning::z219 self-test failed - Form 144 / 8-K 5.02 / 10-Q reads off this run"; printf 'SEC_F144_DOCS=0\nSEC_K502_DOCS=0\nSEC_PERIODIC_DOCS=0\nSEC_PERIODIC_REREAD=0\nSEC_K502_PAY_DOCS=0\nSEC_PROXY_DOCS=0\nSEC_PROXY_REREAD=0\nSEC_K10_DOCS=0\nSEC_K10_REREAD=0\n' >> "$GITHUB_ENV"; }
       - name: Self-test - the statements as filed (z220, offline, < 1 s; a failure switches the statements off, not the run)
         run: python tests/test_sec_statements.py && python tests/test_eps_history.py || { echo "::warning::z220 statements self-test failed - data/fin not written this run"; echo "SEC_FIN=0" >> "$GITHUB_ENV"; }
       - name: People - Review's same-person answers from XTRAPP (z265; self-test first; never blocks the run)

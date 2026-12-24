@@ -7,6 +7,7 @@
 #  0001921094-26-001326 (Teter, 30,463 sh, $3,915,374, plan 05/22/2026) and 0001958244-26-000786 (Kress, 34,912 sh).
 #  The 8-K sentences are written in the filings' standard wording (EDGAR isn't reachable from the build sandbox; the
 #  live run reads the real text - live check #712). Offline, < 1 s.  Run: python tests/test_sec_more.py
+#  z285 - the board from the proxy (DEF 14A). z288 - the 10-K's customers by name and Item 1's opening.
 # ============================================================
 import json
 import sys
@@ -869,6 +870,152 @@ def test_z285_proxy_list_and_read_more():
     b3 = {"f144": 0, "k502": 0, "periodic": 0, "proxy": 1}
     fs.read_more("IMMX", 1873835, sub, doc3, today, b3, fetch=fetch, company="IMMIX")
     assert doc3["proxy"]["err"] == "OSError" and doc3["proxyAcc"] == "0001493152-26-000005" and "board" not in doc3["proxy"] and b3["proxy"] == 0
+
+
+# ---- z288: the 10-K's customers and Item 1 ----------------------------------------------------------------------------
+# Real text as sec_more.html_text extracts it, cut to the table of contents, Item 1's opening and the customer paragraphs
+# (tests/fixtures/k10, gzipped): Clorox's 10-K for fiscal 2016 (EDGAR document clorox3118951_1-10k.htm) and Skyworks'
+# for fiscal 2021 (swks-20211001.htm, CIK 4127). AbbVie's and Church & Dwight's sentences are quoted from their 2025
+# 10-Ks; the rest are written in the filings' standard wording.
+K10 = ROOT / "tests" / "fixtures" / "k10"
+
+
+def _k10(name):
+    with gzip.open(K10 / f"{name}.txt.gz", "rt", encoding="utf-8") as f:
+        return f.read()
+
+
+def _cust(text, company=None, names=None):
+    r = sm.customers_10k(text, company, names)
+    return [(c["name"], c["pct"], c.get("together"), c["atLeast"], c["all"], c["kind"]) for c in r["customers"]], \
+           [(g["pct"], g["kind"], g["who"]) for g in r["groups"]]
+
+
+def test_z288_real_10k_customers_and_profile():
+    clx = _k10("clorox-2016-10k")
+    r = sm.customers_10k(clx, "CLOROX", ["CLOROX CO /DE/", "Clorox Co", "CLX"])
+    assert [(c["name"], c["pct"], c["of"], c["kind"], c["cue"]) for c in r["customers"]] == [("Walmart Stores, Inc", 27.0, "sales", "revenue", True)]
+    assert "Walmart Stores, Inc. and its affiliates, were 27%" in r["customers"][0]["text"]
+    assert [(g["pct"], g["who"]) for g in r["groups"]] == [(46.0, "the Company’s five largest customers")]
+    p = sm.business_profile(clx, "CLOROX", ["CLOROX CO /DE/"])
+    assert p.startswith("The Clorox Company is a leading multinational manufacturer and marketer of consumer and professional products"), p
+    assert len(p) <= 521
+    swk = _k10("skyworks-2021-10k")
+    r = sm.customers_10k(swk, "SKYWORKS", ["SKYWORKS SOLUTIONS INC", "SWKS"])
+    assert [(c["name"], c["pct"], c["of"], c["cue"]) for c in r["customers"]] == [("Apple", 59.0, "revenue", True)]   # 59 % beats 'more than ten percent'
+    assert [(g["pct"], g["kind"], g["who"]) for g in r["groups"]] == [(70.0, "receivables", "the Company’s three largest accounts")]
+    assert sm.business_profile(swk, "SKYWORKS", ["SKYWORKS SOLUTIONS INC"]).startswith(
+        "Skyworks Solutions, Inc., together with its consolidated subsidiaries")
+    assert sm.business_profile("ITEM 1. BUSINESS 3 ITEM 1A. RISK FACTORS 9 nothing else") is None          # the contents only
+
+
+def test_z288_lists_groups_and_shares():
+    abbv = ("In 2025, three wholesale distributors (McKesson Corporation, Cardinal Health, Inc. and Cencora, Inc.) accounted for "
+            "substantially all of AbbVie's pharmaceutical product sales in the United States.")
+    named, groups = _cust(abbv, "ABBVIE", ["AbbVie Inc."])
+    assert named == [("McKesson Corporation", None, None, False, True, "revenue"), ("Cardinal Health, Inc", None, None, False, True, "revenue"),
+                     ("Cencora, Inc", None, None, False, True, "revenue")] and groups == []
+    assert sm.customers_10k(abbv)["customers"][0]["with"] == ["Cardinal Health, Inc", "Cencora, Inc"]
+    chd = ("A group of four customers accounted for approximately 44 % , 43 % and 44 % of consolidated net sales in 2025, 2024, and "
+           "2023, respectively , of which a single customer ( Walmart Inc. and its affiliates ) accounted for approximately 23 % , 23 % "
+           "and 23 % of consolidated net sales in 2025, 2024, and 2023, respectively .")
+    assert _cust(chd) == ([("Walmart Inc", 23.0, None, False, False, "revenue")], [(44.0, "revenue", "A group of four customers")])
+    lst = "Sales to McKesson Corporation, Cencora, Inc. and Cardinal Health, Inc. accounted for 31%, 28% and 24%, respectively, of our total net revenues in 2025."
+    assert [n[:2] for n in _cust(lst)[0]] == [("McKesson Corporation", 31.0), ("Cencora, Inc", 28.0), ("Cardinal Health, Inc", 24.0)]
+    mck = ("During 2025, sales to our ten largest customers, including group purchasing organizations, accounted for approximately 73% of "
+           "our total consolidated revenues. Sales to our largest customer, CVS Health Corporation, accounted for approximately 24% of our "
+           "total consolidated revenues.")
+    assert _cust(mck) == ([("CVS Health Corporation", 24.0, None, False, False, "revenue")], [(73.0, "revenue", "our ten largest customers")])
+    two = "In fiscal 2024 our ten largest customers represented approximately 38% of consolidated revenue, and our largest customer represented approximately 9%."
+    assert _cust(two) == ([], [(38.0, "revenue", "our ten largest customers"), (9.0, "revenue", "our largest customer")])
+    anon = ("Customer A accounted for 15% and Customer B accounted for 12% of our revenue in fiscal 2026. One customer accounted for 22% "
+            "of accounts receivable.")
+    assert _cust(anon) == ([], [(15.0, "revenue", "Customer A"), (12.0, "revenue", "Customer B"), (22.0, "receivables", "One customer")])
+
+
+def test_z288_supplier_government_and_cue():
+    r = sm.customers_10k("Purchases from Taiwan Semiconductor Manufacturing Company Limited accounted for approximately 80% of our total "
+                         "wafer purchases in fiscal 2025.")["customers"]
+    assert [(c["name"], c["pct"], c["kind"], c["cue"]) for c in r] == [("Taiwan Semiconductor Manufacturing Company Limited", 80.0, "supplier", True)]
+    r = sm.customers_10k("Sales to the U.S. government, including the Department of Defense, accounted for 72% of our net sales in 2025.")["customers"]
+    assert [(c["name"], c["pct"], c["cue"]) for c in r] == [("U.S. government", 72.0, True)]
+    r = sm.customers_10k("Walmart accounted for approximately 87% of our revenue for fiscal 2026. No other customer accounted for more "
+                         "than 10% of revenue.")["customers"]
+    assert [(c["name"], c["pct"], c["cue"]) for c in r] == [("Walmart", 87.0, False)]          # no cue: the web takes it on an exact name only
+    r = sm.customers_10k("Skyrizi and Rinvoq each represented greater than 10% of AbbVie's total net revenues.")["customers"]
+    assert [(c["name"], c["together"], c["atLeast"], c["cue"]) for c in r] == [("Skyrizi", 10.0, True, False), ("Rinvoq", 10.0, True, False)]
+
+
+def test_z288_not_customers():
+    none = {"customers": [], "groups": []}
+    for t in ("Sales of liquid bleach represented approximately 13% of the Company’s consolidated net sales.",          # a product
+              "Three of the Company’s product lines, liquid bleach, trash bags and charcoal, each accounted for 10% or more of "
+              "consolidated net sales.",                                                                                 # product lines
+              "Customers in Taiwan accounted for 28% of our net revenue, and sales to customers outside the United States were 71% "
+              "of net sales.",                                                                                           # geography
+              "No single customer accounted for 10% or more of our net revenue in 2025.",
+              "The Company paid $200 million to Goldman, Sachs & Co. and received an initial delivery of 852 shares, which were "
+              "retired and represented 80% of the total shares the Company expected to receive.",                       # a buyback
+              "Gross profit as a percentage of net sales increased 90 basis points to 37.4%."):
+        assert sm.customers_10k(t) == none, (t, sm.customers_10k(t))
+    gm = "Sales to General Motors Company accounted for 12% of revenues."
+    assert [c["name"] for c in sm.customers_10k(gm, "GENERAL", ["GENERAL ELECTRIC CO", "GE"])["customers"]] == ["General Motors Company"]
+    assert sm.customers_10k(gm, "GENERAL", ["GENERAL MOTORS CO", "GM"]) == none                                     # the filer itself
+
+
+def test_z288_name_core():
+    for a, b in (("Walmart Stores, Inc.", "walmartstores"), ("WAL MART STORES INC", "walmartstores"), ("CLOROX CO /DE/", "clorox"),
+                 ("The Home Depot, Inc.", "homedepot"), ("AT&T Inc.", "atandt"), ("Amazon.com, Inc.", "amazon"),
+                 ("Walmart Inc. and its affiliates", "walmart"), ("Cencora, Inc", "cencora"), ("McKesson Corporation", "mckesson"),
+                 ("Taiwan Semiconductor Manufacturing Company Limited", "taiwansemiconductormanufacturing"), ("", "")):
+        assert sm.name_core(a) == b, (a, sm.name_core(a))
+
+
+def test_z288_k10_list_and_read_more():
+    import fetch_sec as fs
+    today = date(2026, 12, 17)
+    sub = {"name": "CLOROX CO /DE/", "filings": {"recent": {
+        "form": ["10-Q", "10-K/A", "10-K", "10-K"],
+        "filingDate": ["2026-11-01", "2026-09-01", "2026-08-10", "2025-08-11"],
+        "accessionNumber": ["0000021076-26-000040", "0000021076-26-000030", "0000021076-26-000020", "0000021076-25-000010"],
+        "primaryDocument": ["clx-20260930.htm", "clx-10ka.htm", "clx-20260630.htm", "clx-20250630.htm"],
+        "reportDate": ["2026-09-30", "2026-06-30", "2026-06-30", "2025-06-30"], "items": [""] * 4}}}
+    assert [a for _, a, _, _ in sm.k10_list(sub, today)] == ["0000021076-26-000020"]       # no 10-Q / 10-K/A; the 2025 one is past ~15 months
+    assert [a for _, a, _, _ in sm.k10_list(sub, date(2026, 9, 1))] == ["0000021076-26-000020", "0000021076-25-000010"]   # newest first
+    assert sm.k10_list(sub, date(2027, 11, 20)) == []
+    html = "<html><body>" + _k10("clorox-2016-10k").replace("\n", "<br>") + "</body></html>"
+    asked = []
+
+    def fetch(u):
+        asked.append(u)
+        if u.endswith("000002107626000020/clx-20260630.htm"):
+            return html.encode()
+        raise OSError("404 " + u)
+    ent = {"names": ["Clorox Co", "CLOROX CO /DE/", "CLX"], "former": []}
+    doc = {"ticker": "CLX"}
+    budget = {"f144": 0, "k502": 0, "periodic": 0, "proxy": 0, "k10": 2}
+    assert fs.read_more("CLX", 21076, sub, doc, today, budget, fetch=fetch, company="CLOROX", entity=ent)
+    k = doc["k10"]
+    assert (k["acc"], k["filed"], k["period"], k["ver"], budget["k10"], doc["k10Acc"]) == (
+        "0000021076-26-000020", "2026-08-10", "2026-06-30", sm.K10_VER, 1, "0000021076-26-000020")
+    assert [(c["name"], c["pct"]) for c in k["customers"]] == [("Walmart Stores, Inc", 27.0)] and k["groups"][0]["pct"] == 46.0
+    assert k["profile"].startswith("The Clorox Company is a leading") and k["url"].endswith("/21076/000002107626000020/clx-20260630.htm")
+    n = len(asked)
+    fs.read_more("CLX", 21076, sub, doc, today, budget, fetch=fetch, company="CLOROX", entity=ent)
+    assert len(asked) == n and budget["k10"] == 1                        # read once
+    doc["k10"]["ver"] = sm.K10_VER - 1                                    # an older reader: read again
+    fs.read_more("CLX", 21076, sub, doc, today, budget, fetch=fetch, company="CLOROX", entity=ent)
+    assert len(asked) == n + 1 and budget["k10"] == 0 and doc["k10"]["ver"] == sm.K10_VER
+    doc2 = {"ticker": "CLX"}                                              # an old-style budget (no "k10"): nothing read, no error
+    fs.read_more("CLX", 21076, sub, doc2, today, {"f144": 0, "k502": 0, "periodic": 0}, fetch=fetch, company="CLOROX")
+    assert "k10" not in doc2
+    sub["filings"]["recent"]["primaryDocument"][2] = "missing.htm"       # unreadable: kept with its error, not asked again
+    doc3 = {"ticker": "CLX"}
+    b3 = {"f144": 0, "k502": 0, "periodic": 0, "proxy": 0, "k10": 3}
+    fs.read_more("CLX", 21076, sub, doc3, today, b3, fetch=fetch, company="CLOROX", entity=ent)
+    assert doc3["k10"]["err"] == "OSError" and doc3["k10Acc"] == "0000021076-26-000020" and "customers" not in doc3["k10"] and b3["k10"] == 2
+    fs.read_more("CLX", 21076, sub, doc3, today, b3, fetch=fetch, company="CLOROX", entity=ent)
+    assert b3["k10"] == 2
 
 if __name__ == "__main__":
     fails = 0

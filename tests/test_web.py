@@ -5,6 +5,7 @@
 #  z199 - ownership from the filings: filing_edges (corporate 5 %+ stakes in, institutions' client money out, curated
 #         edges confirmed, one ticker per CIK), sec_owners, nodes' own / sic / formerNames.
 #  z288 - who buys from whom, named in the 10-Ks: name_index (exact names only, never guessed), customer_edges, the build.
+#  z289 - where the revenue comes from: geo_key, geo_of, nodes' geo / geoOf / segN / prodN.
 #  Offline: python -m pytest tests/test_web.py -q
 # ============================================================
 import json
@@ -310,7 +311,7 @@ def test_sec_owners_reads_holders_profiles_and_ciks():
     assert list(holders) == ["CRWV"] and profiles["CRWV"]["sic"] == "7374" and ciks == {"CRWV": 1769628, "NVDA": 1045810}
     assert stakes["NVDA"][0]["issuerCik"] == 1769628
     assert wb.sec_owners("/no/such/dir") == {"holders": {}, "stakes": {}, "f13": {}, "profiles": {}, "ciks": {}, "shares": {},
-                                             "k10": {}, "secNames": {}}          # z288: + the 10-K's customers, the SEC name
+                                             "k10": {}, "secNames": {}, "split": {}}   # z288: + the 10-K's customers, the SEC name; z289: splits
 
 
 def test_build_carries_filed_ownership_into_nodes_and_money():
@@ -503,7 +504,7 @@ def test_z288_build_carries_customers():
     assert any(e["id"] == "K10-CLX-WMT" for e in out["money"]["edges"]) and n["WMT"]["money"]["edges"] == ["K10-CLX-WMT"]
     st = out["stats"]
     assert (st["k10Read"], st["k10NamingCustomers"], st["customerNames"], st["customerNamesMapped"], st["customerEdges"]) == (1, 1, 1, 1, 1)
-    assert out["nodes"]["build"] == "z288"
+    assert int(out["nodes"]["build"][1:]) >= 288                                  # z289 bumped it
     assert out["about"] == {"c": {"CLX": {"p": "The Clorox Company is a leading multinational manufacturer.", "f": "2026-08-10",
                                           "per": "2026-06-30", "u": "https://www.sec.gov/x/clx.htm"}}}
     with tempfile.TemporaryDirectory() as d:
@@ -512,6 +513,52 @@ def test_z288_build_carries_customers():
         assert wb.write_about(out["about"], "2026-12-24T00:00:00Z", d) == 0          # unchanged: not rewritten
     assert (wb.shard_of("AAPL"), wb.shard_of("7203.T"), wb.shard_of("^GSPC"), wb.shard_of("")) == ("a", "7", "_", "_")
 
+
+
+# ---- z289: revenue by place ------------------------------------------------------------------------------------------
+def R(label, share, **kw):
+    return dict({"label": label, "value": share * 1e9, "share": share}, **kw)
+
+
+def test_z289_geo_key_and_geo_of():
+    for a, b in (("U.S.", "us"), ("United States", "us"), ("UNITED STATES", "us"), ("United States and Canada (\"US&CAN\")", "us"),
+                 ("China", "china"), ("Greater China", "china"), ("China (including Hong Kong)", "china"), ("Taiwan", "taiwan"),
+                 ("Japan", "japan"), ("Rest of Asia Pacific", "other"), ("Other countries", "other"), ("EMEA", "europe"),
+                 ("Europe, Middle East and Africa (\"EMEA\")", "europe"), ("United Kingdom", "uk"), ("", "other"),
+                 ("CN", "china"), ("TW", "taiwan"), ("US", "us"), ("ZZ", "other")):             # the old reader's country codes
+        assert wb.geo_key(a) == b, (a, wb.geo_key(a))
+    # NVIDIA's FY2026 10-K: the region split (real labels and shares)
+    nv = {"region": [R("United States", 69.29), R("Taiwan", 19.61), R("China (including Hong Kong)", 9.11), R("Other", 1.99)],
+          "segment": [R("Compute & Networking", 89.6), R("Graphics", 10.4)]}
+    assert wb.geo_of(nv) == ({"us": 69.3, "taiwan": 19.6, "china": 9.1, "other": 2.0}, "region")
+    # Apple FY2023: geographic segments when there is no region split; Apple FY2026: the region split wins
+    ap = {"segment": [R("Americas", 42.41), R("Europe", 24.6), R("Greater China", 18.93), R("Rest of Asia Pacific", 7.73), R("Japan", 6.33)]}
+    assert wb.geo_of(ap) == ({"other": 50.1, "europe": 24.6, "china": 18.9, "japan": 6.3}, "segment")
+    ap["region"] = [R("Other countries", 47.76), R("U.S.", 35.03), R("China", 17.2)]
+    assert wb.geo_of(ap) == ({"other": 47.8, "us": 35.0, "china": 17.2}, "region")
+    # business segments are not places; parts and totals left out
+    assert wb.geo_of({"segment": [R("Mobility", 50.93), R("Delivery", 37.17), R("Freight", 11.91)]}) == (None, None)
+    cat = {"region": [R("Total sales", 100.0, total=True), R("North America", 60.0), R("U.S.", 50.0, **{"in": "North America"}), R("EAME", 40.0)]}
+    assert wb.geo_of(cat) == ({"other": 100.0}, "region")
+    assert wb.geo_of({}) == (None, None) and wb.geo_of(None) == (None, None)
+    pre = {"region": [R("Americas", 60.0), R("US", 50.0), R("CN", 25.0), R("Other", 15.0)]}       # a pre-z289 read: 150 %
+    assert wb.geo_of(pre) == (None, None)
+
+
+def test_z289_build_carries_geo():
+    with tempfile.TemporaryDirectory() as d:
+        Path(d, "NVDA.json").write_text(json.dumps({"ticker": "NVDA", "cik": 1045810, "periodic": {"form": "10-K", "period": "2026-01-25",
+            "split": {"region": [R("United States", 69.29), R("Taiwan", 19.61), R("China (including Hong Kong)", 9.11), R("Other", 1.99)],
+                      "segment": [R("Compute & Networking", 89.6), R("Graphics", 10.4)],
+                      "product": [R("Data Center", 89.72, parts=2), R("Compute", 75.19, **{"in": "Data Center"}),
+                                  R("Networking", 14.53, **{"in": "Data Center"}), R("Gaming", 7.43)]}}}))
+        books = wb.books_from({"TRAPP2": [{"ticker": "NVDA", "name": "NVIDIA Corporation", "isetf": "false"}]})
+        out = wb.build(TODAY, books, d, None, None)
+    n = out["nodes"]["nodes"]["NVDA"]
+    assert n["geo"] == {"us": 69.3, "taiwan": 19.6, "china": 9.1, "other": 2.0} and n["geoOf"] == ["10-K", "2026-01-25", "region"]
+    assert (n["segN"], n["prodN"]) == (2, 2)                                   # Data Center + Gaming: the parts are inside
+    st = out["stats"]
+    assert (st["withSplits"], st["withGeo"], st["withChinaRevenue"]) == (1, 1, 1)
 
 if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)
     ok = fail = 0

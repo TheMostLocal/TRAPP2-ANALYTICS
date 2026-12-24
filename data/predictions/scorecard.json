@@ -1,28 +1,28 @@
 {
  "schema": "valuatio-prediction-scorecard/v1",
  "build": "z247",
- "generatedAt": "2026-12-23T14:45:52Z",
+ "generatedAt": "2026-12-24T14:45:50Z",
  "note": "Live predictions only (the table is append-only). Skill = 1 - Brier / Brier of the naive forecast: above 0 beats it.",
  "subjects": {
   "regime": {
-   "made": 4,
-   "resolved": 1,
+   "made": 6,
+   "resolved": 2,
    "void": 0,
-   "open": 3,
+   "open": 4,
    "hitRate": 1.0,
    "persistenceHitRate": 1.0,
-   "brier": 0.1191,
+   "brier": 0.1168,
    "brierPersistence": 0.0,
-   "brierBaseRates": 0.6046,
+   "brierBaseRates": 0.6003,
    "skillVsPersistence": null,
-   "skillVsBaseRates": 0.803,
-   "logLoss": 0.3136,
+   "skillVsBaseRates": 0.8054,
+   "logLoss": 0.3102,
    "calibration": [
     {
      "from": 0.7,
      "to": 0.9,
-     "n": 1,
-     "avgP": 0.7308,
+     "n": 2,
+     "avgP": 0.7333,
      "hitRate": 1.0
     }
    ],
@@ -51,12 +51,30 @@
      "state": "neutral",
      "top": "neutral",
      "p": 0.7358,
-     "actual": null,
-     "hit": null
+     "actual": "neutral",
+     "hit": true
     },
     {
      "id": "regime:5:2026-12-23",
      "madeAt": "2026-12-23T14:45:52Z",
+     "state": "neutral",
+     "top": "neutral",
+     "p": 0.5714,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "regime:1:2026-12-24",
+     "madeAt": "2026-12-24T14:45:50Z",
+     "state": "neutral",
+     "top": "neutral",
+     "p": 0.7407,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "regime:5:2026-12-24",
+     "madeAt": "2026-12-24T14:45:50Z",
      "state": "neutral",
      "top": "neutral",
      "p": 0.5714,
@@ -92,10 +110,10 @@
    ]
   },
   "credit.hy": {
-   "made": 2,
+   "made": 4,
    "resolved": 0,
    "void": 0,
-   "open": 2,
+   "open": 4,
    "hitRate": null,
    "persistenceHitRate": null,
    "brier": null,
@@ -121,6 +139,24 @@
      "state": "normal",
      "top": "normal",
      "p": 0.915,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "credit.hy:21:2026-12-22",
+     "madeAt": "2026-12-24T14:45:50Z",
+     "state": "normal",
+     "top": "normal",
+     "p": 0.7688,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "credit.hy:5:2026-12-22",
+     "madeAt": "2026-12-24T14:45:50Z",
+     "state": "normal",
+     "top": "normal",
+     "p": 0.9152,
      "actual": null,
      "hit": null
     }

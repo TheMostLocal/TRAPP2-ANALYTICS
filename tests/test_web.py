@@ -6,6 +6,7 @@
 #         edges confirmed, one ticker per CIK), sec_owners, nodes' own / sic / formerNames.
 #  z288 - who buys from whom, named in the 10-Ks: name_index (exact names only, never guessed), customer_edges, the build.
 #  z289 - where the revenue comes from: geo_key, geo_of, nodes' geo / geoOf / segN / prodN.
+#  z290 - the books' ETFs in the web (funds_view, etf_of, holds_of) and data/web/context.json for the bot (web_context).
 #  Offline: python -m pytest tests/test_web.py -q
 # ============================================================
 import json
@@ -559,6 +560,75 @@ def test_z289_build_carries_geo():
     assert (n["segN"], n["prodN"]) == (2, 2)                                   # Data Center + Gaming: the parts are inside
     st = out["stats"]
     assert (st["withSplits"], st["withGeo"], st["withChinaRevenue"]) == (1, 1, 1)
+
+
+# ---- z290: the books' ETFs in the web; the web for the bot -----------------------------------------------------------
+def _funds_dir(d):
+    """z287's output, the shapes fetch_nport.run writes: held/<letter>.json and index.json."""
+    Path(d, "held").mkdir(parents=True)
+    Path(d, "held", "n.json").write_text(json.dumps({"asOf": "2026-12-24T12:00:00Z", "build": "z287", "by": {
+        "NVDA": {"funds": [["QQQ", 9.1, 38.2e9, 212e6, "2026-09-30"], ["SPY", 7.6, 52.1e9, 288e6, "2026-09-30"],
+                           ["SMH", 19.8, 6.0e9, 33e6, "2026-09-30"], ["XLK", 14.2, 11.4e9, 63e6, "2026-08-31"]],
+                 "sharesHeld": 596e6, "pctOfCompany": 2.449, "swaps": [["NVDL", 197.0, None, "SWP"]]}}}))
+    Path(d, "held", "c.json").write_text(json.dumps({"by": {"CLX": {"funds": [["XLP", 1.2, 0.2e9, 1.4e6, "2026-09-30"]], "sharesHeld": 1.4e6,
+                                                                     "pctOfCompany": 1.13}}}))
+    Path(d, "index.json").write_text(json.dumps({"asOf": "2026-12-24T12:00:00Z", "funds": {
+        "SMH": {"name": "VanEck Semiconductor ETF", "n": 26, "period": "2026-09-30", "filed": "2026-11-25", "netAssets": 30.1e9,
+                "mappedPct": 99.6, "derivPct": None, "top": [["NVDA", 19.8, True], ["TSM", 11.0, True], ["AVGO", 8.4, True], ["AMD", 5.1, True],
+                                                              ["ASML", 4.9, True], ["QCOM", 4.6, True], ["MU", 4.5, True], ["INTC", 4.4, True],
+                                                              ["TXN", 4.3, True], ["LRCX", 4.2, True]]}},
+        "none": {"GLD": "commodity pool"}}))
+
+
+def test_z290_funds_view_etf_and_holds():
+    with tempfile.TemporaryDirectory() as d:
+        _funds_dir(d)
+        held, idx = wb.funds_view(d)
+    assert sorted(held) == ["CLX", "NVDA"] and sorted(idx) == ["SMH"]
+    assert wb.funds_view(None) == ({}, {}) and wb.funds_view("/no/such/dir") == ({}, {})
+    e = wb.etf_of(held["NVDA"])
+    assert e == {"n": 4, "pct": 2.449, "usd": 107700000000, "top": [["SMH", 19.8], ["XLK", 14.2], ["QQQ", 9.1]], "swaps": 1}
+    assert wb.etf_of({"funds": []}) is None and wb.etf_of(None) is None
+    h = wb.holds_of(idx["SMH"])
+    assert (h["n"], h["top10"], h["top"][:2], h["period"], h["filed"], h["mappedPct"]) == (26, 71.2, [["NVDA", 19.8], ["TSM", 11.0]], "2026-09-30", "2026-11-25", 99.6)
+    assert "derivPct" not in h and wb.holds_of(None) is None
+
+
+def test_z290_web_context():
+    nodes = {"NVDA": {"money": {"edges": ["R1", "R2", "K10-NVDA-GOOGL"]}, "circularity": {"loops": 3, "committedBackToRevenue": 0.42},
+                      "own": {"n5": 2, "sum5": 14.1, "top": ["Vanguard", 8.9]}, "chains": [["ai-chips", "mid"], ["neoclouds", "up"]],
+                      "customers": [{"name": "Customer A", "pct": 12.0, "kind": "revenue"}, {"name": "Alphabet Inc.", "t": "GOOGL", "pct": 11.0, "kind": "revenue"},
+                                    {"name": "TSMC", "t": "TSM", "pct": 80.0, "kind": "supplier"}],
+                      "geo": {"us": 69.3, "taiwan": 19.6, "china": 9.1}, "etf": {"n": 4, "pct": 2.449}},
+             "WMT": {"customerOf": [{"t": "CLX", "pct": 27.0}, {"t": "CHD", "pct": 23.0}]},
+             "ANT": {"kind": "private", "money": {"edges": ["R9"]}}, "XYZ": {}}
+    holders = {"NVDA": [{"kind": "13G", "name": "BlackRock", "filed": "2026-12-20", "pct": 7.4},
+                        {"kind": "13D", "name": "Old Activist LP", "filed": "2026-01-05", "pct": 5.2}],
+               "WMT": [{"kind": "13D", "name": "New Activist LP", "filed": "2026-12-10", "pct": 6.1}]}
+    ctx = wb.web_context(nodes, holders, date(2026, 12, 24))
+    assert ctx["NVDA"] == {"links": 3, "loops": 3, "backToRev": 0.42, "n5": 2, "sum5": 14.1, "d13": 1, "cust": ["Customer A", None, 12.0],
+                           "china": 9.1, "taiwan": 19.6, "etfPct": 2.449, "chains": 2}   # the old 13D isn't fresh; a supplier is no customer
+    assert ctx["WMT"] == {"d13": 1, "d13new": ["New Activist LP", "2026-12-10", 6.1], "namedBy": 2}
+    assert "ANT" not in ctx and "XYZ" not in ctx                         # private companies and empty rows left out
+
+
+def test_z290_build_carries_funds_and_context():
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as fd:
+        Path(d, "NVDA.json").write_text(json.dumps({"ticker": "NVDA", "cik": 1045810, "holders": [
+            {"kind": "13D", "name": "New Activist LP", "filed": "2026-12-20", "pct": 6.0, "cusip": "67066G104"}]}))
+        _funds_dir(fd)
+        books = wb.books_from({"TRAPP2": [{"ticker": "NVDA", "name": "NVIDIA Corporation", "isetf": "false"},
+                                          {"ticker": "SMH", "name": "VanEck Semiconductor ETF", "isetf": "true"}]})
+        out = wb.build(TODAY, books, d, None, None, funds_dir=fd)
+        out0 = wb.build(TODAY, books, d, None, None)                       # no funds_dir: as before z290
+    n = out["nodes"]["nodes"]
+    assert n["NVDA"]["etf"]["pct"] == 2.449 and n["SMH"]["holds"]["top10"] == 71.2
+    assert "etf" not in out0["nodes"]["nodes"]["NVDA"] and "holds" not in out0["nodes"]["nodes"]["SMH"]
+    c = out["context"]
+    assert c["build"] == out["nodes"]["build"] and c["ctx"]["NVDA"]["etfPct"] == 2.449 and c["ctx"]["NVDA"]["n5"] == 1
+    assert c["ctx"]["NVDA"]["d13new"][0] == "New Activist LP" and "no decision reads it" in c["note"]
+    st = out["stats"]
+    assert (st["etfHeld"], st["fundsRead"], st["contextRows"]) == (1, 1, len(c["ctx"]))
 
 if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)
     ok = fail = 0

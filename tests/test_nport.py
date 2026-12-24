@@ -244,7 +244,18 @@ def test_z293_names_map_share_rows_only():
     assert fn.map_ticker(dict(row, name="Alphabet, Inc.", cusip="02079K305"), u, {}, nm) is None            # two listings: not guessed
     assert fn.map_ticker(dict(row, cat="DBT"), u, {}, nm) is None                                             # a bond is no stake
     assert fn.map_ticker(dict(row, units="PA"), u, {}, nm) is None
-    assert fn.map_ticker({"name": "Taiwan Semiconductor Manufacturing Co. Ltd.", "cusip": None, "cat": "EC", "units": "NS"}, u, {}, nm) is None
+    assert fn.map_ticker({"name": "Taiwan Semiconductor Manufacturing Co. Ltd.", "cusip": None, "isin": "TW0002330008", "cur": "TWD",
+                          "cat": "EC", "units": "NS"}, u, {}, nm) is None                    # a local share: not the ADR's ticker
+    nm2 = dict(nm, linde="LIN")
+    assert fn.map_ticker({"name": "Linde plc", "cusip": None, "isin": "IE000S9YS762", "cur": "USD", "cat": "EC", "units": "NS"},
+                         u | {"LIN"}, {}, nm2) == "LIN"                                         # an Irish company held in US dollars
+    v1 = {"rows": [[None, "Linde plc", "IE000S9YS762", 0.33, 1, 1, "NS", "EC", "IE", None, "CORP"]], "nMapped": 0, "mappedPct": 0}
+    assert not fn.remap(v1, u | {"LIN"}, {}, nm2)                                              # a ver 1 row: no currency, waits
+    v2 = {"rows": [[None, "Linde plc", "IE000S9YS762", 0.33, 1, 1, "NS", "EC", "IE", None, "CORP", "USD"],
+                   [None, "Taiwan Semiconductor Manufacturing Co. Ltd.", "TW0002330008", 0.5, 1, 1, "NS", "EC", "TW", None, "CORP", "TWD"]],
+          "nMapped": 0, "mappedPct": 0}
+    assert fn.remap(v2, u | {"LIN", "TSM"}, {}, dict(nm2, taiwansemiconductormanufacturing="TSM"))
+    assert [r[0] for r in v2["rows"]] == ["LIN", None] and v2["mappedPct"] == 0.33
     assert fn.map_ticker(row, u, {"594918104": "META"}, nm) == "META"                                        # a CUSIP map wins
     assert fn.map_ticker(row, u, {}, None) is None                                                           # z287's behaviour
     assert fn.learn_by_name([row, dict(row, name="Alphabet, Inc.", cusip="02079K305")], u, {}, nm) == {"594918104": "MSFT"}

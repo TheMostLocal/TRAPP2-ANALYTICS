@@ -35,9 +35,11 @@
 #  refused that way are asked again at once. A share holding with no ticker on file and no CUSIP the maps know (IVV:
 #  Microsoft, Broadcom, Meta - 51 % of IVV mapped, MSFT 'held' 0.012 %) maps by the issuer's name when exactly one
 #  company in the books has that name (sec_more.name_core - 'Microsoft Corp.' = 'Microsoft Corporation'); two listings
-#  under one name (Alphabet's GOOGL / GOOG) stay unmapped. Only a US / Canadian CUSIP's row (never a local foreign share
-#  for an ADR), and the pair is kept (data/funds/cusips.json byName) so the CUSIP maps it from then on. The funds already
-#  on file are mapped again from their own rows - nothing fetched.
+#  under one name (Alphabet's GOOGL / GOOG) stay unmapped. Only a US / Canadian CUSIP's row, or an ISIN held in US
+#  dollars (Linde, Eaton, Seagate: Irish companies listed in New York) - never a local foreign share for an ADR (TSMC in
+#  Taiwan dollars) - and the pair is kept (data/funds/cusips.json byName) so the CUSIP maps it from then on. The funds
+#  already on file are mapped again from their own rows - nothing fetched; their rows carry no currency (ver 1), so
+#  VERSION 2 rows keep it (col 11, 'currency') and the funds on file are read once more as the run's budget allows.
 # ============================================================
 import json
 import os
@@ -66,7 +68,7 @@ BROWSE = "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={cik}&t
 ARCH = "https://www.sec.gov/Archives/edgar/data"
 TOP_ROWS = 1000                  # holdings kept per fund by weight; beyond them only the ones the books trade
 KEEP_ROWS = 3000                 # … up to this many rows in all; the rest summed
-BUILD, VERSION = "z287", 1
+BUILD, VERSION = "z287", 2         # z293: ver 2 rows keep the holding's currency (col 11) - funds on file read once more
 
 CAT = {"EC": "equity", "EP": "preferred", "DBT": "debt", "ABS-MBS": "mortgage-backed", "ABS-APCP": "asset-backed CP",
        "ABS-CBDO": "CDO / CBO", "ABS-O": "asset-backed", "DCO": "commodity derivative", "DCR": "credit derivative",
@@ -194,10 +196,12 @@ def name_map(nodes):
 
 
 def by_name(h, universe, names):
-    """z293: a share holding (EC / EP, counted in shares) with a US / Canadian CUSIP -> the one book company with its
-    issuer's name, else None."""
-    if not names or h.get("cat") not in ("EC", "EP") or h.get("deriv") or not h.get("cusip"):
+    """z293: a share holding (EC / EP, counted in shares) with a US / Canadian CUSIP - or an ISIN held in US dollars
+    (Linde plc, Eaton: Irish companies listed in New York) -> the one book company with its issuer's name, else None."""
+    if not names or h.get("cat") not in ("EC", "EP") or h.get("deriv"):
         return None
+    if not h.get("cusip") and not (h.get("isin") and h.get("cur") == "USD"):
+        return None                                       # a local foreign share (TWD, JPY …) is not the US listing's ADR
     if h.get("units") not in (None, "NS"):
         return None
     t = names.get(_sm.name_core(h.get("name") or h.get("title")))
@@ -385,7 +389,7 @@ def fund_doc(t, filing, parsed, universe, cus, read_at, names=None):
         rows.append([tk, (h.get("name") or h.get("title") or "")[:80], h.get("cusip") or h.get("isin") or h.get("other"),
                      round(pct, 4) if pct is not None else None, round(h["val"]) if h.get("val") is not None else None,
                      round(h["bal"], 2) if h.get("bal") is not None else None, h.get("units"), c, h.get("cty"),
-                     round(abs(dv["notional"])) if dv and dv.get("notional") else None, h.get("icat")])
+                     round(abs(dv["notional"])) if dv and dv.get("notional") else None, h.get("icat"), h.get("cur")])
     rows.sort(key=lambda r: -abs(r[3] or 0))
     kept = (rows[:TOP_ROWS] + [r for r in rows[TOP_ROWS:] if r[0]])[:KEEP_ROWS]
     ks = {id(r) for r in kept}
@@ -404,7 +408,7 @@ def fund_doc(t, filing, parsed, universe, cus, read_at, names=None):
             "n": len(rows), "nMapped": n_mapped, "mappedPct": round(mapped_pct, 2),
             "mix": sorted(([k, CAT.get(k, k), round(v[0], 2), v[1]] for k, v in mix.items()), key=lambda x: -abs(x[2])),
             "deriv": deriv,
-            "cols": ["ticker", "name", "id", "pct", "valueUSD", "balance", "units", "cat", "country", "notional", "issuerCat"],
+            "cols": ["ticker", "name", "id", "pct", "valueUSD", "balance", "units", "cat", "country", "notional", "issuerCat", "currency"],
             "rows": kept, "rest": {"n": len(rest), "pct": round(sum(r[3] or 0 for r in rest), 4)} if rest else None,
             "read": read_at, "ver": VERSION}
 
@@ -438,8 +442,10 @@ def remap(doc, universe, cus, names):
     for r in doc.get("rows") or []:
         if r[0] or r[7] in DERIV:
             continue
-        h = {"name": r[1], "cusip": r[2] if isinstance(r[2], str) and re.fullmatch(r"[0-9A-Z]{8}[0-9]", r[2] or "") else None,
-             "cat": r[7], "units": r[6]}
+        idv = r[2] if isinstance(r[2], str) else ""
+        h = {"name": r[1], "cusip": idv if re.fullmatch(r"[0-9A-Z]{8}[0-9]", idv) else None,
+             "isin": idv if re.fullmatch(r"[A-Z]{2}[0-9A-Z]{9}[0-9]", idv) else None,
+             "cur": r[11] if len(r) > 11 else None, "cat": r[7], "units": r[6]}      # ver 1 rows: no currency, ISIN rows wait
         t = map_ticker(h, universe, cus, names)
         if t:
             r[0] = t

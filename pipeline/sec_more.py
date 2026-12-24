@@ -1998,7 +1998,7 @@ def name_core(s):
     x = re.sub(r"/[A-Za-z]{2,4}/?", " ", str(s or ""))              # EDGAR's state tags: 'CLOROX CO /DE/'
     x = x.lower().replace("&", " and ").replace("’", "'")
     x = re.sub(r"'s\b", "", x)
-    w = [y for y in re.split(r"[^a-z0-9]+", x) if y]
+    w = [{"cos": "companies"}.get(y, y) for y in re.split(r"[^a-z0-9]+", x) if y]      # z293: 'TJX Cos., Inc. (The)'
     while w and w[0] in ("the",):
         w = w[1:]
     while len(w) > 1 and w[-1] in _CORE_DROP:

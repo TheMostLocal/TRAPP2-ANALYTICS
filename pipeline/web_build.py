@@ -38,6 +38,11 @@
 #         Nodes carry `customers` / `suppliers` (as filed, mapped or not), `customerGroups` ('our ten largest customers:
 #         38 %'), `customerOf` / `supplierOf` (other 10-Ks naming it) and `profile10k` (Item 1's opening); Item 1's
 #         opening also goes to data/web/about/<shard>.json for the app's description box (rewritten only on change).
+#  z289 - WHERE THE REVENUE COMES FROM: each node's `geo` - its revenue by country / region from the newest 10-Q / 10-K
+#         (the region split, else geographic segments; parts and 'Total' rows left out), in a few keys the web can rank
+#         by (us, china, taiwan, japan, korea, india, europe, uk, canada, mexico, other), with `geoOf` [form, period, from];
+#         `segN` / `prodN` - how many segments / product lines it reports. The full splits stay in data/sec (the app's
+#         filings card).
 #  Env: WEB_OFFLINE=1 (no raw fetches) · WEB_NOW=YYYY-MM-DD (tests)
 # ============================================================
 try:                                   # z211: TRAPP2-1 (disabled on GitHub since 11-24) from the local runner's mirror
@@ -47,6 +52,7 @@ except Exception:                      # the module not committed yet: GitHub on
     _t21 = None
 import json
 import os
+import re
 import sys
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
@@ -63,7 +69,7 @@ OWNER = os.environ.get("GITHUB_REPOSITORY_OWNER") or "TheMostLocal"
 RAW = f"https://raw.githubusercontent.com/{OWNER}"
 BOOKS = ("TRAPP2", "TRAPP2-1", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4")
 STAGES = (("upstream", "up"), ("midstream", "mid"), ("downstream", "down"))
-BUILD = "z288"
+BUILD = "z289"
 
 
 def _get_json(url, timeout=60):
@@ -298,8 +304,9 @@ def sec_owners(sec_dir, today=None):
     """z199: one pass over the SEC docs - each company's 5 %+ holders and the 5 %+ stakes it holds in others (Schedule
     13D / 13G), its corporate 13F holdings, its SEC profile, CIK, and shares (the latest diluted count, for an
     approximate % of a 13F stake), z288: its newest 10-K's customers / Item 1 (k10) and SEC name.
-    -> {"holders", "stakes", "f13", "profiles", "ciks", "shares", "k10", "secNames"} keyed by ticker"""
-    out = {k: {} for k in ("holders", "stakes", "f13", "profiles", "ciks", "shares", "k10", "secNames")}
+    z289: the newest 10-Q / 10-K's revenue splits (split).
+    -> {"holders", "stakes", "f13", "profiles", "ciks", "shares", "k10", "secNames", "split"} keyed by ticker"""
+    out = {k: {} for k in ("holders", "stakes", "f13", "profiles", "ciks", "shares", "k10", "secNames", "split")}
     today = today or date.today()
     sec_dir = Path(sec_dir)
     for p in sorted(sec_dir.glob("*.json")) if sec_dir.exists() else []:
@@ -327,6 +334,9 @@ def sec_owners(sec_dir, today=None):
             out["k10"][t] = k
         if j.get("secName"):
             out["secNames"][t] = j["secName"]
+        pr = j.get("periodic") or {}
+        if pr.get("split"):                                               # z289: revenue by segment / product / region
+            out["split"][t] = {"form": pr.get("form") or pr.get("formFiled"), "period": pr.get("period"), "split": pr["split"]}
         ds = ((j.get("facts") or {}).get("dilutedShares") or {})
         pts = [x for x in (ds.get("quarterly") or []) + (ds.get("annual") or []) if x.get("val") and x.get("end")]
         if pts:
@@ -605,6 +615,45 @@ def customer_edges(k10, idx, books, edges, facts, pick=None):
     return out, confirmed, lists
 
 
+GEO_KEYS = (("china", r"\b(?:greater\s+)?china\b|\bprc\b|\bmainland\b"), ("taiwan", r"\btaiwan\b"), ("japan", r"\bjapan\b"),
+            ("korea", r"\bkorea\b"), ("india", r"\bindia\b"),
+            ("us", r"^(?:the\s+)?(?:u\.?\s?s\.?(?:a\.?)?|united\s+states(?:\s+of\s+america)?|domestic)$|\bunited\s+states\b"),
+            ("uk", r"\bunited\s+kingdom\b|^u\.?k\.?$"), ("canada", r"\bcanada\b"), ("mexico", r"\bmexico\b"),
+            ("europe", r"\beurope\b|\bemea\b"))
+
+
+def geo_key(label):
+    """A region label as filed -> one of GEO_KEYS' keys, else 'other' ('China (including Hong Kong)' -> china, 'U.S.' ->
+    us, 'Rest of Asia Pacific' -> other)."""
+    raw = str(label or "").strip()
+    if re.fullmatch(r"[A-Z]{2}", raw) and raw in _sm.COUNTRY:        # 'CN' / 'TW': the pre-z289 reader's country codes
+        raw = _sm.COUNTRY[raw]
+    x = re.sub(r"\s+", " ", raw.lower())
+    for k, pat in GEO_KEYS:
+        if re.search(pat, x):
+            return k
+    return "other"
+
+
+def geo_of(sp):
+    """z289: a company's revenue by place from its newest 10-Q / 10-K split -> ({key: % of revenue}, 'region'|'segment')
+    or (None, None). The region split first; else the segments when at least two of them are places (Apple's Americas /
+    Europe / Greater China / Japan / Rest of Asia Pacific). Parts (rows inside a parent) and 'Total' rows are left out; a
+    split whose rows add up to more than 102 % of revenue (parents beside their parts - read before z289) is not used."""
+    for kind in ("region", "segment"):
+        rows = [r for r in ((sp or {}).get(kind) or []) if not r.get("in") and not r.get("total") and r.get("share") is not None]
+        keys = [geo_key(r.get("label")) for r in rows]
+        if not rows or (kind == "segment" and sum(1 for k in keys if k != "other") < 2):
+            continue
+        if sum(float(r["share"]) for r in rows) > 102:
+            continue                                 # parents and parts not told apart (a pre-z289 read): not added up
+        out = {}
+        for r, k in zip(rows, keys):
+            out[k] = round(out.get(k, 0) + float(r["share"]), 1)
+        return out, kind
+    return None, None
+
+
 def shard_of(t):
     """'AAPL' -> 'a', '7203.T' -> '7', '^GSPC' -> '_' (the management score's shards, the same rule)."""
     c = str(t or "_")[:1].lower()
@@ -776,6 +825,15 @@ def build(today=None, books=None, sec_dir=None, universe=None, ratings=None):
             n["f13"] = {"period": f3.get("period"), "n": f3.get("n"), "total": f3.get("total")}
         for key, val in (k10_lists.get(t) or {}).items():         # z288: customers / suppliers / groups / named by / Item 1
             n[key] = val
+        sg = so["split"].get(t)                                    # z289: where the revenue comes from
+        if sg:
+            g, src = geo_of(sg["split"])
+            if g:
+                n["geo"], n["geoOf"] = g, [sg.get("form"), sg.get("period"), src]
+            for kind, key in (("segment", "segN"), ("product", "prodN")):
+                k_rows = [r for r in sg["split"].get(kind) or [] if not r.get("in") and not r.get("total")]
+                if k_rows:
+                    n[key] = len(k_rows)
         up = [e for e in ipos if e["ticker"] == t]
         if up:
             n["ipo"] = up
@@ -797,6 +855,8 @@ def build(today=None, books=None, sec_dir=None, universe=None, ratings=None):
              "customerNames": sum(len(k.get("customers") or []) for k in so["k10"].values()),
              "customerNamesMapped": sum(1 for L in k10_lists.values() for c in (L.get("customers") or []) + (L.get("suppliers") or []) if c.get("t")),
              "customerEdges": len(k10e), "customerConfirmed": k10_conf,
+             "withSplits": len(so["split"]), "withGeo": sum(1 for t in nodes if nodes[t].get("geo")),
+             "withChinaRevenue": sum(1 for t in nodes if (nodes[t].get("geo") or {}).get("china")),
              "loops": len(loops), "chainNamesNotInBooks": missing}
     about = {}                                                       # z288: Item 1's opening per company, sharded for the app
     for t, k in so["k10"].items():
@@ -828,7 +888,8 @@ def main():
           f"{s['withHolders']} companies with 5 %+ holders on file; {s['f13Edges']} from {s['f13Filers']} corporate 13Fs, "
           f"{s['f13Attached']} attached; {s['cusipsMapped']} CUSIPs mapped; {s['customerEdges']} from 10-K customers - "
           f"{s['customerNamesMapped']} of {s['customerNames']} names mapped in {s['k10NamingCustomers']} 10-Ks naming any, "
-          f"{s['customerConfirmed']} curated confirmed), {s['loops']} loops")
+          f"{s['customerConfirmed']} curated confirmed), {s['loops']} loops · z289: {s['withSplits']} companies with revenue splits, "
+          f"{s['withGeo']} with revenue by place ({s['withChinaRevenue']} report China)")
     for L in out["money"]["loops"]:
         print("  loop:", " -> ".join(L["path"]), L["edges"])
     if s["chainNamesNotInBooks"]:

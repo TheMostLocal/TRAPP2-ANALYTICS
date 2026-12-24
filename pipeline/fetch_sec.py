@@ -65,6 +65,13 @@
 #         customers: 38 %'), the U.S. government as a customer, and Item 1's opening (what the company says it is). Each
 #         filing read once (doc.k10Acc), again when the reader's version moves (sm.K10_VER); SEC_K10_DOCS a run (120).
 #         pipeline/web_build.py maps the names to tickers ('supplies' edges, confidence 'filing').
+#  z289 - SEGMENTS (#21 Business Web continued): the 10-Q / 10-K read also fetches the filing's label file (<base>_lab.xml,
+#         from the instance's schemaRef) - member names become the filing's own words ('iPhone', not 'I Phone'); segment
+#         revenue tagged with two dimensions (ASU 2023-07: the segment + 'operating segments') is read; parts sit under
+#         their parent. doc.periodic.ver = sm.PERIODIC_VER; the splits on file are read again, SEC_PERIODIC_REREAD a run
+#         (60). SEC_PERIODIC_DOCS 80 -> 150 (631 of 2,266 companies had one on 12-23). A run's hot companies go in a fair
+#         order - the Business Web's names first, then the one whose reads are oldest (doc.moreAt) - not by ticker, which
+#         left late-alphabet companies (NVDA) without a 10-Q read while A-M took each run's budget.
 #  z220 - THE STATEMENTS AS FILED (pipeline/sec_statements.py; owner 12-17 "I really need the financials to load, all of
 #         them"): every facts read also builds the full income statement, balance sheet and cash flow - annual and
 #         quarterly, in the app's field names, each number's concept or formula kept - -> data/fin/<T>.json (written
@@ -111,7 +118,8 @@ K502_DOCS = int(os.environ.get("SEC_K502_DOCS", "250"))                # z219: 8
 K502_DAYS = 1100                     # ~3 years of leadership history from the 8-Ks (the submissions' recent window)
 K502_PAY_DOCS = int(os.environ.get("SEC_K502_PAY_DOCS", "300"))        # z277: 5.02s read before z277, read again for their pay sentences
 K502_PAY_DAYS = 730                  # z277: ... the last 24 months of them (what the management score reads)
-PERIODIC_DOCS = int(os.environ.get("SEC_PERIODIC_DOCS", "80"))         # z219: 10-Q / 10-K XBRL instances read per run
+PERIODIC_DOCS = int(os.environ.get("SEC_PERIODIC_DOCS", "150"))        # z219: 10-Q / 10-K XBRL instances read per run (z289: 80 -> 150)
+PERIODIC_REREAD = int(os.environ.get("SEC_PERIODIC_REREAD", "60"))     # z289: the same filing read again for its labels / segments
 PROXY_DOCS = int(os.environ.get("SEC_PROXY_DOCS", "250"))             # z285: proxies (DEF 14A) read per run - the board
 K10_DOCS = int(os.environ.get("SEC_K10_DOCS", "120"))                 # z288: 10-K documents read per run - customers, Item 1
 
@@ -804,6 +812,17 @@ def web_priority(root=None):
     return out
 
 
+def run_order(tick, cik, hot, old, prio):
+    """z289: (first, rest) - the companies with filings in today's feeds first: the Business Web's names, then the one
+    whose reads are oldest (doc.moreAt, set when read_more read something), never by ticker - by ticker the per-run
+    budgets (10-Q / 10-K, proxies, 10-Ks) went to A-M every run and NVDA had no 10-Q read on 12-23. Then the rest, the
+    longest unvisited first (secAt)."""
+    first = sorted([t for t in tick if cik.get(t) in hot], key=lambda t: (t not in prio, (old.get(t) or {}).get("moreAt") or "", t))
+    seen = set(first)
+    rest = sorted([t for t in tick if t not in seen], key=lambda t: ((old.get(t) or {}).get("secAt") or "", t))
+    return first, rest
+
+
 def facts_queue(tick, old, prio, n):
     """z197: which companies re-read XBRL facts this run. Pre-z187 docs first (Business Web names first among them), then
     the oldest read. A company whose facts can't be read (an ETF / trust with no XBRL facts -> 404) is stamped when it
@@ -916,26 +935,46 @@ def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=No
     doc["k502PaySeen"] = {k: v for k, v in pay_seen.items() if v >= pay_cut}
     doc["k502Pay"] = sorted((p for p in pay if (p.get("filed") or "") >= (today - timedelta(days=K502_DAYS)).isoformat()),
                             key=lambda p: (p.get("filed") or "", p.get("acc") or ""))[-60:]
-    # the newest 10-Q / 10-K, read once per filing
+    # the newest 10-Q / 10-K, read once per filing (z289: with its label file; the same filing read again when the
+    # reader's version moves - a budget of its own, so new filings never wait behind the re-reads)
     per = sm.periodic_list(sub, today)
-    if per and per[0][1] != doc.get("periodicAcc") and budget["periodic"] > 0:
+    if per:
         fd, acc, pdoc, form, rd = per[0]
-        inst = sm.instance_name(pdoc)
-        budget["periodic"] -= 1
-        if inst:
-            try:
-                d = sm.parse_instance(fetch(f"{arch}/{acc.replace('-', '')}/{inst}"))
-                if doc.get("periodic") and doc["periodic"].get("acc") != acc:
-                    hist = [h for h in doc.get("periodicHist") or [] if h.get("acc") != doc["periodic"].get("acc")]
-                    hist.append({k: doc["periodic"].get(k) for k in ("acc", "form", "period", "filed", "quarter")})
-                    doc["periodicHist"] = hist[-8:]
-                doc["periodic"] = dict(d, acc=acc, filed=fd, formFiled=form, doc=pdoc,
-                                       url=f"{arch}/{acc.replace('-', '')}/{pdoc.split('/')[-1]}")
-                new = True
-            except Exception as e:
-                log(f"{t}: {form} {acc} instance {type(e).__name__}")
-                doc["periodic"] = dict(doc.get("periodic") or {}, err=f"{acc}: {type(e).__name__}")
-        doc["periodicAcc"] = acc
+        cur = doc.get("periodic") or {}
+        newf = acc != doc.get("periodicAcc")
+        stale = (not newf and cur.get("acc") == acc and not cur.get("err") and (cur.get("ver") or 1) < sm.PERIODIC_VER)
+        key = "periodic" if newf else "periodicRe" if stale else None
+        if key and budget.get(key, 0) > 0:
+            budget[key] -= 1
+            inst = sm.instance_name(pdoc)
+            folder = f"{arch}/{acc.replace('-', '')}"
+            if inst:
+                try:
+                    raw_i = fetch(f"{folder}/{inst}")
+                    labels = None
+                    lab = sm.lab_name(sm.schema_ref(raw_i)) or sm.lab_name(re.sub(r"_htm\.xml$", ".xsd", inst))
+                    if lab:
+                        try:
+                            labels = sm.lab_labels(fetch(f"{folder}/{lab}"))
+                        except Exception as e:                      # no label file: the member names, as before
+                            log(f"{t}: {form} {acc} labels {type(e).__name__}")
+                    d = sm.parse_instance(raw_i, labels=labels)
+                    if newf and cur and cur.get("acc") != acc:
+                        hist = [h for h in doc.get("periodicHist") or [] if h.get("acc") != cur.get("acc")]
+                        hist.append({k: cur.get(k) for k in ("acc", "form", "period", "filed", "quarter")})
+                        doc["periodicHist"] = hist[-8:]
+                    doc["periodic"] = dict(d, acc=acc, filed=fd, formFiled=form, doc=pdoc, ver=sm.PERIODIC_VER,
+                                           url=f"{folder}/{pdoc.split('/')[-1]}")
+                    new = True
+                except Exception as e:
+                    log(f"{t}: {form} {acc} instance {type(e).__name__}")
+                    if newf:
+                        doc["periodic"] = dict(cur, err=f"{acc}: {type(e).__name__}")
+                    else:                                           # a failed re-read keeps what was read, not asked again
+                        doc["periodic"] = dict(cur, ver=sm.PERIODIC_VER, reErr=type(e).__name__)
+            elif stale:
+                doc["periodic"] = dict(cur, ver=sm.PERIODIC_VER)    # nothing to read again
+            doc["periodicAcc"] = acc
     # z285: the newest proxy (DEF 14A) - the board's independence, a controlled company, the Chair / CEO, the lead
     # independent director (sm.proxy_board); each filing read once, again when the reader's version moves
     px = sm.proxy_list(sub, today)
@@ -1134,12 +1173,13 @@ def main():
     SIB = {}
     for t in tick:                                               # z265: one filer's tickers share Review's answers
         SIB.setdefault(cik[t], []).append(t)
-    first = [t for t in tick if cik[t] in hot]
-    rest = sorted([t for t in tick if t not in first], key=lambda t: (old[t].get("secAt") or "", t))
+    prio = web_priority()
+    first, rest = run_order(tick, cik, hot, old, prio)                # z289: a fair order for the hot companies
     order = (first + rest)[:PER_RUN]
     log(f"{len(tick)} companies with a CIK · {len(first)} with new 8-K / Form 4 filings first · {len(order)} this run")
     f4_budget, facts_budget = FORM4_DOCS, FACTS_PER_RUN
     more = {"f144": F144_DOCS, "k502": K502_DOCS, "periodic": PERIODIC_DOCS,          # z219
+            "periodicRe": PERIODIC_REREAD,                                             # z289: labels / segments re-read
             "k502pay": K502_PAY_DOCS,                                                  # z277: the pay re-read
             "proxy": PROXY_DOCS,                                                       # z285: the board (DEF 14A)
             "k10": K10_DOCS}                                                           # z288: the 10-K's customers, Item 1
@@ -1149,7 +1189,7 @@ def main():
     f13pend = {}                                                             # z199: ticker -> its newest unread 13F-HR
     # z187: companies whose facts were read before the concept merge (stale series) refresh first, then the oldest
     # z197: Business Web names first among them; unreadable ones stamped (see facts_queue)
-    facts_order = facts_queue(tick, old, web_priority(), FACTS_PER_RUN)
+    facts_order = facts_queue(tick, old, prio, FACTS_PER_RUN)
     order = order + [t for t in tick if t in facts_order and t not in set(order)]
     for t in order:
         c = cik[t]
@@ -1188,9 +1228,12 @@ def main():
         doc["insiderTx"] = sorted(tx, key=lambda x: x.get("date", ""))[-80:]
         doc["insider"] = insider_summary(doc["insiderTx"], today)
         try:                                                     # z219: Form 144, 8-K 5.02, 10-Q / 10-K, leadership
-            more_new += bool(read_more(t, c, sub, doc, today, more, company=(sub.get("name") or "").split()[0] if sub.get("name") else None,
-                                       entity=entity_names(dict(sub, profile=doc.get("profile")), sec_name.get(t), t),
-                                       decided=decided_for(DEC, t, SIB.get(c))))
+            got = bool(read_more(t, c, sub, doc, today, more, company=(sub.get("name") or "").split()[0] if sub.get("name") else None,
+                                 entity=entity_names(dict(sub, profile=doc.get("profile")), sec_name.get(t), t),
+                                 decided=decided_for(DEC, t, SIB.get(c))))
+            more_new += got
+            if got:
+                doc["moreAt"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")    # z289: the fair order's clock
         except Exception as e:
             log(f"{t}: z219 read failed: {type(e).__name__}: {e}")
         # z220: + a company whose newest 10-Q / 10-K (read_more) is newer than its facts - read in the run it's seen
@@ -1301,7 +1344,7 @@ def main():
         f" · 13D/13G read {read13} (queued {sum(len(d.get('s13Pend') or []) for d in old.values())}"
         f"{'; own portfolio filings skipped for ' + ', '.join(mass13[:12]) if mass13 else ''}) · CUSIPs mapped {len(cm.get('byCusip') or {})}"
         f" · z220: statements written {fin_written}"
-        f" · z219: Form 144 read {F144_DOCS - more['f144']} · 8-K 5.02 read {K502_DOCS - more['k502']} · 10-Q/10-K read {PERIODIC_DOCS - more['periodic']}"
+        f" · z219: Form 144 read {F144_DOCS - more['f144']} · 8-K 5.02 read {K502_DOCS - more['k502']} · 10-Q/10-K read {PERIODIC_DOCS - more['periodic']} (+{PERIODIC_REREAD - more['periodicRe']} read again for z289's labels / segments)"
         f" · people {len(ppl)} · 5.02s for review {sum(len(d.get('k502Review') or []) for d in old.values())}"
         f" · z277: 5.02s re-read for pay {K502_PAY_DOCS - more['k502pay']}, pay sentences kept "
         f"{sum(len(d.get('k502Pay') or []) for d in old.values())} (clawbacks {sum(1 for d in old.values() for x in d.get('k502Pay') or [] if x.get('kind') in ('clawback', 'clawback_waived'))}), "

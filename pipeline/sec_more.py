@@ -735,11 +735,109 @@ ARR = {"TrdArrIndName": "name", "TrdArrIndTitle": "title", "TrdArrAdoptionDate":
        "NonRule10b51ArrAdoptedFlag": "nonRuleAdopted", "NonRule10b51ArrTrmntdFlag": "nonRuleTerminated"}
 
 
-def _member_label(m):
-    m = (m or "").split(":")[-1]
+# z289 (#21 Business Web continued: segments): since the 2024 segment rule (ASU 2023-07) segment revenue is tagged with
+# two dimensions - the segment and ConsolidationItemsAxis = 'operating segments' (Apple FY2026, NVIDIA, Uber, Caterpillar)
+# - which the reader skipped (Apple's FY2026 split had no segments); labels came from member names ('I Phone',
+# 'Wearables Homeand Accessories', 'CN') - now from the filing's own label file (<base>_lab.xml), country codes by name;
+# parts sit under their parent (NVIDIA's Compute + Networking = Data Center; Apple's iPhone + Mac + iPad + Wearables =
+# Product) instead of beside it. PERIODIC_VER 2: the splits on file are read again (fetch_sec, a budget of their own).
+PERIODIC_VER = 2
+SEG_CONSOLIDATION = {"OperatingSegmentsMember", "ReportableSegmentAggregationBeforeOtherOperatingSegmentMember"}
+COUNTRY = {"US": "United States", "CN": "China", "TW": "Taiwan", "JP": "Japan", "KR": "South Korea", "IN": "India",
+           "DE": "Germany", "GB": "United Kingdom", "FR": "France", "CA": "Canada", "MX": "Mexico", "BR": "Brazil", "IE": "Ireland",
+           "NL": "Netherlands", "CH": "Switzerland", "SG": "Singapore", "HK": "Hong Kong", "AU": "Australia", "IT": "Italy",
+           "ES": "Spain", "SE": "Sweden", "IL": "Israel", "MY": "Malaysia", "VN": "Vietnam", "TH": "Thailand", "PH": "Philippines",
+           "ID": "Indonesia", "BE": "Belgium", "DK": "Denmark", "NO": "Norway", "FI": "Finland", "AT": "Austria", "PL": "Poland",
+           "TR": "Turkey", "SA": "Saudi Arabia", "AE": "United Arab Emirates", "ZA": "South Africa", "AR": "Argentina", "CL": "Chile",
+           "CO": "Colombia", "PE": "Peru", "NZ": "New Zealand", "LU": "Luxembourg", "PR": "Puerto Rico", "RU": "Russia", "BM": "Bermuda",
+           "KY": "Cayman Islands", "QA": "Qatar", "KW": "Kuwait", "EG": "Egypt", "NG": "Nigeria", "PT": "Portugal", "GR": "Greece",
+           "CZ": "Czech Republic", "HU": "Hungary", "RO": "Romania"}
+
+
+def lab_labels(xml_bytes):
+    """A filing's label file (<base>_lab.xml) -> {element local name: label}: the terse label first, then the standard
+    one, then the verbose one; ' [Member]' / ' [Axis]' / ' [Domain]' dropped ('aapl_IPhoneMember' -> 'iPhone',
+    'country_US' -> 'U.S.')."""
+    root = ET.fromstring(xml_bytes)
+    xl = "{http://www.w3.org/1999/xlink}"
+    locs, labs, arcs = {}, {}, []
+    for el in root.iter():
+        ln = _ln(el.tag)
+        if ln == "loc":
+            frag = (el.get(xl + "href") or "").split("#")[-1]
+            locs[el.get(xl + "label")] = frag.split("_", 1)[1] if "_" in frag else frag
+        elif ln == "label":
+            labs.setdefault(el.get(xl + "label"), []).append((el.get(xl + "role") or "", "".join(el.itertext()).strip()))
+        elif ln == "labelArc":
+            arcs.append((el.get(xl + "from"), el.get(xl + "to")))
+
+    def rank(role):
+        return 0 if role.endswith("/terseLabel") else 1 if role.endswith("/role/label") else 2 if role.endswith("/verboseLabel") else 9
+    best = {}
+    for fr, to in arcs:
+        name = locs.get(fr)
+        for role, text in labs.get(to, []) if name else []:
+            r = rank(role)
+            if r < 9 and text and (name not in best or r < best[name][0]):
+                best[name] = (r, text)
+    return {k: re.sub(r"\s*\[(?:Member|Axis|Domain|Line Items|Table|Abstract)\]\s*$", "", v[1]).strip() for k, v in best.items()}
+
+
+def schema_ref(xml_bytes):
+    """The instance's schemaRef ('nvda-20261026.xsd') - the label file is '<base>_lab.xml' next to it."""
+    m = re.search(rb'schemaRef[^>]*?href="([^"]+)"', xml_bytes[:20000] if isinstance(xml_bytes, (bytes, bytearray)) else str(xml_bytes)[:20000].encode())
+    return m.group(1).decode("utf-8", "replace") if m else None
+
+
+def lab_name(schema):
+    """'aapl-20260926.xsd' -> 'aapl-20260926_lab.xml' (None for a schema on another host)."""
+    s = str(schema or "")
+    if not s or "/" in s or not s.lower().endswith(".xsd"):
+        return None
+    return s[:-4] + "_lab.xml"
+
+
+def _member_label(m, labels=None):
+    full = m or ""
+    m = full.split(":")[-1]
+    if labels and labels.get(m):
+        x = labels[m]
+        return x.title() if x.isupper() and len(x) > 4 else x      # 'UNITED STATES' -> 'United States'; 'U.S.' stays
+    if full.startswith("country:") and m in COUNTRY:
+        return COUNTRY[m]
     m = re.sub(r"Member$", "", m)
     m = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", m)
     return m.strip()
+
+
+def _nest(rows, tol=0.0001):
+    """Parts under their parent: a row whose value is the sum of two or more smaller rows is their parent - the parts get
+    'in' (the parent's label), the parent 'parts' (how many); the largest set of parts wins. The sum must match to 0.01 %
+    (a filing's parts add up exactly; Apple's Europe + Japan + Rest of Asia Pacific come within 0.15 % of Americas by
+    chance). A 'Total …' row is marked total."""
+    from itertools import combinations
+    rows = sorted(rows, key=lambda r: -(r.get("value") or 0))
+    for i, a in enumerate(rows):
+        va = a.get("value") or 0
+        if va <= 0 or a.get("in"):
+            continue
+        cand = [r for r in rows[i + 1:] if not r.get("in") and not r.get("parts") and 0 < (r.get("value") or 0) < va]
+        found = None
+        for k in range(min(len(cand), 10), 1, -1):
+            for combo in combinations(cand, k):
+                if abs(sum(r["value"] for r in combo) - va) <= max(tol * va, 1.0):     # exact to the filing's rounding
+                    found = combo
+                    break
+            if found:
+                break
+        if found:
+            a["parts"] = len(found)
+            for r in found:
+                r["in"] = a["label"]
+    for r in rows:
+        if re.match(r"total\b", str(r.get("label") or ""), re.I):
+            r["total"] = True
+    return rows
 
 
 def _days_between(a, b):
@@ -749,11 +847,12 @@ def _days_between(a, b):
         return None
 
 
-def parse_instance(xml_bytes, excerpt=700):
+def parse_instance(xml_bytes, excerpt=700, labels=None):
     """An XBRL instance (10-Q / 10-K) -> the digest the app and the bot read:
     {form, period, fy, fp, shares, quarter{...}, prior{...} (same quarter a year earlier), balance{...}, split{axis:
-    [{label, value, prior}]}, concentration[{customer, pct, of}], plans[{name, title, adopted|terminated, expires,
-    shares, rule}], text{subsequentEvents, legal, ...}}."""
+    [{label, value, prior, yoy, share, in? (its parent), parts? (a parent's count)}]}, concentration[{customer, pct, of}],
+    plans[{name, title, adopted|terminated, expires, shares, rule}], text{subsequentEvents, legal, ...}, schema, labels}.
+    labels (z289): the filing's label file read by lab_labels - member names become the filing's own words."""
     root = ET.fromstring(xml_bytes)
     ctx = {}
     for c in root:
@@ -789,7 +888,11 @@ def parse_instance(xml_bytes, excerpt=700):
         ends = sorted({c["end"] for c in ctx.values() if c["end"]})
         period = ends[-1] if ends else None
     form = dei.get("DocumentType") or ""
-    q_len = (80, 100) if form.upper().startswith("10-Q") else (350, 380)
+    if form:
+        q_len = (80, 100) if form.upper().startswith("10-Q") else (350, 380)
+    else:                                       # z289: no DocumentType - a quarter when a ~90-day context ends on the period
+        q_len = (80, 100) if any(c["end"] == period and c["start"] and 80 <= (_days_between(c["start"], c["end"]) or 0) <= 100
+                                 for c in ctx.values()) else (350, 380)
 
     def is_main(c):          # the reporting period: a quarter (10-Q) or a year (10-K) ending on the period date
         n = _days_between(c["start"], c["end"]) if c["start"] else None
@@ -828,7 +931,7 @@ def parse_instance(xml_bytes, excerpt=700):
                 p[key] = v[:120]
             ax = dims.get("TradingArrangementAxis") or ""
             if ax:
-                p["arr"] = _member_label(ax)
+                p["arr"] = _member_label(ax, labels)
             continue
         if ln == "ConcentrationRiskPercentage1":
             pct = _num(v)
@@ -839,7 +942,7 @@ def parse_instance(xml_bytes, excerpt=700):
             of = dims.get("ConcentrationRiskByBenchmarkAxis") or ""
             if not (is_main(c) or (c["instant"] and c["end"] == period)):
                 continue
-            conc.append({"customer": _member_label(cust) if cust else "", "of": _member_label(of), "pct": round(pct, 2)})
+            conc.append({"customer": _member_label(cust, labels) if cust else "", "of": _member_label(of, labels), "pct": round(pct, 2)})
             continue
         x = _num(v)
         if x is None:
@@ -857,12 +960,17 @@ def parse_instance(xml_bytes, excerpt=700):
             elif key.endswith("Ytd") and is_ytd(c):
                 ytd[key] = max(ytd.get(key, x), x) if key != "buybackCashYtd" else max(ytd.get(key, x), x)
             continue
-        if ln in REV and len(dims) == 1:
-            ax, mem = next(iter(dims.items()))
+        if ln in REV and dims:
+            d1 = dict(dims)
+            if len(d1) == 2 and "StatementBusinessSegmentsAxis" in d1 and str(d1.get("ConsolidationItemsAxis") or "").split(":")[-1] in SEG_CONSOLIDATION:
+                d1.pop("ConsolidationItemsAxis")         # z289: the segment, tagged with 'operating segments' (ASU 2023-07)
+            if len(d1) != 1:
+                continue
+            ax, mem = next(iter(d1.items()))
             kind = SPLIT_AXES.get(ax)
             if not kind:
                 continue
-            row = split.setdefault(kind, {}).setdefault(mem, {"label": _member_label(mem)})
+            row = split.setdefault(kind, {}).setdefault(mem, {"label": _member_label(mem, labels)})
             if is_main(c):
                 row.setdefault("value", x)
             elif is_prior(c):
@@ -886,12 +994,12 @@ def parse_instance(xml_bytes, excerpt=700):
             if rev:
                 r["share"] = round(r["value"] / rev * 100, 2)
         if lst:
-            sp[kind] = sorted(lst, key=lambda r: -r["value"])[:12]
+            sp[kind] = _nest(sorted(lst, key=lambda r: -r["value"])[:12])
     pl = []
     for who, p in plans.items():
         if not p.get("name") and who == "_":
             continue
-        p.setdefault("name", _member_label(who))
+        p.setdefault("name", _member_label(who, labels))
         p["action"] = "terminated" if p.get("terminated") or any("Terminated" in f for f in p.get("flags") or []) else "adopted"
         p["rule"] = "non-Rule 10b5-1" if any(f.startswith("nonRule") for f in p.get("flags") or []) else "Rule 10b5-1"
         p.pop("flags", None)
@@ -904,7 +1012,8 @@ def parse_instance(xml_bytes, excerpt=700):
     return {"form": form, "period": period, "fy": dei.get("DocumentFiscalYearFocus"), "fp": dei.get("DocumentFiscalPeriodFocus"),
             "company": dei.get("EntityRegistrantName"), "shares": shares, "quarter": quarter, "prior": prior, "balance": bal,
             "split": sp, "concentration": sorted(uniq.values(), key=lambda c: -c["pct"])[:12],
-            "plans": sorted(pl, key=lambda p: p.get("adopted") or p.get("terminated") or "")[:30], "text": text}
+            "plans": sorted(pl, key=lambda p: p.get("adopted") or p.get("terminated") or "")[:30], "text": text,
+            "schema": schema_ref(xml_bytes), "labels": bool(labels)}
 
 
 # ------------------------------------------------------------------------------------------- leadership timeline

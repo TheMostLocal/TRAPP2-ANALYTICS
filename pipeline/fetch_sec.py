@@ -59,6 +59,12 @@
 #         CEO also Chair or not, and a lead independent director - each sentence kept as the reason. Each filing read
 #         once (doc.proxyAcc), again when the reader's version moves (sm.PROXY_VER); SEC_PROXY_DOCS a run (250). A
 #         special meeting's proxy (a merger, a plan) says nothing of the board: then the one before it is read.
+#  z288 - the newest 10-K's text (within ~15 months; sec_more.customers_10k / business_profile -> doc.k10): the customers
+#         it names with their share of revenue (or of receivables / purchases / backlog) as filed - the XBRL concentration
+#         members are anonymised ('Customer A'), the names are in the wording - groups of unnamed ones ('our ten largest
+#         customers: 38 %'), the U.S. government as a customer, and Item 1's opening (what the company says it is). Each
+#         filing read once (doc.k10Acc), again when the reader's version moves (sm.K10_VER); SEC_K10_DOCS a run (120).
+#         pipeline/web_build.py maps the names to tickers ('supplies' edges, confidence 'filing').
 #  z220 - THE STATEMENTS AS FILED (pipeline/sec_statements.py; owner 12-17 "I really need the financials to load, all of
 #         them"): every facts read also builds the full income statement, balance sheet and cash flow - annual and
 #         quarterly, in the app's field names, each number's concept or formula kept - -> data/fin/<T>.json (written
@@ -107,6 +113,7 @@ K502_PAY_DOCS = int(os.environ.get("SEC_K502_PAY_DOCS", "300"))        # z277: 5
 K502_PAY_DAYS = 730                  # z277: ... the last 24 months of them (what the management score reads)
 PERIODIC_DOCS = int(os.environ.get("SEC_PERIODIC_DOCS", "80"))         # z219: 10-Q / 10-K XBRL instances read per run
 PROXY_DOCS = int(os.environ.get("SEC_PROXY_DOCS", "250"))             # z285: proxies (DEF 14A) read per run - the board
+K10_DOCS = int(os.environ.get("SEC_K10_DOCS", "120"))                 # z288: 10-K documents read per run - customers, Item 1
 
 ITEMS = {"1.01": "material agreement", "1.02": "agreement terminated", "1.03": "bankruptcy / receivership", "1.04": "mine safety",
          "1.05": "cybersecurity incident", "2.01": "acquisition / disposition completed", "2.02": "results of operations",
@@ -829,10 +836,12 @@ def k502_list(sub, today, days=K502_DAYS):
 def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=None, decided=None):
     """z219: Form 144s, 8-K 5.02s and the newest 10-Q / 10-K for one company, each filing read once; then its
     leadership timeline. budget: {"f144", "k502", "periodic"} counters, decremented (+ "k502pay" z277, "proxy" z285 - the
-    newest DEF 14A's board). -> True when anything new was read."""
+    newest DEF 14A's board, "k10" z288 - the newest 10-K's customers and Item 1). -> True when anything new was read."""
     fetch = fetch or (lambda u: get(u, raw=True))
     arch = f"https://www.sec.gov/Archives/edgar/data/{c}"
     new = False
+    if sub.get("name") and doc.get("secName") != sub["name"]:
+        doc["secName"] = sub["name"]                                # z288: the SEC's name - the web maps 10-K customer names with it
     # Form 144 - planned sales
     seen = dict(doc.get("f144Seen") or {})
     rows = [x for x in doc.get("form144") or [] if (x.get("filed") or "") >= (today - timedelta(days=F144_DAYS)).isoformat()]
@@ -951,6 +960,27 @@ def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=No
         if rec:
             doc["proxy"], doc["proxyAcc"] = rec, px[0][1]
             new = True
+    # z288: the newest 10-K - the customers it names and their share of revenue as filed, groups of unnamed ones, and
+    # Item 1's opening; each filing read once, again when the reader's version moves
+    kx = sm.k10_list(sub, today)
+    if kx and budget.get("k10", 0) > 0 and (kx[0][1] != doc.get("k10Acc")
+                                            or ((doc.get("k10") or {}).get("ver") or 0) < sm.K10_VER):
+        fd, acc, kdoc, rd = kx[0]
+        budget["k10"] -= 1
+        url = f"{arch}/{acc.replace('-', '')}/{kdoc.split('/')[-1]}"
+        r = {"acc": acc, "filed": fd, "period": rd or None, "doc": kdoc, "url": url, "ver": sm.K10_VER}
+        own = list((entity or {}).get("names") or []) + list((entity or {}).get("former") or [])
+        try:
+            txt = sm.html_text(fetch(url))
+            cu = sm.customers_10k(txt, company=company, names=own)
+            r["customers"], r["groups"] = cu["customers"], cu["groups"]
+            r["profile"] = sm.business_profile(txt, company=company, names=own)
+            r["chars"] = len(txt)
+        except Exception as e:
+            log(f"{t}: 10-K {acc} {type(e).__name__}")
+            r["err"] = type(e).__name__                             # read once: an unreadable 10-K waits for the next one
+        doc["k10"], doc["k10Acc"] = r, acc
+        new = True
     # Form 4 people seen over time (insiderTx keeps 120 days; who holds a title needs longer)
     f4p = dict(doc.get("f4People") or {})
     for x in doc.get("insiderTx") or []:
@@ -1111,7 +1141,8 @@ def main():
     f4_budget, facts_budget = FORM4_DOCS, FACTS_PER_RUN
     more = {"f144": F144_DOCS, "k502": K502_DOCS, "periodic": PERIODIC_DOCS,          # z219
             "k502pay": K502_PAY_DOCS,                                                  # z277: the pay re-read
-            "proxy": PROXY_DOCS}                                                       # z285: the board (DEF 14A)
+            "proxy": PROXY_DOCS,                                                       # z285: the board (DEF 14A)
+            "k10": K10_DOCS}                                                           # z288: the 10-K's customers, Item 1
     more_new = 0
     fin_written = 0                                                                    # z220
     mass13 = []                                                              # z199: mass filers (institutions)
@@ -1280,6 +1311,10 @@ def main():
         f"{sum(1 for d in old.values() if ((d.get('proxy') or {}).get('board') or {}).get('chair') == 'combined')}, wording not recognised "
         f"{sum(1 for d in old.values() if (d.get('proxy') or {}).get('board') and not d['proxy']['board'].get('read'))}, unreadable "
         f"{sum(1 for d in old.values() if (d.get('proxy') or {}).get('err'))})"
+        f" · z288: 10-Ks read {K10_DOCS - more['k10']}, on file {sum(1 for d in old.values() if d.get('k10') and not d['k10'].get('err'))} "
+        f"(naming customers {sum(1 for d in old.values() if (d.get('k10') or {}).get('customers'))}, unnamed groups only "
+        f"{sum(1 for d in old.values() if (d.get('k10') or {}).get('groups') and not d['k10'].get('customers'))}, Item 1 profile "
+        f"{sum(1 for d in old.values() if (d.get('k10') or {}).get('profile'))}, unreadable {sum(1 for d in old.values() if (d.get('k10') or {}).get('err'))})"
         f" · 13F-HR read {read_f13n} of {len(f13pend)} ({', '.join(t for t in sorted(f13pend) if (old.get(t) or {}).get('f13', {}).get('holdings'))[:200] or 'none with a corporate-size table'})")
     return 0
 

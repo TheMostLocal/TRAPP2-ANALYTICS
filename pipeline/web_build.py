@@ -30,6 +30,14 @@
 #         (or attach their 13F figures to the edge that already links the pair).
 #  z200 - one holder summary per company (GOOG / GOOGL: the chosen ticker carries `own`); chains.json carries the config's
 #         revised chains (`rev`: dead / renamed tickers fixed) and 8 more subsector chains - the app swaps them in at load.
+#  z288 - WHO BUYS FROM WHOM, FROM THE 10-K: data/sec/<T>.json carries the newest 10-K's named customers with their share
+#         of revenue as filed (fetch_sec / sec_more.customers_10k). A name that maps to a company in the books (its legal,
+#         former or SEC name, or config/company_aliases.json - exact names only, one company per name) becomes a
+#         'supplies' edge with confidence 'filing' (supplier -> customer; ~$ = the share x the supplier's revenue), or
+#         confirms the curated edge it duplicates. A share of purchases names a supplier (the edge runs the other way).
+#         Nodes carry `customers` / `suppliers` (as filed, mapped or not), `customerGroups` ('our ten largest customers:
+#         38 %'), `customerOf` / `supplierOf` (other 10-Ks naming it) and `profile10k` (Item 1's opening); Item 1's
+#         opening also goes to data/web/about/<shard>.json for the app's description box (rewritten only on change).
 #  Env: WEB_OFFLINE=1 (no raw fetches) · WEB_NOW=YYYY-MM-DD (tests)
 # ============================================================
 try:                                   # z211: TRAPP2-1 (disabled on GitHub since 11-24) from the local runner's mirror
@@ -44,6 +52,9 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sec_more as _sm                 # noqa: E402  z288: name_core - one company name, one key
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 CFG = ROOT / "config"
@@ -52,7 +63,7 @@ OWNER = os.environ.get("GITHUB_REPOSITORY_OWNER") or "TheMostLocal"
 RAW = f"https://raw.githubusercontent.com/{OWNER}"
 BOOKS = ("TRAPP2", "TRAPP2-1", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4")
 STAGES = (("upstream", "up"), ("midstream", "mid"), ("downstream", "down"))
-BUILD = "z200"
+BUILD = "z288"
 
 
 def _get_json(url, timeout=60):
@@ -286,8 +297,9 @@ PASSIVE_TYPES = {"IA", "HC", "BK", "BD", "IC", "IV", "EP", "SA", "FI", "CP"}
 def sec_owners(sec_dir, today=None):
     """z199: one pass over the SEC docs - each company's 5 %+ holders and the 5 %+ stakes it holds in others (Schedule
     13D / 13G), its corporate 13F holdings, its SEC profile, CIK, and shares (the latest diluted count, for an
-    approximate % of a 13F stake). -> {"holders", "stakes", "f13", "profiles", "ciks", "shares"} keyed by ticker"""
-    out = {k: {} for k in ("holders", "stakes", "f13", "profiles", "ciks", "shares")}
+    approximate % of a 13F stake), z288: its newest 10-K's customers / Item 1 (k10) and SEC name.
+    -> {"holders", "stakes", "f13", "profiles", "ciks", "shares", "k10", "secNames"} keyed by ticker"""
+    out = {k: {} for k in ("holders", "stakes", "f13", "profiles", "ciks", "shares", "k10", "secNames")}
     today = today or date.today()
     sec_dir = Path(sec_dir)
     for p in sorted(sec_dir.glob("*.json")) if sec_dir.exists() else []:
@@ -310,6 +322,11 @@ def sec_owners(sec_dir, today=None):
                 out[k][t] = j[src]
         if (j.get("f13") or {}).get("holdings"):
             out["f13"][t] = j["f13"]
+        k = j.get("k10") or {}
+        if k.get("customers") or k.get("groups") or k.get("profile"):    # z288
+            out["k10"][t] = k
+        if j.get("secName"):
+            out["secNames"][t] = j["secName"]
         ds = ((j.get("facts") or {}).get("dilutedShares") or {})
         pts = [x for x in (ds.get("quarterly") or []) + (ds.get("annual") or []) if x.get("val") and x.get("end")]
         if pts:
@@ -451,6 +468,167 @@ def f13_edges(f13, cusip_by, ciks, books, edges, curated=(), shares=None):
     return out, attached
 
 
+def name_index(books, ents, profiles, sec_names, aliases, pick=None, prefer=None):
+    """z288: {name core: ticker} for every company the web can map a 10-K's customer to - the books' names (funds left
+    out), the curated entities, the SEC's current and former names, config/company_aliases.json. A core two companies
+    answer to maps to None: never guessed - unless one of them carries it as its name today and the others only as a
+    former name ('Alcoa Inc.' was Howmet's name; 'Alcoa' today is Alcoa Corporation). The same company listed twice
+    under the same name (TM / 7203.T, BF-A / BF-B after `pick`, the home and the US listing) is one company: `prefer`
+    picks the ticker (the curated web's, one with a CIK, the first book's, then A-Z)."""
+    pick = pick or (lambda t: t)
+    prefer = prefer or (lambda ts: sorted(ts)[0])
+    seen, now = {}, {}
+
+    def add(t, nm, current=True):
+        c = _sm.name_core(nm)
+        if len(c) >= 2 and t:
+            seen.setdefault(c, set()).add(pick(t))
+            if current:
+                now.setdefault(c, set()).add(pick(t))
+    for t, b in books.items():
+        if not b.get("isEtf"):
+            add(t, b.get("name"))
+    for t, e in (ents or {}).items():
+        add(t, e.get("name"))
+    for t, pf in (profiles or {}).items():
+        for f in pf.get("formerNames") or []:
+            add(t, (f or {}).get("name"), current=False)
+    for t, n in (sec_names or {}).items():
+        add(t, n)
+    full = lambda t: " ".join(str((books.get(t) or (ents or {}).get(t) or {}).get("name") or "").lower().split())   # noqa: E731
+    idx = {}
+    for c, ts in seen.items():
+        cur = now.get(c) or set()
+        if len(ts) == 1:
+            idx[c] = next(iter(ts))
+        elif len(cur) == 1:
+            idx[c] = next(iter(cur))                               # 'Alcoa': Alcoa Corp's name today, Howmet's former one
+        elif all(full(t) and full(t) == full(next(iter(ts))) for t in ts):
+            idx[c] = prefer(ts)                                    # one company, two listings
+        else:
+            idx[c] = None
+    for nm, t in (aliases or {}).items():
+        c = _sm.name_core(nm)
+        if t is None or t in books or t in (ents or {}):
+            idx[c] = pick(t) if t else None
+    return idx
+
+
+def _share_text(c, whose):
+    """'27 % of The Clorox Company's net sales' / 'more than 10 % of Skyworks' revenue' / 'with B, C: substantially all of
+    AbbVie's sales' - the share as filed, of whose figure."""
+    of = {"sales": "net sales", "revenues": "revenue"}.get(c.get("of"), c.get("of") or "revenue")
+    pos = f"{whose}'" if str(whose).endswith("s") else f"{whose}'s"
+    w = f" (with {', '.join(c.get('with'))})" if c.get("with") else ""
+    if c.get("pct") is not None:
+        return f"{c['pct']:g} % of {pos} {of}"
+    if c.get("together") is not None:
+        return f"{c['together']:g} % of {pos} {of} together{w}"
+    if c.get("all"):
+        return f"substantially all of {pos} {of}{w}"
+    if c.get("atLeast"):
+        return f"more than 10 % of {pos} {of}{w}"
+    return f"a share of {pos} {of}{w}"
+
+
+def customer_edges(k10, idx, books, edges, facts, pick=None):
+    """z288: the customers (and suppliers) a company's newest 10-K names -> 'supplies' edges with confidence 'filing':
+    supplier -> customer, the share as filed (pctOfRevenue for a share of the supplier's revenue; ~$ from its current
+    revenue), the 10-K sentence as the event. A pair the web already links with a 'supplies' edge gets the filing as an
+    event instead of a second edge. Names without a cue (the sentence never says customer / sales to / supplier and the
+    name has no Inc. / Corp.) are listed, not linked - drugs and brands get past the reader that way. -> (new edges,
+    confirmed, per-ticker lists {customers, suppliers, customerGroups, customerOf, supplierOf, k10})"""
+    pick = pick or (lambda t: t)
+    have = {(e["from"], e["to"]): e for e in edges if e.get("type") == "supplies"}
+    out, confirmed, lists, made = [], 0, {}, {}
+    for t, k in sorted((k10 or {}).items()):
+        me = pick(t)
+        L = lists.setdefault(t, {})
+        L["k10"] = {x: k.get(x) for x in ("acc", "filed", "period", "url") if k.get(x)}
+        if k.get("profile"):
+            L["profile10k"] = k["profile"]
+        if k.get("groups"):
+            L["customerGroups"] = [{"pct": g.get("pct"), "of": g.get("of"), "kind": g.get("kind"), "who": g.get("who")} for g in k["groups"]]
+        for c in k.get("customers") or []:
+            o = idx.get(_sm.name_core(c.get("name")))
+            o = pick(o) if o else None
+            if o == me:
+                o = None
+            row = {"name": c.get("name"), "t": o, "pct": c.get("pct"), "together": c.get("together"), "all": c.get("all") or None,
+                   "atLeast": c.get("atLeast") or None, "of": c.get("of"), "kind": c.get("kind")}
+            row = {a: b for a, b in row.items() if b is not None}
+            sup = c.get("kind") == "supplier"
+            L.setdefault("suppliers" if sup else "customers", []).append(row)
+            if not o or not c.get("cue", True):
+                continue
+            a, b = (o, me) if sup else (me, o)                     # supplier, customer
+            rev = (facts.get(a) or {}).get("rev")
+            pct = c.get("pct") if c.get("kind") == "revenue" and not sup else None
+            ev = {"date": k.get("filed"), "text": f"10-K ({k.get('period') or k.get('filed')}): " + (c.get("text") or "")[:300],
+                  "src": "SEC", "acc": k.get("acc"), "url": k.get("url"), "confidence": "filing"}
+            back = {"t": t, "pct": c.get("pct"), "together": c.get("together"), "of": c.get("of"), "filed": k.get("filed")}
+            back = {x: y for x, y in back.items() if y is not None}
+            lists.setdefault(o, {}).setdefault("supplierOf" if sup else "customerOf", []).append(back)
+            cur = have.get((a, b))
+            if cur is not None:
+                if not any(x.get("acc") == k.get("acc") for x in cur.get("events") or []):
+                    cur.setdefault("events", []).append(ev)
+                if pct is not None:
+                    cur["pctOfRevenue"] = pct
+                confirmed += 1
+                continue
+            eid = f"K10-{a}-{b}"
+            if eid in made:                                       # both 10-Ks name the pair: one edge, both sentences
+                e = made[eid]
+                if not any(x.get("acc") == k.get("acc") for x in e["events"]):
+                    e["events"].append(ev)
+                if pct is not None and e.get("pctOfRevenue") is None:
+                    e["pctOfRevenue"], e["amountUSD"] = pct, (round(pct / 100 * rev) if rev else None)
+                continue
+            na, nb = (books.get(a) or {}).get("name") or a, (books.get(b) or {}).get("name") or b
+            e = {"id": eid, "type": "supplies", "from": a, "to": b, "confidence": "filing", "src10k": t,
+                 "label": f"{na} {'supplies' if sup else 'sells to'} {nb}: {_share_text(c, nb if sup else na)} (10-K)",
+                 "events": [ev], "kind10k": c.get("kind")}
+            if pct is not None:
+                e["pctOfRevenue"] = pct
+                if rev:
+                    e["amountUSD"] = round(pct / 100 * rev)
+                    e["amountNote"] = "≈ share of revenue × the supplier's current annual revenue"
+            elif c.get("pct") is not None:
+                e["pctOf"] = [c["pct"], c.get("of")]
+            made[eid] = e
+            out.append(e)
+    for t, L in lists.items():
+        for key in ("customerOf", "supplierOf"):
+            if L.get(key):
+                L[key] = sorted(L[key], key=lambda x: -(x.get("pct") or x.get("together") or 0))[:12]
+    return out, confirmed, lists
+
+
+def shard_of(t):
+    """'AAPL' -> 'a', '7203.T' -> '7', '^GSPC' -> '_' (the management score's shards, the same rule)."""
+    c = str(t or "_")[:1].lower()
+    return c if c.isascii() and c.isalnum() else "_"
+
+
+def write_about(about, asof, out_dir):
+    """z288: data/web/about/<shard>.json - {asOf, build, about: {T: {p: Item 1's opening, f: filed, per: period, u: the
+    10-K}}}; a shard is rewritten only when a profile in it changed (no daily churn). -> shards written"""
+    d = Path(out_dir) / "about"
+    d.mkdir(parents=True, exist_ok=True)
+    n = 0
+    for sh, rows in sorted(about.items()):
+        p = d / f"{sh}.json"
+        try:
+            if (json.loads(p.read_text()) or {}).get("about") == rows:
+                continue
+        except Exception:
+            pass
+        p.write_text(json.dumps({"asOf": asof, "build": BUILD, "about": rows}, separators=(",", ":"), ensure_ascii=False))
+        n += 1
+    return n
+
+
 def backlog_view(edges, facts):
     """z198 - for each company that tracked buyers have committed to: the commitments in our web vs the backlog it
     reports (RPO), and vs a year's revenue. A commitment from a buyer that is itself funded by this company (or by its
@@ -528,6 +706,14 @@ def build(today=None, books=None, sec_dir=None, universe=None, ratings=None):
     f13e, f13_att = f13_edges(so["f13"], cus, ciks, books, edges, curated_names, so["shares"])
     edges += f13e
     one_class = _pick_by_cik(ciks, curated_names, set(books))         # z200: GOOG / GOOGL - one carries the holder summary
+    # z288: who buys from whom, named in the 10-Ks
+    pick = lambda t: one_class.get(ciks.get(t), t) if ciks.get(t) else t       # noqa: E731
+    border = {b: i for i, b in enumerate(BOOKS)}
+    prefer = lambda ts: sorted(ts, key=lambda t: (t not in curated_names, t not in ciks, border.get((books.get(t) or {}).get("book"), 9), t))[0]   # noqa: E731
+    nidx = name_index(books, rel.get("entities") or {}, profiles, so["secNames"],
+                      (_read(CFG / "company_aliases.json", {}) or {}).get("aliases") or {}, pick, prefer)
+    k10e, k10_conf, k10_lists = customer_edges(so["k10"], nidx, books, edges, facts, pick)
+    edges += k10e
     loops = find_loops(edges)
     circ = circularity(edges, loops, facts)
     backlog = backlog_view(edges, facts)
@@ -588,6 +774,8 @@ def build(today=None, books=None, sec_dir=None, universe=None, ratings=None):
         f3 = so["f13"].get(t)
         if f3:
             n["f13"] = {"period": f3.get("period"), "n": f3.get("n"), "total": f3.get("total")}
+        for key, val in (k10_lists.get(t) or {}).items():         # z288: customers / suppliers / groups / named by / Item 1
+            n[key] = val
         up = [e for e in ipos if e["ticker"] == t]
         if up:
             n["ipo"] = up
@@ -605,8 +793,18 @@ def build(today=None, books=None, sec_dir=None, universe=None, ratings=None):
              "moneyEdges": len(edges), "filingEdges": len(f_edges), "filingConfirmed": f_confirmed,
              "withHolders": len(holders), "withStakes": len(stakes), "withSic": sum(1 for t in nodes if nodes[t].get("sic")),
              "f13Filers": len(so["f13"]), "f13Edges": len(f13e), "f13Attached": f13_att, "cusipsMapped": len(cus),
+             "k10Read": len(so["k10"]), "k10NamingCustomers": sum(1 for k in so["k10"].values() if k.get("customers")),
+             "customerNames": sum(len(k.get("customers") or []) for k in so["k10"].values()),
+             "customerNamesMapped": sum(1 for L in k10_lists.values() for c in (L.get("customers") or []) + (L.get("suppliers") or []) if c.get("t")),
+             "customerEdges": len(k10e), "customerConfirmed": k10_conf,
              "loops": len(loops), "chainNamesNotInBooks": missing}
+    about = {}                                                       # z288: Item 1's opening per company, sharded for the app
+    for t, k in so["k10"].items():
+        if k.get("profile"):
+            about.setdefault(shard_of(t), {})[t] = {x: y for x, y in (("p", k["profile"]), ("f", k.get("filed")), ("per", k.get("period")),
+                                                                      ("u", k.get("url"))) if y}
     return {"nodes": {"asOf": asof, "build": BUILD, "stats": stats, "nodes": nodes},
+            "about": about,
             "money": money,
             "chains": {"asOf": asof, "build": BUILD, "note": chains_doc.get("note"), "chains": chains},
             "ipo": {"asOf": asof, "build": BUILD, "note": ipo_cfg.get("note"), "events": ipos, "ipos": ipo_cfg.get("ipos") or {}},
@@ -621,12 +819,16 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for name in ("nodes", "money", "chains", "ipo"):
         (OUT / f"{name}.json").write_text(json.dumps(out[name], separators=(",", ":"), default=str))
+    n_about = write_about(out["about"], out["nodes"]["asOf"], OUT)                 # z288
     s = out["stats"]
+    print(f"about (10-K Item 1): {sum(len(v) for v in out['about'].values())} companies in {len(out['about'])} shards, {n_about} rewritten")
     print(f"business web {today}: {s['tickers']} tickers ({s['inBooks']} in the books) · {s['withChains']} placed in {s['chains']} chains "
           f"({s['subsectorChains']} subsector) · {s['withFacts']} with SEC facts · {s['withIndexWeight']} with index weights · "
           f"{s['moneyEdges']} money edges ({s['filingEdges']} from 13D / 13G filings, {s['filingConfirmed']} curated confirmed by one; "
           f"{s['withHolders']} companies with 5 %+ holders on file; {s['f13Edges']} from {s['f13Filers']} corporate 13Fs, "
-          f"{s['f13Attached']} attached; {s['cusipsMapped']} CUSIPs mapped), {s['loops']} loops")
+          f"{s['f13Attached']} attached; {s['cusipsMapped']} CUSIPs mapped; {s['customerEdges']} from 10-K customers - "
+          f"{s['customerNamesMapped']} of {s['customerNames']} names mapped in {s['k10NamingCustomers']} 10-Ks naming any, "
+          f"{s['customerConfirmed']} curated confirmed), {s['loops']} loops")
     for L in out["money"]["loops"]:
         print("  loop:", " -> ".join(L["path"]), L["edges"])
     if s["chainNamesNotInBooks"]:

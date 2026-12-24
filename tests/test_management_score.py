@@ -338,10 +338,10 @@ check("z280 a new officer's one-time grant is not retention money (JACK 2025-02-
 # z285: the board (the newest DEF 14A) - capped -6; a controlled company -3 (its share shown, not scored again); under
 # half independent -4, under two thirds -2; the CEO also Chair with no lead independent director -2; the rest shown at 0
 def board(**kw):
-    b = {"ver": 1, "chars": 90000, "independent": None, "controlled": None, "controlledText": None, "chair": None, "chairText": None,
+    b = {"ver": sm.PROXY_VER, "chars": 90000, "independent": None, "controlled": None, "controlledText": None, "chair": None, "chairText": None,
          "lead": None, "leadText": None, "read": True}
     b.update(kw)
-    return {"acc": "0000000077-26-000020", "filed": "2026-04-20", "doc": "def14a.htm", "ver": 1, "board": b}
+    return {"acc": "0000000077-26-000020", "filed": "2026-04-20", "doc": "def14a.htm", "ver": sm.PROXY_VER, "board": b}   # z292: today's reader
 
 
 def ind(n, of, how="count", text="Our board is comprised of seven directors of which four are independent."):
@@ -387,8 +387,26 @@ check("z285 an unreadable proxy: in the window, not scored", bpts(r) == [] and r
 import gzip as _gz  # noqa: E402
 with _gz.open(next((Path(__file__).resolve().parent / "fixtures" / "def14a").glob("immix-2022_*.txt.gz")), "rt", encoding="utf-8") as _f:
     _bd = sm.proxy_board(_f.read(), company="IMMIX")
-r = ms.score_company(rec(proxy={"acc": "0001493152-22-010781", "filed": "2026-04-20", "doc": "formdef14a.htm", "ver": 1, "board": _bd}), TODAY)
+r = ms.score_company(rec(proxy={"acc": "0001493152-22-010781", "filed": "2026-04-20", "doc": "formdef14a.htm", "ver": sm.PROXY_VER, "board": _bd}), TODAY)
 check("z285 Immix's real proxy: -2 and -2", bpts(r) == [-2, -2] and r["score"] == 56
       and any("4 of 7 directors independent - under two thirds" in x["text"] for x in r["reasons"]), r["reasons"])
+
+# z292 (live check #938): a proxy read by z285's reader (ver 1) keeps only its controlled-company finding until read again
+o = board(independent=ind(1, 4, text="… because all but one of our directors are independent …"), chair="executive", chairText="our Executive Chairman")
+o["ver"] = o["board"]["ver"] = 1
+r = ms.score_company(rec(proxy=o), TODAY)
+check("z292 an older reader's count / Chair aren't scored (BLNK's 'all but one' read as 1 of 4)", bpts(r) == [0] and r["score"] == 60
+      and "read again by the z292 board reader" in [x for x in r["reasons"] if x["kind"] == "board"][0]["text"], r["reasons"])
+o = board(independent=ind(4, 7), controlled=True, controlledText="Controlled Company Status The Founder Member currently controls more than 50% of "
+          "our combined voting power", chair="executive", chairText="From November 2013 until July 2017, Mr. Viola served as our Executive Chairman")
+o["ver"] = o["board"]["ver"] = 1
+r = ms.score_company(rec(proxy=o), TODAY)
+check("z292 ... its controlled-company finding stands (VIRT -3, not -5)", bpts(r) == [-3, 0] and r["score"] == 57
+      and "the controlled-company finding above stands" in r["reasons"][-1]["text"], r["reasons"])
+CPRI_DEF = ("The Reddien Employment Agreement defines \u201cCause\u201d as the occurrence of any of the following events: (i) Mr. Reddien\u2019s "
+            "gross negligence, willful misconduct or dishonesty in performing his duties under the Reddien Employment Agreement; (ii) Mr.")
+r = ms.score_company(rec(k502Pay=[dict(pp("conduct", CPRI_DEF), v=2)]), TODAY)
+check("z292 an agreement's definition of 'Cause' is not conduct (CPRI 2026-02-24, -20)", r["score"] == 60
+      and not any(x["kind"] == "conduct" for x in r["reasons"]), r["reasons"])
 
 print(f"{ok} passed")

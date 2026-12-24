@@ -72,6 +72,12 @@
 #         (60). SEC_PERIODIC_DOCS 80 -> 150 (631 of 2,266 companies had one on 12-23). A run's hot companies go in a fair
 #         order - the Business Web's names first, then the one whose reads are oldest (doc.moreAt) - not by ticker, which
 #         left late-alphabet companies (NVDA) without a 10-Q read while A-M took each run's budget.
+#  z292 - live check #938 (the 12-24 07:05 ET run): the board reader misread some proxies (sec_more's z292 note) -
+#         PROXY_VER 2; the proxies read by z285 are read again from their own budget (SEC_PROXY_REREAD, 250) and their
+#         companies go first among the rest of a run, so the ~250 on file are read again in a run or two. The 25 10-Q /
+#         10-K label files not found (24 filed by Donnelley, 0001193125-: no <base>_lab.xml - its linkbases sit inside the
+#         schema, <base>.xsd): the labels are read from the schema then; a report read without labels is read once more
+#         (sm.LABELS_V, the z289 re-read budget).
 #  z220 - THE STATEMENTS AS FILED (pipeline/sec_statements.py; owner 12-17 "I really need the financials to load, all of
 #         them"): every facts read also builds the full income statement, balance sheet and cash flow - annual and
 #         quarterly, in the app's field names, each number's concept or formula kept - -> data/fin/<T>.json (written
@@ -121,6 +127,7 @@ K502_PAY_DAYS = 730                  # z277: ... the last 24 months of them (wha
 PERIODIC_DOCS = int(os.environ.get("SEC_PERIODIC_DOCS", "150"))        # z219: 10-Q / 10-K XBRL instances read per run (z289: 80 -> 150)
 PERIODIC_REREAD = int(os.environ.get("SEC_PERIODIC_REREAD", "60"))     # z289: the same filing read again for its labels / segments
 PROXY_DOCS = int(os.environ.get("SEC_PROXY_DOCS", "250"))             # z285: proxies (DEF 14A) read per run - the board
+PROXY_REREAD = int(os.environ.get("SEC_PROXY_REREAD", "250"))         # z292: proxies read by an older board reader, read again
 K10_DOCS = int(os.environ.get("SEC_K10_DOCS", "120"))                 # z288: 10-K documents read per run - customers, Item 1
 
 ITEMS = {"1.01": "material agreement", "1.02": "agreement terminated", "1.03": "bankruptcy / receivership", "1.04": "mine safety",
@@ -819,7 +826,11 @@ def run_order(tick, cik, hot, old, prio):
     longest unvisited first (secAt)."""
     first = sorted([t for t in tick if cik.get(t) in hot], key=lambda t: (t not in prio, (old.get(t) or {}).get("moreAt") or "", t))
     seen = set(first)
-    rest = sorted([t for t in tick if t not in seen], key=lambda t: ((old.get(t) or {}).get("secAt") or "", t))
+
+    def stale(t):                                                # z292: a proxy read by an older board reader
+        px = (old.get(t) or {}).get("proxy") or {}
+        return bool(px.get("acc")) and (px.get("ver") or 0) < sm.PROXY_VER
+    rest = sorted([t for t in tick if t not in seen], key=lambda t: (not stale(t), (old.get(t) or {}).get("secAt") or "", t))
     return first, rest
 
 
@@ -855,7 +866,8 @@ def k502_list(sub, today, days=K502_DAYS):
 def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=None, decided=None):
     """z219: Form 144s, 8-K 5.02s and the newest 10-Q / 10-K for one company, each filing read once; then its
     leadership timeline. budget: {"f144", "k502", "periodic"} counters, decremented (+ "k502pay" z277, "proxy" z285 - the
-    newest DEF 14A's board, "k10" z288 - the newest 10-K's customers and Item 1). -> True when anything new was read."""
+    newest DEF 14A's board, "k10" z288 - the newest 10-K's customers and Item 1, "proxyRe" z292 - a proxy read by an
+    older board reader read again). -> True when anything new was read."""
     fetch = fetch or (lambda u: get(u, raw=True))
     arch = f"https://www.sec.gov/Archives/edgar/data/{c}"
     new = False
@@ -942,7 +954,9 @@ def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=No
         fd, acc, pdoc, form, rd = per[0]
         cur = doc.get("periodic") or {}
         newf = acc != doc.get("periodicAcc")
-        stale = (not newf and cur.get("acc") == acc and not cur.get("err") and (cur.get("ver") or 1) < sm.PERIODIC_VER)
+        stale = (not newf and cur.get("acc") == acc and not cur.get("err")
+                 and ((cur.get("ver") or 1) < sm.PERIODIC_VER
+                      or (cur.get("labels") is False and not cur.get("reErr") and (cur.get("labelsV") or 1) < sm.LABELS_V)))   # z292
         key = "periodic" if newf else "periodicRe" if stale else None
         if key and budget.get(key, 0) > 0:
             budget[key] -= 1
@@ -951,40 +965,50 @@ def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=No
             if inst:
                 try:
                     raw_i = fetch(f"{folder}/{inst}")
-                    labels = None
-                    lab = sm.lab_name(sm.schema_ref(raw_i)) or sm.lab_name(re.sub(r"_htm\.xml$", ".xsd", inst))
+                    labels, lab_from = None, None
+                    xsd = sm.schema_ref(raw_i)
+                    xsd = xsd if xsd and "/" not in xsd and xsd.lower().endswith(".xsd") else re.sub(r"_htm\.xml$", ".xsd", inst)
+                    lab = sm.lab_name(xsd)
                     if lab:
                         try:
-                            labels = sm.lab_labels(fetch(f"{folder}/{lab}"))
-                        except Exception as e:                      # no label file: the member names, as before
-                            log(f"{t}: {form} {acc} labels {type(e).__name__}")
+                            labels, lab_from = sm.lab_labels(fetch(f"{folder}/{lab}")), "lab"
+                        except Exception as e:                      # z292: no _lab.xml - Donnelley's labels sit inside the schema
+                            try:
+                                labels = sm.lab_labels(fetch(f"{folder}/{xsd}")) or None
+                                lab_from = "xsd" if labels else None
+                                if not labels:
+                                    log(f"{t}: {form} {acc} labels {type(e).__name__} (none in {xsd} either)")
+                            except Exception as e2:                 # no labels anywhere: the member names, as before
+                                log(f"{t}: {form} {acc} labels {type(e).__name__} / schema {type(e2).__name__}")
                     d = sm.parse_instance(raw_i, labels=labels)
                     if newf and cur and cur.get("acc") != acc:
                         hist = [h for h in doc.get("periodicHist") or [] if h.get("acc") != cur.get("acc")]
                         hist.append({k: cur.get(k) for k in ("acc", "form", "period", "filed", "quarter")})
                         doc["periodicHist"] = hist[-8:]
                     doc["periodic"] = dict(d, acc=acc, filed=fd, formFiled=form, doc=pdoc, ver=sm.PERIODIC_VER,
-                                           url=f"{folder}/{pdoc.split('/')[-1]}")
+                                           url=f"{folder}/{pdoc.split('/')[-1]}", labelsFrom=lab_from, labelsV=sm.LABELS_V)
                     new = True
                 except Exception as e:
                     log(f"{t}: {form} {acc} instance {type(e).__name__}")
                     if newf:
                         doc["periodic"] = dict(cur, err=f"{acc}: {type(e).__name__}")
                     else:                                           # a failed re-read keeps what was read, not asked again
-                        doc["periodic"] = dict(cur, ver=sm.PERIODIC_VER, reErr=type(e).__name__)
+                        doc["periodic"] = dict(cur, ver=sm.PERIODIC_VER, reErr=type(e).__name__, labelsV=sm.LABELS_V)
             elif stale:
                 doc["periodic"] = dict(cur, ver=sm.PERIODIC_VER)    # nothing to read again
             doc["periodicAcc"] = acc
     # z285: the newest proxy (DEF 14A) - the board's independence, a controlled company, the Chair / CEO, the lead
     # independent director (sm.proxy_board); each filing read once, again when the reader's version moves
     px = sm.proxy_list(sub, today)
-    if px and budget.get("proxy", 0) > 0 and (px[0][1] != doc.get("proxyAcc")
-                                              or ((doc.get("proxy") or {}).get("ver") or 0) < sm.PROXY_VER):
+    pnew = bool(px) and px[0][1] != doc.get("proxyAcc")
+    pold = bool(px) and not pnew and ((doc.get("proxy") or {}).get("ver") or 0) < sm.PROXY_VER
+    pkey = "proxy" if pnew else "proxyRe" if pold and "proxyRe" in budget else "proxy" if pold else None   # z292: its own budget
+    if pkey and budget.get(pkey, 0) > 0:
         rec = None
         for fd, acc, pdoc in px[:2]:            # a special meeting's proxy says nothing of the board: then the one before it
-            if budget["proxy"] <= 0:
+            if budget[pkey] <= 0:
                 break
-            budget["proxy"] -= 1
+            budget[pkey] -= 1
             url = f"{arch}/{acc.replace('-', '')}/{pdoc.split('/')[-1]}"
             r = {"acc": acc, "filed": fd, "doc": pdoc, "url": url, "ver": sm.PROXY_VER}
             try:
@@ -1182,6 +1206,7 @@ def main():
             "periodicRe": PERIODIC_REREAD,                                             # z289: labels / segments re-read
             "k502pay": K502_PAY_DOCS,                                                  # z277: the pay re-read
             "proxy": PROXY_DOCS,                                                       # z285: the board (DEF 14A)
+            "proxyRe": PROXY_REREAD,                                                   # z292: read again by the z292 reader
             "k10": K10_DOCS}                                                           # z288: the 10-K's customers, Item 1
     more_new = 0
     fin_written = 0                                                                    # z220
@@ -1349,6 +1374,9 @@ def main():
         f" · z277: 5.02s re-read for pay {K502_PAY_DOCS - more['k502pay']}, pay sentences kept "
         f"{sum(len(d.get('k502Pay') or []) for d in old.values())} (clawbacks {sum(1 for d in old.values() for x in d.get('k502Pay') or [] if x.get('kind') in ('clawback', 'clawback_waived'))}), "
         f"5.02s still to re-read {sum(1 for d in old.values() for a, fd in (d.get('k502Seen') or {}).items() if fd >= (today - timedelta(days=K502_PAY_DAYS)).isoformat() and a not in (d.get('k502PaySeen') or {}))}"
+        f" · z292: proxies read again by the z292 reader {PROXY_REREAD - more['proxyRe']}, still on the z285 reader "
+        f"{sum(1 for d in old.values() if (d.get('proxy') or {}).get('acc') and ((d.get('proxy') or {}).get('ver') or 0) < sm.PROXY_VER)}"
+        f" · labels from the schema (no _lab.xml) {sum(1 for d in old.values() if (d.get('periodic') or {}).get('labelsFrom') == 'xsd')}"
         f" · z285: proxies read {PROXY_DOCS - more['proxy']}, on file {sum(1 for d in old.values() if (d.get('proxy') or {}).get('board'))} "
         f"(controlled {sum(1 for d in old.values() if ((d.get('proxy') or {}).get('board') or {}).get('controlled'))}, CEO also Chair "
         f"{sum(1 for d in old.values() if ((d.get('proxy') or {}).get('board') or {}).get('chair') == 'combined')}, wording not recognised "

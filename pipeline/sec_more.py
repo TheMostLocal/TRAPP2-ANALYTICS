@@ -550,7 +550,9 @@ _TERM_RX = re.compile(r"\b(?:if|unless|should|would|could|might|whether|may(?!\s
                       r"provided\s+that|to\s+the\s+extent|subject\s+to|in\s+accordance\s+with\s+the\s+terms|"
                       r"had\s+(?:[A-Z][\w.’']*\s+){0,3}been|terminable|indemni\w*|(?:obligated|required)\s+to\s+(?:re)?pay|"
                       r"repayment\s+agreement|qualifying\s+(?:termination|retirement)|non-extension|good\s+reason|"
-                      r"change\s+(?:in|of)\s+control|under\s+the\s+(?:[\w-]+\s+){0,3}(?:agreement|plan|letter|policy))", re.I)
+                      r"change\s+(?:in|of)\s+control|under\s+the\s+(?:[\w-]+\s+){0,3}(?:agreement|plan|letter|policy)|"
+                      r"defin(?:es|ed|ing|itions?)|[“\"](?:Cause|Good\s+Reason|Misconduct|Detrimental\s+Conduct)[”\"]|"
+                      r"the\s+occurrence\s+of\s+any\s+of\s+the\s+following)", re.I)   # z292: 'The … Agreement defines “Cause” as …' (CPRI)
 PAY_V = 2     # z280: the classifier's version - an entry kept by an older one is checked again (pay_entry_ok)
 _PAY_NOUN = (r"(?:compensation|bonus(?:es)?|incentive|awards?|equity|RSUs?|PSUs?|restricted\s+stock|stock\s+units?|options?|"
              r"salary|severance|payments?|payouts?|shares|stipend)")
@@ -687,9 +689,12 @@ def pay_entry_ok(p):
     """z280: is a kept pay sentence ({kind, sentence, v}) still what this reader says it is? An entry kept by an older
     classifier (no v, or v < PAY_V) is read again from its own sentence - z277's first run kept terms as conduct (SNOW,
     CPRI, AXS …) - so nothing has to be fetched again to correct it. (A pay cut's whole-filing check can't be redone
-    from one sentence; it is kept as read.)"""
+    from one sentence; it is kept as read.) z292: a conduct sentence is judged again by today's conduct_hit whatever
+    reader kept it (CPRI's 2026-02-24 8-K: 'The Reddien Employment Agreement defines “Cause” as …') - nothing fetched."""
     if not isinstance(p, dict) or not p.get("sentence") or not p.get("kind"):
         return False
+    if p["kind"] == "conduct" and CONDUCT_RX.search(p["sentence"]) and not conduct_hit(p["sentence"]):
+        return False                    # z292: judged again from its own sentence - 'defines “Cause” as … misconduct' is a term
     if (p.get("v") or 1) >= PAY_V:
         return True
     return p["kind"] in {x["kind"] for x in pay_502(p["sentence"], item=False)}
@@ -742,6 +747,7 @@ ARR = {"TrdArrIndName": "name", "TrdArrIndTitle": "title", "TrdArrAdoptionDate":
 # parts sit under their parent (NVIDIA's Compute + Networking = Data Center; Apple's iPhone + Mac + iPad + Wearables =
 # Product) instead of beside it. PERIODIC_VER 2: the splits on file are read again (fetch_sec, a budget of their own).
 PERIODIC_VER = 2
+LABELS_V = 2          # z292: a report read without labels (no _lab.xml - Donnelley's carry them inside the .xsd) is read once more
 SEG_CONSOLIDATION = {"OperatingSegmentsMember", "ReportableSegmentAggregationBeforeOtherOperatingSegmentMember"}
 COUNTRY = {"US": "United States", "CN": "China", "TW": "Taiwan", "JP": "Japan", "KR": "South Korea", "IN": "India",
            "DE": "Germany", "GB": "United Kingdom", "FR": "France", "CA": "Canada", "MX": "Mexico", "BR": "Brazil", "IE": "Ireland",
@@ -757,29 +763,32 @@ COUNTRY = {"US": "United States", "CN": "China", "TW": "Taiwan", "JP": "Japan", 
 def lab_labels(xml_bytes):
     """A filing's label file (<base>_lab.xml) -> {element local name: label}: the terse label first, then the standard
     one, then the verbose one; ' [Member]' / ' [Axis]' / ' [Domain]' dropped ('aapl_IPhoneMember' -> 'iPhone',
-    'country_US' -> 'U.S.')."""
+    'country_US' -> 'U.S.'). z292: also a schema (<base>.xsd) that carries its linkbases inside it - the label link is
+    read, the presentation / calculation / definition links beside it are not (each link's xlink labels are its own)."""
     root = ET.fromstring(xml_bytes)
     xl = "{http://www.w3.org/1999/xlink}"
-    locs, labs, arcs = {}, {}, []
-    for el in root.iter():
-        ln = _ln(el.tag)
-        if ln == "loc":
-            frag = (el.get(xl + "href") or "").split("#")[-1]
-            locs[el.get(xl + "label")] = frag.split("_", 1)[1] if "_" in frag else frag
-        elif ln == "label":
-            labs.setdefault(el.get(xl + "label"), []).append((el.get(xl + "role") or "", "".join(el.itertext()).strip()))
-        elif ln == "labelArc":
-            arcs.append((el.get(xl + "from"), el.get(xl + "to")))
+    links = [el for el in root.iter() if _ln(el.tag) == "labelLink"] or [root]
 
     def rank(role):
         return 0 if role.endswith("/terseLabel") else 1 if role.endswith("/role/label") else 2 if role.endswith("/verboseLabel") else 9
     best = {}
-    for fr, to in arcs:
-        name = locs.get(fr)
-        for role, text in labs.get(to, []) if name else []:
-            r = rank(role)
-            if r < 9 and text and (name not in best or r < best[name][0]):
-                best[name] = (r, text)
+    for link in links:
+        locs, labs, arcs = {}, {}, []
+        for el in link.iter():
+            ln = _ln(el.tag)
+            if ln == "loc":
+                frag = (el.get(xl + "href") or "").split("#")[-1]
+                locs[el.get(xl + "label")] = frag.split("_", 1)[1] if "_" in frag else frag
+            elif ln == "label":
+                labs.setdefault(el.get(xl + "label"), []).append((el.get(xl + "role") or "", "".join(el.itertext()).strip()))
+            elif ln == "labelArc":
+                arcs.append((el.get(xl + "from"), el.get(xl + "to")))
+        for fr, to in arcs:
+            name = locs.get(fr)
+            for role, text in labs.get(to, []) if name else []:
+                r = rank(role)
+                if r < 9 and text and (name not in best or r < best[name][0]):
+                    best[name] = (r, text)
     return {k: re.sub(r"\s*\[(?:Member|Axis|Domain|Line Items|Table|Abstract)\]\s*$", "", v[1]).strip() for k, v in best.items()}
 
 
@@ -1314,7 +1323,21 @@ def same_person_questions(people, same=None, apart=None):
 #   lead    "Susan A. Decker is the Board's lead independent director", 'have appointed a lead director'; 'the creation of a
 #           lead independent director position is not necessary at this time' is none.
 # Anything not recognised stays None and is shown as not read - never guessed, never scored.
-PROXY_VER = 1          # z285: the board reader's version - a proxy read by an older reader is read again
+# z292 (live check #938 on the 12-24 07:05 ET run, five proxies against EDGAR): 'all but one of our directors are
+# independent' was read as 1 of 4 (BLNK, -4), '57% of our independent Board members are diverse' as 57 % independent
+# (CLW, -2), '7/9 of the directors are independent' as 9 of 9 (ANET), 'With the exception of Mr. Gallagher, all Board
+# members are independent' and '… is independent under applicable Nasdaq rules, except for John C. Rademacher' as all
+# independent (AJG, OPCH, SLVM, TXNM), a biography's past ('From November 2013 until July 2017, Mr. Viola served as our
+# Executive Chairman', 'Mr. Haddad was our President and Chief Executive Officer and Chairman of our Board from May 2016
+# until October 2021') as today's Chair (VIRT -2, FPH, GIC, FBRT, COR, WDAY, ZVIA), a former, a hypothetical or another
+# company's lead director as this board's (FR, FSS, LYFT, GTY, GROV, AGM, FCPT, BLNK's fee table, AVTR's skills list).
+# Now: 'all but N', 'N/M', 'X% of our independent …' (a share OF the independents, not of the board), 'the Board will
+# have 8 members, 7 of whom are independent', an exception after a qualifier ('…, except …') or before the subject
+# ('With the exception of …, all Board members …'); a sentence in the past ('previously', 'served as', 'was our', 'from
+# … until …', 'prior to') is not today's structure unless it says so ('currently', 'has served', 'continues to serve');
+# 'We currently separate the roles of chairman … and CEO' is separate. PROXY_VER 2: proxies read by z285 are read again
+# (their own budget, SEC_PROXY_REREAD) and, until then, only their 'controlled company' finding is scored.
+PROXY_VER = 2          # z285: the board reader's version - a proxy read by an older reader is read again (z292: 2)
 PROXY_DAYS = 548       # z285: the newest DEF 14A within ~18 months (one annual meeting a year)
 
 _NW = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
@@ -1333,7 +1356,17 @@ _TITLE_W = set("chief executive officer president chair chairman chairwoman chai
 _CO_STOP = set("the first new american united general national international global china west east north south great royal "
                "bank trust capital group holdings pacific atlantic central southern northern western eastern".split())
 _HYPO = re.compile(r"\b(?:proposals?|proponents?|request(?:s|ed|ing)?|should|shall|would|could|whether|requir(?:e|es|ed|ing)|if|when|"
-                   r"whenever|might|may|future|wish(?:es)?|believes?\s+it\s+would)\b", re.I)
+                   r"whenever|might|may(?!\s+\d{1,2}\b)|future|wish(?:es)?|believes?\s+it\s+would|in\s+the\s+event|in\s+case|to\s+be\s+(?:appointed|designated))\b", re.I)
+# z292: a biography's past, and the words that say a sentence is about today
+_PAST_RX = re.compile(r"\b(?:previously|formerly|former|prior\s+to|having\s+served|had\s+served|(?<!has\s)(?<!have\s)served\s+as|"
+                      r"until\s+(?:his|her|their)\s+(?:passing|death|retirement|resignation|departure))\b", re.I)
+# a date range that ended: 'from May 2016 until October 2021', 'until September 30, 2024', 'through July 2022' - only a
+# year before this one (a term 'through the 2027 annual meeting' is the future)
+_DATED_RX = re.compile(r"\b(?:from\s+(?:\w+\s+)?(?:\d{1,2},\s+)?(?:19|20)\d\d\s+(?:until|to|through|thru)|until|through|thru)\s+"
+                       r"(?:the\s+)?(?:[A-Z][a-z]+\s+)?(?:\d{1,2},\s+)?((?:19|20)\d\d)\b")
+_PAST_END_RX = re.compile(r"\b(?:was|were|had\s+been)\s*$", re.I)
+_NOW_RX = re.compile(r"\b(?:currently|presently|now|continues?\s+to\s+serve|(?:has|have)\s+(?:served|been)|serves|is\s+(?:our|the|also)|"
+                     r"are\s+(?:our|the))\b", re.I)
 
 
 def _n(s):
@@ -1360,6 +1393,38 @@ def _sent(t, i, j, cap=340):
         k = max(0, (i - a) - cap // 3)
         s = ("…" if k else "") + s[k:k + cap].strip() + "…"
     return s
+
+
+def _sent_start(t, i):
+    """z292: where the sentence holding position i starts (the _sent rules)."""
+    a = 0
+    for m in _END.finditer(t, max(0, i - 700), i):
+        a = m.end()
+    return a
+
+
+def _past(t, i, j):
+    """z292: is the phrase at t[i:j] said of the past ('previously served as', 'was our …', '… from May 2016 until
+    October 2021', 'Chairman and CEO until September 30, 2024')? Not when the words right before it say today
+    ('currently serves as', 'has served as … since', 'continues to serve as', 'is our'), and not for another subject's
+    past in the same sentence ('Ursula Capital Partners served as a financial advisor to Michael Walrath, our Chief
+    Executive Officer and Chairman' - only the clause before the phrase counts) or 'Prior to serving as the Non-Executive
+    Chairman, …' (the role is today's)."""
+    a = _sent_start(t, i)
+    if _NOW_RX.search(t[max(a, i - 40):i + 8]):
+        return False
+    lo = max(a, i - 90)
+    k = max(t.rfind(",", lo, i), t.rfind(";", lo, i))
+    clause = t[k + 1:i] if k >= 0 else t[lo:i]
+    if re.search(r"\bprior\s+to\s+(?:(?:being|serving|becoming|his|her|their|appointment|election|as|the|our|a|an)\s+)*$", clause, re.I):
+        return False
+    if _PAST_RX.search(clause) or _PAST_END_RX.search(clause):
+        return True
+    year = date.today().year
+    if any(int(m.group(1)) < year for m in _DATED_RX.finditer(clause[-60:])):
+        return True
+    m = re.match(r"[^,;.]{0,25}?" + _DATED_RX.pattern, t[j:j + 120])      # a range attached to the role itself
+    return bool(m and int(m.group(1)) < year)
 
 
 def _people(s):
@@ -1402,12 +1467,15 @@ def _board_size(t):
                   r"is\s+composed|composed|comprises|is\s+made\s+up)\s+of\s+(" + _NUM + r")\s+(?:directors|members)\b", t)
     if m and 3 <= (_n(m.group(1)) or 0) <= 30:
         return _n(m.group(1)), "board", _sent(t, m.start(), m.end())
+    m = re.search(r"\b[Bb]oard(?:\s+of\s+[Dd]irectors)?\s+(?:will\s+have|currently\s+has|has|had)\s+(" + _NUM + r")\s+(?:directors|members)\b", t)
+    if m and 3 <= (_n(m.group(1)) or 0) <= 30:                                   # z292: 'the Board will have 8 members, 7 of whom …'
+        return _n(m.group(1)), "board", _sent(t, m.start(), m.end())
     m = re.search(r"\bfixed\s+the\s+(?:number|size)\s+of\s+(?:directors|the\s+Board)(?:\s+constituting\s+the\s+Board)?\s+at\s+(" + _NUM + r")\b", t)
     if m and 3 <= (_n(m.group(1)) or 0) <= 30:
         return _n(m.group(1)), "fixed", _sent(t, m.start(), m.end())
     if re.search(r"\bclassified\s+board|\bdivided\s+into\s+(?:three|two)\s+classes|\bstaggered\s+board|\bClass\s+I+\s+[Dd]irectors?\b", t):
         return None, None, None
-    m = re.search(r"\b(?:elect(?:ion\s+of)?\s+(?:the\s+|our\s+)?(" + _NUM + r")\s+(?:director\s+)?(?:nominees|directors)\b|(?:the|our)\s+("
+    m = re.search(r"\b(?:elect(?:ion\s+of)?\s+(?:each\s+of\s+)?(?:the\s+|our\s+)?(" + _NUM + r")\s+(?:director\s+)?(?:nominees|directors)\b|(?:the|our)\s+("
                   + _NUM + r")\s+director\s+nominees\b)", t, re.I)
     if m:
         v = _n(m.group(1) or m.group(2))
@@ -1428,6 +1496,11 @@ def _independence(t):
         (r"\b[Bb]oard(?:\s+of\s+[Dd]irectors)?\b(?:(?![Cc]ommittee)[^.]){0,40}?\b(?:consists|consisting|is\s+comprised|comprised|is\s+composed|"
          r"composed|comprises|is\s+made\s+up)\s+of\s+(" + _NUM + r")\s+(?:directors|members)\s*,?\s*(?:(?:of\s+which|of\s+whom)\s+(" + _NUM +
          r")|(" + _NUM + r")\s+of\s+(?:which|whom))\s+(?:are|is)\s+(not\s+)?independent", "board", (2, 1)),
+        (r"\b[Bb]oard(?:\s+of\s+[Dd]irectors)?\s+(?:will\s+have|currently\s+has|has|had)\s+(" + _NUM + r")\s+(?:directors|members)\s*,\s*"
+         r"(?:(?:of\s+which|of\s+whom)\s+(" + _NUM + r")|(" + _NUM + r")\s+of\s+(?:which|whom))\s+(?:are|is|will\s+be)\s+(not\s+)?independent",
+         "board", (2, 1)),                                                       # z292: CLW 2026
+        (r"(?<![\d/])(\d{1,2})\s*/\s*(\d{1,2})\s+(?:of\s+(?:our|the)\s+)?" + _DIRS + r"\b(?:(?![Cc]ommittee)[^.]){0,40}?\b" + _IS_IND,
+         "count", (1, 2)),                                                      # z292: '7/9 of the directors are independent' (ANET)
     ]
     for pat, how, (ia, ib) in rx:
         for m in re.finditer(pat, t, re.I):
@@ -1445,18 +1518,22 @@ def _independence(t):
     allbut = [
         r"\b(?:all|each)\s+(?:of\s+)?(?:our\s+|the\s+|its\s+)?" + _DIRS + r"(?:\s+and\s+(?:director\s+)?nominees)?(?:\s+of\s+the\s+Company)?\s*,?\s*"
         r"(?:other\s+than|except(?:\s+for)?|with\s+the\s+exception\s+of|excluding)\s+(.{3,220}?)\s*,?\s+" + _IS_IND,
-        r"\b(?:all|each)\s+(?:of\s+)?(?:our\s+|the\s+|its\s+)?" + _DIRS + r"(?:\s+of\s+the\s+Company)?\s+" + _IS_IND +
-        r"\s*\"?\s*,?\s+(?:other\s+than|except(?:\s+for)?|with\s+the\s+exception\s+of|excluding)\s+(.{3,220}?)(?=\.\s+[A-Z]|\.\s*$|;|\s+\()",
+        # z292: the exception after a qualifier - '… is independent under applicable Nasdaq rules, except for John C.
+        # Rademacher' (OPCH), '… are independent directors, except Ms. Collawn, … and Mr. Tarry, …' (TXNM)
+        r"\b(?:all|each)\s+(?:of\s+)?(?:our\s+|the\s+|its\s+)?" + _DIRS + r"(?:\s+and\s+(?:director\s+)?nominees)?(?:\s+of\s+the\s+Company)?\s+" +
+        _IS_IND + r"\"?(?:\s+(?:directors?|members?))?(?:[^.;:]|\.(?=\w)|(?<=\b[A-Z])\.){0,140}?,?\s+(?:other\s+than|except(?:\s+for)?|"
+        r"with\s+the\s+exception\s+of|excluding)\s+(.{3,220}?)(?=(?<!\bMr)(?<!\bMs)(?<!\bMrs)(?<!\bDr)(?<!\b[A-Z])\.\s+[A-Z]|\.\s*$|;|\s+\()",
         r"\b(?:other\s+than|except(?:\s+for)?|with\s+the\s+exception\s+of|excluding)\s+(.{3,160}?)\s*,\s*(?:all|each)\s+(?:of\s+)?(?:the\s+)?"
-        r"(?:members?\s+of\s+(?:our|the)\s+[Bb]oard(?:\s+of\s+[Dd]irectors)?|(?:our\s+|the\s+)?(?:directors|director\s+nominees|nominees))\s+"
-        r"(?:is|are)\s+(?:an?\s+)?\"?independent",
+        r"(?:members?\s+of\s+(?:our|the)\s+[Bb]oard(?:\s+of\s+[Dd]irectors)?|(?:our\s+|the\s+)?(?:[Bb]oard\s+members|directors|director\s+nominees|"
+        r"nominees))\s+(?:is|are)\s+(?:an?\s+)?\"?independent",                     # z292: + 'all Board members' (AJG)
+        r"\ball\s+but\s+(" + _NUM + r")\s+(?:of\s+)?(?:our\s+|the\s+|its\s+)?" + _DIRS + r"\s+" + _IS_IND,     # z292: BLNK
     ]
     for pat in allbut:
         for m in re.finditer(pat, t, re.I):
             exc = m.group(1)
             if re.search(r"[Cc]ommittee", exc):
                 continue
-            k = _people(exc)
+            k = _n(exc) if pat.startswith(r"\ball\s+but") else _people(exc)
             if not k or k > 6:
                 continue
             d = {"allBut": k, "text": _sent(t, m.start(), m.end()), "how": "allbut", "n": None, "of": None}
@@ -1464,8 +1541,10 @@ def _independence(t):
                 d.update(n=size - k, of=size, size=size_how)
             cands.append((3 if d["of"] else 5, m.start(), d))
     # n only, against the board's size
-    for m in re.finditer(r"\b(" + _NUM + r")\s+of\s+(?:our|the)\s+(?:current\s+)?(?:directors|director\s+nominees|nominees|Board\s+members)\s+"
+    for m in re.finditer(r"(?<![\d/])\b(" + _NUM + r")\s+of\s+(?:our|the)\s+(?:current\s+)?(?:directors|director\s+nominees|nominees|Board\s+members)\s+"
                          r"(?:are|is|were|qualify\s+as)\s+independent", t, re.I):
+        if re.search(r"\b(?:all\s+but|all\s+except|other\s+than|but)\s*$", t[max(0, m.start() - 16):m.start()], re.I):
+            continue                                                             # z292: 'all but one of our directors' (BLNK)
         a = _n(m.group(1))
         if a and size and a <= size:
             cands.append((4, m.start(), {"n": a, "of": size, "size": size_how, "how": "count", "text": _sent(t, m.start(), m.end())}))
@@ -1483,15 +1562,20 @@ def _independence(t):
             cands.append((6, m.start(), {"n": k, "of": None, "size": size_how, "sizeN": size, "how": "list",
                                          "text": _sent(t, m.start(), m.end())}))
     # a percentage
-    for m in re.finditer(r"\b(\d{2,3})\s*%\s+(?:of\s+(?:our|the)\s+)?(?:(?:director\s+nominees|directors|nominees|Board(?:\s+members)?)\s+"
+    for m in re.finditer(r"\b(\d{2,3})\s*%\s+(of\s+(?:our|the)\s+)?((?:director\s+nominees|directors|nominees|Board(?:\s+members)?)\s+"
                          r"(?:are|is)\s+)?independent\b(?!\s+(?:committees?|audit|compensation|nominating|key))", t, re.I):
         if re.search(r"[Cc]ommittee", t[max(0, m.start() - 60):m.start()]) or not (30 <= int(m.group(1)) <= 100):
             continue
+        if m.group(2) and not m.group(3):
+            continue                                       # z292: '57% of our independent Board members are diverse' (CLW)
         cands.append((5, m.start(), {"pct": int(m.group(1)), "how": "pct", "n": None, "of": None, "text": _sent(t, m.start(), m.end())}))
     # all of them
     for m in re.finditer(r"\b(?:all|each)\s+(?:of\s+)?(?:our\s+|the\s+)?(?:current\s+)?(?:directors|director\s+nominees|nominees|Board\s+members|"
                          r"members\s+of\s+(?:our|the)\s+Board)(?:\s+and\s+(?:director\s+)?nominees)?\s+(?:are|is|were|qualify\s+as)\s+independent\b"
                          r"(?!\s*,?\s*(?:other\s+than|except|with\s+the\s+exception|excluding))", t, re.I):
+        s_all = _sent(t, m.start(), m.end(), cap=2000)
+        if re.search(r"\b(?:other\s+than|except|with\s+the\s+exception|excluding|all\s+but)\b", s_all, re.I):
+            continue                                       # z292: '…, except for John C. Rademacher' / 'With the exception of Mr. Gallagher, …'
         cands.append((7, m.start(), {"allBut": 0, "how": "all", "n": size, "of": size, "text": _sent(t, m.start(), m.end())}))
     if not cands:
         return None
@@ -1564,6 +1648,8 @@ def _chair(t, company=None):
     separate = [
         r"\b(?:roles?|positions?|offices?)\s+(?:and\s+responsibilities\s+)?of\s+(?:the\s+)?(?:" + ceo + r"|" + chair + r")\s+and\s+(?:the\s+)?(?:" + chair + r"|" + ceo +
         r")\s+(?:are|is|have\s+been|remain)\s+(?:currently\s+)?(?:separated|separate|split|held\s+by\s+(?:two\s+)?(?:different|separate))",
+        r"\b(?:we|the\s+Board|the\s+Company|our\s+Board)\s+(?:currently\s+)?(?:separates?|splits?|ha(?:s|ve)\s+separated)\s+the\s+(?:roles?|positions?|offices?)\s+of\s+"
+        r"(?:the\s+)?(?:" + ceo + r"|" + chair + r")\s+and\s+(?:the\s+)?(?:" + chair + r"|" + ceo + r")",          # z292: VIRT 2026
     ]
     execu = [r"\bour\s+Executive\s+Chair(?:man|woman|person)?\b(?!\s*(?:,|and|&)\s*(?:President|Chief|CEO))",
              r"\bExecutive\s+Chair(?:man|woman|person)?\s+of\s+(?:our|the\s+Company's)\s+[Bb]oard"]
@@ -1575,6 +1661,8 @@ def _chair(t, company=None):
                 s0 = s0[max(s0.rfind(". ") + 1, 0):]
                 if hypo and _HYPO.search(s0):
                     continue
+                if _past(t, m.start(), m.end()):
+                    continue                              # z292: 'From November 2013 until July 2017, Mr. Viola served as our Executive Chairman'
                 return _sent(t, m.start(), m.end())
         return None
     c, i, s, e = first(combined), first(indep), first(separate), first(execu)
@@ -1604,10 +1692,17 @@ def _lead(t):
         if neg.search(s):
             no = no or s
             continue
-        before = t[max(0, m.start() - 110):m.start()]
-        before = before[max(before.rfind(". ") + 1, 0):]
-        if re.search(r"\b(?:if|whenever|in\s+the\s+event|should|would|may|when|unless|absence\s+of)\b", before, re.I):
+        before = t[max(_sent_start(t, m.start()), m.start() - 300):m.start()]      # z292: the whole sentence so far (FCPT)
+        if re.search(r"\b(?:if|whenever|in\s+the\s+event|should|would|may(?!\s+\d{1,2}\b)|when|unless|absence\s+of|will\s+designate|to\s+be\s+(?:appointed|designated))\b",
+                     before, re.I):
             continue
+        if _past(t, m.start(), m.end()):
+            continue                                      # z292: 'previously served as our Lead Independent Director' (LYFT, FSS, FR, GTY)
+        if re.match(r"s?\s+(?:to\s+be\s+(?:appointed|designated|elected|named)|(?:will|would|shall)\s+be\s+(?:appointed|designated)|if\b|in\s+the\s+event)",
+                    t[m.end():m.end() + 40], re.I):
+            continue                                      # z292: 'A lead independent director to be appointed in the event …' (NRG)
+        if re.search(r"\bor\s+(?:the\s+)?$", before[-12:], re.I) or re.match(r"s?\s*,?\s+or\s+\w", t[m.end():m.end() + 12], re.I):
+            continue                                      # z292: 'The chairman or lead independent director … receives' (a fee), 'Board chair, lead director or committee chair' (skills)
         if re.match(r"s?\s+(?:at|of|for)\s+(?!the\s+[Bb]oard|our\s+[Bb]oard|the\s+Company|[A-Z][\w&.-]*'s\s+[Bb]oard)[A-Z]", t[m.end():m.end() + 60]):
             continue                                                          # another company's lead director (a biography)
         yes = yes or s

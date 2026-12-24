@@ -38,7 +38,10 @@
 #               share is shown, not scored again - the control is the reason. The CEO also Chair (or an executive chairing
 #               the board) with no lead independent director in the proxy -2. The rest is shown at 0: the count and its
 #               sentence, the Chair / CEO structure, the lead independent director. Wording the reader doesn't recognise is
-#               shown as not read, never scored.
+#               shown as not read, never scored. z292: a proxy read by an older board reader (ver < sec_more.PROXY_VER - z285's
+#               misread 'all but one', '57% of our independent … are diverse', a 2013-2017 biography …) keeps only its
+#               'controlled company' finding (that reader is unchanged) until it is read again; its count, Chair / CEO and
+#               lead director aren't shown meanwhile - one line says so.
 #    stability  median tenure of the current officers whose start the 8-Ks give (3+ needed)
 #  Score = 60 (nothing adverse on file) + the points below, clamped 0-100. Labels: 75+ strong, 60-74 steady,
 #  45-59 watch, 30-44 weak, < 30 poor. Every point carries its reason, its date and the filing's link.
@@ -533,6 +536,11 @@ def score_company(doc, today=None, shares_out=None, decided=None):
         ctl = bd.get("controlled")
         if ctl:
             add("board", PTS["controlled"], f"a controlled company (proxy {fd}): {q(bd.get('controlledText'))}", fd, pacc, pdoc, cap="board")
+        old_reader = ((px.get("ver") or bd.get("ver") or 0) < sm.PROXY_VER)            # z292
+        if old_reader:
+            add("board", 0, f"the proxy ({fd}) is being read again by the z292 board reader - its independence count, Chair / CEO and lead "
+                f"director wait for it{' (the controlled-company finding above stands)' if ctl else ''}", fd, pacc, pdoc)
+            bd = {"read": True}                               # nothing more from the older read
         ind = bd.get("independent") or {}
         sh = ind.get("share")
         if ind:

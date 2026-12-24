@@ -144,6 +144,8 @@ CHECKS += [
     ("SEC filings (8-K / Form 4)", "TRAPP2-ANALYTICS", "data/sec/index.json", "doc", "daily", True),
     # z286: the management score (rewritten by every SEC run; the bot reads it, and the app's fallback after Supabase)
     ("Management score (SEC)", "TRAPP2-ANALYTICS", "data/sec/management/index.json", "doc", "daily", True),
+    # z287: the ETF look-through (SEC Form N-PORT) - its run file is rewritten every SEC run
+    ("ETF look-through (SEC N-PORT)", "TRAPP2-ANALYTICS", "data/funds/_run.json", "doc", "daily", False),
     ("FINRA short selling", "TRAPP2-ANALYTICS", "data/short/index.json", "doc", "daily", True),
     ("CBOE volatility", "TRAPP2-1", "data/extras/vol.json", "doc", "daily", True),
     ("Treasury auctions", "TRAPP2-1", "data/extras/treasury.json", "doc", "daily", False),

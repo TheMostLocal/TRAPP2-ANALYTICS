@@ -1752,7 +1752,9 @@ def proxy_list(sub, today, days=PROXY_DAYS):
 # matcher never needs the filings read again. A product ('sales of liquid bleach represented 13%'), a group with no name
 # ('our five largest customers accounted for 46%'), 'No other customer accounted for more than 10%', a share repurchase
 # ('represented 80% of the total shares') are not customers.
-K10_VER = 1
+K10_VER = 2            # z293: the customer names need evidence (a suffix, a known company, the government, or a word the
+#                        filing never writes in lower case, with a customer cue); 'respectively' maps shares one by one;
+#                        headings and page lines are cut first; Item 1's opening is no table of contents or definition
 K10_DAYS = 460                     # the newest 10-K within ~15 months
 _CVERB = re.compile(r"\b(?:accounted\s+for|account\s+for|represented|represent|constituted|comprised|made\s+up|amounted\s+to|"
                     r"contributed|were|was)\b", re.I)
@@ -1777,6 +1779,20 @@ _NOT_NAME = set("a an the our its their his her we us you it this that these tho
 _GEO = set("taiwan korea japan germany india mexico canada brazil france singapore malaysia vietnam thailand israel ireland "
            "netherlands switzerland italy spain australia philippines indonesia emea apac americas latin pacific middle east "
            "africa kingdom hong kong greater rest world china europe asia north south america united states u.s u.s. us".split())
+# z293: sentence adverbs and words a heading or table puts at the front of a 'name'; US states, big US cities and
+# nationalities (a 'Phoenix' or 'California' is where, not who)
+_SENT_ADV = set("furthermore moreover however additionally accordingly although collectively nearly further therefore thus also "
+                "similarly conversely likewise notably specifically overall finally lastly generally typically currently historically "
+                "primarily principally there within over less initial specific percent adjusted additional ended defined independent "
+                "approximately both either neither while whereas because since unless form".split())
+_STATES = set("alabama alaska arizona arkansas california colorado connecticut delaware florida georgia hawaii idaho illinois indiana "
+              "iowa kansas kentucky louisiana maine maryland massachusetts michigan minnesota mississippi missouri montana nebraska "
+              "nevada hampshire jersey mexico york carolina dakota ohio oklahoma oregon pennsylvania rhode tennessee texas utah vermont "
+              "virginia washington wisconsin wyoming phoenix dallas houston atlanta chicago denver miami seattle boston austin orlando "
+              "tampa charlotte nashville vegas los angeles san francisco diego jose antonio salt lake philadelphia detroit minneapolis "
+              "portland baltimore pittsburgh cleveland cincinnati columbus indianapolis raleigh richmond sacramento "
+              "american canadian european chinese japanese korean mexican brazilian indian german french british australian taiwanese "
+              "asian african latin".split())
 _GOV = re.compile(r"\b(?:U\.?\s?S\.?|United\s+States|federal)\s+(?:Federal\s+)?government\b|\bDepartment\s+of\s+(?:Defense|Energy|Veterans\s+Affairs|"
                   r"Health\s+and\s+Human\s+Services)\b|\bU\.?S\.?\s+(?:Navy|Army|Air\s+Force)\b|\b(?:DoD|Medicare|Medicaid)\b", re.I)
 
@@ -1787,7 +1803,7 @@ def _names_in(s):
     s = re.sub(r"[()“”\"]", " ", s)
     s = re.sub(r"\s+", " ", s)
     out = []
-    for m in re.finditer(r"(?:[A-Z][\w&'’.\-]*|&)(?:\s+(?:[A-Z][\w&'’.\-]*|&|de|du|von|van|and(?=\s+[A-Z][a-z]+\s+(?:Inc|Corp|Co|Company)\b)))*"
+    for m in re.finditer(r"(?:[A-Z][\w&'’.\-/]*|&)(?:\s+(?:[A-Z][\w&'’.\-/]*|&|de|du|von|van|and(?=\s+[A-Z][a-z]+\s+(?:Inc|Corp|Co|Company)\b)))*"
                          r"(?:,?\s+" + _SUFFIX + r")?", s):
         w = m.group(0).strip(" ,.")
         toks = w.split()
@@ -1829,22 +1845,32 @@ def _sentences(t):
     return out
 
 
-def customers_10k(text, company=None, names=None):
+def customers_10k(text, company=None, names=None, known=None, tickers=None, strict=False):
     """A 10-K's text -> {"customers": [{name, pct, together?, with?, atLeast, all, of, kind, cue, text}],
     "groups": [{pct, of, kind, who, text}]}. kind: 'revenue' (sales / revenue), 'receivables', 'backlog', 'supplier' (the
     company's purchases from the name). cue: the sentence (or the one before it) speaks of customers / sales to / a
     supplier, or the name carries a corporate suffix - without one a bare name ('Skyrizi and Rinvoq each represented
     more than 10 % of net revenues' - two drugs) is only used where it matches a company exactly. company / names: the
-    filer's own names (never its own customer)."""
+    filer's own names (never its own customer). z293: known (name cores of companies the books / SEC know) and tickers
+    (the books') let a name in; every other name needs the filing's own evidence (customer_name_ok) and a cue; strict:
+    no such evidence (a sentence kept by an older reader, made over) - a suffix, a known company or the government only."""
     t = re.sub(r"\s+", " ", str(text or "").replace("\u00a0", " "))
     found, groups = [], []
     me = {name_core(x) for x in (list(names or []) or [company]) if x}     # full names when given ('GENERAL' alone would hide General Motors)
     me.discard("")
+    lower = None if strict else set(re.findall(r"(?<![A-Za-z’'])[a-z][a-z]+", t))
+    me_tokens = set()
+    for x in (list(names or []) or [company]):
+        for w in re.split(r"[^A-Za-z]+", str(x or "")):
+            if len(w) >= 5 and w.lower() not in _CORE_DROP and w.lower() not in _NOT_NAME and (lower is None or w.lower() not in lower):
+                me_tokens.add(w.lower())
     prev_sent = ""
     for sent in _sentences(t):
         ctx, prev_sent = prev_sent, sent
         if len(sent) > 900 or not re.search(r"\d\s*%|percent|substantially all|nearly all|majority", sent, re.I) or not _COF.search(sent):
             continue
+        if re.search(r"\b(?:internal\s+control|acquisitions?|acquired|total\s+assets|goodwill|Form\s+10-K)\b", sent, re.I):
+            continue                                       # z293: an acquisition's share of sales / assets, not a buyer (AIR, COR, MTZ)
         sent = re.sub(r"^\d{0,3}\s*Table of Contents\s*", "", sent)
         cue_s = bool(_CUE.search(sent) or _CUE.search(ctx[-300:]))
         verbs = list(_CVERB.finditer(sent))
@@ -1885,7 +1911,13 @@ def customers_10k(text, company=None, names=None):
                 fm = re.search(r"\bfrom\s+(.+)$", subj, re.I)
                 subj_names = fm.group(1) if fm else subj
             gov = _GOV.search(subj_names)
-            nm = [n for n in _names_in(_GOV.sub(" ", subj_names)) if not _is_self(n, me)]
+            clean = re.sub(r"\((?:[^()]*\b(?:millions|thousands|billions|except|per\s+share)\b[^()]*)\)", " ", subj_names, flags=re.I)
+            clean = re.sub(r"(?:(?<=\s)|^)(?:[A-Z][A-Z0-9&.,'’-]*\s+|&\s+){1,}[A-Z][A-Z0-9&.,'’-]*(?=\s|$)",
+                           lambda mm: " " if sum(1 for w in mm.group(0).split() if re.search(r"[A-Z]{2}", w)) >= 2 else mm.group(0), clean)
+            clean = re.sub(r"^\s*\d{1,3}\s+", " ", clean)                 # z293: page lines and headings ('49 CHURCH & DWIGHT CO., INC …')
+            nm = [n for n in _names_in(_GOV.sub(" ", clean)) if not _is_self(n, me) and not _self_token(n, me_tokens, known)]
+            nm = [n for n in nm if not re.search(r"\b(?:our|its|the\s+Company['’]s)\s+" + re.escape(n) + r"\b|\b" + re.escape(n)
+                                                 + r"\s+(?:segment|division|business|brand|unit|subsidiary|reportable)\b", clean)]   # z293: its own unit
             if gov:
                 nm.append("U.S. government")
             if len(nm) > 6:
@@ -1895,20 +1927,27 @@ def customers_10k(text, company=None, names=None):
 
             def cue(n):
                 return cue_s or n == "U.S. government" or bool(re.search(r"(?:^|[\s,])" + _SUFFIX + r"$", n))
-            if not nm:
-                if pct is not None and re.search(r"\b(?:customers?|distributors?|wholesalers?|clients?|retailers?|accounts?|suppliers?|vendors?)\b", subj, re.I):
+
+            def ok(n):                                          # z293: the evidence a name needs (shares are matched first)
+                return n == "U.S. government" or (customer_name_ok(n, known, tickers, lower)
+                                                  and (cue_s or known_core(n, known, tickers) or re.search(r"(?:^|[\s,])" + _SUFFIX + r"$", n)))
+            if len(nm) == 1:
+                rows = [{"name": nm[0], "pct": pct, "atLeast": atl and pct is None, "all": allf and pct is None}]
+            elif len(pcts) >= len(nm):                             # 'A, B and C accounted for 31%, 28% and 24%, respectively'
+                rows = [{"name": n, "pct": pp, "atLeast": False, "all": False} for n, pp in zip(nm, pcts)]
+            elif re.search(r"\brespectively\b", sent[vm.start():vm.start() + 400], re.I):
+                rows = [{"name": n, "pct": None, "atLeast": False, "all": False} for n in nm]   # z293: counts differ - no share claimed
+            else:                                                   # together: each named, the share is the group's
+                good = [n for n in nm if ok(n)]
+                rows = [{"name": n, "pct": None, "together": pct, "atLeast": atl, "all": allf and pct is None,
+                         "with": [x for x in good if x != n]} for n in nm]
+            rows = [r for r in rows if ok(r["name"])]           # z293: a dropped name doesn't move the others' shares
+            if not rows:
+                if pct is not None and re.search(r"\b(?:customers?|distributors?|wholesalers?|clients?|retailers?|accounts?|suppliers?|vendors?|tenants?)\b", subj, re.I):
                     groups.append({"pct": pct, "of": ofw, "kind": kind, "who": _who(subj), "text": sn[:420]})
                 continue
-            if len(nm) == 1:
-                found.append({"name": nm[0], "pct": pct, "atLeast": atl and pct is None, "all": allf and pct is None, "of": ofw, "kind": kind,
-                              "cue": cue(nm[0]), "text": sn[:420]})
-            elif len(pcts) >= len(nm):                             # 'A, B and C accounted for 31%, 28% and 24%, respectively'
-                for n, pp in zip(nm, pcts):
-                    found.append({"name": n, "pct": pp, "atLeast": False, "all": False, "of": ofw, "kind": kind, "cue": cue(n), "text": sn[:420]})
-            else:                                                   # together: each named, the share is the group's
-                for n in nm:
-                    found.append({"name": n, "pct": None, "together": pct, "atLeast": atl, "all": allf and pct is None, "of": ofw,
-                                  "kind": kind, "cue": cue(n), "text": sn[:420], "with": [x for x in nm if x != n]})
+            for r in rows:
+                found.append(dict(r, of=ofw, kind=kind, cue=cue(r["name"]), text=sn[:420]))
     best = {}
     for c in found:                                                 # one line per name and kind: a stated % first
         k = (name_core(c["name"]), c["kind"])
@@ -1947,7 +1986,7 @@ def _who(subj):
     return w[:80] or None
 
 
-_CUE = re.compile(r"\b(?:customers?|clients?|distributors?|wholesalers?|retailers?|resellers?|sales\s+to|sold\s+to|revenues?\s+from|"
+_CUE = re.compile(r"\b(?:customers?|clients?|distributors?|wholesalers?|retailers?|resellers?|tenants?|lessees?|payors?|payers?|sales\s+to|sold\s+to|revenues?\s+from|"
                   r"purchases?\s+from|purchased\s+from|suppliers?|vendors?|licensees?|counterpart(?:y|ies)|concentration)\b", re.I)
 _CORE_DROP = set("the inc incorporated corp corporation co company com ltd limited llc plc nv sa ag se lp holdings holding group "
                  "de del n v s a l p l l c and its affiliates subsidiaries".split())
@@ -1959,7 +1998,7 @@ def name_core(s):
     x = re.sub(r"/[A-Za-z]{2,4}/?", " ", str(s or ""))              # EDGAR's state tags: 'CLOROX CO /DE/'
     x = x.lower().replace("&", " and ").replace("’", "'")
     x = re.sub(r"'s\b", "", x)
-    w = [y for y in re.split(r"[^a-z0-9]+", x) if y]
+    w = [{"cos": "companies"}.get(y, y) for y in re.split(r"[^a-z0-9]+", x) if y]      # z293: 'TJX Cos., Inc. (The)'
     while w and w[0] in ("the",):
         w = w[1:]
     while len(w) > 1 and w[-1] in _CORE_DROP:
@@ -1970,6 +2009,78 @@ def name_core(s):
 def _is_self(n, me):
     c = name_core(n)
     return bool(c) and any(c == m or (len(m) >= 5 and c.startswith(m)) for m in me)
+
+
+def known_core(name, known, tickers=None):
+    """z293: the name core a known company answers to ('Amazon/Whole Foods Market' -> 'amazon' when Amazon is known), or
+    None. A one-word name needs a core of 5+ letters ('Walgreens', 'Lennar') or to be a ticker the books list written
+    in capitals ('GM', 'TJX') - 'Form' (of 'Form 10-K') is no company."""
+    if not known:
+        return None
+    for part in [name] + (str(name).split("/") if "/" in str(name) else []):
+        part = part.strip()
+        c = name_core(part)
+        if not c or c not in known:
+            continue
+        if len(part.split()) >= 2 or len(c) >= 5 or (part.isupper() and (tickers is None or part.replace("&", "") in tickers
+                                                                         or part in tickers)):
+            return c
+    return None
+
+
+def _word(tk):
+    w = tk.strip(".,;:()\"“”").replace("’", "'")
+    return w[:-2] if w.endswith("'s") else w
+
+
+def customer_name_ok(name, known=None, tickers=None, lower=None):
+    """z293: is a name a 10-K reader may list as a customer? Yes for the U.S. government, a company the books or the SEC
+    know by that name (known: name cores), a name ending in a corporate suffix ('Albertsons Companies, Inc.'); else only
+    with evidence from the filing itself (lower: the words the filing writes in lower case) - one word in it the filing
+    never writes in lower case ('Trafigura', 'Walgreens'), not a sentence word ('Furthermore', 'Minimum'), a place
+    ('California', 'Phoenix'), an acronym the books don't list as a ticker ('AUM', 'NGLs'), a possessive ('Sterno's' -
+    the filer's own unit), a '-affiliated' compound or a division / segment. lower None: no evidence - the first three
+    only (a block made over from the sentences it kept)."""
+    n = str(name or "").strip()
+    if not n:
+        return False
+    if n == "U.S. government" or known_core(n, known, tickers):
+        return True
+    if re.search(r"-(?:affiliated|enabled|based|owned|plus|price|fee)\b", n, re.I) or re.search(r"\b(?:Division|Segment|Business\s+Unit)\b", n):
+        return False
+    toks = n.replace("/", " ").split()
+    if not toks or re.search(r"['’]s$", toks[-1]):
+        return False
+    if len(toks) >= 2 and re.search(r"(?:^|[\s,])" + _SUFFIX + r"$", n) and not all(t.isupper() for t in toks if re.search(r"[A-Za-z]{2}", t)):
+        rest = [_word(x).lower() for x in toks if not re.fullmatch(_SUFFIX + r",?", x.strip(","))]
+        if any(w and re.search(r"[a-z]{2}", w) and w not in _NOT_NAME and w not in _SENT_ADV and w not in _GEO and w not in _STATES
+               for w in rest):
+            return True                                    # 'Albertsons Companies, Inc.' - not 'a Korean Company'
+        return False
+    if lower is None:
+        return False
+    for tk in toks:
+        w = _word(tk)
+        lw = w.lower()
+        if not re.search(r"[A-Za-z]{2}", w) or lw in _NOT_NAME or lw in _SENT_ADV or lw in _GEO or lw in _STATES:
+            continue
+        if w.isupper():
+            if tickers and w in tickers and len(toks) == 1:
+                return True
+            continue
+        if lw not in lower:
+            return True
+    return False
+
+
+def _self_token(n, me_tokens, known):
+    """z293: a name made only of the filer's own distinctive words ('Gallagher Re' in Gallagher's 10-K, 'Antero' in
+    Antero Midstream's) - unless it is another company the books know ('Antero Resources')."""
+    if not me_tokens or known_core(n, known, None):
+        return False
+    ws = [_word(x).lower() for x in str(n).replace("/", " ").split()]
+    ws = [w for w in ws if len(w) >= 3 and w not in _NOT_NAME and w not in _CORE_DROP]
+    return bool(ws) and all(w in me_tokens for w in ws if len(w) >= 5) and any(w in me_tokens for w in ws)
 
 
 def k10_list(sub, today, days=K10_DAYS):
@@ -1985,7 +2096,27 @@ def k10_list(sub, today, days=K10_DAYS):
 
 _NOT_DESC = re.compile(r"\b(?:was\s+(?:incorporated|organized|founded|formed|established)|incorporated\s+in|headquartered|principal\s+"
                        r"executive\s+offices?|our\s+website|web\s+site|free\s+of\s+charge|forward[-\s]looking|Securities\s+and\s+"
-                       r"Exchange\s+Commission|telephone\s+number|fiscal\s+year\s+ends?|refer(?:s|red)?\s+to|unless\s+the\s+context)", re.I)
+                       r"Exchange\s+Commission|telephone\s+number|fiscal\s+year\s+ends?|refer(?:s|red)?\s+to|unless\s+the\s+context|"
+                       r"cash\s+position|borrowing\s+capacity|stress\s+tests?|rounding)", re.I)
+# z293: a table of contents line ('AutoZone Websites 11 Information about our Executive Officers 11 Item 1A.'), a
+# definition ('Board means the Board of Directors'), or who the company is without what it does ('… (“Amplify,” the
+# “Company,” “we” …), is a publicly traded Delaware corporation', '… (“ARMOUR”) and its subsidiaries.')
+_TOC_DEF = re.compile(r"\bItem\s+\d{1,2}[A-C]?\.(?:\s|$)|(?:\b[A-Za-z][\w’']*\s+\d{1,3}\s+){2,}|\b\d{1,3}\s*\u200b|\bmeans\b|"
+                      r"\bis\s+a\s+(?:publicly[\s-]+(?:traded|held)\s+)?(?:[A-Z][a-z]+\s+)?(?:corporation|limited\s+partnership|"
+                      r"limited\s+liability\s+company|statutory\s+trust)\b|^[^,]{0,90}\([“\"][^)]{1,120}[”\"]\)\s+and\s+(?:its|their)\s+"
+                      r"(?:consolidated\s+)?subsidiaries\.?$")
+_DOES = re.compile(r"\b(?:is|are|operat\w+|provid\w+|design\w*|develop\w*|offer\w*|sell\w*|manufactur\w+|make[s]?|making|"
+                   r"produc\w+|market\w*|own[s]?|owning|invest\w*|engag\w+|serv\w+|deliver\w*|build\w*|creat\w+|leas\w+|acquir\w+|"
+                   r"explor\w+|generat\w+|distribut\w+|help\w*|enabl\w+|combin\w+|focus\w*|specializ\w+|suppl\w+|franchis\w+|"
+                   r"licens\w+|discover\w*|commercializ\w+|transport\w*|originat\w+|underwrit\w+|insur\w+|retail\w*|transform\w*|"
+                   r"emerg\w+|lead(?:s|ing)?|manag\w+|support\w*|connect\w*|power(?:s|ing)?|was\s+founded|began)\b", re.I)
+
+
+def profile_ok(p):
+    """z293: an Item 1 opening that says what the company does - not a table of contents, a definition or only its legal
+    identity."""
+    p = str(p or "").strip()
+    return bool(p) and len(p) >= 40 and not _TOC_DEF.search(p[:260]) and not _NOT_DESC.search(p[:260]) and bool(_DOES.search(p))
 
 
 def business_profile(text, company=None, names=None):
@@ -2022,7 +2153,8 @@ def business_profile(text, company=None, names=None):
     out = []
     for snt in _sentences(w[start:start + 2400])[:10]:
         snt = snt.strip()
-        if len(snt) < 30 or _NOT_DESC.search(snt) or re.match(r"(?:References|Unless|In\s+this|As\s+used|This\s+Annual)\b", snt):
+        if (len(snt) < 30 or _NOT_DESC.search(snt) or re.match(r"(?:References|Unless|In\s+this|As\s+used|This\s+Annual|See)\b", snt)
+                or not profile_ok(snt)):                                   # z293: not a contents line, definition or identity only
             if out:
                 break
             continue
@@ -2031,3 +2163,35 @@ def business_profile(text, company=None, names=None):
             break
     p = " ".join(out).strip()
     return (p[:520].rsplit(" ", 1)[0] + "…") if len(p) > 520 else (p or None)
+
+
+def k10_refresh(k, known=None, tickers=None, company=None, names=None):
+    """z293: a 10-K block kept by an older reader (ver < K10_VER), made over from what it kept - nothing fetched: its
+    customers read again from their own sentences (strict: a suffix, a known company or the government - the filing's
+    other words aren't at hand), their cue kept; its Item 1 opening kept only when profile_ok. The 10-K is read again
+    (fetch_sec's k10Re budget); this is what the web shows until then."""
+    if not isinstance(k, dict) or (k.get("ver") or 0) >= K10_VER or k.get("err"):
+        return k
+    cues = {name_core(c.get("name")) for c in k.get("customers") or [] if c.get("cue")}
+    found = []
+    for snt in dict.fromkeys(c.get("text") for c in k.get("customers") or [] if c.get("text")):
+        for c in customers_10k(snt, company, names, known=known, tickers=tickers, strict=True)["customers"]:
+            if name_core(c["name"]) in cues:
+                c["cue"] = True
+            found.append(c)
+    best = {}
+    for c in found:
+        key = (name_core(c["name"]), c["kind"])
+        rank = (c["pct"] is not None, c.get("together") is not None, c["atLeast"] or c["all"], c["cue"])
+        o = best.get(key)
+        if o is None or rank > (o["pct"] is not None, o.get("together") is not None, o["atLeast"] or o["all"], o["cue"]):
+            best[key] = c
+    out = dict(k, customers=sorted(best.values(), key=lambda c: (c["kind"] != "revenue", -(c["pct"] or c.get("together") or 0)))[:16],
+               madeOver=K10_VER)
+    keep = []
+    for snt in _sentences(str(k.get("profile") or "")):
+        if not profile_ok(snt):
+            break                                           # the opening up to its first contents line / definition
+        keep.append(snt)
+    out["profile"] = " ".join(keep) or None
+    return out

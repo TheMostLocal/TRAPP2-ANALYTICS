@@ -1,28 +1,24 @@
 {
- "asOf": "2026-12-25T18:49:02Z",
+ "asOf": "2026-12-25T19:19:01Z",
  "session": "regular",
  "summary": {
-  "ok": 16,
-  "stale": 12,
-  "missing": 14,
+  "ok": 22,
+  "stale": 10,
+  "missing": 10,
   "notDue": 0,
   "unknown": 2
  },
  "botInputsDown": [
-  "TRAPP2 quotes",
   "TRAPP2-1 quotes",
   "TRAPP2-2 quotes",
-  "TRAPP2-3 quotes",
   "TRAPP2-4 quotes",
   "Bot journal",
   "Option chains",
   "Earnings calendar",
-  "Headcount",
   "Research grades",
   "Factor monitor (positioning)",
-  "SEC filings (8-K / Form 4)",
-  "Management score (SEC)",
-  "FINRA short selling"
+  "Fundamentals as filed (SEC)",
+  "SEC filings (8-K / Form 4)"
  ],
  "booksDown": [],
  "githubDown": false,
@@ -35,9 +31,9 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 35,
-   "status": "missing",
-   "note": "HTTP Error 503: Backend.max_conn reached",
-   "http": 503
+   "updated": "2026-12-25T19:07:40Z",
+   "ageMinutes": 11,
+   "status": "ok"
   },
   {
    "name": "TRAPP2 15-min tape",
@@ -46,9 +42,9 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-25T00:59:45Z",
-   "ageMinutes": 1069,
-   "status": "stale"
+   "status": "missing",
+   "note": "HTTP Error 503: Backend.max_conn reached",
+   "http": 503
   },
   {
    "name": "TRAPP2-1 quotes",
@@ -59,7 +55,7 @@
    "maxMinutes": 35,
    "source": "local runner (mirror)",
    "updated": "2026-12-25T00:48:35Z",
-   "ageMinutes": 1080,
+   "ageMinutes": 1110,
    "status": "stale",
    "note": "the local runner is running but hasn't refreshed this - valuatio status, and the job's log in ~/valuatio/state/logs"
   },
@@ -72,7 +68,7 @@
    "maxMinutes": 35,
    "source": "local runner (mirror)",
    "updated": "2026-12-25T00:48:35Z",
-   "ageMinutes": 1080,
+   "ageMinutes": 1110,
    "status": "stale",
    "note": "the local runner is running but hasn't refreshed this - valuatio status, and the job's log in ~/valuatio/state/logs"
   },
@@ -83,9 +79,9 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-25T18:07:44Z",
-   "ageMinutes": 41,
-   "status": "stale"
+   "status": "missing",
+   "note": "HTTP Error 503: Backend.max_conn reached",
+   "http": 503
   },
   {
    "name": "TRAPP2-2 15-min tape",
@@ -94,9 +90,9 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 35,
-   "status": "missing",
-   "note": "HTTP Error 503: Backend.max_conn reached",
-   "http": 503
+   "updated": "2026-12-25T00:41:44Z",
+   "ageMinutes": 1117,
+   "status": "stale"
   },
   {
    "name": "TRAPP2-3 quotes",
@@ -105,9 +101,9 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-25T18:07:42Z",
-   "ageMinutes": 41,
-   "status": "stale"
+   "updated": "2026-12-25T19:07:43Z",
+   "ageMinutes": 11,
+   "status": "ok"
   },
   {
    "name": "TRAPP2-3 15-min tape",
@@ -116,9 +112,9 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 35,
-   "status": "missing",
-   "note": "HTTP Error 503: Backend.max_conn reached",
-   "http": 503
+   "updated": "2026-12-25T00:51:58Z",
+   "ageMinutes": 1107,
+   "status": "stale"
   },
   {
    "name": "TRAPP2-4 quotes",
@@ -128,8 +124,9 @@
    "rule": "intraday",
    "maxMinutes": 35,
    "updated": "2026-12-25T15:31:40Z",
-   "ageMinutes": 197,
-   "status": "stale"
+   "ageMinutes": 227,
+   "status": "stale",
+   "note": "TRAPP2-4's session loop isn't running while 2 other books are live - Actions \u2192 TRAPP2-4 \u2192 Intraday Quotes + 15-min Tape \u2192 Run workflow; weekday 0807 UTC starts come from the Supabase heartbeat (is this repo in valuatio-intraday? re-run supabase/heartbeat.sql)"
   },
   {
    "name": "TRAPP2-4 15-min tape",
@@ -138,9 +135,9 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-25T00:07:12Z",
-   "ageMinutes": 1122,
-   "status": "stale"
+   "status": "missing",
+   "note": "HTTP Error 503: Backend.max_conn reached",
+   "http": 503
   },
   {
    "name": "FX rates",
@@ -150,7 +147,7 @@
    "rule": "fx",
    "maxMinutes": 45,
    "source": "local runner (mirror)",
-   "updated": "2026-12-25T18:47:30Z",
+   "updated": "2026-12-25T19:17:31Z",
    "ageMinutes": 2,
    "status": "ok"
   },
@@ -162,7 +159,7 @@
    "rule": "24h",
    "maxMinutes": 45,
    "source": "local runner (mirror)",
-   "updated": "2026-12-25T18:47:30Z",
+   "updated": "2026-12-25T19:17:31Z",
    "ageMinutes": 2,
    "status": "ok"
   },
@@ -175,7 +172,7 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-24T16:33:11Z",
-   "ageMinutes": 1576,
+   "ageMinutes": 1606,
    "status": "ok"
   },
   {
@@ -187,7 +184,7 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-24T22:30:08Z",
-   "ageMinutes": 1219,
+   "ageMinutes": 1249,
    "status": "ok"
   },
   {
@@ -199,7 +196,7 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-24T22:00:57Z",
-   "ageMinutes": 1248,
+   "ageMinutes": 1278,
    "status": "ok"
   },
   {
@@ -210,7 +207,7 @@
    "rule": "session",
    "maxMinutes": 50,
    "updated": "2026-12-25T12:35:17Z",
-   "ageMinutes": 374,
+   "ageMinutes": 404,
    "status": "stale"
   },
   {
@@ -231,9 +228,9 @@
    "feedsBot": true,
    "rule": "session",
    "maxMinutes": 50,
-   "status": "missing",
-   "note": "HTTP Error 503: Backend.max_conn reached",
-   "http": 503
+   "updated": "2026-12-24T21:29:09Z",
+   "ageMinutes": 1310,
+   "status": "stale"
   },
   {
    "name": "Earnings season",
@@ -243,7 +240,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-25T14:03:27Z",
-   "ageMinutes": 286,
+   "ageMinutes": 316,
    "status": "ok"
   },
   {
@@ -264,9 +261,9 @@
    "feedsBot": true,
    "rule": "weekly",
    "maxMinutes": 7200,
-   "status": "missing",
-   "note": "HTTP Error 503: Backend.max_conn reached",
-   "http": 503
+   "updated": "2026-12-24T11:56:22Z",
+   "ageMinutes": 1883,
+   "status": "ok"
   },
   {
    "name": "Research grades",
@@ -287,7 +284,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-25T14:32:16Z",
-   "ageMinutes": 257,
+   "ageMinutes": 287,
    "status": "ok"
   },
   {
@@ -308,9 +305,9 @@
    "feedsBot": true,
    "rule": "weekly",
    "maxMinutes": 7200,
-   "updated": "2026-12-25T14:32:38Z",
-   "ageMinutes": 256,
-   "status": "ok"
+   "status": "missing",
+   "note": "HTTP Error 503: Backend.max_conn reached",
+   "http": 503
   },
   {
    "name": "News",
@@ -319,9 +316,9 @@
    "feedsBot": false,
    "rule": "daily",
    "maxMinutes": 1800,
-   "status": "missing",
-   "note": "HTTP Error 503: Backend.max_conn reached",
-   "http": 503
+   "updated": "2026-12-25T14:50:39Z",
+   "ageMinutes": 268,
+   "status": "ok"
   },
   {
    "name": "Credit index (bonds / CDS)",
@@ -330,9 +327,9 @@
    "feedsBot": false,
    "rule": "tue-sat",
    "maxMinutes": 2400,
-   "status": "missing",
-   "note": "GitHub starts this 0730 ET job hours late (it usually commits by ~1800 ET) - TRAPP2-CREDIT \u2192 Actions \u2192 Credit (bonds + CDS): running = wait \u00b7 red = open the failed step \u00b7 none today = Run workflow \u00b7 HTTP Error 503: Backend.max_conn reached",
-   "http": 503
+   "updated": "2026-12-25T18:10:00Z",
+   "ageMinutes": 69,
+   "status": "ok"
   },
   {
    "name": "SEC filings (8-K / Form 4)",
@@ -352,9 +349,9 @@
    "feedsBot": true,
    "rule": "daily",
    "maxMinutes": 1800,
-   "status": "missing",
-   "note": "HTTP Error 503: Backend.max_conn reached",
-   "http": 503
+   "updated": "2026-12-25T12:22:12Z",
+   "ageMinutes": 417,
+   "status": "ok"
   },
   {
    "name": "ETF look-through (SEC N-PORT)",
@@ -364,7 +361,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2026-12-25T12:23:15Z",
-   "ageMinutes": 386,
+   "ageMinutes": 416,
    "status": "ok"
   },
   {
@@ -374,9 +371,9 @@
    "feedsBot": true,
    "rule": "daily",
    "maxMinutes": 1800,
-   "status": "missing",
-   "note": "HTTP Error 503: Backend.max_conn reached",
-   "http": 503
+   "updated": "2026-12-25T12:23:15Z",
+   "ageMinutes": 416,
+   "status": "ok"
   },
   {
    "name": "CBOE volatility",
@@ -387,7 +384,7 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-24T23:21:28Z",
-   "ageMinutes": 1168,
+   "ageMinutes": 1198,
    "status": "ok"
   },
   {
@@ -399,7 +396,7 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-24T23:21:29Z",
-   "ageMinutes": 1168,
+   "ageMinutes": 1198,
    "status": "ok"
   },
   {
@@ -411,7 +408,7 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-24T23:21:29Z",
-   "ageMinutes": 1168,
+   "ageMinutes": 1198,
    "status": "ok"
   },
   {
@@ -421,7 +418,7 @@
    "feedsBot": false,
    "rule": "fx",
    "maxMinutes": 45,
-   "updated": "2026-12-25T18:47:31Z",
+   "updated": "2026-12-25T19:17:31Z",
    "ageMinutes": 2,
    "status": "ok"
   },
@@ -432,9 +429,9 @@
    "feedsBot": false,
    "rule": "monthly",
    "maxMinutes": 72000,
-   "updated": "2026-12-18T16:08:49Z",
-   "ageMinutes": 10240,
-   "status": "ok"
+   "status": "missing",
+   "note": "HTTP Error 503: Backend.max_conn reached",
+   "http": 503
   },
   {
    "name": "TRAPP2 quote sources",
@@ -444,9 +441,10 @@
    "rule": "intraday",
    "maxMinutes": 35,
    "provenance": true,
-   "http": 503,
-   "status": "unknown",
-   "note": "HTTP Error 503: Backend.max_conn reached"
+   "updated": "2026-12-25T19:07:40Z",
+   "ageMinutes": 11,
+   "status": "ok",
+   "note": "quotes: alpaca 276 \u00b7 yahoo 56 (Alpaca free: SIP to 16 min ago + IEX since); bars: alpaca 276 \u00b7 yahoo 54 (Alpaca free: SIP to 16 min ago + IEX since), 2 not priced"
   },
   {
    "name": "TRAPP2-1 quote sources",
@@ -457,7 +455,7 @@
    "maxMinutes": 35,
    "provenance": true,
    "updated": "2026-12-25T00:48:34Z",
-   "ageMinutes": 1080,
+   "ageMinutes": 1110,
    "status": "stale",
    "note": "the local runner is running but hasn't refreshed this - valuatio status, and the job's log in ~/valuatio/state/logs \u00b7 quotes: alpaca 82 \u00b7 yahoo 161 (Alpaca free: SIP to 16 min ago + IEX since), 2 not priced; bars: alpaca 82 \u00b7 yahoo 114 (Alpaca free: SIP to 16 min ago + IEX since), 7 not priced"
   },
@@ -469,10 +467,9 @@
    "rule": "intraday",
    "maxMinutes": 35,
    "provenance": true,
-   "updated": "2026-12-25T18:07:44Z",
-   "ageMinutes": 41,
-   "status": "stale",
-   "note": "quotes: alpaca 218 \u00b7 yahoo 66 (Alpaca free: SIP to 16 min ago + IEX since), 1 not priced; bars: alpaca 216 \u00b7 yahoo 65 (Alpaca free: SIP to 16 min ago + IEX since), 4 not priced"
+   "http": 503,
+   "status": "unknown",
+   "note": "HTTP Error 503: Backend.max_conn reached"
   },
   {
    "name": "TRAPP2-3 quote sources",
@@ -482,9 +479,9 @@
    "rule": "intraday",
    "maxMinutes": 35,
    "provenance": true,
-   "updated": "2026-12-25T18:07:42Z",
-   "ageMinutes": 41,
-   "status": "stale",
+   "updated": "2026-12-25T19:07:43Z",
+   "ageMinutes": 11,
+   "status": "ok",
    "note": "quotes: alpaca 224 \u00b7 yahoo 63 (Alpaca free: SIP to 16 min ago + IEX since), 1 not priced; bars: alpaca 221 \u00b7 yahoo 60 (Alpaca free: SIP to 16 min ago + IEX since), 3 not priced"
   },
   {
@@ -495,9 +492,10 @@
    "rule": "intraday",
    "maxMinutes": 35,
    "provenance": true,
-   "http": 503,
-   "status": "unknown",
-   "note": "HTTP Error 503: Backend.max_conn reached"
+   "updated": "2026-12-25T15:31:40Z",
+   "ageMinutes": 227,
+   "status": "stale",
+   "note": "quotes: alpaca 1571 \u00b7 yahoo 70 (Alpaca free: SIP to 16 min ago + IEX since), 17 not priced; bars: alpaca 1545 \u00b7 yahoo 57 (Alpaca free: SIP to 16 min ago + IEX since), 44 not priced"
   },
   {
    "name": "Supabase live quotes",
@@ -506,17 +504,17 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": 35,
-   "updated": "2026-12-25T18:08:01Z",
-   "ageMinutes": 41,
+   "updated": "2026-12-25T19:07:43Z",
+   "ageMinutes": 11,
    "status": "stale",
    "perBook": {
-    "TRAPP2": 0,
+    "TRAPP2": 251,
     "TRAPP2-1": 0,
-    "TRAPP2-2": 0,
-    "TRAPP2-3": 0,
+    "TRAPP2-2": 203,
+    "TRAPP2-3": 286,
     "TRAPP2-4": 0
    },
-   "note": "fresh rows per book: TRAPP2 0 \u00b7 TRAPP2-1 0 \u00b7 TRAPP2-2 0 \u00b7 TRAPP2-3 0 \u00b7 TRAPP2-4 0 - not pushing: TRAPP2, TRAPP2-1, TRAPP2-2, TRAPP2-3, TRAPP2-4"
+   "note": "fresh rows per book: TRAPP2 251 \u00b7 TRAPP2-1 0 \u00b7 TRAPP2-2 203 \u00b7 TRAPP2-3 286 \u00b7 TRAPP2-4 0 - not pushing: TRAPP2-1, TRAPP2-4"
   },
   {
    "name": "Supabase integrity",
@@ -525,7 +523,7 @@
    "feedsBot": false,
    "rule": "integrity",
    "maxMinutes": null,
-   "updated": "2026-12-25T18:49:02Z",
+   "updated": "2026-12-25T19:19:01Z",
    "kept": 29,
    "keptLast": "2026-12-24T03:08:17.482426+00:00",
    "status": "ok",
@@ -539,9 +537,9 @@
    "rule": "same-run",
    "maxMinutes": null,
    "updated": "2026-12-25T12:22:12Z",
-   "ageMinutes": 387,
-   "status": "ok",
-   "note": "rows from the same SEC run as the score file (12-25 07:22 ET)"
+   "ageMinutes": 417,
+   "status": "unknown",
+   "note": "rows as of 12-25 07:22 ET; the score file's date couldn't be read to compare"
   }
  ]
 }

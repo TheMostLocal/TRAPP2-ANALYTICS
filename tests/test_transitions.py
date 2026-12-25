@@ -81,7 +81,7 @@ class Matrices(unittest.TestCase):
         self.assertIn("walkForward", h1)
         wf = h1["walkForward"]
         self.assertGreater(wf["tested"], 100)
-        self.assertEqual(set(wf), {"tested", "warmup", "model", "persistence", "baseRates", "beatsPersistence", "beatsBaseRates"})
+        self.assertEqual(set(wf), {"tested", "warmup", "model", "persistence", "baseRates", "beatsPersistence", "beatsBaseRates", "independent", "thin"})   # z299: + independent outcomes, thin
         self.assertIn("5", b["horizons"])
 
     def test_walk_forward_never_looks_ahead(self):
@@ -108,7 +108,7 @@ class Matrices(unittest.TestCase):
         segs = tr.segments(seq, "quad.official")
         self.assertEqual(len(segs), 2)                               # 2015-07 missing
         b = tr.family_block("quad.official", seq)
-        self.assertEqual(list(b["horizons"]), ["1"])
+        self.assertEqual(list(b["horizons"]), ["1", "3"])                     # z299: + a quarter (3 months)
         self.assertEqual(b["horizons"]["1"]["pairs"], len(seq) - 2)  # one pair lost at the gap
 
 
@@ -123,7 +123,8 @@ class PredictionTable(unittest.TestCase):
 
     def test_one_row_per_id_and_append_only(self):
         r1 = self.run_at(REGIME, quad_history(), T(2026, 12, 22))
-        self.assertEqual(sorted(r1["predicted"]), ["quad.official:1:2026-11", "regime:1:2026-12-22", "regime:5:2026-12-22"])
+        self.assertEqual(sorted(r1["predicted"]), ["quad.official:1:2026-11", "quad.official:3:2026-11", "regime:1:2026-12-22",
+                                              "regime:21:2026-12-22", "regime:5:2026-12-22", "regime:63:2026-12-22"])   # z299: 1 / 5 / 21 / 63, quad 1 / 3
         log1 = self.paths["log"].read_bytes()
         r2 = self.run_at(REGIME, quad_history(), T(2026, 12, 22, 15))
         self.assertEqual(r2["predicted"], [])                        # same state, same ids: nothing twice
@@ -154,7 +155,7 @@ class PredictionTable(unittest.TestCase):
         r3 = self.run_at(later, quad_history(), T(2026, 12, 30))
         self.assertEqual(r3["resolved"], [])
         card = json.loads(self.paths["card_path"].read_text())["subjects"]["regime"]
-        self.assertEqual((card["made"], card["resolved"]), (4, 2))
+        self.assertEqual((card["made"], card["resolved"]), (8, 2))          # z299: four horizons x two days
         self.assertEqual(card["persistenceHitRate"], 1.0)
         self.assertEqual(card["brierPersistence"], 0.0)
         self.assertIsNone(card["skillVsPersistence"])                # persistence was perfect: skill against it is undefined
@@ -181,7 +182,7 @@ class PredictionTable(unittest.TestCase):
 
     def test_missing_inputs_are_reported_not_fatal(self):
         r = self.run_at([], None, T(2026, 12, 22))
-        self.assertEqual((r["families"], sorted(r["missing"])), ([], ["credit.hy", "quad.official", "regime"]))
+        self.assertEqual((r["families"], sorted(r["missing"])), ([], ["credit.baa", "credit.hy", "quad.official", "rates.10y", "rates.curve", "regime"]))
         self.assertEqual(r["predicted"], [])
 
 
@@ -201,13 +202,13 @@ class CreditBand(unittest.TestCase):
         blk = tr.family_block("credit.hy", seq)
         self.assertEqual(blk["states"][:5], tr.HY_ORDER)
         self.assertEqual(blk["current"]["state"], "normal")
-        self.assertEqual(sorted(blk["horizons"]), ["21", "5"])
+        self.assertEqual(sorted(blk["horizons"]), ["1", "21", "5", "63"])      # z299
         self.assertIn("fromHere", blk["horizons"]["5"])
 
     def test_predicted_and_resolved_like_the_regime(self):
         r = tr.run([], None, now=T(2026, 12, 22), hy_doc=self.hy, **self.paths)
         self.assertEqual(r["families"], ["credit.hy"])
-        self.assertEqual(sorted(r["predicted"]), ["credit.hy:21:2026-12-18", "credit.hy:5:2026-12-18"])
+        self.assertEqual(sorted(r["predicted"]), ["credit.hy:1:2026-12-18", "credit.hy:21:2026-12-18", "credit.hy:5:2026-12-18", "credit.hy:63:2026-12-18"])
         row = next(p for p in tr.load_jsonl(self.paths["log"]) if p["id"] == "credit.hy:5:2026-12-18")
         self.assertEqual((row["state"], row["step"], row["target"]), ("normal", "session", "the session 5 step(s) after 2026-12-18"))
         later = dict(self.hy, obs=self.hy["obs"] + [[d, 3.2] for d in ("2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-28")])
@@ -215,6 +216,89 @@ class CreditBand(unittest.TestCase):
         self.assertIn("credit.hy:5:2026-12-18", r2["resolved"])           # 5 sessions on (the 4-day Christmas gap is one step)
         o = next(x for x in tr.load_jsonl(self.paths["outcomes"]) if x["id"] == "credit.hy:5:2026-12-18")
         self.assertEqual((o["actual"], o["persistence"]["hit"]), ("normal", True))
+
+
+class RicherTables(unittest.TestCase):
+    """z299 (Claude Duet, 12-25 - STATUS §1r entry 81): more horizons, more families (Baa spread, the curve, the 10-year's
+    move), what drove each call on its row, the scorecard by horizon with an interval, and a month-by-month history."""
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.paths = dict(out=self.dir / "transitions.json", log=self.dir / "log.jsonl",
+                          outcomes=self.dir / "outcomes.jsonl", card_path=self.dir / "scorecard.json")
+
+    @staticmethod
+    def weekdays(start, n):
+        from datetime import date, timedelta
+        d, out = date.fromisoformat(start), []
+        while len(out) < n:
+            if d.weekday() < 5:
+                out.append(d.isoformat())
+            d += timedelta(days=1)
+        return out
+
+    def series(self, n=600):
+        import math
+        days = self.weekdays("2023-01-02", n)
+        baa = [[d, round(2.1 + 1.0 * math.sin(i / 40.0), 3)] for i, d in enumerate(days)]          # tight .. wide
+        curve = [[d, round(0.8 + 1.6 * math.sin(i / 55.0), 3)] for i, d in enumerate(days)]        # inverted .. normal
+        ten = [[d, round(4.0 + 0.9 * math.sin(i / 30.0), 3)] for i, d in enumerate(days)]
+        return {"BAA10Y": {"obs": baa}, "T10Y3M": {"obs": curve}, "DGS10": {"obs": ten}}
+
+    def test_bands_written_once(self):
+        self.assertEqual([tr.baa_band(v) for v in (1.5, 1.75, 2.49, 3.0, 3.5)], ["tight", "normal", "normal", "wide", "stressed"])
+        self.assertEqual([tr.curve_band(v) for v in (-0.1, 0.0, 0.99, 2.0, 2.5)], ["inverted", "flat", "flat", "normal", "steep"])
+        obs = {"obs": [[d, 4.0 + 0.01 * i] for i, d in enumerate(self.weekdays("2026-01-05", 30))]}
+        seq = tr.ten_year_sequence(obs)
+        self.assertEqual(len(seq), 30 - 21)                       # the first 21 days have nothing to compare with
+        self.assertEqual({b for _, b in seq}, {"steady"})                     # +0.21 pt over 21 sessions
+        obs2 = {"obs": [[d, 4.0 + 0.02 * i] for i, d in enumerate(self.weekdays("2026-01-05", 30))]}
+        self.assertEqual(tr.ten_year_sequence(obs2)[-1][1], "rising")                         # +0.42 pt
+
+    def test_new_families_horizons_and_independent_outcomes(self):
+        r = tr.run([], None, now=T(2026, 12, 22), series=self.series(), **self.paths)
+        self.assertEqual(r["families"], ["credit.baa", "rates.10y", "rates.curve"])
+        doc = json.loads(self.paths["out"].read_text())
+        for name in ("credit.baa", "rates.curve", "rates.10y"):
+            hs = doc["families"][name]["horizons"]
+            self.assertEqual(sorted(hs, key=int), ["1", "5", "21", "63"])
+            for k, h in hs.items():
+                wf = h["walkForward"]
+                # every k-th overlapping window is independent, and a short test says so
+                self.assertEqual(wf["independent"], len(range(0, wf["tested"], int(k))))
+                self.assertEqual(wf["thin"], wf["independent"] < tr.THIN_INDEPENDENT)
+        self.assertTrue(doc["families"]["credit.baa"]["horizons"]["63"]["walkForward"]["thin"])   # ~540 sessions / 63
+        self.assertFalse(doc["families"]["credit.baa"]["horizons"]["1"]["walkForward"]["thin"])
+
+    def test_each_row_keeps_what_drove_it_and_the_card_splits_by_horizon(self):
+        sr = self.series()
+        tr.run([], None, now=T(2026, 12, 22), series=sr, **self.paths)
+        rows = tr.load_jsonl(self.paths["log"])
+        self.assertEqual(len(rows), 12)                             # three families x four horizons
+        row = next(p for p in rows if p["id"].startswith("credit.baa:21:"))
+        dr = row["drivers"]
+        self.assertEqual(set(dr), {"heldSteps", "rowCount", "interval95", "window", "walkForward"})
+        self.assertEqual(dr["rowCount"], row["n"])
+        self.assertEqual(set(dr["interval95"]), set(row["dist"]))
+        # 70 more sessions: the 1-, 5-, 21- and 63-session calls all resolve; the card splits them by horizon
+        from datetime import date, timedelta
+        nxt = (date.fromisoformat(sr["BAA10Y"]["obs"][-1][0]) + timedelta(days=1)).isoformat()
+        ext = self.weekdays(nxt, 70)                                 # the sessions straight after, no gap
+        more = {k: {"obs": v["obs"] + [[d, v["obs"][-1][1]] for d in ext]} for k, v in sr.items()}
+        last = more["BAA10Y"]["obs"][-1][0]
+        r2 = tr.run([], None, now=T(int(last[:4]), int(last[5:7]), int(last[8:10]), 22), series=more, **self.paths)
+        self.assertTrue(any(i.startswith("credit.baa:63:") for i in r2["resolved"]))
+        card = json.loads(self.paths["card_path"].read_text())["subjects"]["credit.baa"]
+        self.assertEqual(sorted(card["byHorizon"], key=int), ["1", "5", "21", "63"])
+        h63 = card["byHorizon"]["63"]
+        self.assertGreaterEqual(h63["made"], 1)
+        self.assertEqual(h63["resolved"], 1)
+        lo, hi = h63["hitRate95"]
+        self.assertTrue(0.0 <= lo <= h63["hitRate"] <= hi <= 1.0)
+        self.assertTrue(card["history"] and card["history"][-1]["resolved"] >= 4)
+        # append-only still: re-running adds nothing
+        n_log = len(tr.load_jsonl(self.paths["log"]))
+        tr.run([], None, now=T(int(last[:4]), int(last[5:7]), int(last[8:10]), 23), series=more, **self.paths)
+        self.assertEqual(len(tr.load_jsonl(self.paths["log"])), n_log)
 
 
 if __name__ == "__main__":

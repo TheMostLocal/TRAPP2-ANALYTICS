@@ -33,6 +33,21 @@
 #     Brier / skill vs persistence and base rates / calibration by confidence / the latest rows.
 #  Other parts of the project (the bot, QUANT, the nowcast quad) add rows to the same table later with their own
 #  subject: the schema is subject-agnostic. Never fails the job (exit 0, a warning).
+#
+#  z299 (Claude Duet, main channel, 12-25 - TRAPP2-FIRM STATUS §1r entry 81, Collin 12-23 2138 ET "Can we make these a bit
+#  more elaborate" -> "All three"): RICHER PREDICTION TABLES.
+#    (1) more horizons: 1 week (5 sessions), 1 month (21) and 1 quarter (63) where the step allows - regime 1/5/21/63,
+#        credit.hy 1/5/21/63, quad.official 1 and 3 months.
+#    (2) more things predicted, from this repo's own FRED copies (no network): credit.baa (Moody's Baa - 10-year spread,
+#        BAA10Y, since 1986), rates.curve (10-year - 3-month, T10Y3M, since 1982), rates.10y (the 10-year yield's move over
+#        the last 21 sessions, DGS10, since 1962). Their bands are written below, in plain numbers. Sectors and single
+#        tickers are NOT here yet: their histories live in the books, not in this repo (left for a later chip).
+#    (3) more shown: each walk-forward test says how many of its outcomes are independent (overlapping k-step windows
+#        are not k separate tests) and flags a thin one; every prediction row keeps what drove it (how long the state has
+#        held, the matrix row's count and 95 % interval, the history window); the scorecard splits each subject by
+#        horizon with a 95 % interval on the hit rate, and a month-by-month hit-rate history.
+#  Unchanged: context only - nothing here feeds the bot or QUANT until a family + horizon beats both naive forecasts
+#  LIVE (§1b); the logs stay append-only, one row per id.
 # ============================================================
 import json
 import math
@@ -43,7 +58,7 @@ import urllib.request
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-BUILD = "z247"
+BUILD = "z299"
 SCHEMA = "valuatio-transitions/v1"
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "derived" / "transitions.json"
@@ -56,15 +71,28 @@ REGIME_ORDER = ["risk_on_melt_up", "expansion", "neutral", "risk_off"]
 QUAD_ORDER = ["1", "2", "3", "4"]
 HY_ORDER = ["tight", "normal", "wide", "stressed", "distressed"]   # z247: the Credit page's bands (credit_context.hy_band)
 HY_SERIES = ROOT / "data" / "warning" / "series" / "BAMLH0A0HYM2.json"
+SERIES_DIR = ROOT / "data" / "warning" / "series"
+# z299: the new families' bands (percentage points), written once here
+BAA_ORDER = ["tight", "normal", "wide", "stressed"]           # Baa - 10y: < 1.75 · < 2.50 · < 3.50 · 3.50+
+CURVE_ORDER = ["inverted", "flat", "normal", "steep"]         # 10y - 3m: < 0 · < 1.00 · < 2.50 · 2.50+
+TEN_ORDER = ["falling", "steady", "rising"]                   # 10y change over 21 sessions: <= -0.25 · between · >= +0.25
+THIN_INDEPENDENT = 30                                         # fewer independent outcomes than this: the test is thin"
 REGIME_MAX_GAP_DAYS = 4                       # Friday -> Tuesday after a Monday holiday is still one step
 ALPHA = 1.0                                   # +1 per cell (Laplace) for the forecasts; the raw shares are shown too
 FAMILIES = {
-    "regime": {"label": "Regime (daily read)", "step": "snapshot", "horizons": [1, 5], "order": REGIME_ORDER},
-    "quad.official": {"label": "Macro quad (official, monthly)", "step": "month", "horizons": [1], "order": QUAD_ORDER},
+    "regime": {"label": "Regime (daily read)", "step": "snapshot", "horizons": [1, 5, 21, 63], "order": REGIME_ORDER},
+    "quad.official": {"label": "Macro quad (official, monthly)", "step": "month", "horizons": [1, 3], "order": QUAD_ORDER},
     # z247 (build order #7, STATUS §1r entry 8: credit spreads "considered and shown" - in the prediction table too): the
     # high-yield spread's band each session (tight < 300 bp, normal < 450, wide < 650, stressed < 900, distressed),
     # from this repo's FRED copy (~3 years). Context: nothing here feeds the bot.
-    "credit.hy": {"label": "High-yield credit band (daily, ICE BofA via FRED)", "step": "session", "horizons": [5, 21], "order": HY_ORDER},
+    "credit.hy": {"label": "High-yield credit band (daily, ICE BofA via FRED)", "step": "session", "horizons": [1, 5, 21, 63], "order": HY_ORDER},
+    # z299 - context, both directions shown against the base rates (§1r entries 8 and 11: no doomer bias)
+    "credit.baa": {"label": "Baa corporate spread band (Moody's Baa - 10y, FRED BAA10Y)", "step": "session", "horizons": [1, 5, 21, 63],
+                   "order": BAA_ORDER, "series": "BAA10Y"},
+    "rates.curve": {"label": "Yield curve band (10y - 3m, FRED T10Y3M)", "step": "session", "horizons": [1, 5, 21, 63],
+                    "order": CURVE_ORDER, "series": "T10Y3M"},
+    "rates.10y": {"label": "10-year yield, its move over the last 21 sessions (FRED DGS10)", "step": "session", "horizons": [1, 5, 21, 63],
+                  "order": TEN_ORDER, "series": "DGS10"},
 }
 
 
@@ -120,6 +148,42 @@ def credit_sequence(doc):
         if _day(d) and v == v:
             out[d] = band(v)
     return sorted(out.items())
+
+
+def baa_band(v):
+    return "tight" if v < 1.75 else "normal" if v < 2.5 else "wide" if v < 3.5 else "stressed"
+
+
+def curve_band(v):
+    return "inverted" if v < 0 else "flat" if v < 1.0 else "normal" if v < 2.5 else "steep"
+
+
+def _obs(doc):
+    out = {}
+    for o in (doc or {}).get("obs") or []:
+        try:
+            d, v = str(o[0])[:10], float(o[1])
+        except (TypeError, ValueError, IndexError):
+            continue
+        if _day(d) and v == v:
+            out[d] = v
+    return sorted(out.items())
+
+
+def band_sequence(doc, band):
+    """z299: [(YYYY-MM-DD, band)] from a FRED copy ({obs: [[date, value], ...]})."""
+    return [(d, band(v)) for d, v in _obs(doc)]
+
+
+def ten_year_sequence(doc, lookback=21, step=0.25):
+    """z299: the 10-year yield's move over the last `lookback` observations -> falling / steady / rising (+-0.25 pt).
+    Only what was known that day: today's yield against the one `lookback` sessions before it."""
+    obs = _obs(doc)
+    out = []
+    for i in range(lookback, len(obs)):
+        ch = obs[i][1] - obs[i - lookback][1]
+        out.append((obs[i][0], "falling" if ch <= -step else "rising" if ch >= step else "steady"))
+    return out
 
 
 def _month_index(ym):
@@ -294,6 +358,9 @@ def walk_forward(segs, states, k, warmup):
         r = [st[3][name] for st in steps]
         out[name] = {"hitRate": round(sum(h for h, _ in r) / len(r), 4) if r else None,
                      "brier": round(sum(b for _, b in r) / len(r), 4) if r else None}
+    # z299: overlapping k-step windows are not k separate tests - every k-th one is independent
+    out["independent"] = len(steps[::k]) if k > 1 else len(steps)
+    out["thin"] = out["independent"] < THIN_INDEPENDENT
     m, p, b = out["model"]["brier"], out["persistence"]["brier"], out["baseRates"]["brier"]
     out["beatsPersistence"] = None if m is None or p is None else m < p
     out["beatsBaseRates"] = None if m is None or b is None else m < b
@@ -376,6 +443,10 @@ def new_predictions(blocks, seqs, existing_ids, now_iso):
                    "madeAt": now_iso, "asOf": as_of, "state": state, "dist": fh["dist"], "top": fh["top"],
                    "p": fh["dist"][fh["top"]], "n": fh["n"], "baseRates": blk["baseRates"],
                    "method": f"markov-{k_s} on {blk['observations']} obs {blk['first']}..{blk['last']}, +{ALPHA:g} per cell",
+                   # z299: what drove the call, kept on the row as first written (never rewritten)
+                   "drivers": {"heldSteps": cur.get("steps"), "rowCount": fh["n"], "interval95": fh.get("interval95"),
+                               "window": [blk["first"], blk["last"]], "walkForward": {
+                                   kk: (h.get("walkForward") or {}).get(kk) for kk in ("tested", "independent", "thin", "beatsPersistence", "beatsBaseRates")}},
                    "build": BUILD}
             if name == "quad.official":
                 t = as_of
@@ -430,12 +501,50 @@ def resolve(log_rows, done_ids, seqs, now_iso):
     return out
 
 
+def _hit_stats(r):
+    """z299: hit rate with its Wilson 95 % interval, Brier against both naive forecasts, skill."""
+    avg = lambda xs: round(sum(xs) / len(xs), 4) if xs else None    # noqa: E731
+    hits = sum(1 for _, o in r if o["hit"])
+    mb = avg([o["brier"] for _, o in r])
+    pb = avg([o["persistence"]["brier"] for _, o in r])
+    bb = avg([o["baseRates"]["brier"] for _, o in r if o.get("baseRates")])
+    return {"resolved": len(r), "hitRate": avg([1.0 if o["hit"] else 0.0 for _, o in r]),
+            "hitRate95": wilson(hits, len(r)) if r else None,
+            "persistenceHitRate": avg([1.0 if o["persistence"]["hit"] else 0.0 for _, o in r]),
+            "brier": mb, "brierPersistence": pb, "brierBaseRates": bb,
+            "skillVsPersistence": round(1 - mb / pb, 4) if mb is not None and pb else None,
+            "skillVsBaseRates": round(1 - mb / bb, 4) if mb is not None and bb else None}
+
+
+def _by_horizon(s):
+    out = {}
+    for p, o in s["rows"]:
+        out.setdefault(str(p.get("horizon")), []).append((p, o))
+    made = {}
+    for p in s.get("all", []):
+        made[str(p.get("horizon"))] = made.get(str(p.get("horizon")), 0) + 1
+    res = {}
+    for k in sorted(set(out) | set(made), key=lambda x: int(x) if str(x).isdigit() else 0):
+        res[k] = dict(made=made.get(k, 0), **_hit_stats(out.get(k, [])))
+    return res
+
+
+def _monthly(r):
+    """z299: hit rate by the month each prediction resolved in, with the naive 'it stays' beside it."""
+    by = {}
+    for p, o in r:
+        by.setdefault(str(o.get("resolvedAt") or "")[:7], []).append((p, o))
+    return [{"month": m, "resolved": len(x), "hitRate": _hit_stats(x)["hitRate"], "persistenceHitRate": _hit_stats(x)["persistenceHitRate"]}
+            for m, x in sorted(by.items()) if m]
+
+
 def scorecard(log_rows, outcome_rows, now_iso):
     outs = {o["id"]: o for o in outcome_rows if o.get("id")}
     subj = {}
     for p in log_rows:
-        s = subj.setdefault(p.get("subject") or "?", {"made": 0, "resolved": 0, "void": 0, "rows": []})
+        s = subj.setdefault(p.get("subject") or "?", {"made": 0, "resolved": 0, "void": 0, "rows": [], "all": []})
         s["made"] += 1
+        s["all"].append(p)
         o = outs.get(p.get("id"))
         if o and o.get("void"):
             s["void"] += 1
@@ -465,11 +574,14 @@ def scorecard(log_rows, outcome_rows, now_iso):
             "skillVsPersistence": round(1 - mb / pb, 4) if mb is not None and pb else None,
             "skillVsBaseRates": round(1 - mb / bb, 4) if mb is not None and bb else None,
             "logLoss": avg([o["logLoss"] for _, o in r]), "calibration": bins,
+            "byHorizon": _by_horizon(s),                    # z299
+            "history": _monthly(r),                         # z299
             "latest": [{"id": p["id"], "madeAt": p.get("madeAt"), "state": p.get("state"), "top": p.get("top"), "p": p.get("p"),
                         "actual": (outs.get(p["id"]) or {}).get("actual"), "hit": (outs.get(p["id"]) or {}).get("hit")}
                        for p in latest]}
     return {"schema": "valuatio-prediction-scorecard/v1", "build": BUILD, "generatedAt": now_iso,
-            "note": "Live predictions only (the table is append-only). Skill = 1 - Brier / Brier of the naive forecast: above 0 beats it.",
+            "note": ("Live predictions only (the table is append-only). Skill = 1 - Brier / Brier of the naive forecast: above 0 beats it. "
+                     "byHorizon splits each subject by horizon (hitRate95 = Wilson 95 % interval); history = hit rate by the month resolved."),
             "subjects": card}
 
 
@@ -499,7 +611,7 @@ def write_if_changed(path, doc, volatile=("generatedAt",)):
     return True
 
 
-def run(regime_hist, quad_doc, now=None, out=OUT, log=LOG, outcomes=OUTCOMES, card_path=SCORECARD, hy_doc=None):
+def run(regime_hist, quad_doc, now=None, out=OUT, log=LOG, outcomes=OUTCOMES, card_path=SCORECARD, hy_doc=None, series=None):
     now_iso = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
     seqs = {}
     rs = regime_sequence(regime_hist)
@@ -511,6 +623,13 @@ def run(regime_hist, quad_doc, now=None, out=OUT, log=LOG, outcomes=OUTCOMES, ca
     cs = credit_sequence(hy_doc)                        # z247
     if len(cs) >= 10:
         seqs["credit.hy"] = cs
+    series = series or {}                               # z299: {FRED id: doc} - this repo's own copies
+    for name, fn in (("credit.baa", lambda d: band_sequence(d, baa_band)), ("rates.curve", lambda d: band_sequence(d, curve_band)),
+                     ("rates.10y", ten_year_sequence)):
+        doc_ = series.get(FAMILIES[name]["series"])
+        sq = fn(doc_) if doc_ else []
+        if len(sq) >= 10:
+            seqs[name] = sq
     blocks = {name: family_block(name, seq) for name, seq in seqs.items()}
     doc = {"schema": SCHEMA, "build": BUILD, "generatedAt": now_iso,
            "note": ("Counts of state A followed by state B k steps later; 'smoothed' adds 1 per cell. The walk-forward test "
@@ -554,14 +673,20 @@ def main():
             hy_doc = json.loads(HY_SERIES.read_text(encoding="utf-8"))      # z247: this repo's own copy - no network
         except Exception:                               # noqa: BLE001
             hy_doc = None
-        r = run(hist if isinstance(hist, list) else [], quad, hy_doc=hy_doc)
+        series = {}                                     # z299: this repo's own FRED copies - no network
+        for sid in ("BAA10Y", "T10Y3M", "DGS10"):
+            try:
+                series[sid] = json.loads((SERIES_DIR / f"{sid}.json").read_text(encoding="utf-8"))
+            except Exception:                           # noqa: BLE001
+                pass
+        r = run(hist if isinstance(hist, list) else [], quad, hy_doc=hy_doc, series=series)
         print(f"[transitions {BUILD}] families {', '.join(r['families']) or 'none'}"
               + (f" · missing {', '.join(r['missing'])}" if r["missing"] else "")
               + f" · transitions.json {'written' if r['transitionsWritten'] else 'unchanged'}"
               + f" · predicted {len(r['predicted'])} {r['predicted']} · resolved {len(r['resolved'])} {r['resolved']}")
         if r["missing"]:
             print(f"::warning::transitions: no history for {', '.join(r['missing'])} (regime / quad: the TRAPP2-1 mirror; "
-                  f"credit.hy: data/warning/series/BAMLH0A0HYM2.json)")
+                  f"credit.hy: data/warning/series/BAMLH0A0HYM2.json; credit.baa / rates.curve / rates.10y: BAA10Y / T10Y3M / DGS10 there)")
     except Exception as e:                              # noqa: BLE001 - never fails the job
         print(f"::warning::transitions failed: {type(e).__name__}: {e}")
     return 0

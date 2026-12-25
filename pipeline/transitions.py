@@ -48,6 +48,14 @@
 #        horizon with a 95 % interval on the hit rate, and a month-by-month hit-rate history.
 #  Unchanged: context only - nothing here feeds the bot or QUANT until a family + horizon beats both naive forecasts
 #  LIVE (§1b); the logs stay append-only, one row per id.
+#
+#  z306 (Claude Duet, main channel, 12-25 - Collin's 1236 ET pick "Sector predictions"): SECTORS AGAINST THE S&P 500.
+#    One family per Select Sector SPDR (sector.XLK ... sector.XLC): each session, how the sector did against SPY over
+#    the last 21 sessions (its return / SPY's return - 1, both from that day's closes and the ones 21 sessions before -
+#    only what was known that day): lagging (-2 % or worse), inline, leading (+2 % or better). Horizons 5, 21 and 63
+#    sessions: 21 on is the next month's relative move, a momentum test with no overlap with today's state. From the
+#    books' daily closes (TRAPP2 data/history/<ETF>.json on GitHub - the same files the site's charts draw); a sector
+#    without a file is left out and listed as missing. Context only, as above: nothing feeds the bot.
 # ============================================================
 import json
 import math
@@ -58,7 +66,7 @@ import urllib.request
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-BUILD = "z299"
+BUILD = "z306"
 SCHEMA = "valuatio-transitions/v1"
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "derived" / "transitions.json"
@@ -67,6 +75,7 @@ LOG = PRED / "log.jsonl"
 OUTCOMES = PRED / "outcomes.jsonl"
 SCORECARD = PRED / "scorecard.json"
 RAW_T1 = "https://raw.githubusercontent.com/TheMostLocal/TRAPP2-1/main/data"
+RAW_BOOKS = "https://raw.githubusercontent.com/TheMostLocal"     # z306: the books (public)
 REGIME_ORDER = ["risk_on_melt_up", "expansion", "neutral", "risk_off"]
 QUAD_ORDER = ["1", "2", "3", "4"]
 HY_ORDER = ["tight", "normal", "wide", "stressed", "distressed"]   # z247: the Credit page's bands (credit_context.hy_band)
@@ -76,6 +85,13 @@ SERIES_DIR = ROOT / "data" / "warning" / "series"
 BAA_ORDER = ["tight", "normal", "wide", "stressed"]           # Baa - 10y: < 1.75 · < 2.50 · < 3.50 · 3.50+
 CURVE_ORDER = ["inverted", "flat", "normal", "steep"]         # 10y - 3m: < 0 · < 1.00 · < 2.50 · 2.50+
 TEN_ORDER = ["falling", "steady", "rising"]                   # 10y change over 21 sessions: <= -0.25 · between · >= +0.25
+SECTOR_ORDER = ["lagging", "inline", "leading"]               # z306: vs SPY over 21 sessions: <= -2 % · between · >= +2 %
+SECTOR_LOOKBACK = 21
+SECTOR_BAND = 0.02
+SECTORS = {"XLK": "Technology", "XLF": "Financials", "XLV": "Health Care", "XLY": "Consumer Discretionary",
+           "XLP": "Consumer Staples", "XLE": "Energy", "XLI": "Industrials", "XLB": "Materials", "XLU": "Utilities",
+           "XLRE": "Real Estate", "XLC": "Communication Services"}
+SECTOR_BOOK = "TRAPP2"                                        # the book whose data/history has all eleven + SPY (12-25 check)
 THIN_INDEPENDENT = 30                                         # fewer independent outcomes than this: the test is thin"
 REGIME_MAX_GAP_DAYS = 4                       # Friday -> Tuesday after a Monday holiday is still one step
 ALPHA = 1.0                                   # +1 per cell (Laplace) for the forecasts; the raw shares are shown too
@@ -94,6 +110,10 @@ FAMILIES = {
     "rates.10y": {"label": "10-year yield, its move over the last 21 sessions (FRED DGS10)", "step": "session", "horizons": [1, 5, 21, 63],
                   "order": TEN_ORDER, "series": "DGS10"},
 }
+# z306: one family per sector ETF, against SPY
+for _tk, _nm in SECTORS.items():
+    FAMILIES[f"sector.{_tk}"] = {"label": f"{_nm} ({_tk}) vs the S&P 500 (SPY), last 21 sessions", "step": "session",
+                                 "horizons": [5, 21, 63], "order": SECTOR_ORDER, "ticker": _tk, "sector": _nm}
 
 
 # ------------------------------------------------------------------------------------------------- sequences ---
@@ -184,6 +204,37 @@ def ten_year_sequence(doc, lookback=21, step=0.25):
         ch = obs[i][1] - obs[i - lookback][1]
         out.append((obs[i][0], "falling" if ch <= -step else "rising" if ch >= step else "steady"))
     return out
+
+
+def _closes(rows):
+    """z306: {YYYY-MM-DD: close} from a book's daily file ([{date, close}, ...])."""
+    out = {}
+    for r in rows or []:
+        try:
+            d, c = str(r.get("date"))[:10], float(r.get("close") if r.get("close") is not None else r.get("price"))
+        except (TypeError, ValueError, AttributeError):
+            continue
+        if _day(d) and c > 0:
+            out[d] = c
+    return out
+
+
+def sector_relative(sector_rows, spy_rows, lookback=SECTOR_LOOKBACK):
+    """z306: [(date, relative return)] - the sector's return over the last `lookback` common sessions divided by SPY's,
+    minus 1. Both closes known that day; only days with both prices count as sessions."""
+    a, b = _closes(sector_rows), _closes(spy_rows)
+    days = sorted(set(a) & set(b))
+    return [(days[i], (a[days[i]] / a[days[i - lookback]]) / (b[days[i]] / b[days[i - lookback]]) - 1)
+            for i in range(lookback, len(days))]
+
+
+def sector_band(rel, band=SECTOR_BAND):
+    return "lagging" if rel <= -band else "leading" if rel >= band else "inline"
+
+
+def sector_sequence(sector_rows, spy_rows):
+    """z306: [(date, lagging / inline / leading)]"""
+    return [(d, sector_band(r)) for d, r in sector_relative(sector_rows, spy_rows)]
 
 
 def _month_index(ym):
@@ -611,7 +662,8 @@ def write_if_changed(path, doc, volatile=("generatedAt",)):
     return True
 
 
-def run(regime_hist, quad_doc, now=None, out=OUT, log=LOG, outcomes=OUTCOMES, card_path=SCORECARD, hy_doc=None, series=None):
+def run(regime_hist, quad_doc, now=None, out=OUT, log=LOG, outcomes=OUTCOMES, card_path=SCORECARD, hy_doc=None, series=None,
+        sectors=None):
     now_iso = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
     seqs = {}
     rs = regime_sequence(regime_hist)
@@ -630,7 +682,18 @@ def run(regime_hist, quad_doc, now=None, out=OUT, log=LOG, outcomes=OUTCOMES, ca
         sq = fn(doc_) if doc_ else []
         if len(sq) >= 10:
             seqs[name] = sq
+    sectors = sectors or {}                             # z306: {ETF or 'SPY': the book's daily rows}
+    rel_now = {}
+    for tk in SECTORS:
+        if sectors.get(tk) and sectors.get("SPY"):
+            rel = sector_relative(sectors[tk], sectors["SPY"])
+            if len(rel) >= 10:
+                seqs[f"sector.{tk}"] = [(d, sector_band(r)) for d, r in rel]
+                rel_now[tk] = rel[-1]
     blocks = {name: family_block(name, seq) for name, seq in seqs.items()}
+    for tk, (d, r) in rel_now.items():                  # z306: the sector's figure behind today's state
+        blocks[f"sector.{tk}"].update({"ticker": tk, "sector": SECTORS[tk], "relative21": round(r, 5), "relativeAsOf": d,
+                                       "band": SECTOR_BAND, "lookback": SECTOR_LOOKBACK})
     doc = {"schema": SCHEMA, "build": BUILD, "generatedAt": now_iso,
            "note": ("Counts of state A followed by state B k steps later; 'smoothed' adds 1 per cell. The walk-forward test "
                     "predicts each step from the history before it only, against persistence (it stays) and the base rates."),
@@ -679,14 +742,20 @@ def main():
                 series[sid] = json.loads((SERIES_DIR / f"{sid}.json").read_text(encoding="utf-8"))
             except Exception:                           # noqa: BLE001
                 pass
-        r = run(hist if isinstance(hist, list) else [], quad, hy_doc=hy_doc, series=series)
+        sectors = {}                                    # z306: the books' daily closes (raw GitHub, public)
+        for tk in list(SECTORS) + ["SPY"]:
+            rows = fetch_json(f"{RAW_BOOKS}/{SECTOR_BOOK}/main/data/history/{tk}.json")
+            if isinstance(rows, list) and rows:
+                sectors[tk] = rows
+        r = run(hist if isinstance(hist, list) else [], quad, hy_doc=hy_doc, series=series, sectors=sectors)
         print(f"[transitions {BUILD}] families {', '.join(r['families']) or 'none'}"
               + (f" · missing {', '.join(r['missing'])}" if r["missing"] else "")
               + f" · transitions.json {'written' if r['transitionsWritten'] else 'unchanged'}"
               + f" · predicted {len(r['predicted'])} {r['predicted']} · resolved {len(r['resolved'])} {r['resolved']}")
         if r["missing"]:
             print(f"::warning::transitions: no history for {', '.join(r['missing'])} (regime / quad: the TRAPP2-1 mirror; "
-                  f"credit.hy: data/warning/series/BAMLH0A0HYM2.json; credit.baa / rates.curve / rates.10y: BAA10Y / T10Y3M / DGS10 there)")
+                  f"credit.hy: data/warning/series/BAMLH0A0HYM2.json; credit.baa / rates.curve / rates.10y: BAA10Y / T10Y3M / DGS10 there; "
+                  f"sector.*: {SECTOR_BOOK} data/history/<ETF>.json and SPY.json)")
     except Exception as e:                              # noqa: BLE001 - never fails the job
         print(f"::warning::transitions failed: {type(e).__name__}: {e}")
     return 0

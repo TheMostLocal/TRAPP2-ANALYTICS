@@ -182,7 +182,8 @@ class PredictionTable(unittest.TestCase):
 
     def test_missing_inputs_are_reported_not_fatal(self):
         r = self.run_at([], None, T(2026, 12, 22))
-        self.assertEqual((r["families"], sorted(r["missing"])), ([], ["credit.baa", "credit.hy", "quad.official", "rates.10y", "rates.curve", "regime"]))
+        self.assertEqual((r["families"], sorted(r["missing"])), ([], ["credit.baa", "credit.hy", "quad.official", "rates.10y", "rates.curve", "regime"]
+                                                                  + sorted(f"sector.{t}" for t in tr.SECTORS)))   # z306: + the sectors
         self.assertEqual(r["predicted"], [])
 
 
@@ -299,6 +300,57 @@ class RicherTables(unittest.TestCase):
         n_log = len(tr.load_jsonl(self.paths["log"]))
         tr.run([], None, now=T(int(last[:4]), int(last[5:7]), int(last[8:10]), 23), series=more, **self.paths)
         self.assertEqual(len(tr.load_jsonl(self.paths["log"])), n_log)
+
+
+class SectorTables(unittest.TestCase):
+    """z306 (Claude Duet, 12-25 - Collin's 1236 ET pick "Sector predictions"): each sector ETF against SPY over the last 21
+    sessions - lagging / inline / leading - from the books' daily closes, as its own family with 5 / 21 / 63 sessions."""
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.paths = dict(out=self.dir / "transitions.json", log=self.dir / "log.jsonl",
+                          outcomes=self.dir / "outcomes.jsonl", card_path=self.dir / "scorecard.json")
+
+    def rows(self, n, f):
+        days = RicherTables.weekdays("2024-01-02", n)
+        return [{"date": d, "close": round(f(i), 4)} for i, d in enumerate(days)]
+
+    def test_relative_return_and_bands(self):
+        spy = self.rows(30, lambda i: 100.0)
+        xlk = self.rows(30, lambda i: 100.0 * (1.001 ** i))          # +2.12 % over 21 sessions against a flat SPY
+        rel = tr.sector_relative(xlk, spy)
+        self.assertEqual(len(rel), 30 - 21)
+        self.assertAlmostEqual(rel[0][1], 1.001 ** 21 - 1, places=5)   # closes kept to 4 decimals
+        self.assertEqual(rel[0][0], spy[21]["date"])                 # known that day: today's close vs 21 sessions back
+        self.assertEqual([tr.sector_band(v) for v in (-0.05, -0.02, -0.0199, 0.0, 0.0199, 0.02, 0.07)],
+                         ["lagging", "lagging", "inline", "inline", "inline", "leading", "leading"])
+        # only days with both prices are sessions; a day missing from SPY is skipped, not misread
+        gap = [r for k, r in enumerate(spy) if k != 25]
+        self.assertEqual(len(tr.sector_relative(xlk, gap)), 29 - 21)
+        self.assertEqual(tr.sector_relative([], spy), [])
+
+    def test_families_in_the_table_with_the_figure_behind_today(self):
+        import math
+        spy = self.rows(400, lambda i: 100.0 * (1.0004 ** i))
+        xlk = self.rows(400, lambda i: 100.0 * (1.0004 ** i) * (1 + 0.06 * math.sin(i / 25.0)))   # swings lead / lag
+        xle = self.rows(400, lambda i: 50.0 * (1.0004 ** i))                                       # always inline
+        r = tr.run([], None, sectors={"XLK": xlk, "XLE": xle, "SPY": spy}, **self.paths)
+        self.assertIn("sector.XLK", r["families"]); self.assertIn("sector.XLE", r["families"])
+        self.assertIn("sector.XLF", r["missing"])                    # no file: listed, not fatal
+        doc = json.loads(self.paths["out"].read_text(encoding="utf-8"))
+        blk = doc["families"]["sector.XLK"]
+        self.assertEqual(blk["states"], ["lagging", "inline", "leading"])
+        self.assertEqual(sorted(blk["horizons"]), ["21", "5", "63"])
+        self.assertEqual((blk["ticker"], blk["sector"], blk["lookback"], blk["band"]), ("XLK", "Technology", 21, 0.02))
+        self.assertEqual(blk["relativeAsOf"], spy[-1]["date"])
+        expect = (xlk[-1]["close"] / xlk[-22]["close"]) / (spy[-1]["close"] / spy[-22]["close"]) - 1
+        self.assertAlmostEqual(blk["relative21"], round(expect, 5), places=5)
+        self.assertEqual(blk["current"]["state"], tr.sector_band(expect))
+        self.assertEqual(set(doc["families"]["sector.XLE"]["baseRates"]), {"lagging", "inline", "leading"})
+        self.assertEqual(doc["families"]["sector.XLE"]["baseRates"]["inline"], 1.0)
+        # the prediction table gets one row per sector and horizon, as for every family
+        log = tr.load_jsonl(self.paths["log"])
+        self.assertEqual(sorted({(p["subject"], p["horizon"]) for p in log if p["subject"].startswith("sector.")}),
+                         sorted((f"sector.{t}", k) for t in ("XLE", "XLK") for k in (5, 21, 63)))
 
 
 if __name__ == "__main__":

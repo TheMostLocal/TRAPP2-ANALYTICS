@@ -1,0 +1,24 @@
+# scratch (Claude Duet, 12-26): runs only on this branch; removed before the PR is ready
+name: Probe 2027 schedules
+on:
+  push:
+    branches: [claude/planning-views-2027-v4ws1n]
+    paths: ['probe/probe.py']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q yfinance pandas lxml
+      - env:
+          KEY_PROXY: 'https://project-66nen.vercel.app/api/v'
+        run: python probe/probe.py
+      - run: |
+          git config user.name "valuatio-probe"; git config user.email "actions@github.com"
+          git add -A probe/out && git commit -q -m "probe: raw schedules [skip ci]" && git push -q origin HEAD:claude/planning-views-2027-v4ws1n

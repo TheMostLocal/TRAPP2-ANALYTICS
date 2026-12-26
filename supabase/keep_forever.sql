@@ -245,7 +245,7 @@ declare
   -- z318: who may read the tables that hold his own rows (theses, calls, portfolio, their kept versions)
   private_tbl constant text[] := array['analytics_kv', 'portfolio_positions', 'kept_rows'];
   allow_read constant text[] := array[
-    'analytics_kv/analytics_kv_anon_read', 'analytics_kv/analytics_kv_signed_in_read',
+    'analytics_kv/analytics_kv_anon_read', 'analytics_kv/analytics_kv_owner_read',
     'portfolio_positions/portfolio_positions_owner_all', 'kept_rows/kept_rows_owner_read'];
   want_trig constant text[] := array[
     'analytics_kv/analytics_kv_keep_forever', 'portfolio_positions/portfolio_positions_keep_forever',

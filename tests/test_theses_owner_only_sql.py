@@ -11,7 +11,7 @@
 #  Uses tests/test_keep_forever_sql.py's harness: a throwaway server and psycopg2; it creates (and drops) a database
 #  named z318 - NEVER a real project. The rows are made up.
 #    PG_TEST_DSN="host=localhost user=postgres password=..." python tests/test_theses_owner_only_sql.py
-#  Without PG_TEST_DSN it skips (exit 0). 2026-12-26: 130 / 130 on Postgres 16.
+#  Without PG_TEST_DSN it skips (exit 0). 2026-12-26: 136 / 136 on Postgres 16.
 # ============================================================
 import json
 import sys
@@ -27,10 +27,17 @@ WHO = {VISITOR: "a visitor", OTHER: "another signed-in account", HIM: "the owner
 
 THESIS = {"id": "t1", "ticker": "AAA", "strike": 10, "probTimeline": [1, 2], "snapshots": [{"at": "a"}]}
 CALL = {"id": "c1", "ticker": "AAA", "source": "Some Bank", "direction": "bullish", "date": "2026-12-01"}
-SEED = {"probability:AAA": THESIS, "probability:BBB": dict(THESIS, id="t2", ticker="BBB"), "call:c1": CALL,
-        "calls:leaderboard:all": [{"source": "Some Bank", "n": 1}], "macro:cpi": {"v": 1}, "regime:current": {"r": "neutral"}}
-HIS = {k for k in SEED if k.split(":")[0] in ("probability", "call", "calls")}
-PUBLIC = set(SEED) - HIS
+# Collin, 12-26 1441 ET: "lock mine but not the ones made by analysts or banks" - theses and his own calls are his, a bank's call is public
+HIS = {"probability:AAA": THESIS, "probability:BBB": dict(THESIS, id="t2", ticker="BBB"),
+       "probability:DDD": dict(THESIS, id="t4", ticker="DDD", source="import", sourceAuthor="imported", sourceText="AAA to 10"),
+       "call:mine": dict(CALL, id="mine", source="Me"), "call:mine2": dict(CALL, id="mine2", source=" me "),
+       "call:nosource": {k: v for k, v in CALL.items() if k != "source"}, "call:blank": dict(CALL, id="blank", source=""),
+       "call:junk": "text", "calls:leaderboard:year": [{"source": "Some Bank", "n": 1}, {"source": "Me", "n": 1}],
+       "calls:leaderboard:odd": {"source": "Some Bank"}, "calls:leaderboard:unsourced": [{"n": 1}]}
+SHOWN = {"macro:cpi": {"v": 1}, "regime:current": {"r": "neutral"}, "call:c1": CALL, "call:c2": dict(CALL, id="c2", source="Meridian Research"),
+         "calls:leaderboard:all": [{"source": "Some Bank", "n": 1}], "calls:leaderboard:month": []}
+SEED = {**HIS, **SHOWN}
+PUBLIC = set(SHOWN)
 
 
 def upsert(c, who, rows):
@@ -79,11 +86,12 @@ def locked_state(c, label):
     seed = table(c)
     for who in (VISITOR, OTHER):
         check(keys(c, who) == PUBLIC, f"{WHO[who]} reads the {len(PUBLIC)} public rows and none of his {len(HIS)}")
-        ok, rows = as_role(c, who[0], who[1], sql="select count(*) from public.analytics_kv where key like 'probability:%%' or value::text like '%%Some Bank%%'", fetch=True)
+        ok, rows = as_role(c, who[0], who[1], sql="select count(*) from public.analytics_kv where key like 'probability:%%' or value ->> 'source' ilike '%%me ' or value ->> 'source' = 'Me' or value::text like '%%probTimeline%%'", fetch=True)
         check(ok and rows == [(0,)], f"{WHO[who]} finds nothing by asking for his rows by name or by content")
         check(not upsert(c, who, {"probability:AAA": dict(THESIS, strike=99)})[0], f"{WHO[who]}'s push over a thesis is refused")
         check(not upsert(c, who, {"probability:NEW": THESIS})[0], f"{WHO[who]}'s push of a new thesis is refused")
-        check(not upsert(c, who, {"call:c1": dict(CALL, direction="bearish")})[0], f"{WHO[who]}'s push over a call is refused")
+        check(not upsert(c, who, {"call:c1": dict(CALL, direction="bearish")})[0], f"{WHO[who]}'s push over a bank's call is refused (it reads it, no more)")
+        check(not upsert(c, who, {"call:mine": dict(CALL, source="Some Bank")})[0], f"{WHO[who]} can't make his own call public by renaming its source")
         refused(c, who, "change a thesis", "update public.analytics_kv set value = '{}' where key = 'probability:AAA'")
         refused(c, who, "change every row", "update public.analytics_kv set value = '{}'")
         refused(c, who, "rename a thesis out of sight", "update public.analytics_kv set key = 'macro:x' where key = 'probability:AAA'")
@@ -161,7 +169,7 @@ def main():
     print("the self-check catches it coming open again:")
     for do, undo, want in [
         ("alter policy analytics_kv_anon_read on public.analytics_kv using (true)",
-         "alter policy analytics_kv_anon_read on public.analytics_kv using (split_part(key, ':', 1) in ('macro', 'regime'))",
+         (SQL / "theses_owner_only.sql").read_text(),
          "read policy analytics_kv_anon_read on analytics_kv may show his own rows to visitors"),
         ("create policy peek on public.portfolio_positions for select to authenticated using (id <> '')", "drop policy peek on public.portfolio_positions",
          "read policy peek on portfolio_positions may show his own rows to visitors"),

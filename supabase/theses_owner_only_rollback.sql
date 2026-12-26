@@ -11,7 +11,7 @@
 
 set local lock_timeout = '5s';
 
-drop policy if exists analytics_kv_signed_in_read on public.analytics_kv;
+drop policy if exists analytics_kv_owner_read on public.analytics_kv;
 drop policy if exists analytics_kv_owner_insert on public.analytics_kv;
 drop policy if exists analytics_kv_owner_update on public.analytics_kv;
 drop policy if exists analytics_kv_anon_read on public.analytics_kv;

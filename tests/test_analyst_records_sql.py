@@ -66,6 +66,7 @@ def main():
     cur.execute((SQL / "portfolio_owner_only.sql").read_text())
     cur.execute("insert into auth.users values (%s), (%s)", (OWNER, STRANGER))
     cur.execute("insert into public.app_owners(user_id, note) values (%s, 'owner')", (OWNER,))
+    cur.execute((SQL / "theses_owner_only.sql").read_text())             # z318: the self-check expects its policies
     c.commit()
 
     print("apply keep_forever.sql, analyst_records.sql, keep_forever.sql, analyst_records.sql (idempotent, either order):")
@@ -194,7 +195,7 @@ def main():
 
     print("self-check:")
     sc = selfcheck(c)
-    check(sc["ok"] is True and sc["build"] == "z246", f"clean, build z246 {sc['problems']}")
+    check(sc["ok"] is True and sc["build"] == "z318", f"clean, build z318 {sc['problems']}")
     regress = [
         ("alter table public.analyst_calls disable trigger analyst_calls_kept_as_made",
          "alter table public.analyst_calls enable trigger analyst_calls_kept_as_made",

@@ -98,7 +98,7 @@ INDICES = [("^GSPC", "S&P 500"), ("^IXIC", "Nasdaq Composite"), ("^DJI", "Dow Jo
            ("^RUT", "Russell 2000"), ("^NYA", "NYSE Composite")]
 VOLS = [("^VIX", "VIX")]
 SECTORS = [("XLK", "Technology"), ("XLC", "Communication Services"), ("XLY", "Consumer Discretionary"),
-           ("XLF", "Financials"), ("XLV", "Health Care"), ("XLI", "Industrials"), ("XLP", "Consumer Staples"),
+           ("XLF", "Financials"), ("XLV", "Healthcare"), ("XLI", "Industrials"), ("XLP", "Consumer Staples"),
            ("XLE", "Energy"), ("XLU", "Utilities"), ("XLB", "Materials"), ("XLRE", "Real Estate")]
 CROSS = [("^TNX", "10-year Treasury yield"), ("DX-Y.NYB", "US dollar index"), ("CL=F", "WTI crude oil"),
          ("GC=F", "Gold"), ("HG=F", "Copper"), ("BTC-USD", "Bitcoin"), ("HYG", "High-yield bonds (HYG)"),

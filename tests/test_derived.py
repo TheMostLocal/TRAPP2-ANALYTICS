@@ -121,6 +121,8 @@ def test_range_returns_drawdown():
     assert s["r"]["1y"] == round(100 * (cs[-1] / cs[j] - 1), 2)
     y = dv.at_or_before(ds, "2025-12-31")
     assert ds[y] == "2025-12-31" and s["r"]["ytd"] == round(100 * (cs[-1] / cs[y] - 1), 2)
+    y0 = max((i for i, d in enumerate(ds) if d[:4] == "2024"), default=None)            # z317: 2025, close to close
+    assert s["r"].get("py") == (round(100 * (cs[y] / cs[y0] - 1), 2) if y0 is not None else None)
     assert "5y" not in s["r"] and "3y" not in s["r"]       # history too short
     assert s["dd"][1] == ds[k - 1] and s["dd"][2] == "2026-03-02" and s["dd"][0] == round(100 * (90 / cs[k - 1] - 1), 2)
     assert s["m50"] == dv.rnd(sum(cs[-50:]) / 50) and s["u52"] == 1 and "q" not in s

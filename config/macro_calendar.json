@@ -1,0 +1,227 @@
+{
+ "_": ["The year's scheduled dates, read by hand from the agencies' own pages on 2026-12-26 (Claude Duet) - pipeline/macro_calendar.py starts from this file and re-reads what a machine can (the Fed's calendar and projections, the BEA's release dates). BLS refuses GitHub's runners (403) and the NYSE's list is published years ahead: those two are checked by hand - update them here when the next year is out.", "Times are Eastern. A Fed 'date' is the second day of the meeting, when the decision comes out at 2 PM ET."],
+ "country": "US",
+ "fed": {
+  "meetings": [
+   {"start": "2027-01-26", "date": "2027-01-27", "sep": false},
+   {"start": "2027-03-16", "date": "2027-03-17", "sep": true},
+   {"start": "2027-04-27", "date": "2027-04-28", "sep": false},
+   {"start": "2027-06-08", "date": "2027-06-09", "sep": true},
+   {"start": "2027-07-27", "date": "2027-07-28", "sep": false},
+   {"start": "2027-09-14", "date": "2027-09-15", "sep": true},
+   {"start": "2027-10-26", "date": "2027-10-27", "sep": false, "decision": false, "note": "Monetary Policy Strategy Meeting"},
+   {"start": "2027-11-16", "date": "2027-11-17", "sep": true},
+   {"start": "2028-01-25", "date": "2028-01-26", "sep": false}
+  ],
+  "projections": {
+   "meeting": "2026-12-09",
+   "released": "2026-12-09T14:00:00-05:00",
+   "prevMeeting": "2026-09-16",
+   "participants": 18,
+   "years": ["2026", "2027", "2028", "2029", "longer"],
+   "url": "https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm",
+   "rows": {
+    "gdp": {
+     "median": [2.9, 2.5, 2.2, 2.3, 2.2],
+     "ctLow": [2.8, 2.2, 2.2, 2.1, 2.0],
+     "ctHigh": [2.9, 2.5, 2.4, 2.4, 2.2],
+     "low": [2.7, 1.5, 1.6, 1.8, 1.7],
+     "high": [3.2, 2.7, 2.6, 2.5, 2.5],
+     "prevMedian": [2.3, 2.4, 2.2, 2.1, 2.0]
+    },
+    "unemployment": {
+     "median": [4.1, 4.2, 4.2, 4.2, 4.2],
+     "ctLow": [4.1, 4.1, 4.1, 4.0, 4.0],
+     "ctHigh": [4.1, 4.4, 4.5, 4.3, 4.3],
+     "low": [4.0, 4.0, 3.9, 3.8, 3.8],
+     "high": [4.2, 4.6, 4.7, 4.5, 4.5],
+     "prevMedian": [4.1, 4.1, 4.1, 4.1, 4.2]
+    },
+    "pce": {
+     "median": [3.7, 2.4, 2.2, 2.0, 2.0],
+     "ctLow": [3.6, 2.2, 2.1, 2.0, 2.0],
+     "ctHigh": [3.7, 2.6, 2.3, 2.1, 2.0],
+     "low": [3.2, 2.0, 2.0, 2.0, 2.0],
+     "high": [3.8, 2.6, 2.4, 2.1, 2.0],
+     "prevMedian": [3.7, 2.3, 2.1, 2.0, 2.0]
+    },
+    "corePce": {
+     "median": [3.3, 2.7, 2.3, 2.0, null],
+     "ctLow": [3.3, 2.6, 2.2, 2.0, null],
+     "ctHigh": [3.4, 2.9, 2.4, 2.1, null],
+     "low": [3.1, 2.2, 2.1, 2.0, null],
+     "high": [3.6, 3.0, 2.4, 2.1, null],
+     "prevMedian": [3.4, 2.5, 2.2, 2.0, null]
+    },
+    "fedFunds": {
+     "median": [4.1, 4.6, 4.1, 3.6, 3.4],
+     "ctLow": [4.1, 4.6, 3.9, 3.4, 3.1],
+     "ctHigh": [4.1, 4.9, 4.6, 3.9, 3.6],
+     "low": [4.1, 3.6, 3.6, 3.1, 3.0],
+     "high": [4.1, 4.9, 4.9, 4.1, 4.0],
+     "prevMedian": [4.1, 4.1, 3.9, 3.6, 3.2]
+    }
+   },
+   "dots": {
+    "2026": [
+     [4.125, 18]
+    ],
+    "2027": [
+     [4.875, 8],
+     [4.625, 9],
+     [3.625, 1]
+    ],
+    "2028": [
+     [4.875, 1],
+     [4.625, 3],
+     [4.375, 2],
+     [4.125, 5],
+     [3.875, 5],
+     [3.625, 1]
+    ],
+    "2029": [
+     [4.125, 2],
+     [3.875, 6],
+     [3.625, 4],
+     [3.375, 3],
+     [3.125, 2]
+    ],
+    "longer": [
+     [4.0, 1],
+     [3.875, 2],
+     [3.625, 3],
+     [3.5, 3],
+     [3.375, 3],
+     [3.25, 2],
+     [3.125, 1],
+     [3.0, 3]
+    ]
+   }
+  }
+ },
+ "holidays": [
+  {"date": "2027-01-01", "name": "New Year's Day"},
+  {"date": "2027-01-18", "name": "Martin Luther King Jr. Day"},
+  {"date": "2027-02-15", "name": "Washington's Birthday"},
+  {"date": "2027-03-26", "name": "Good Friday"},
+  {"date": "2027-05-31", "name": "Memorial Day"},
+  {"date": "2027-06-18", "name": "Juneteenth (observed)"},
+  {"date": "2027-07-05", "name": "Independence Day (observed)"},
+  {"date": "2027-09-06", "name": "Labor Day"},
+  {"date": "2027-11-25", "name": "Thanksgiving Day"},
+  {"date": "2027-12-24", "name": "Christmas Day (observed)"}
+ ],
+ "earlyCloses": [
+  {"date": "2027-11-26", "time": "13:00", "name": "Day after Thanksgiving"}
+ ],
+ "releases": [
+  {"date": "2027-01-05", "time": "10:00", "kind": "jolts", "name": "Job openings (JOLTS)", "period": "November 2026", "agency": "BLS", "country": "US"},
+  {"date": "2027-01-08", "time": "08:30", "kind": "jobs", "name": "Jobs report", "period": "December 2026", "agency": "BLS", "country": "US"},
+  {"date": "2027-01-13", "time": "08:30", "kind": "cpi", "name": "Consumer prices (CPI)", "period": "December 2026", "agency": "BLS", "country": "US"},
+  {"date": "2027-01-14", "time": "08:30", "kind": "ppi", "name": "Producer prices (PPI)", "period": "December 2026", "agency": "BLS", "country": "US"},
+  {"date": "2027-01-28", "time": "08:30", "kind": "gdp", "name": "GDP", "period": "Q4 2026, first estimate", "agency": "BEA", "country": "US"},
+  {"date": "2027-01-28", "time": "08:30", "kind": "pce", "name": "Income, spending and PCE prices", "period": "December 2026", "agency": "BEA", "country": "US"},
+  {"date": "2027-01-29", "time": "08:30", "kind": "eci", "name": "Employment costs (ECI)", "period": "Q4 2026", "agency": "BLS", "country": "US"},
+  {"date": "2027-02-02", "time": "10:00", "kind": "jolts", "name": "Job openings (JOLTS)", "period": "December 2026", "agency": "BLS", "country": "US"},
+  {"date": "2027-02-05", "time": "08:30", "kind": "jobs", "name": "Jobs report", "period": "January 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-02-11", "time": "08:30", "kind": "cpi", "name": "Consumer prices (CPI)", "period": "January 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-02-12", "time": "08:30", "kind": "ppi", "name": "Producer prices (PPI)", "period": "January 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-02-25", "time": "08:30", "kind": "gdp", "name": "GDP", "period": "Q4 2026, second estimate", "agency": "BEA", "country": "US"},
+  {"date": "2027-02-25", "time": "08:30", "kind": "pce", "name": "Income, spending and PCE prices", "period": "January 2027", "agency": "BEA", "country": "US"},
+  {"date": "2027-03-05", "time": "08:30", "kind": "jobs", "name": "Jobs report", "period": "February 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-03-09", "time": "10:00", "kind": "jolts", "name": "Job openings (JOLTS)", "period": "January 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-03-10", "time": "08:30", "kind": "cpi", "name": "Consumer prices (CPI)", "period": "February 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-03-12", "time": "08:30", "kind": "ppi", "name": "Producer prices (PPI)", "period": "February 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-03-30", "time": "10:00", "kind": "jolts", "name": "Job openings (JOLTS)", "period": "February 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-03-31", "time": "08:30", "kind": "gdp", "name": "GDP", "period": "Q4 2026, third estimate", "agency": "BEA", "country": "US"},
+  {"date": "2027-03-31", "time": "08:30", "kind": "pce", "name": "Income, spending and PCE prices", "period": "February 2027", "agency": "BEA", "country": "US"},
+  {"date": "2027-04-02", "time": "08:30", "kind": "jobs", "name": "Jobs report", "period": "March 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-04-13", "time": "08:30", "kind": "cpi", "name": "Consumer prices (CPI)", "period": "March 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-04-14", "time": "08:30", "kind": "ppi", "name": "Producer prices (PPI)", "period": "March 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-04-29", "time": "08:30", "kind": "gdp", "name": "GDP", "period": "Q1 2027, first estimate", "agency": "BEA", "country": "US"},
+  {"date": "2027-04-29", "time": "08:30", "kind": "pce", "name": "Income, spending and PCE prices", "period": "March 2027", "agency": "BEA", "country": "US"},
+  {"date": "2027-04-30", "time": "08:30", "kind": "eci", "name": "Employment costs (ECI)", "period": "Q1 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-05-04", "time": "10:00", "kind": "jolts", "name": "Job openings (JOLTS)", "period": "March 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-05-07", "time": "08:30", "kind": "jobs", "name": "Jobs report", "period": "April 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-05-12", "time": "08:30", "kind": "cpi", "name": "Consumer prices (CPI)", "period": "April 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-05-13", "time": "08:30", "kind": "ppi", "name": "Producer prices (PPI)", "period": "April 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-05-27", "time": "08:30", "kind": "gdp", "name": "GDP", "period": "Q1 2027, second estimate", "agency": "BEA", "country": "US"},
+  {"date": "2027-05-27", "time": "08:30", "kind": "pce", "name": "Income, spending and PCE prices", "period": "April 2027", "agency": "BEA", "country": "US"},
+  {"date": "2027-06-02", "time": "10:00", "kind": "jolts", "name": "Job openings (JOLTS)", "period": "April 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-06-04", "time": "08:30", "kind": "jobs", "name": "Jobs report", "period": "May 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-06-10", "time": "08:30", "kind": "cpi", "name": "Consumer prices (CPI)", "period": "May 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-06-11", "time": "08:30", "kind": "ppi", "name": "Producer prices (PPI)", "period": "May 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-06-25", "time": "08:30", "kind": "gdp", "name": "GDP", "period": "Q1 2027, third estimate", "agency": "BEA", "country": "US"},
+  {"date": "2027-06-25", "time": "08:30", "kind": "pce", "name": "Income, spending and PCE prices", "period": "May 2027", "agency": "BEA", "country": "US"},
+  {"date": "2027-06-29", "time": "10:00", "kind": "jolts", "name": "Job openings (JOLTS)", "period": "May 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-07-02", "time": "08:30", "kind": "jobs", "name": "Jobs report", "period": "June 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-07-14", "time": "08:30", "kind": "cpi", "name": "Consumer prices (CPI)", "period": "June 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-07-15", "time": "08:30", "kind": "ppi", "name": "Producer prices (PPI)", "period": "June 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-07-29", "time": "08:30", "kind": "gdp", "name": "GDP", "period": "Q2 2027, first estimate", "agency": "BEA", "country": "US"},
+  {"date": "2027-07-29", "time": "08:30", "kind": "pce", "name": "Income, spending and PCE prices", "period": "June 2027", "agency": "BEA", "country": "US"},
+  {"date": "2027-07-30", "time": "08:30", "kind": "eci", "name": "Employment costs (ECI)", "period": "Q2 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-08-03", "time": "10:00", "kind": "jolts", "name": "Job openings (JOLTS)", "period": "June 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-08-06", "time": "08:30", "kind": "jobs", "name": "Jobs report", "period": "July 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-08-10", "time": "08:30", "kind": "ppi", "name": "Producer prices (PPI)", "period": "July 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-08-11", "time": "08:30", "kind": "cpi", "name": "Consumer prices (CPI)", "period": "July 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-08-25", "time": "08:30", "kind": "gdp", "name": "GDP", "period": "Q2 2027, second estimate", "agency": "BEA", "country": "US"},
+  {"date": "2027-08-25", "time": "08:30", "kind": "pce", "name": "Income, spending and PCE prices", "period": "July 2027", "agency": "BEA", "country": "US"},
+  {"date": "2027-08-31", "time": "10:00", "kind": "jolts", "name": "Job openings (JOLTS)", "period": "July 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-09-03", "time": "08:30", "kind": "jobs", "name": "Jobs report", "period": "August 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-09-10", "time": "08:30", "kind": "ppi", "name": "Producer prices (PPI)", "period": "August 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-09-14", "time": "08:30", "kind": "cpi", "name": "Consumer prices (CPI)", "period": "August 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-09-30", "time": "08:30", "kind": "gdp", "name": "GDP", "period": "Q2 2027, third estimate", "agency": "BEA", "country": "US"},
+  {"date": "2027-09-30", "time": "08:30", "kind": "pce", "name": "Income, spending and PCE prices", "period": "August 2027", "agency": "BEA", "country": "US"},
+  {"date": "2027-10-05", "time": "10:00", "kind": "jolts", "name": "Job openings (JOLTS)", "period": "August 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-10-08", "time": "08:30", "kind": "jobs", "name": "Jobs report", "period": "September 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-10-14", "time": "08:30", "kind": "cpi", "name": "Consumer prices (CPI)", "period": "September 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-10-15", "time": "08:30", "kind": "ppi", "name": "Producer prices (PPI)", "period": "September 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-10-28", "time": "08:30", "kind": "gdp", "name": "GDP", "period": "Q3 2027, first estimate", "agency": "BEA", "country": "US"},
+  {"date": "2027-10-28", "time": "08:30", "kind": "pce", "name": "Income, spending and PCE prices", "period": "September 2027", "agency": "BEA", "country": "US"},
+  {"date": "2027-10-29", "time": "08:30", "kind": "eci", "name": "Employment costs (ECI)", "period": "Q3 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-11-02", "time": "10:00", "kind": "jolts", "name": "Job openings (JOLTS)", "period": "September 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-11-05", "time": "08:30", "kind": "jobs", "name": "Jobs report", "period": "October 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-11-10", "time": "08:30", "kind": "cpi", "name": "Consumer prices (CPI)", "period": "October 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-11-12", "time": "08:30", "kind": "ppi", "name": "Producer prices (PPI)", "period": "October 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-11-24", "time": "08:30", "kind": "gdp", "name": "GDP", "period": "Q3 2027, second estimate", "agency": "BEA", "country": "US"},
+  {"date": "2027-11-24", "time": "08:30", "kind": "pce", "name": "Income, spending and PCE prices", "period": "October 2027", "agency": "BEA", "country": "US"},
+  {"date": "2027-12-01", "time": "10:00", "kind": "jolts", "name": "Job openings (JOLTS)", "period": "October 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-12-03", "time": "08:30", "kind": "jobs", "name": "Jobs report", "period": "November 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-12-10", "time": "08:30", "kind": "cpi", "name": "Consumer prices (CPI)", "period": "November 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-12-15", "time": "08:30", "kind": "ppi", "name": "Producer prices (PPI)", "period": "November 2027", "agency": "BLS", "country": "US"},
+  {"date": "2027-12-22", "time": "08:30", "kind": "gdp", "name": "GDP", "period": "Q3 2027, third estimate", "agency": "BEA", "country": "US"},
+  {"date": "2027-12-22", "time": "08:30", "kind": "pce", "name": "Income, spending and PCE prices", "period": "November 2027", "agency": "BEA", "country": "US"}
+ ],
+ "sources": {
+  "fomc": {
+   "name": "Federal Reserve, FOMC calendar",
+   "url": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+   "published": "2026-11-12",
+   "updated": "2026-12-09",
+   "readAt": "2026-12-26"
+  },
+  "sep": {
+   "name": "Federal Reserve, Summary of Economic Projections",
+   "url": "https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm",
+   "published": "2026-12-09",
+   "readAt": "2026-12-26"
+  },
+  "bls": {
+   "name": "Bureau of Labor Statistics, 2027 schedule",
+   "url": "https://www.bls.gov/schedule/2027/home.htm",
+   "updated": "2026-11-09",
+   "readAt": "2026-12-26"
+  },
+  "bea": {
+   "name": "Bureau of Economic Analysis, release schedule",
+   "url": "https://www.bea.gov/news/schedule",
+   "readAt": "2026-12-26"
+  },
+  "nyse": {
+   "name": "NYSE, holidays and early closings 2027-2029",
+   "url": "https://www.nyse.com/markets/hours-calendars",
+   "published": "2026-12-22",
+   "readAt": "2026-12-26"
+  }
+ }
+}

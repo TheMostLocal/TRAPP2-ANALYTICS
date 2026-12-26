@@ -117,7 +117,8 @@ def main():
                 results.append({k: r[k] for k in ("ticker", "name", "sector", "date", "time", "est", "act")} | {"surprisePct": num(rep.get("surprisePct")),
                                 "revEst": num(rep.get("revenueEstimate")), "revAct": num(rep.get("revenueActual")), "revSurprisePct": num(rep.get("revenueSurprisePct"))})
             elif nxt.get("date") and today <= nxt["date"] <= q["to"]:
-                upcoming.append({"ticker": m["ticker"], "name": m.get("name"), "sector": m.get("sector"), "date": nxt["date"], "time": nxt.get("time"), "est": est_next})
+                upcoming.append({"ticker": m["ticker"], "name": m.get("name"), "sector": m.get("sector"), "date": nxt["date"], "time": nxt.get("time"), "est": est_next,
+                                 "st": next_row(nxt)["st"]})     # z316: "c" = the company set the date
         sectors = {}
         for _, names in GROUPS:
             for s in names:
@@ -162,6 +163,18 @@ def main():
     return 0
 
 
+def next_row(nx):
+    """z316: + st "c" (the company set the date) / "e" (estimated), and the company's call when it is set."""
+    if not nx.get("date"):
+        return None
+    r = {"date": nx["date"], "time": nx.get("time"), "est": num(nx.get("epsEstimate")), "st": "c" if nx.get("status") == "confirmed" else "e"}
+    if nx.get("call"):
+        r["call"] = nx["call"]
+    if nx.get("checkedAt"):
+        r["at"] = nx["checkedAt"][:10]
+    return r
+
+
 def write_calendar():
     """z138 - one small file the bot reads for catalysts: every ticker's next report and its record
     (beat rate and average surprise over its last 8 reports). -> data/earnings/calendar.json"""
@@ -172,7 +185,7 @@ def write_calendar():
         nx = doc.get("next") or {}
         beats = [h for h in hist if h["epsActual"] > h["epsEstimate"] + 1e-9]
         sur = [num(h.get("surprisePct")) for h in hist if num(h.get("surprisePct")) is not None]
-        out[p.stem] = {"next": {"date": nx.get("date"), "time": nx.get("time"), "est": num(nx.get("epsEstimate"))} if nx.get("date") else None,
+        out[p.stem] = {"next": next_row(nx),
                        "beatRate": round(len(beats) / len(hist), 3) if hist else None,
                        "avgSurprise": round(sum(sur) / len(sur), 2) if sur else None, "n": len(hist),
                        "last": hist[-1]["date"] if hist else None}

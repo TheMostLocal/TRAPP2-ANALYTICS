@@ -11,6 +11,19 @@
 #  Incremental: a ticker is re-read when its file is older than 7 days, or a report is due or
 #  just happened (within -1..+3 days), or it has no file. EARNINGS_FULL=1 re-reads all.
 #  "time": "BMO" (before the open, before 0930 ET) / "AMC" (after the close, from 1600 ET) / "".
+#
+#  z316 - THE NEXT REPORT DATE, RIGHT AND LABELLED (SR-133: UNH stood at Jan 12, the company says Jan 15). Measured
+#  12-26 on the 72 S&P 500 companies with a company-set date by Feb 5: 41 of ours were wrong, 25 of them one day early.
+#  Two causes: a stored date could only ever move EARLIER (a later one was refused for good), and Finnhub's dates are
+#  often a day early (right on 39 of 69) with the wrong side of the session.
+#    next: { date, time, epsEstimate, status, call, source, checkedAt }
+#    status  "confirmed" = Yahoo marks the date as the company's own (isEarningsDateEstimate false) AND the company's call
+#            is scheduled for that day or the next (reports after the close, call in the morning). Checked 12-26 against
+#            12 companies' own releases (JPM NFLX GE PG TRV HAL BNY COF JNJ DAL UNH STZ): date and call time right on
+#            all 12.  "estimated" = everything else: a guess from past reports, which can move by days.
+#    call    the company's call, Eastern ("2027-01-15T08:00"), confirmed dates only
+#  Yahoo's date is read for the reports due soon (index members first, nearest first), again every few days; a Finnhub
+#  date is used only where Yahoo's hasn't been read, always the newest one (it can move either way), as "estimated".
 # ============================================================
 try:                                   # z211: TRAPP2-1 (disabled on GitHub since 11-24) from the local runner's mirror
     import t21_mirror as _t21          # - every urlopen of a TRAPP2-1 raw URL in this process tries it first (t21_mirror.py)
@@ -27,6 +40,9 @@ from earnings_common import OUT, TICK, num, now_iso, read, write
 FULL = os.environ.get("EARNINGS_FULL", "").strip() not in ("", "0", "false")
 LIMIT = int(os.environ.get("EARNINGS_MAX", "700"))
 PAUSE = float(os.environ.get("EARNINGS_PAUSE", "0.35"))
+NEXT_MAX = int(os.environ.get("EARNINGS_NEXT_MAX", "450"))     # z316: Yahoo next-date reads per run
+NEXT_DAYS = 75                                                  # ... for reports due inside this many days
+SAME_REPORT = 45                                                # two dates this close are the same quarter's report
 
 
 def log(*a):
@@ -67,6 +83,19 @@ def due(path, today, finnhub=False):
     return False
 
 
+def last_try(t):
+    d = read(TICK / f"{t}.json")
+    return (d is None, str((d or {}).get("yahooTriedAt") or (d or {}).get("yahooAt") or (d or {}).get("updatedAt") or ""), t)
+
+
+def tried(t):
+    """z316: a read that brought nothing goes to the back of the line, not to the front of every run."""
+    d = read(TICK / f"{t}.json")
+    if d:
+        d["yahooTriedAt"] = now_iso()
+        write(TICK / f"{t}.json", d)
+
+
 def fetch_one(t):
     import yfinance as yf
     tk = yf.Ticker(t)
@@ -94,6 +123,99 @@ def fetch_one(t):
     return {"ticker": t, "updatedAt": now_iso(), "price": price, "marketCap": cap,
             "next": ({"date": nxt["date"], "time": nxt["time"], "epsEstimate": nxt["epsEstimate"]} if nxt else None),
             "history": past[-12:]}
+
+
+# ---------------------------------------------------------------- the next report date (z316)
+def usual_time(hist):
+    """The side of the session the company reports on: 3 in 4 of its last 8 reports, at least 4 of them - else ""."""
+    ts = [h.get("time") for h in (hist or [])[-8:] if h.get("time") and h.get("source") != "finnhub"]
+    for t in ("BMO", "AMC"):
+        if len(ts) >= 4 and ts.count(t) * 4 >= len(ts) * 3:
+            return t
+    return ""
+
+
+def yahoo_next(info, now):
+    """Yahoo's quote info -> {date, time, status, call} for the next report, or None (no date ahead)."""
+    def at(k):
+        v = num((info or {}).get(k))
+        return et(datetime.fromtimestamp(v, timezone.utc)) if v else None
+    a, call = at("earningsTimestampStart") or at("earningsTimestamp"), at("earningsCallTimestampStart")
+    today = et(now).date()
+    if not a or a.date() < today:
+        return None
+    m = a.hour * 60 + a.minute
+    sure = info.get("isEarningsDateEstimate") is False and call is not None and 0 <= (call.date() - a.date()).days <= 1
+    out = {"date": a.date().isoformat(), "time": "BMO" if m < 570 else ("AMC" if m >= 960 else ""),
+           "status": "confirmed" if sure else "estimated"}
+    if sure:
+        out["call"] = call.strftime("%Y-%m-%dT%H:%M")
+    return out
+
+
+def set_next(doc, y, stamp):
+    """Yahoo's date becomes the next report; the estimates of the same quarter's report stay with it."""
+    old = doc.get("next") or {}
+    n = dict(y, source="yahoo", checkedAt=stamp)
+    try:
+        same = old.get("date") and abs((date.fromisoformat(old["date"]) - date.fromisoformat(y["date"])).days) <= SAME_REPORT
+    except ValueError:
+        same = False
+    for k in ("epsEstimate", "revenueEstimate"):
+        if same and old.get(k) is not None:
+            n[k] = old[k]
+    n.setdefault("epsEstimate", None)
+    doc["next"] = n
+    return doc
+
+
+def next_queue(docs, first, today, cap=NEXT_MAX):
+    """Whose date to read from Yahoo now: a report due inside NEXT_DAYS (or a date that has passed), not read lately -
+    every day inside a week of it, every 3 days while it is an estimate, weekly once confirmed. `first` (the index
+    members) go ahead of the rest, the nearest report first."""
+    out = []
+    for t, doc in docs.items():
+        n = doc.get("next") or {}
+        try:
+            days = (date.fromisoformat(n["date"]) - today).days
+        except (KeyError, TypeError, ValueError):
+            continue
+        if days > NEXT_DAYS:
+            continue
+        seen = str(n.get("checkedAt") or "")[:10]
+        every = 1 if days <= 7 else 7 if n.get("status") == "confirmed" else 3
+        if seen and (today - date.fromisoformat(seen)).days < every:
+            continue
+        out.append((t not in first, bool(seen), days, t))
+    return [t for *_, t in sorted(out)][:cap]
+
+
+def refresh_next(tickers, first, today, get=None):
+    """Read Yahoo's next-report date for the queue. A read that fails leaves the ticker as it was."""
+    def yahoo(t):
+        import yfinance as yf
+        return yf.Ticker(t).get_info() or {}
+    get = get or yahoo
+    docs = {t: d for t in tickers if (d := read(TICK / f"{t}.json"))}
+    todo, ok, sure, moved, fails = next_queue(docs, first, today), 0, 0, 0, 0
+    for t in todo:
+        try:
+            y = yahoo_next(get(t), datetime.now(timezone.utc))
+        except Exception as e:                        # noqa: BLE001
+            fails += 1
+            if fails >= 25 and not ok:                # Yahoo isn't answering at all: leave it for the next run
+                log(f"next dates: Yahoo refuses ({e}) - {len(todo)} waiting")
+                break
+            continue
+        if y:
+            was = (docs[t].get("next") or {}).get("date")
+            write(TICK / f"{t}.json", set_next(docs[t], y, now_iso()))
+            ok += 1
+            sure += y["status"] == "confirmed"
+            moved += was != y["date"]
+        time.sleep(PAUSE)
+    log(f"next dates: {ok} of {len(todo)} read from Yahoo · {sure} set by the company · {moved} moved · {fails} failed")
+    return ok
 
 
 # ---------------------------------------------------------------- Finnhub calendar (z158)
@@ -136,9 +258,13 @@ def _hour(h):
 
 def apply_finnhub(doc, rows, today):
     """Merge Finnhub's rows into a ticker's record: reported quarters into history (EPS and revenue,
-    surprises), the next unreported date into next. Same report = dates within 3 days."""
+    surprises), the next unreported date into next. Same report = dates within 3 days.
+    z316: next is the nearest date in THESE rows - later or earlier than the one on file (it used to accept only an
+    earlier one, so a company that announced a later day kept the old guess) - and never replaces a date read from Yahoo
+    itself (checkedAt), only its estimates."""
     hist = list(doc.get("history") or [])
     nxt = doc.get("next")
+    ahead = None
     for x in sorted(rows, key=lambda r: r.get("date") or ""):
         d = str(x.get("date") or "")[:10]
         if not d:
@@ -158,8 +284,15 @@ def apply_finnhub(doc, rows, today):
             else:
                 hist.append(row)
         elif d >= today and ea is None:
-            if not nxt or not nxt.get("date") or d <= nxt["date"] or nxt.get("date") < today:
-                nxt = {"date": d, "time": _hour(x.get("hour")), "epsEstimate": ee, "revenueEstimate": re_, "source": "finnhub"}
+            if ahead is None:
+                ahead = {"date": d, "time": usual_time(hist) or _hour(x.get("hour")), "epsEstimate": ee, "revenueEstimate": re_,
+                         "status": "estimated", "source": "finnhub"}
+    if ahead:
+        if nxt and nxt.get("checkedAt") and (nxt.get("date") or "") >= today:
+            if abs((date.fromisoformat(nxt["date"]) - date.fromisoformat(ahead["date"])).days) <= SAME_REPORT:
+                nxt.update({k: ahead[k] for k in ("epsEstimate", "revenueEstimate") if ahead[k] is not None})
+        else:
+            nxt = ahead
     hist.sort(key=lambda h: h.get("date") or "")
     if nxt and nxt.get("date") and nxt["date"] < today:
         nxt = None
@@ -215,7 +348,12 @@ def main():
             n += 1
         log(f"Finnhub calendar: {sum(len(v) for v in cal.values())} rows · {n} of our companies updated")
     limit = min(LIMIT, int(os.environ.get("EARNINGS_YAHOO_WITH_FINNHUB", "150"))) if cal is not None else LIMIT
-    todo = [t for t in tickers if due(TICK / f"{t}.json", today, finnhub=cal is not None)][:limit]
+    # z316: the date itself from Yahoo, for every report due soon
+    members = {m["ticker"] for ix in (uni.get("indices") or {}).values() for m in ix.get("members") or [] if m.get("ticker")}
+    refresh_next(tickers, members, today)
+    # z316: longest-waiting first - the list was alphabetical, so names that fail every run (no Yahoo history) held the
+    # front and the end of the alphabet stood still for weeks (UNH: Nov 6)
+    todo = sorted((t for t in tickers if due(TICK / f"{t}.json", today, finnhub=cal is not None)), key=last_try)[:limit]
     log(f"{len(tickers)} members · {len(todo)} to deepen from Yahoo{' (full)' if FULL else ''}")
     ok = fail = 0
     for t in todo:
@@ -232,7 +370,8 @@ def main():
                 have = {h["date"] for h in doc["history"]}
                 doc["history"] = sorted(doc["history"] + [v for k, v in fh.items() if not any(abs((date.fromisoformat(k) - date.fromisoformat(x)).days) <= 3 for x in have)],
                                         key=lambda h: h["date"])[-12:]
-                if old.get("next") and old["next"].get("source") == "finnhub":
+                if old.get("next") and (old["next"].get("source") == "finnhub" or old["next"].get("checkedAt")) \
+                        and old["next"].get("date", "") >= today.isoformat():       # z316: a date read from Yahoo itself too
                     doc["next"] = old["next"]
                 doc["finnhubAt"] = old["finnhubAt"]
             doc["yahooAt"] = now_iso()
@@ -241,9 +380,11 @@ def main():
                 ok += 1
             else:
                 fail += 1
+                tried(t)
         except Exception as e:
             fail += 1
             log(f"{t}: {e}")
+            tried(t)
         time.sleep(PAUSE)
     log(f"refreshed {ok} · empty / failed {fail}")
     return 0

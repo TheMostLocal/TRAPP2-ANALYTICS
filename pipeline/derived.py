@@ -93,7 +93,7 @@ KEYS = {
     "ppy": "observations per year when not 252 (365 = a 7-day market)",
     "b5": "[beta vs ^GSPC, 60 completed monthly returns (Yahoo's method), n, R^2]",
     "b1": "[beta vs ^GSPC, 252 daily returns, n, R^2]",
-    "r": "price returns %: 1m 3m 6m ytd 1y; 3y 5y annualized",
+    "r": "price returns %: 1m 3m 6m ytd 1y; py = the last full calendar year; 3y 5y annualized",
     "dd": "[largest peak-to-trough fall % inside the 52 weeks, peak date, trough date]",
     "q": "flags: stale · short · jump:<date>:x<ratio> · px:x<ratio> (our last close vs the book's for that session)",
     "u52": "1 = the closing range may fill a blank 52-week high / low",
@@ -388,6 +388,9 @@ def stats(ds, cs, vs, bmap, today, bench_last, m=None):
     j = at_or_before(ds, f"{Dd.year - 1}-12-31")
     if j >= 0 and ds[j][:4] == str(Dd.year - 1):
         r["ytd"] = pct(px / cs[j] - 1)
+        j0 = at_or_before(ds, f"{Dd.year - 2}-12-31")                # z317: the last full calendar year, close to close
+        if j0 >= 0 and ds[j0][:4] == str(Dd.year - 2):
+            r["py"] = pct(cs[j] / cs[j0] - 1)
     if r:
         out["r"] = r
     # the largest fall inside the 52 weeks

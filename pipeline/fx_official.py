@@ -86,6 +86,7 @@ IMF_PAIRS = {"USDSAR=X": "SAR"}                         # units per USD, as the 
 IMF_SRC = {"SAR": "IMF representative rate, reported by the Saudi Central Bank"}
 PEG = {"SAR": 3.75}                                     # units per USD, the central bank's fixed rate: the check, never the rate
 IMF_GIVE_UP = 3                                         # pages failing in a row: the site is refusing, stop asking
+IMF_SECONDS = 240                                       # a run's share for it - the ECB rates never wait on the history's fill
 
 
 def log(msg):
@@ -240,15 +241,19 @@ def imf_months(read, now):
     return out
 
 
-def fetch_imf(have=None, read=(), now=None, get=None, pause=0.4):
+def fetch_imf(have=None, read=(), now=None, get=None, pause=0.4, seconds=IMF_SECONDS):
     """-> ({CCY: [[date, units per USD], ...]}, [months read]). Starts from what's on file (have, read), so the first run
     fills the history and the later ones ask for two pages. A page that fails is left for the next run; the site refusing
-    (IMF_GIVE_UP pages in a row) ends it - what's on file stays."""
+    (IMF_GIVE_UP pages in a row) ends it - what's on file stays. The newest months come first; after `seconds` the older
+    ones wait for the next run."""
     now = now or datetime.now(timezone.utc)
     get = get or _get_bytes
     out = {c: {d: v for d, v in (have or {}).get(c) or []} for c in IMF_ONLY}
-    done, fails = set(read), 0
+    done, fails, t0 = set(read), 0, time.monotonic()
     for y, m in imf_months(done, now):
+        if time.monotonic() - t0 > seconds:
+            log(f"  IMF: {seconds:.0f} s used - {y}-{m:02d} and the months before it come with the next run")
+            break
         last = min(datetime(y, m, calendar.monthrange(y, m)[1]), datetime(now.year, now.month, now.day))
         url = f"{IMF_URL}?SelectDate={last:%Y-%m-%d}&reportType=REP"
         try:

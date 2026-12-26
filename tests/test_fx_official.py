@@ -178,6 +178,10 @@ rows, read = fx.fetch_imf(have, ["2026-10"], at, get=imf_get, pause=0)
 T(f"fetch: what's on file is kept, a corrected day replaced, a refusal ends the run after {fx.IMF_GIVE_UP} pages ({len(asked)} asked)",
   rows["SAR"][0] == ["2026-10-29", 3.75] and dict(map(tuple, rows["SAR"]))["2026-12-01"] == 3.75 and rows["SAR"][-1] == ["2026-12-24", 3.75]
   and read == ["2026-10", "2026-11", "2026-12"] and len(asked) == 2 + fx.IMF_GIVE_UP)
+n0 = len(asked)
+rows0, read0 = fx.fetch_imf(have, ["2026-10"], at, get=imf_get, pause=0, seconds=-1)
+T("fetch: past its share of the run's time it asks for nothing more - what's on file stays, the rest comes next run",
+  len(asked) == n0 and rows0 == have and read0 == ["2026-10"])
 T("fetch: no date after today is asked for", not any("2026-12-31" in u for u in asked))
 doc, hist = fx.build(ecb, fred_fake(), now, rows)
 r = doc["rates"]["SAR"]

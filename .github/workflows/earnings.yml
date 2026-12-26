@@ -19,6 +19,9 @@ on:
     - cron: '30 22 * * 1-5'    # 1730 EST
     - cron: '0 1 * * 2-6'      # 2100 EDT (Mon-Fri ET = Tue-Sat UTC)
     - cron: '0 2 * * 2-6'      # 2100 EST
+  push:                      # z316: on merge, so the corrected dates don't wait for the next weekday
+    branches: [main]
+    paths: ['pipeline/fetch_earnings.py', 'pipeline/build_earnings_season.py']
   workflow_dispatch:
     inputs:
       full:
@@ -91,7 +94,10 @@ jobs:
           else echo "members: kept (refreshed on Mondays)"; fi
         continue-on-error: true
 
-      - name: Members' reports (Finnhub calendar first, Yahoo for depth)
+      - name: Self-test (offline, < 1 s)
+        run: python tests/test_earnings.py
+
+      - name: Members' reports (Finnhub calendar first, Yahoo for depth; z316 the next dates from Yahoo)
         env:
           EARNINGS_FULL: ${{ github.event.inputs.full == 'true' && '1' || '' }}
           KEY_PROXY: 'https://project-66nen.vercel.app/api/v'      # z158: Finnhub's key lives on Vercel

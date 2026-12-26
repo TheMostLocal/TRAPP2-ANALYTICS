@@ -700,6 +700,106 @@ def test_z268_symbol_registry_cards_in_review():
     assert "lists.symbols" in _ids(doc)
 
 
+# ------------------------------------------------------------------------------------------------ z317: the year ---
+def _year_fx(last="2026-12-24", drop=(), derived=True):
+    fx = {}
+    for k, s in enumerate(mw.SYMS):
+        if s in drop:
+            continue
+        fx[("TRAPP2-1", f"data/history/{s}.json")] = hist("2024-12-02", last, 100.0 + k, 0.0003 * (1 if k % 3 else -1))
+    if derived:
+        d = {x[0]: {"d": last, "px": 50.0, "r": {"ytd": 4.0 + i, "py": -1.0 - i}} for i, x in enumerate(mw.YEAR_EXTRA)}
+        d["^N225"]["d"] = "2026-12-25" if last < "2027" else last                 # Tokyo trades on Christmas Day
+        d["^GDAXI"]["d"] = "2026-12-23" if last < "2027" else last
+        fx[("TRAPP2-ANALYTICS", "data/derived/market.json")] = {"tickers": d}
+    return fx
+
+
+def _year(S, fx, state="final"):
+    mk = mw.Market(_src(fx), {"date": S}, D(S)).load()
+    return mw.yearly(D(S), mk, _src(fx).get("TRAPP2-ANALYTICS", "data/derived/market.json"), state), mk
+
+
+def test_z317_year_bases_and_the_final_close():
+    assert mw.year_base(D("2026-12-24")) == D("2025-12-31") and mw.year_final(D("2026-12-24")) == D("2026-12-31")
+    assert mw.year_base(D("2027-01-04")) == D("2026-12-31")                         # Jan 1, 2027 is a Friday holiday
+    assert mw.year_final(D("2027-01-04")) == D("2027-12-31")                        # Jan 1, 2028 is a Saturday: Dec 31 trades
+    assert mw.year_base(D("2023-01-03")) == D("2022-12-30")
+
+
+def test_z317_the_year_to_date_on_a_closed_day():
+    """Saturday Dec 26: the last session is Thursday the 24th (Christmas is a holiday)."""
+    y, _ = _year("2026-12-24", _year_fx())
+    r = mw.rows_by(y["markets"])
+    spx = hist("2024-12-02", "2026-12-24", 100.0, -0.0003)
+    c = {x["date"]: x["close"] for x in spx}
+    want = (c["2026-12-24"] / c["2025-12-31"] - 1) * 100
+    assert abs(r["^GSPC"]["chg"] - want) < 0.001 and "vs" not in r["^GSPC"]
+    assert y["label"] == "2026 (to date)" and not y["complete"] and y["from"] == "2025-12-31" and y["through"] == "2026-12-24"
+    assert y["finalClose"] == "2026-12-31" and y["sessionsLeft"] == 4                # Dec 28, 29, 30, 31
+    assert abs(r["XLK"]["vs"] - round(r["XLK"]["chg"] - r["^GSPC"]["chg"], 2)) < 1e-9
+    assert "vs" not in r["^VIX"] and "vs" not in r["^TNX"] and r["^TNX"]["chgBp"] is not None
+    assert all(x.get("asOf") and x["country"] for x in y["markets"]) and r["^N225"]["asOf"] == "2026-12-25" and r["^GDAXI"]["asOf"] == "2026-12-23"
+    assert {x["group"] for x in y["markets"]} == {"index", "sector", "vol", "rates", "bond", "fx", "commodity", "crypto", "world"}
+    assert (r["^GSPC"]["country"], r["^N225"]["country"], r["GC=F"]["country"]) == ("US", "JP", "World")
+    p = y["path"]
+    assert p["sessions"] == p["expected"] == y["sessions"] == p["up"] + p["down"]
+    assert "dividends" in y["note"] and y["headline"].startswith("2026 (to date): the S&P 500 ")
+
+
+def test_z317_path_from_daily_closes():
+    c = {"2025-12-31": 100, "2026-01-02": 110, "2026-01-05": 99, "2026-01-06": 108.9}
+    p = mw.year_path(c, D("2025-12-31"), D("2026-01-07"), 120.0)
+    assert (p["sessions"], p["up"], p["down"]) == (4, 3, 1) and p["worst"] == {"date": "2026-01-05", "chg": -10.0}
+    assert p["maxDrawdown"] == {"pct": -10.0, "from": "2026-01-02", "to": "2026-01-05"} and p["high"] == {"date": "2026-01-07", "level": 120.0}
+    assert mw.year_path({}, D("2025-12-31"), D("2026-01-07")) is None
+
+
+def test_z317_the_years_last_close_and_the_new_year():
+    y, _ = _year("2026-12-31", _year_fx("2026-12-31"), state="provisional")          # Dec 31, 2 PM: not final yet
+    assert not y["complete"] and y["label"] == "2026 (to date)" and y["sessionsLeft"] == 0
+    y, _ = _year("2026-12-31", _year_fx("2026-12-31"))
+    assert y["complete"] and y["label"] == "2026" and y["headline"].startswith("2026: the S&P 500")
+    # Monday Jan 4: the new year starts from the Dec 31 close, 2026 moves to 'last year' with its final numbers
+    fx = _year_fx("2027-01-04")
+    n, mk = _year("2027-01-04", fx)
+    assert n["label"] == "2027 (to date)" and n["from"] == "2026-12-31" and n["sessions"] == 1
+    last = mw.yearly(mw.year_base(D("2027-01-04")), mk, fx[("TRAPP2-ANALYTICS", "data/derived/market.json")])
+    assert last["complete"] and last["label"] == "2026" and last["through"] == "2026-12-31"
+    a, b = mw.rows_by(last["markets"]), mw.rows_by(y["markets"])
+    assert all(abs(a[s]["chg"] - b[s]["chg"]) < 1e-9 for s in mw.SYMS)
+    assert a["^FTSE"]["chg"] == -7.0 and a["^FTSE"]["asOf"] == "2026-12-31"          # market.json's full-year return
+    # New Year's weekend: market.json's coins are already in 2027, the wrap still shows 2026
+    fx = _year_fx("2026-12-31")
+    fx[("TRAPP2-ANALYTICS", "data/derived/market.json")]["tickers"]["ETH-USD"]["d"] = "2027-01-02"
+    e = mw.rows_by(_year("2026-12-31", fx)[0]["markets"])["ETH-USD"]
+    assert e["chg"] == -4.0
+
+
+def test_z317_a_missing_source_reads_as_missing():
+    y, _ = _year("2026-12-24", _year_fx(drop=("XLE", "GC=F"), derived=False))
+    r = mw.rows_by(y["markets"])
+    assert r["XLE"]["chg"] is None and r["XLE"]["missing"] and "vs" not in r["XLE"] and r["XLE"]["asOf"] is None
+    assert r["^FTSE"]["chg"] is None and "no 2026 return" in r["^FTSE"]["missing"]
+    assert r["XLK"]["chg"] is not None and not any(b.startswith("World") for b in y["bullets"])
+    y, _ = _year("2026-12-24", _year_fx(drop=("^GSPC",)))                            # no S&P 500: no 'vs' anywhere, said plainly
+    assert "n/a" in y["headline"] and y["path"] is None and not any("vs" in x for x in y["markets"])
+
+
+def test_z317_the_wrap_carries_both_years():
+    fx = fixture_set()
+    fx.update(_year_fx("2026-12-10"))
+    doc = mw.build(mw.Sources(fixtures=fx), now=datetime(2026, 12, 11, 0, 30, tzinfo=timezone.utc))
+    p = doc["periods"]
+    assert p["yearly"]["year"] == 2026 and p["prevYear"]["year"] == 2025 and p["prevYear"]["complete"]
+    assert set(p) == {"daily", "weekly", "monthly", "prevWeek", "prevMonth", "yearly", "prevYear"}
+    keep, mw.yearly = mw.yearly, lambda *a: 1 / 0                                    # a broken year never stops the wrap
+    try:
+        assert "yearly" not in mw.build(mw.Sources(fixtures=fx), now=datetime(2026, 12, 11, 0, 30, tzinfo=timezone.utc))["periods"]
+    finally:
+        mw.yearly = keep
+
+
 if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)
     ok = fail = 0
     for name, fn in sorted((k, v) for k, v in dict(globals()).items() if k.startswith("test_") and callable(v)):

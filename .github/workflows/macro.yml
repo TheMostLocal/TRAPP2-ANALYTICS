@@ -7,6 +7,9 @@
 #  Technical Analysis I/A mode and hover read ("$1.00 in Dec 2020 = $X today"). BLS releases each month's CPI at 08:30 ET
 #  around the middle of the next month; a daily run picks it up the same day. Runs on merge (push to this file or the
 #  script) so the file exists right away. No commit when nothing changed. Never touches other data.
+#  z315: + the year-ahead calendar (pipeline/macro_calendar.py -> data/macro/calendar.json): the Fed's meetings and its own
+#  projections, the inflation / jobs / GDP release dates, the market holidays - read from the agencies, the last good dates
+#  kept when a page is down. Its step never fails the job.
 #  Secret (optional): FRED_API_KEY - the same free key the warning series use; without it FRED's public CSV is read.
 # ============================================================
 name: Macro - CPI for today's dollars
@@ -20,6 +23,8 @@ on:
     branches: [main]
     paths:
       - 'pipeline/macro_cpi.py'
+      - 'pipeline/macro_calendar.py'
+      - 'config/macro_calendar.json'
       - '.github/workflows/macro.yml'
 
 concurrency:
@@ -43,6 +48,12 @@ jobs:
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: python pipeline/macro_cpi.py
+      - name: The year ahead - Fed, inflation, jobs, holidays (z315 - never fails the job)
+        if: always()
+        continue-on-error: true
+        run: |
+          python tests/test_macro_calendar.py
+          python pipeline/macro_calendar.py
       - name: Commit & push
         run: |
           git config user.name "valuatio-macro"; git config user.email "actions@github.com"

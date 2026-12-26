@@ -2,6 +2,14 @@
 # ============================================================
 #  >>> DESTINATION: TheMostLocal/TRAPP2-ANALYTICS
 #  >>> FILE PATH:   pipeline/market_wrap.py
+#  z317 - THE YEAR (periods.yearly / prevYear; off-day inspection 12-26, STATUS §1r entry 110): the year to date from the
+#  last close of the year before, every line against the S&P 500: the US indices, the 11 sectors, bond funds, commodities,
+#  crypto, the dollar, the 10-year and the VIX from the same histories as the other periods, plus the world's indices
+#  (in their own currency) and AGG / LQD / silver / ether from data/derived/market.json, each with its own date. The S&P
+#  500's path (up and down days, best and worst, the deepest fall) from its daily closes. finalClose / sessionsLeft: the
+#  year's last session; once it has closed the year is "complete", and from the first session of the new year it moves to
+#  prevYear while the new year starts at 0. PRICE changes: no dividends or interest (SR-138: a bond fund's year looks
+#  worse than it was) - the block says so.
 #  z216 - THE MARKET WRAP + THE DISCREPANCY REPORT. One file the app's Market Wrap button (wrap.js) reads,
 #  data/wrap/latest.json:
 #    periods   daily (the latest session, provisional while it trades), weekly (week to date), monthly (month to
@@ -94,7 +102,7 @@ if os.environ.get("WRAP_OFFLINE") != "1":
     except Exception:                             # noqa: BLE001 - GitHub only
         t21_mirror = None
 
-BUILD = "z276"                    # z276: Review asks 'is this 5 %+ holder management?' (data/sec/holders/open.json, kind 'holder'); z273: a book's quote sources row flagged watch (the fallback carried its last pass) is a Market Wrap card; z268: the symbol registry's per-book tickers.txt cards (data/symbols/registry.json) in Review + the report line; z265: the SEC leadership's same-person questions (data/sec/same_person/open.json) in Review; z259: a whole book missing is one card (Data Health booksDown); z250: no negative zero ("-0 bp"); z239 before
+BUILD = "z317"                    # z276: Review asks 'is this 5 %+ holder management?' (data/sec/holders/open.json, kind 'holder'); z273: a book's quote sources row flagged watch (the fallback carried its last pass) is a Market Wrap card; z268: the symbol registry's per-book tickers.txt cards (data/symbols/registry.json) in Review + the report line; z265: the SEC leadership's same-person questions (data/sec/same_person/open.json) in Review; z259: a whole book missing is one card (Data Health booksDown); z250: no negative zero ("-0 bp"); z239 before
 SCHEMA = "valuatio-market-wrap/v1"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -254,6 +262,16 @@ def week_base(d):
 
 def month_base(d):
     return prev_session(d.replace(day=1))
+
+
+def year_base(d):
+    """z317: the last session of the year before d's - the close a year-to-date change starts from."""
+    return prev_session(date(d.year, 1, 1))
+
+
+def year_final(d):
+    """z317: the last session of d's year."""
+    return prev_session(date(d.year + 1, 1, 1))
 
 
 def last_closed_session(now_et):
@@ -923,6 +941,125 @@ def compact(p):
                     for x in p["markets"]],
         "bot": {k: (p.get("bot") or {}).get(k) for k in ("pnl", "ret", "vsSpx", "opened", "closed", "wins", "realized")},
         "quant": p.get("quant"), "stats": p.get("stats")}
+
+
+# ----------------------------------------------------------------------------------------------- the year (z317) ---
+# (symbol, name, group, country) read from data/derived/market.json - the wrap has no card for them
+YEAR_EXTRA = [("AGG", "US bonds, all (AGG)", "bond", "US"), ("LQD", "Investment grade (LQD)", "bond", "US"),
+              ("SI=F", "Silver", "commodity", "World"), ("ETH-USD", "Ether", "crypto", "World"),
+              ("^GSPTSE", "Canada TSX", "world", "CA"), ("^BVSP", "Brazil Bovespa", "world", "BR"),
+              ("^FTSE", "UK FTSE 100", "world", "GB"), ("^STOXX50E", "Euro Stoxx 50", "world", "EU"),
+              ("^GDAXI", "Germany DAX", "world", "DE"), ("^FCHI", "France CAC 40", "world", "FR"),
+              ("^N225", "Japan Nikkei 225", "world", "JP"), ("^KS11", "Korea KOSPI", "world", "KR"),
+              ("^HSI", "Hong Kong Hang Seng", "world", "HK"), ("^TWII", "Taiwan TAIEX", "world", "TW"),
+              ("^BSESN", "India Sensex", "world", "IN"), ("^AXJO", "Australia ASX 200", "world", "AU")]
+YEAR_GROUP = {"HYG": "bond", "TLT": "bond"}       # with the other bond funds, not beside the yield
+YEAR_NO_VS = ("rates", "vol")                     # a yield and a volatility index aren't returns
+YEAR_NOTE = ("Price changes only: stock dividends and bond interest aren't counted, so a bond fund's year looks worse here than "
+             "it was for its holder. World indices are in their own currency.")
+
+
+def year_path(closes_, base, S, level=None):
+    """The S&P 500 inside (base, S] from its daily closes (+ the latest level when the history hasn't got it yet)."""
+    p0 = closes_.get(base.isoformat())
+    if not p0:
+        return None
+    days = [(d, c) for d, c in sorted(closes_.items()) if base.isoformat() < d <= S.isoformat()]
+    if level and (not days or days[-1][0] < S.isoformat()):
+        days.append((S.isoformat(), level))
+    if not days:
+        return None
+    chg, prev = [], p0
+    peak, peak_d, dd = p0, base.isoformat(), (0.0, None, None)
+    for d, c in days:
+        chg.append((d, (c / prev - 1) * 100))
+        prev = c
+        if c > peak:
+            peak, peak_d = c, d
+        if c / peak - 1 < dd[0]:
+            dd = (c / peak - 1, peak_d, d)
+    b, w, hi = max(chg, key=lambda x: x[1]), min(chg, key=lambda x: x[1]), max(days, key=lambda x: x[1])
+    return {"sessions": len(days), "expected": len(sessions_in(base, S)), "up": sum(1 for _, c in chg if c > 0), "down": sum(1 for _, c in chg if c < 0),
+            "best": {"date": b[0], "chg": round(b[1], 2)}, "worst": {"date": w[0], "chg": round(w[1], 2)},
+            "high": {"date": hi[0], "level": round(hi[1], 2)},
+            "maxDrawdown": {"pct": round(dd[0] * 100, 2), "from": dd[1], "to": dd[2]} if dd[1] else None}
+
+
+def year_extra(year, derived):
+    """Rows from market.json for that calendar year: its year-to-date while the series is in it, its full-year return
+    (r.py) once the series has moved on to the next year."""
+    out = []
+    for sym, name, group, country in YEAR_EXTRA:
+        row = {"sym": sym, "name": name, "group": group, "country": country, "chg": None}
+        t = ((derived or {}).get("tickers") or {}).get(sym) or {}
+        r, d = t.get("r") or {}, str(t.get("d") or "")
+        if d[:4] == str(year) and _num(r.get("ytd")) is not None:
+            row.update(chg=_num(r["ytd"]), last=_num(t.get("px")), asOf=d)
+        elif d[:4] == str(year + 1) and _num(r.get("py")) is not None:
+            row.update(chg=_num(r["py"]), asOf=f"{year}-12-31", fullYear=True)
+        else:
+            row["missing"] = f"no {year} return on file" + (f" (its history ends {d})" if d else "")
+        out.append(row)
+    return out
+
+
+def yearly(S, mk, derived, state="final"):
+    """The calendar year through S against the S&P 500 (S = the latest session, or an earlier year's last one)."""
+    base, final = year_base(S), year_final(S)
+    done = S == final and state == "final"
+    rows = []
+    for s in SYMS:
+        m = mk.move(s, base, end=S)
+        rows.append(dict(m, group=YEAR_GROUP.get(s, m["group"]), country="World" if m["group"] in ("commodity", "crypto") else "US",
+                         asOf=S.isoformat() if m.get("chg") is not None else None))
+    rows += year_extra(S.year, derived)
+    spx = next(r for r in rows if r["sym"] == "^GSPC")
+    for r in rows:
+        r.pop("src", None)
+        if r["sym"] != "^GSPC" and r["group"] not in YEAR_NO_VS and r.get("chg") is not None and spx.get("chg") is not None:
+            r["vs"] = round(r["chg"] - spx["chg"], 2)
+    path = year_path(mk.hist.get("^GSPC") or {}, base, S, spx.get("last"))
+    label = str(S.year) if done else f"{S.year} (to date)"
+    out = {"kind": "yearly", "label": label, "year": S.year, "from": base.isoformat(), "through": S.isoformat(),
+           "sessions": len(sessions_in(base, S)), "complete": done, "final": state == "final" or S < mk.S,
+           "finalClose": final.isoformat(), "sessionsLeft": len(sessions_in(S, final)), "markets": rows, "path": path, "note": YEAR_NOTE}
+    out["headline"], out["bullets"] = year_words(out)
+    return out
+
+
+def year_words(y):
+    r, spx = rows_by(y["markets"]), next(x for x in y["markets"] if x["sym"] == "^GSPC")
+    if spx.get("chg") is None:
+        head = f"{y['label']}: the S&P 500's change is n/a ({spx.get('missing') or 'no close'})."
+    else:
+        idx = [f"{NAMES[s]} {pct(r[s]['chg'])}" for s in ("^IXIC", "^DJI", "^RUT") if (r.get(s) or {}).get("chg") is not None]
+        head = f"{y['label']}: the S&P 500 {pct(spx['chg'])}" + (", " + ", ".join(idx) if idx else "") + "."
+    out, sec = [], sorted((x for x in y["markets"] if x["group"] == "sector" and x.get("chg") is not None), key=lambda x: -x["chg"])
+    if len(sec) >= 4:
+        up, ahead = sum(1 for x in sec if x["chg"] > 0), sum(1 for x in sec if (x.get("vs") or 0) > 0)
+        out.append(f"Sectors: {up} of {len(sec)} up, {ahead} ahead of the S&P 500 · best {sec[0]['name']} {pct(sec[0]['chg'])}, {sec[1]['name']} {pct(sec[1]['chg'])}"
+                   f" · worst {sec[-1]['name']} {pct(sec[-1]['chg'])}, {sec[-2]['name']} {pct(sec[-2]['chg'])}")
+    p = y.get("path")
+    if p:
+        out.append(f"The S&P 500's path: {p['up']} up and {p['down']} down days · best {mlabel(_d(p['best']['date']))} {pct(p['best']['chg'])}, "
+                   f"worst {mlabel(_d(p['worst']['date']))} {pct(p['worst']['chg'])}"
+                   + (f" · deepest fall {pct(p['maxDrawdown']['pct'])} ({mlabel(_d(p['maxDrawdown']['from']))} to {mlabel(_d(p['maxDrawdown']['to']))})" if p.get("maxDrawdown") else "")
+                   + f" · closing high {p['high']['level']:,.2f} on {mlabel(_d(p['high']['date']))}")
+    t = r.get("^TNX") or {}
+    if t.get("chgBp") is not None:
+        out.append(f"10-year yield: {t['base']:.2f}% to {t['last']:.2f}% ({bp(t['chgBp'])}) - bond prices fall when it rises" if t["chgBp"] > 0
+                   else f"10-year yield: {t['base']:.2f}% to {t['last']:.2f}% ({bp(t['chgBp'])})")
+    w = sorted((x for x in y["markets"] if x["group"] == "world" and x.get("chg") is not None), key=lambda x: -x["chg"])
+    if len(w) >= 3 and spx.get("chg") is not None:
+        out.append(f"World: {sum(1 for x in w if x['vs'] > 0)} of {len(w)} indices ahead of the S&P 500, each in its own currency · best {w[0]['name']} {pct(w[0]['chg'])}"
+                   f" · worst {w[-1]['name']} {pct(w[-1]['chg'])}")
+    return head, out
+
+
+def compact_year(y):
+    return {k: y[k] for k in ("kind", "label", "year", "from", "through", "sessions", "complete", "headline", "bullets", "path", "note")} | {
+        "markets": [{k: x[k] for k in ("sym", "name", "group", "country", "chg", "chgBp", "points", "vs", "last", "asOf", "missing") if x.get(k) is not None}
+                    for x in y["markets"]]}
 
 
 # -------------------------------------------------------------------------------------------------- checks ---
@@ -1764,6 +1901,12 @@ def build(src, now=None):
                 **dict(args, tl={}))
     pm = period("monthly", f"{pm_end:%B %Y}", month_base(pm_end), pm_end, complete=True, **dict(args, tl={}))
     periods["prevWeek"], periods["prevMonth"] = compact(pw), compact(pm)
+    try:                                          # z317: the year, and the one before it
+        derived = src.get(ANALYTICS, "data/derived/market.json")
+        periods["yearly"] = yearly(S, mk, derived, state)
+        periods["prevYear"] = compact_year(yearly(year_base(S), mk, derived))
+    except Exception as e:                        # noqa: BLE001 - never stops the wrap; the tab says it is missing
+        log(f"::warning::the year block was not built: {type(e).__name__}: {e}")
     checks = build_checks(now, S, state, tl, th, health, mk, periods, macro, got["quad"], got["cert"], got["opt"], got["eq"],
                           got["bot"], got["summ"], got["gate"], src, cpi_doc=got["CPIAUCSL"])
     # z220: the financial statements audit + what a human already decided in Review (XTRAPP)

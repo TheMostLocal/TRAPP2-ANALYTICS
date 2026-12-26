@@ -17,7 +17,7 @@
 #  (tests hold the holidays to pipeline/ontime.py's own NYSE rules).
 #  A source that can't be read, or reads as something else, keeps the last good values and says so (sources.<x>.ok =
 #  false, .error): a date never disappears because a page was down. Every entry carries its country ("US" - §1r 14).
-#  Runs in .github/workflows/macro.yml (daily, after CPI). Rewritten when a date or a number changed, or once a week for
+#  Runs in .github/workflows/calendar.yml (daily, and weekday afternoons). Rewritten when a date or a number changed, or once a week for
 #  the "checked" stamps.   Env: MACROCAL_OFFLINE=1 (no fetch) · MACROCAL_NOW=ISO (tests)
 # ============================================================
 import copy

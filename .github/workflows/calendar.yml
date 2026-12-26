@@ -1,0 +1,53 @@
+# ============================================================
+#  >>> DESTINATION: TheMostLocal/TRAPP2-ANALYTICS
+#  >>> FILE PATH:   .github/workflows/calendar.yml
+#  z315 (Claude Duet) - THE YEAR AHEAD (pipeline/macro_calendar.py -> data/macro/calendar.json): the Fed's meetings and
+#  its own projections, the inflation / jobs / GDP release dates, the market holidays. Read from the agencies once a day
+#  (the Fed and BEA answer GitHub's machine; the BLS and NYSE dates are read by hand into config/macro_calendar.json);
+#  the last good dates stay when a page is down. Commits only when something changed (or once a week). No secrets.
+#  Runs on merge, so the file is fresh right away.
+# ============================================================
+name: The year ahead - Fed, inflation, jobs, holidays
+
+on:
+  schedule:
+    - cron: '25 11 * * *'        # 0625 EST / 0725 EDT
+    - cron: '35 20 * * 1-5'      # after 1400 ET on a Fed day: the new projections the same afternoon (1535 EST / 1635 EDT)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'pipeline/macro_calendar.py'
+      - 'config/macro_calendar.json'
+      - '.github/workflows/calendar.yml'
+
+concurrency:
+  group: analytics-calendar
+  cancel-in-progress: false
+
+jobs:
+  calendar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Self-test (offline, < 1 s)
+        run: python tests/test_macro_calendar.py
+      - name: The Fed, BEA; BLS and NYSE from config
+        run: python pipeline/macro_calendar.py
+      - name: Commit & push
+        run: |
+          git config user.name "valuatio-macro"; git config user.email "actions@github.com"
+          git add data/macro/calendar.json
+          git diff --staged --quiet && echo "No changes" && exit 0
+          git commit -q -m "calendar: $(TZ=America/New_York date +%Y-%m-%d\ %H%M) ET [skip ci]"
+          for k in 1 2 3 4 5; do
+            if git push -q origin HEAD:main; then echo "pushed (attempt $k)"; exit 0; fi
+            git fetch -q origin main; git merge -X ours origin/main --no-edit -q || true; sleep $((k * 3))
+          done
+          echo "::warning::push failed after 5 attempts"

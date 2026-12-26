@@ -1,18 +1,18 @@
 {
- "asOf": "2026-12-26T18:19:45Z",
+ "asOf": "2026-12-26T18:49:01Z",
  "session": "closed",
  "summary": {
   "ok": 16,
   "stale": 0,
-  "missing": 12,
-  "notDue": 11,
-  "unknown": 5
+  "missing": 6,
+  "notDue": 18,
+  "unknown": 4
  },
  "botInputsDown": [
-  "TRAPP2-2 quotes",
-  "Option chains",
-  "Earnings calendar",
-  "Factor monitor (positioning)"
+  "Factor monitor (positioning)",
+  "Fundamentals as filed (SEC)",
+  "SEC filings (8-K / Form 4)",
+  "Management score (SEC)"
  ],
  "booksDown": [],
  "githubDown": false,
@@ -26,7 +26,7 @@
    "rule": "intraday",
    "maxMinutes": null,
    "updated": "2026-12-26T06:36:42Z",
-   "ageMinutes": 703,
+   "ageMinutes": 732,
    "status": "notDue"
   },
   {
@@ -36,9 +36,9 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": null,
-   "status": "missing",
-   "note": "HTTP Error 503: Backend.max_conn reached",
-   "http": 503
+   "updated": "2026-12-25T00:59:45Z",
+   "ageMinutes": 2509,
+   "status": "notDue"
   },
   {
    "name": "TRAPP2-1 quotes",
@@ -49,7 +49,7 @@
    "maxMinutes": null,
    "source": "local runner (mirror)",
    "updated": "2026-12-25T00:48:35Z",
-   "ageMinutes": 2491,
+   "ageMinutes": 2520,
    "status": "notDue"
   },
   {
@@ -61,7 +61,7 @@
    "maxMinutes": null,
    "source": "local runner (mirror)",
    "updated": "2026-12-25T00:48:35Z",
-   "ageMinutes": 2491,
+   "ageMinutes": 2520,
    "status": "notDue"
   },
   {
@@ -71,9 +71,9 @@
    "feedsBot": true,
    "rule": "intraday",
    "maxMinutes": null,
-   "status": "missing",
-   "note": "HTTP Error 503: Backend.max_conn reached",
-   "http": 503
+   "updated": "2026-12-26T06:37:38Z",
+   "ageMinutes": 731,
+   "status": "notDue"
   },
   {
    "name": "TRAPP2-2 15-min tape",
@@ -82,9 +82,9 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": null,
-   "status": "missing",
-   "note": "HTTP Error 503: Backend.max_conn reached",
-   "http": 503
+   "updated": "2026-12-25T00:41:44Z",
+   "ageMinutes": 2527,
+   "status": "notDue"
   },
   {
    "name": "TRAPP2-3 quotes",
@@ -94,7 +94,7 @@
    "rule": "intraday",
    "maxMinutes": null,
    "updated": "2026-12-26T06:51:55Z",
-   "ageMinutes": 688,
+   "ageMinutes": 717,
    "status": "notDue"
   },
   {
@@ -104,9 +104,9 @@
    "feedsBot": false,
    "rule": "intraday",
    "maxMinutes": null,
-   "status": "missing",
-   "note": "HTTP Error 503: Backend.max_conn reached",
-   "http": 503
+   "updated": "2026-12-25T00:51:58Z",
+   "ageMinutes": 2517,
+   "status": "notDue"
   },
   {
    "name": "TRAPP2-4 quotes",
@@ -116,7 +116,7 @@
    "rule": "intraday",
    "maxMinutes": null,
    "updated": "2026-12-26T14:03:29Z",
-   "ageMinutes": 256,
+   "ageMinutes": 286,
    "status": "notDue"
   },
   {
@@ -127,7 +127,7 @@
    "rule": "intraday",
    "maxMinutes": null,
    "updated": "2026-12-25T00:07:12Z",
-   "ageMinutes": 2533,
+   "ageMinutes": 2562,
    "status": "notDue"
   },
   {
@@ -138,7 +138,7 @@
    "rule": "fx",
    "maxMinutes": null,
    "source": "local runner (mirror)",
-   "updated": "2026-12-26T18:17:24Z",
+   "updated": "2026-12-26T18:47:24Z",
    "ageMinutes": 2,
    "status": "notDue"
   },
@@ -150,7 +150,7 @@
    "rule": "24h",
    "maxMinutes": 45,
    "source": "local runner (mirror)",
-   "updated": "2026-12-26T18:17:24Z",
+   "updated": "2026-12-26T18:47:24Z",
    "ageMinutes": 2,
    "status": "ok"
   },
@@ -163,7 +163,7 @@
    "maxMinutes": 4680,
    "source": "local runner (mirror)",
    "updated": "2026-12-24T16:33:11Z",
-   "ageMinutes": 2987,
+   "ageMinutes": 3016,
    "status": "ok"
   },
   {
@@ -175,7 +175,7 @@
    "maxMinutes": 4680,
    "source": "local runner (mirror)",
    "updated": "2026-12-24T22:30:08Z",
-   "ageMinutes": 2630,
+   "ageMinutes": 2659,
    "status": "ok"
   },
   {
@@ -187,7 +187,7 @@
    "maxMinutes": 4680,
    "source": "local runner (mirror)",
    "updated": "2026-12-24T22:00:57Z",
-   "ageMinutes": 2659,
+   "ageMinutes": 2688,
    "status": "ok"
   },
   {
@@ -198,7 +198,7 @@
    "rule": "session",
    "maxMinutes": null,
    "updated": "2026-12-25T12:35:17Z",
-   "ageMinutes": 1784,
+   "ageMinutes": 1814,
    "status": "notDue"
   },
   {
@@ -208,9 +208,9 @@
    "feedsBot": false,
    "rule": "session",
    "maxMinutes": null,
-   "status": "missing",
-   "note": "HTTP Error 503: Backend.max_conn reached",
-   "http": 503
+   "updated": "2026-12-25T22:00:00Z",
+   "ageMinutes": 1249,
+   "status": "notDue"
   },
   {
    "name": "Option chains",
@@ -219,9 +219,9 @@
    "feedsBot": true,
    "rule": "session",
    "maxMinutes": null,
-   "status": "missing",
-   "note": "HTTP Error 503: Backend.max_conn reached",
-   "http": 503
+   "updated": "2026-12-24T21:29:09Z",
+   "ageMinutes": 2720,
+   "status": "notDue"
   },
   {
    "name": "Earnings season",
@@ -230,9 +230,9 @@
    "feedsBot": false,
    "rule": "daily",
    "maxMinutes": 4680,
-   "status": "missing",
-   "note": "HTTP Error 503: Backend.max_conn reached",
-   "http": 503
+   "updated": "2026-12-26T02:03:36Z",
+   "ageMinutes": 1005,
+   "status": "ok"
   },
   {
    "name": "Earnings calendar",
@@ -241,9 +241,9 @@
    "feedsBot": true,
    "rule": "daily",
    "maxMinutes": 4680,
-   "status": "missing",
-   "note": "HTTP Error 503: Backend.max_conn reached",
-   "http": 503
+   "updated": "2026-12-26T02:03:36Z",
+   "ageMinutes": 1005,
+   "status": "ok"
   },
   {
    "name": "Headcount",
@@ -253,7 +253,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-24T11:56:22Z",
-   "ageMinutes": 3263,
+   "ageMinutes": 3293,
    "status": "ok"
   },
   {
@@ -264,7 +264,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-26T09:21:26Z",
-   "ageMinutes": 538,
+   "ageMinutes": 568,
    "status": "ok"
   },
   {
@@ -275,7 +275,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-26T09:21:46Z",
-   "ageMinutes": 538,
+   "ageMinutes": 567,
    "status": "ok"
   },
   {
@@ -296,9 +296,9 @@
    "feedsBot": true,
    "rule": "weekly",
    "maxMinutes": 7200,
-   "updated": "2026-12-26T09:22:08Z",
-   "ageMinutes": 538,
-   "status": "ok"
+   "status": "missing",
+   "note": "HTTP Error 503: Backend.max_conn reached",
+   "http": 503
   },
   {
    "name": "News",
@@ -308,7 +308,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-26T09:40:45Z",
-   "ageMinutes": 519,
+   "ageMinutes": 548,
    "status": "ok"
   },
   {
@@ -329,9 +329,9 @@
    "feedsBot": true,
    "rule": "daily",
    "maxMinutes": 4680,
-   "updated": "2026-12-25T23:28:33Z",
-   "ageMinutes": 1131,
-   "status": "ok"
+   "status": "missing",
+   "note": "HTTP Error 503: Backend.max_conn reached",
+   "http": 503
   },
   {
    "name": "Management score (SEC)",
@@ -340,9 +340,9 @@
    "feedsBot": true,
    "rule": "daily",
    "maxMinutes": 4680,
-   "updated": "2026-12-25T23:31:39Z",
-   "ageMinutes": 1128,
-   "status": "ok"
+   "status": "missing",
+   "note": "HTTP Error 503: Backend.max_conn reached",
+   "http": 503
   },
   {
    "name": "ETF look-through (SEC N-PORT)",
@@ -351,9 +351,9 @@
    "feedsBot": false,
    "rule": "daily",
    "maxMinutes": 4680,
-   "status": "missing",
-   "note": "HTTP Error 503: Backend.max_conn reached",
-   "http": 503
+   "updated": "2026-12-25T23:32:53Z",
+   "ageMinutes": 1156,
+   "status": "ok"
   },
   {
    "name": "FINRA short selling",
@@ -363,7 +363,7 @@
    "rule": "daily",
    "maxMinutes": 4680,
    "updated": "2026-12-25T23:32:53Z",
-   "ageMinutes": 1127,
+   "ageMinutes": 1156,
    "status": "ok"
   },
   {
@@ -375,7 +375,7 @@
    "maxMinutes": 4680,
    "source": "local runner (mirror)",
    "updated": "2026-12-24T23:21:28Z",
-   "ageMinutes": 2578,
+   "ageMinutes": 2608,
    "status": "ok"
   },
   {
@@ -387,7 +387,7 @@
    "maxMinutes": 4680,
    "source": "local runner (mirror)",
    "updated": "2026-12-24T23:21:29Z",
-   "ageMinutes": 2578,
+   "ageMinutes": 2608,
    "status": "ok"
   },
   {
@@ -399,7 +399,7 @@
    "maxMinutes": 4680,
    "source": "local runner (mirror)",
    "updated": "2026-12-24T23:21:29Z",
-   "ageMinutes": 2578,
+   "ageMinutes": 2608,
    "status": "ok"
   },
   {
@@ -409,7 +409,7 @@
    "feedsBot": false,
    "rule": "fx",
    "maxMinutes": null,
-   "updated": "2026-12-26T18:17:24Z",
+   "updated": "2026-12-26T18:47:25Z",
    "ageMinutes": 2,
    "status": "notDue"
   },
@@ -445,7 +445,7 @@
    "maxMinutes": null,
    "provenance": true,
    "updated": "2026-12-25T00:48:34Z",
-   "ageMinutes": 2491,
+   "ageMinutes": 2520,
    "status": "notDue",
    "note": "quotes: alpaca 82 \u00b7 yahoo 161 (Alpaca free: SIP to 16 min ago + IEX since), 2 not priced; bars: alpaca 82 \u00b7 yahoo 114 (Alpaca free: SIP to 16 min ago + IEX since), 7 not priced"
   },
@@ -481,9 +481,10 @@
    "rule": "intraday",
    "maxMinutes": null,
    "provenance": true,
-   "http": 503,
-   "status": "unknown",
-   "note": "HTTP Error 503: Backend.max_conn reached"
+   "updated": "2026-12-26T14:03:29Z",
+   "ageMinutes": 286,
+   "status": "notDue",
+   "note": "quotes: alpaca 1571 \u00b7 yahoo 70 (Alpaca free: SIP to 16 min ago + IEX since), 17 not priced; bars: alpaca 1545 \u00b7 yahoo 57 (Alpaca free: SIP to 16 min ago + IEX since), 44 not priced"
   },
   {
    "name": "Supabase live quotes",
@@ -493,7 +494,7 @@
    "rule": "intraday",
    "maxMinutes": null,
    "updated": "2026-12-26T14:03:29Z",
-   "ageMinutes": 256,
+   "ageMinutes": 286,
    "status": "notDue",
    "perBook": {
     "TRAPP2": 0,
@@ -511,7 +512,7 @@
    "feedsBot": false,
    "rule": "integrity",
    "maxMinutes": null,
-   "updated": "2026-12-26T18:19:45Z",
+   "updated": "2026-12-26T18:49:01Z",
    "kept": 29,
    "keptLast": "2026-12-24T03:08:17.482426+00:00",
    "status": "ok",
@@ -525,7 +526,7 @@
    "rule": "same-run",
    "maxMinutes": null,
    "updated": "2026-12-25T23:31:39Z",
-   "ageMinutes": 1128,
+   "ageMinutes": 1157,
    "status": "unknown",
    "note": "rows as of 12-25 18:31 ET; the score file's date couldn't be read to compare"
   }

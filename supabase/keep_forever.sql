@@ -44,8 +44,8 @@
 --     policies, grants and keep-forever triggers. Nobody deletes them - not the service key - and the self-check says so
 --     if that changes.
 --
---  z318 - HIS THESES AND CALLS ARE PRIVATE (supabase/theses_owner_only.sql; migration theses_owner_only_z318 applies that
---     file and this one). 1. no longer gives anon any write on analytics_kv, and 3. no longer allows the z223 anon
+--  z318 - HIS THESES AND HIS OWN CALLS ARE PRIVATE (supabase/theses_owner_only.sql; migration theses_owner_only_z318
+--     applied that file and section 3 of this one, 12-26 1443 ET). 1. no longer gives anon any write on analytics_kv, and 3. no longer allows the z223 anon
 --     write policies and also watches the READ side of the three tables that hold his own rows (analytics_kv,
 --     portfolio_positions, kept_rows): a read policy for the browser that isn't on the list, or that is open to every
 --     row, is a problem. Apply this file only together with, or after, theses_owner_only.sql.

@@ -5,8 +5,9 @@
 --  z318 (2026-12-26, built by Claude Duet, main channel - Collin's 12-26 1409 ET "Do all five", number 5: "Your theses
 --  table: the change that hides it from visitors, ready for your OK"; STATUS §1r entries 22, 112 and 114, ⏰ 77 (c)).
 --  Collin's yes, 12-26 1441 ET: "Yeah lock mine but not the ones made by analysts or banks".
---  Applied to PORT + ANALYTICS (gixshznhazbnsnwzmyrr) as migration theses_owner_only_z318: this file, then
---  keep_forever.sql (z318), as one migration. Safe to re-run: every statement is idempotent.
+--  APPLIED to PORT + ANALYTICS (gixshznhazbnsnwzmyrr) 12-26 1443 ET as migration theses_owner_only_z318: this file and
+--  keep_forever.sql's section 3 (its sections 1 and 2 were live already). Safe to re-run, with the whole of
+--  keep_forever.sql (z318) after it: every statement is idempotent.
 --  Way back: theses_owner_only_rollback.sql.
 --
 --  Before (z223): public.analytics_kv holds two kinds of rows, and the public anon key - it ships in every browser -

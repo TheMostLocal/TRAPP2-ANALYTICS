@@ -11,6 +11,8 @@
 #    PG_TEST_DSN="host=localhost user=postgres password=..." python tests/test_keep_forever_sql.py
 #  Without PG_TEST_DSN it skips (exit 0). 2026-12-22: 47 / 47 on Postgres 16; z244 (no stale thesis): 51 / 51 (+2 "applied" lines).
 #  z246 (the analyst tables in the grants + self-check; tested in test_analyst_records_sql.py): this file unchanged, all pass.
+#  z318 (theses_owner_only.sql): that file is applied first, and the app's rows are written as the signed-in owner - the
+#  public anon key can't any more. Who can read and write what is tested in test_theses_owner_only_sql.py.
 # ============================================================
 import json
 import os
@@ -118,6 +120,7 @@ def main():
     cur.execute((SQL / "portfolio_owner_only.sql").read_text())
     cur.execute("insert into auth.users values (%s), (%s)", (OWNER, STRANGER))
     cur.execute("insert into public.app_owners(user_id, note) values (%s, 'owner')", (OWNER,))
+    cur.execute((SQL / "theses_owner_only.sql").read_text())             # z318
     c.commit()
 
     print("before z241 (the live state):")
@@ -146,26 +149,26 @@ def main():
     ok, _ = as_role(c, "anon", sql="select count(*) from public.live_quotes", fetch=True)
     check(ok, "anon still reads live_quotes")
     ok, err = as_role(c, "anon", sql="insert into public.analytics_kv values ('macro:x','{}')")
-    check(not ok and "row-level security" in err, "anon still can't write a macro: row (z223 policy)")
+    check(not ok and "permission denied" in err, "anon can't write a macro: row (z318: no write grant at all)")
 
     print("2. kept rows - theses (probability:<TICKER>):")
     up = ("insert into public.analytics_kv(key, value) values (%s, %s) "
           "on conflict (key) do update set value = excluded.value, updated_at = now()")
     t1 = {"id": "t1", "ticker": "NVDA", "status": "open", "probTimeline": [1, 2], "snapshots": [{"at": "a"}]}
-    check(as_role(c, "anon", sql=up, args=("probability:NVDA", json.dumps(t1)))[0], "anon writes probability:NVDA (t1)")
+    check(as_role(c, "authenticated", OWNER, sql=up, args=("probability:NVDA", json.dumps(t1)))[0], "the owner writes probability:NVDA (t1)")
     check(kept(c) == [], "a new row keeps nothing")
     t1b = dict(t1, probTimeline=[1, 2, 3], snapshots=[{"at": "a"}, {"at": "b"}])
-    as_role(c, "anon", sql=up, args=("probability:NVDA", json.dumps(t1b)))
+    as_role(c, "authenticated", OWNER, sql=up, args=("probability:NVDA", json.dumps(t1b)))
     check(kept(c) == [], "appending to the timeline keeps nothing (the new row holds it all)")
-    as_role(c, "anon", sql=up, args=("probability:NVDA", json.dumps(t1b)))
+    as_role(c, "authenticated", OWNER, sql=up, args=("probability:NVDA", json.dumps(t1b)))
     check(kept(c) == [], "an identical re-push keeps nothing")
     t2 = {"id": "t2", "ticker": "NVDA", "status": "open", "probTimeline": [9], "snapshots": []}
-    as_role(c, "anon", sql=up, args=("probability:NVDA", json.dumps(t2)))
+    as_role(c, "authenticated", OWNER, sql=up, args=("probability:NVDA", json.dumps(t2)))
     k = kept(c)
-    check(len(k) == 1 and k[-1][2] == "replaced by another thesis on the same ticker" and k[-1][3] == "anon",
+    check(len(k) == 1 and k[-1][2] == "replaced by another thesis on the same ticker" and k[-1][3] == "authenticated",
           f"another thesis on NVDA keeps t1 ({k[-1] if k else None})")
     t2s = dict(t2, probTimeline=[])
-    as_role(c, "anon", sql=up, args=("probability:NVDA", json.dumps(t2s)))
+    as_role(c, "authenticated", OWNER, sql=up, args=("probability:NVDA", json.dumps(t2s)))
     ok, rows = as_role(c, "postgres", sql="select jsonb_array_length(value->'probTimeline') from public.analytics_kv where key = 'probability:NVDA'", fetch=True)
     check(rows == [(1,)], "z244: a shorter copy of the same thesis is refused - the stored timeline stays")
     check(len(kept(c)) == 2 and kept(c)[-1][2].startswith("refused: a shorter copy of the same thesis"), "… and the refused copy is recorded")
@@ -175,7 +178,7 @@ def main():
     cur.execute("select jsonb_array_length(value->'probTimeline') from public.analytics_kv where key = 'probability:NVDA'")
     shortened = cur.fetchone()[0]; c.rollback()
     check(shortened == 0, "an admin can shorten one on purpose (rolled back here)")
-    as_role(c, "anon", sql=up, args=("probability:NVDA", json.dumps(dict(t2, status="hit"))))
+    as_role(c, "authenticated", OWNER, sql=up, args=("probability:NVDA", json.dumps(dict(t2, status="hit"))))
     check(len(kept(c)) == 3 and kept(c)[-1][2] == "thesis changed", "an edited thesis keeps the old version")
     ok, rows = as_role(c, "postgres", sql="select old_row->'value'->>'id' from public.kept_rows where reason like 'replaced by%'", fetch=True)
     check(rows == [("t1",)], "the kept row holds the whole replaced thesis (t1)")
@@ -183,20 +186,20 @@ def main():
     print("2. kept rows - calls:")
     call = {"id": "c1", "ticker": "SPY", "source": "Me", "direction": "bullish", "date": "2026-12-18", "note": "x",
             "entry": 600, "live": 601, "rawPct": 0.1, "retPct": 0.1, "win": True, "days": 3}
-    as_role(c, "anon", sql=up, args=("call:c1", json.dumps(call)))
-    as_role(c, "anon", sql=up, args=("call:c1", json.dumps(dict(call, live=610, rawPct=1.6, retPct=1.6, days=4))))
+    as_role(c, "authenticated", OWNER, sql=up, args=("call:c1", json.dumps(call)))
+    as_role(c, "authenticated", OWNER, sql=up, args=("call:c1", json.dumps(dict(call, live=610, rawPct=1.6, retPct=1.6, days=4))))
     check(len(kept(c)) == 3, "a call's live score moving keeps nothing")
-    as_role(c, "anon", sql=up, args=("call:c1", json.dumps(dict(call, direction="bearish"))))
+    as_role(c, "authenticated", OWNER, sql=up, args=("call:c1", json.dumps(dict(call, direction="bearish"))))
     check(len(kept(c)) == 4 and kept(c)[-1][1:3] == ("call:c1", "call changed"), "a call itself changed keeps the old call")
-    as_role(c, "anon", sql=up, args=("call:c1", json.dumps("garbage")))
+    as_role(c, "authenticated", OWNER, sql=up, args=("call:c1", json.dumps("garbage")))
     check(len(kept(c)) == 5 and kept(c)[-1][2] == "replaced", "a call overwritten with junk keeps the call")
-    as_role(c, "anon", sql=up, args=("calls:leaderboard:all", json.dumps([1])))
-    as_role(c, "anon", sql=up, args=("calls:leaderboard:all", json.dumps([2])))
+    as_role(c, "authenticated", OWNER, sql=up, args=("calls:leaderboard:all", json.dumps([1])))
+    as_role(c, "authenticated", OWNER, sql=up, args=("calls:leaderboard:all", json.dumps([2])))
     check(len(kept(c)) == 5, "calls:leaderboard rows (rebuilt from the calls) keep nothing")
     ok, err = as_role(c, "anon", sql="delete from public.analytics_kv where key = 'probability:NVDA'")
     check(not ok and "permission denied" in err, "anon can't delete an analytics_kv row")
-    ok, err = as_role(c, "anon", sql="update public.analytics_kv set key = 'probability:ZZZ' where key = 'probability:NVDA'")
-    check(ok and kept(c)[-1][2] == "renamed to probability:ZZZ", "anon renaming a thesis row keeps it")
+    ok, err = as_role(c, "authenticated", OWNER, sql="update public.analytics_kv set key = 'probability:ZZZ' where key = 'probability:NVDA'")
+    check(ok and kept(c)[-1][2] == "renamed to probability:ZZZ", "the owner renaming a thesis row keeps it")
     as_role(c, "service_role", sql="delete from public.analytics_kv where key = 'call:c1'")
     check(kept(c)[-1][1:] == ("call:c1", "deleted", "service_role"), "a deletion by the service key is kept, with who did it")
 

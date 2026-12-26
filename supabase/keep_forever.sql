@@ -10,9 +10,9 @@
 --  1. WRITE GRANTS. Row-level security already stops every browser (anon) write except the app's own analytics_kv
 --     rows (z223) and a signed-in owner's portfolio (z226). The grants underneath still let anon / authenticated
 --     insert, update, delete and TRUNCATE every table (RLS does not cover TRUNCATE). Now no table grants anon /
---     authenticated any write except: analytics_kv insert + update (the app's probability:, call:, calls: rows,
---     still limited by the z223 policies) and portfolio_positions insert / update / delete for authenticated
---     (still limited to app_owners by the z226 policy). Tables that postgres creates from now on give anon /
+--     authenticated any write except: analytics_kv insert + update for authenticated (the app's probability:, call:,
+--     calls: rows, limited to app_owners by the z318 policies in theses_owner_only.sql; until z318 anon held them too)
+--     and portfolio_positions insert / update / delete for authenticated (limited to app_owners by the z226 policy). Tables that postgres creates from now on give anon /
 --     authenticated read only; a table that must take browser writes needs its own grant AND its own policy.
 --     The pipelines write with the service key, which has its own grants and bypasses RLS - unchanged.
 --
@@ -44,6 +44,12 @@
 --     policies, grants and keep-forever triggers. Nobody deletes them - not the service key - and the self-check says so
 --     if that changes.
 --
+--  z318 - HIS THESES AND CALLS ARE PRIVATE (supabase/theses_owner_only.sql; migration theses_owner_only_z318 applies that
+--     file and this one). 1. no longer gives anon any write on analytics_kv, and 3. no longer allows the z223 anon
+--     write policies and also watches the READ side of the three tables that hold his own rows (analytics_kv,
+--     portfolio_positions, kept_rows): a read policy for the browser that isn't on the list, or that is open to every
+--     row, is a problem. Apply this file only together with, or after, theses_owner_only.sql.
+--
 --  3. SELF-CHECK. public.integrity_selfcheck() (service key only) lists anything that undoes 1-2: a table without
 --     RLS, an anon / authenticated write grant or write policy outside the allow-list, a storage write policy for
 --     them, a SECURITY DEFINER function they can call, a view that runs as its owner and that anon can read, a
@@ -60,7 +66,7 @@ begin
     execute format('revoke insert, update, delete, truncate, references, trigger on table public.%I from anon, authenticated', t.relname);
   end loop;
 end $$;
-grant insert, update on table public.analytics_kv to anon, authenticated;              -- z223 policies still decide which rows
+grant insert, update on table public.analytics_kv to authenticated;                    -- z318 policies: app_owners only
 grant insert, update, delete on table public.portfolio_positions to authenticated;      -- z226 policy: app_owners only
 do $$                                                                                   -- z246: the analyst records
 declare t text;
@@ -224,7 +230,6 @@ declare
   kept bigint;
   kept_last timestamptz;
   allow_grant constant text[] := array[
-    'analytics_kv/anon/INSERT', 'analytics_kv/anon/UPDATE',
     'analytics_kv/authenticated/INSERT', 'analytics_kv/authenticated/UPDATE',
     'portfolio_positions/authenticated/INSERT', 'portfolio_positions/authenticated/UPDATE',
     'portfolio_positions/authenticated/DELETE',
@@ -232,11 +237,16 @@ declare
     'analyst_firm_tenure/authenticated/INSERT', 'analyst_firm_tenure/authenticated/UPDATE',
     'analyst_calls/authenticated/INSERT', 'analyst_calls/authenticated/UPDATE'];
   allow_policy constant text[] := array[
-    'analytics_kv/analytics_kv_anon_insert_app', 'analytics_kv/analytics_kv_anon_update_app',
+    'analytics_kv/analytics_kv_owner_insert', 'analytics_kv/analytics_kv_owner_update',   -- z318
     'portfolio_positions/portfolio_positions_owner_all',
     'firms/firms_owner_insert', 'firms/firms_owner_update', 'analysts/analysts_owner_insert', 'analysts/analysts_owner_update',
     'analyst_firm_tenure/analyst_firm_tenure_owner_insert', 'analyst_firm_tenure/analyst_firm_tenure_owner_update',
     'analyst_calls/analyst_calls_owner_insert', 'analyst_calls/analyst_calls_owner_update'];
+  -- z318: who may read the tables that hold his own rows (theses, calls, portfolio, their kept versions)
+  private_tbl constant text[] := array['analytics_kv', 'portfolio_positions', 'kept_rows'];
+  allow_read constant text[] := array[
+    'analytics_kv/analytics_kv_anon_read', 'analytics_kv/analytics_kv_signed_in_read',
+    'portfolio_positions/portfolio_positions_owner_all', 'kept_rows/kept_rows_owner_read'];
   want_trig constant text[] := array[
     'analytics_kv/analytics_kv_keep_forever', 'portfolio_positions/portfolio_positions_keep_forever',
     'kept_rows/kept_rows_no_edit', 'kept_rows/kept_rows_no_truncate', 'analytics_kv/analytics_kv_no_stale_thesis'];
@@ -260,6 +270,13 @@ begin
              and pol.roles && array['anon', 'authenticated', 'public']::name[] order by 1, 2 loop
     if not (format('%s/%s', r.tablename, r.policyname) = any (allow_policy)) then
       probs := probs || format('write policy %s on %s (%s)', r.policyname, r.tablename, r.cmd);
+    end if;
+  end loop;
+  for r in select pol.tablename, pol.policyname, coalesce(btrim(pol.qual, '() '), 'true') as qual from pg_catalog.pg_policies pol
+           where pol.schemaname = 'public' and pol.tablename = any (private_tbl) and pol.cmd in ('SELECT', 'ALL')
+             and pol.roles && array['anon', 'authenticated', 'public']::name[] order by 1, 2 loop
+    if r.qual = 'true' or not (format('%s/%s', r.tablename, r.policyname) = any (allow_read)) then
+      probs := probs || format('read policy %s on %s may show his own rows to visitors', r.policyname, r.tablename);
     end if;
   end loop;
   for r in select pol.tablename, pol.policyname, pol.cmd from pg_catalog.pg_policies pol
@@ -310,7 +327,7 @@ begin
     select count(*), max(k.kept_at) into kept, kept_last from public.kept_rows k;
   end if;
   return jsonb_build_object('ok', cardinality(probs) = 0, 'problems', to_jsonb(probs), 'kept', kept,
-                            'keptLast', kept_last, 'build', 'z246', 'checkedAt', now());
+                            'keptLast', kept_last, 'build', 'z318', 'checkedAt', now());
 end $$;
 revoke all on function public.integrity_selfcheck() from public, anon, authenticated;
 grant execute on function public.integrity_selfcheck() to service_role;

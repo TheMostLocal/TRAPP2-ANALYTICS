@@ -1024,6 +1024,8 @@ def yearly(S, mk, derived, state="final"):
     spx = next(r for r in rows if r["sym"] == "^GSPC")
     for r in rows:
         r.pop("src", None)
+        if r.get("chgBp") is not None:                    # whole basis points, .5 away from zero: the sentence and the app's row say the same number
+            r["chgBp"] = int(abs(r["chgBp"]) + 0.5) * (1 if r["chgBp"] >= 0 else -1)
         if r["sym"] != "^GSPC" and r["group"] not in YEAR_NO_VS and r.get("chg") is not None and spx.get("chg") is not None:
             r["vs"] = round(r["chg"] - spx["chg"], 2)
     path = year_path(mk.hist.get("^GSPC") or {}, base, S, spx.get("last"))

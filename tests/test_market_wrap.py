@@ -740,6 +740,7 @@ def test_z317_the_year_to_date_on_a_closed_day():
     assert y["finalClose"] == "2026-12-31" and y["sessionsLeft"] == 4                # Dec 28, 29, 30, 31
     assert abs(r["XLK"]["vs"] - round(r["XLK"]["chg"] - r["^GSPC"]["chg"], 2)) < 1e-9
     assert "vs" not in r["^VIX"] and "vs" not in r["^TNX"] and r["^TNX"]["chgBp"] is not None
+    assert isinstance(r["^TNX"]["chgBp"], int) and any(f"({mw.bp(r['^TNX']['chgBp'])})" in b for b in y["bullets"]), y["bullets"]
     assert all(x.get("asOf") and x["country"] for x in y["markets"]) and r["^N225"]["asOf"] == "2026-12-25" and r["^GDAXI"]["asOf"] == "2026-12-23"
     assert {x["group"] for x in y["markets"]} == {"index", "sector", "vol", "rates", "bond", "fx", "commodity", "crypto", "world"}
     assert (r["^GSPC"]["country"], r["^N225"]["country"], r["GC=F"]["country"]) == ("US", "JP", "World")

@@ -88,7 +88,7 @@ TEN_ORDER = ["falling", "steady", "rising"]                   # 10y change over 
 SECTOR_ORDER = ["lagging", "inline", "leading"]               # z306: vs SPY over 21 sessions: <= -2 % · between · >= +2 %
 SECTOR_LOOKBACK = 21
 SECTOR_BAND = 0.02
-SECTORS = {"XLK": "Technology", "XLF": "Financials", "XLV": "Health Care", "XLY": "Consumer Discretionary",
+SECTORS = {"XLK": "Technology", "XLF": "Financials", "XLV": "Healthcare", "XLY": "Consumer Discretionary",
            "XLP": "Consumer Staples", "XLE": "Energy", "XLI": "Industrials", "XLB": "Materials", "XLU": "Utilities",
            "XLRE": "Real Estate", "XLC": "Communication Services"}
 SECTOR_BOOK = "TRAPP2"                                        # the book whose data/history has all eleven + SPY (12-25 check)

@@ -8,6 +8,10 @@
 #  around the middle of the next month; a daily run picks it up the same day. Runs on merge (push to this file or the
 #  script) so the file exists right away. No commit when nothing changed. Never touches other data.
 #  Secret (optional): FRED_API_KEY - the same free key the warning series use; without it FRED's public CSV is read.
+#  z319 (Claude Duet, SR-103): + THE TREASURY'S YIELD CURVE (pipeline/treasury_curve.py -> data/macro/treasury_curve.json),
+#  straight from home.treasury.gov - FRED's copies come a business day later and skip the days the Fed is shut. Early
+#  warning's 1840 ET run reads the same day's curve; this run is the morning catch-up and writes the file on merge. A pull
+#  request that changes the script runs it WITHOUT the commit - it shows the Treasury answers GitHub's machine.
 # ============================================================
 name: Macro - CPI for today's dollars
 
@@ -20,10 +24,16 @@ on:
     branches: [main]
     paths:
       - 'pipeline/macro_cpi.py'
+      - 'pipeline/treasury_curve.py'
+      - '.github/workflows/macro.yml'
+  pull_request:                  # z319: a dry run - no commit
+    paths:
+      - 'pipeline/treasury_curve.py'
+      - 'tests/test_treasury_curve.py'
       - '.github/workflows/macro.yml'
 
 concurrency:
-  group: analytics-macro
+  group: analytics-macro${{ github.event_name == 'pull_request' && '-pr' || '' }}
   cancel-in-progress: false
 
 jobs:
@@ -38,12 +48,19 @@ jobs:
         with:
           python-version: '3.12'
       - name: Self-test (offline, < 1 s)
-        run: python tests/test_macro_cpi.py
+        run: python tests/test_macro_cpi.py && python tests/test_treasury_curve.py
       - name: CPI-U (FRED + BLS)
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: python pipeline/macro_cpi.py
+      - name: The Treasury's par yield curve (z319)
+        run: python pipeline/treasury_curve.py
+        continue-on-error: ${{ github.event_name != 'pull_request' }}     # the file on disk stays; the CPI still commits
+      - name: What a merge would write (pull request - nothing is committed)
+        if: github.event_name == 'pull_request'
+        run: git status --short data/macro; head -c 1500 data/macro/treasury_curve.json; echo; echo ...; tail -n 8 data/macro/treasury_curve.json
       - name: Commit & push
+        if: github.event_name != 'pull_request'
         run: |
           git config user.name "valuatio-macro"; git config user.email "actions@github.com"
           [ -e data/macro ] && git add -A data/macro

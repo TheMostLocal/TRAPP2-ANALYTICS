@@ -13,6 +13,8 @@
 #  z197 - the read adds crisis history (episodes, first warnings, rhymes) and the hypothesis lab (data/warning/lab.json);
 #  then the BUSINESS WEB build (pipeline/web_build.py -> data/web: nodes, money web + loops + circularity, chains,
 #  IPO lock-up / quiet-period calendar). The web step can't block the read: its own self-test, continue-on-error.
+#  z319 (Claude Duet, SR-103): + the Treasury's par yield curve (pipeline/treasury_curve.py -> data/macro/treasury_curve.json).
+#  The Treasury posts it ~1545 ET, so the 1840 ET run - queued on time - has the same day's curve. macro.yml is the backup.
 # ============================================================
 name: Early warning
 
@@ -64,6 +66,9 @@ jobs:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: python pipeline/warning_series.py
         continue-on-error: true          # a FRED outage keeps yesterday's files; the read still runs
+      - name: The Treasury's par yield curve (z319)
+        run: python tests/test_treasury_curve.py && python pipeline/treasury_curve.py
+        continue-on-error: true          # a failed read keeps the file on disk; nothing below depends on it
       - name: Early-warning read
         run: python pipeline/warning_signals.py
       - name: Business Web - nodes, money web, chains, IPO calendar (z197)
@@ -72,7 +77,7 @@ jobs:
       - name: Commit & push
         run: |
           git config user.name "valuatio-warning"; git config user.email "actions@github.com"
-          for p in data/warning data/web; do [ -e "$p" ] && git add -A "$p"; done
+          for p in data/warning data/web data/macro; do [ -e "$p" ] && git add -A "$p"; done
           git diff --staged --quiet && echo "No changes" && exit 0
           git commit -q -m "early warning: $(TZ=America/New_York date +%Y-%m-%d\ %H%M) ET [skip ci]"
           for k in 1 2 3 4 5; do

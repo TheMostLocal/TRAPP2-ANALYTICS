@@ -126,6 +126,86 @@ def test_calendar_row_carries_the_status():
     assert bs.next_row({}) is None
 
 
+# ---------------------------------------------------------------- z321: the surprise needs the books' share prices
+def _season(cover, total, tech, eps):
+    return {"source": "State Street daily holdings", "weightCoverage": cover, "blendedEps": eps, "weightsAsOf": "2026-12-26T19:56:24Z",
+            "total": {"reported": 500, "surprise": total}, "groups": {"Cyclicals": {"surprise": total}}, "sectors": {"Technology": {"surprise": tech, "pctBeat": 0.84}}}
+
+
+GOOD = dict(_season(0.96097977, 0.036942, 0.0392, 95.1948), weightsAsOf="2026-12-26T02:03:36Z")      # the file of Dec 25, 9:03 PM ET
+NOW_S = "2026-12-26T19:56:24Z"
+
+
+def test_a_lost_book_does_not_change_the_surprise():
+    # 12-26, 2:56 PM ET: TRAPP2 and TRAPP2-4 answered 503; the prices left covered 8 % of the index and said 7.3 %
+    bad = _season(0.07954333, 0.072621, 0.067, None)
+    assert bs.guard_weights(bad, GOOD, ["TRAPP2", "TRAPP2-4"], NOW_S) == "kept"
+    assert (bad["total"]["surprise"], bad["sectors"]["Technology"]["surprise"], bad["groups"]["Cyclicals"]["surprise"]) == (0.036942, 0.0392, 0.036942)
+    assert (bad["blendedEps"], bad["weightCoverage"], bad["weightsAsOf"]) == (95.1948, 0.96097977, "2026-12-26T02:03:36Z")
+    assert bad["source"] == "State Street daily holdings · surprise as of Dec 25"                    # New York's day
+    assert bad["total"]["reported"] == 500 and bad["sectors"]["Technology"]["pctBeat"] == 0.84         # this run's own
+    # one book short of the usual cover, still over half: the last file's too
+    part = _season(0.71, 0.05, 0.05, 90.0)
+    assert bs.guard_weights(part, GOOD, ["TRAPP2-4"], NOW_S) == "kept" and part["total"]["surprise"] == 0.036942
+    # and the next bad run keeps the same day, not the bad run's
+    again = _season(0.0, None, None, None)
+    assert bs.guard_weights(again, bad, ["TRAPP2"], "2026-12-28T14:10:00Z") == "kept" and again["source"].endswith("surprise as of Dec 25")
+
+
+def test_nothing_good_to_keep_leaves_the_surprise_out():
+    for old in (None, {}, _season(0.0795, 0.0726, 0.067, None), dict(GOOD, weightsAsOf="2026-12-18T02:00:00Z"), dict(GOOD, weightsAsOf=None)):
+        bad = _season(0.07954333, 0.072621, 0.067, None)
+        assert bs.guard_weights(bad, old, ["TRAPP2"], NOW_S) == "none", old
+        assert bad["total"]["surprise"] is None and bad["sectors"]["Technology"]["surprise"] is None and bad["blendedEps"] is None and bad["weightsAsOf"] is None
+        assert bad["source"] == "State Street daily holdings" and bad["total"]["reported"] == 500
+
+
+def test_a_good_run_stands():
+    for missing, old in (([], GOOD), ([], None), (["TRAPP2-1"], GOOD), ([], _season(0.0795, 0.0726, 0.067, None))):
+        ok = _season(0.955, 0.04, 0.041, 95.3)
+        assert bs.guard_weights(ok, old, missing, NOW_S) == "own"
+        assert ok["total"]["surprise"] == 0.04 and ok["blendedEps"] == 95.3 and ok["weightsAsOf"] == NOW_S
+
+
+def test_book_prices_say_which_book_stayed_unread():
+    def get(b):
+        if b in ("TRAPP2", "TRAPP2-4"):
+            raise OSError("HTTP Error 503: Backend.max_conn reached")
+        return [{"ticker": "aapl", "price": 345.67, "marketcap": 5e12}, {"ticker": "7203.T", "price": 2900, "currency": "JPY"}, {"ticker": "BAD", "price": None}]
+    assert bs.book_prices(get) == ({"AAPL": (345.67, 5e12)}, ["TRAPP2", "TRAPP2-4"])
+
+
+def test_read_book_asks_again_after_a_503_but_not_after_a_404():
+    import io
+    import urllib.error
+    import urllib.request
+    import earnings_common as ec
+    calls, keep = [], urllib.request.urlopen
+
+    def answers(*codes):
+        calls.clear()
+
+        def fake(url, timeout=0):
+            calls.append(url)
+            c = codes[len(calls) - 1]
+            if c != 200:
+                raise urllib.error.HTTPError(url, c, "Backend.max_conn reached", {}, None)
+            return io.BytesIO(b'{"rows": [{"ticker": "AAPL"}]}')
+        urllib.request.urlopen = fake
+    try:
+        answers(503, 503, 200)
+        assert ec.read_book("TRAPP2", waits=(0, 0, 0)) == [{"ticker": "AAPL"}] and len(calls) == 3
+        for codes, n in (((503,) * 4, 4), ((404,), 1)):
+            answers(*codes)
+            try:
+                ec.read_book("TRAPP2", waits=(0, 0, 0))
+                raise AssertionError("should raise")
+            except urllib.error.HTTPError:
+                assert len(calls) == n
+    finally:
+        urllib.request.urlopen = keep
+
+
 if __name__ == "__main__":
     ok = bad = 0
     for n, f in list(globals().items()):

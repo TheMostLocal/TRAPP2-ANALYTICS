@@ -35,7 +35,7 @@ import sys
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from earnings_common import OUT, TICK, num, now_iso, read, write
+from earnings_common import BOOKS, OUT, TICK, num, now_iso, read, read_book, write
 
 FULL = os.environ.get("EARNINGS_FULL", "").strip() not in ("", "0", "false")
 LIMIT = int(os.environ.get("EARNINGS_MAX", "700"))
@@ -302,18 +302,13 @@ def apply_finnhub(doc, rows, today):
 
 
 def book_equities():
-    """US-listed equities held in the four books - so every stock you value has its own earnings,
-    not only index members. Read from GitHub (raw); a book that fails is skipped."""
-    import json
+    """US-listed equities held in the books - so every stock you value has its own earnings,
+    not only index members. Read from GitHub (raw); a book that fails is skipped (z321: after four tries)."""
     import re
-    import urllib.request
     out = set()
-    for b in ("TRAPP2", "TRAPP2-1", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4"):   # z178: + TRAPP2-4 (EARNINGS_MAX still caps the calls)
+    for b in BOOKS:                                  # EARNINGS_MAX still caps the calls
         try:
-            with urllib.request.urlopen(f"https://raw.githubusercontent.com/TheMostLocal/{b}/main/data/master.json", timeout=60) as r:
-                rows = json.loads(r.read().decode())
-            rows = rows if isinstance(rows, list) else (rows.get("rows") or [])
-            for x in rows:
+            for x in read_book(b):
                 t = str(x.get("ticker") or "").upper().strip()
                 ac = str(x.get("asset_class") or "Equity")
                 if t and ac in ("Equity", "") and not re.search(r"\.[A-Z]{1,3}$|^\^|=X$|=F$|-USD$", t):

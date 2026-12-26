@@ -78,6 +78,27 @@ def now_iso():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+BOOKS = ("TRAPP2", "TRAPP2-1", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4")   # z178: + TRAPP2-4
+
+
+def read_book(book, waits=(5, 15, 40)):
+    """z321 - one book's master.json rows. GitHub's file server answers 503 for a while now and then (12-26: two of the
+    five books lost in one run, and the season's surprise came out at twice its size): asked again after 5, 15 and 40 s.
+    A book that isn't there (404 and the like) is not asked twice. Raises when it stays unread."""
+    import time
+    import urllib.error
+    import urllib.request
+    for wait in (*waits, None):
+        try:
+            with urllib.request.urlopen(f"https://raw.githubusercontent.com/TheMostLocal/{book}/main/data/master.json", timeout=60) as r:
+                rows = json.loads(r.read().decode())
+            return rows if isinstance(rows, list) else (rows.get("rows") or [])
+        except Exception as e:
+            if wait is None or (isinstance(e, urllib.error.HTTPError) and e.code in (401, 403, 404, 410, 451)):
+                raise
+            time.sleep(wait)
+
+
 def season_quarter(today=None):
     """The reporting season = the most recently completed calendar quarter (on 2026-10-20: 3Q26,
     ending 2026-09-30). Reports dated from the day after the quarter end through +100 days count."""

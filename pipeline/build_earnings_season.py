@@ -20,9 +20,10 @@ try:                                   # z211: TRAPP2-1 (disabled on GitHub sinc
 except Exception:                      # the module not committed yet: GitHub only, as before
     _t21 = None
 import sys
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
-from earnings_common import GROUPS, OUT, SECTOR_ETF, TICK, now_iso, num, read, season_quarter, write
+from earnings_common import BOOKS, GROUPS, OUT, SECTOR_ETF, TICK, now_iso, num, read, read_book, season_quarter, write
 
 INDEX_LEVEL = {"SPY": "^GSPC", "QQQ": "^NDX", "DIA": "^DJI"}
 
@@ -64,36 +65,68 @@ def stats(rows):
             "surprise": num_ / den if den else None}
 
 
-def book_prices():
-    """z140: {TICKER: (price USD, market cap USD)} from the four books' master.json - Yahoo's fast_info
+def book_prices(get=read_book):
+    """z140: {TICKER: (price USD, market cap USD)} from the books' master.json - Yahoo's fast_info
     returns nothing from GitHub's runners, which left every share count (and so the surprise and the
-    blended EPS) empty."""
-    import json
-    import urllib.request
-    out = {}
-    for b in ("TRAPP2", "TRAPP2-1", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4"):   # z178: + TRAPP2-4
+    blended EPS) empty. z321: + the books that stayed unread."""
+    out, missing = {}, []
+    for b in BOOKS:
         try:
-            with urllib.request.urlopen(f"https://raw.githubusercontent.com/TheMostLocal/{b}/main/data/master.json", timeout=60) as r:
-                rows = json.loads(r.read().decode())
-            for x in rows if isinstance(rows, list) else (rows.get("rows") or []):
+            for x in get(b):
                 t = str(x.get("ticker") or "").upper()
                 p, c = num(x.get("price")), num(x.get("marketcap") or x.get("marketCap"))
                 if t and p and p > 0 and t not in out and str(x.get("currency") or "USD").upper() == "USD":
                     out[t] = (p, c if c and c > 0 else None)
         except Exception as e:
+            missing.append(b)
             print(f"[season] {b} master unavailable ({e})")
-    return out
+    return out, missing
+
+
+KEEP_DAYS = 7
+
+
+def guard_weights(new, old, missing, now=None):
+    """z321: the weighted figures - every surprise, and the blended EPS - need share prices, which come from the books.
+    With a book unread, `new` can hold a surprise built on a few small companies (12-26: 8 % of the index's weight, 7.3 %
+    for 3.7 %). When the prices cover under half of the index, or clearly less than in the last file of this season while
+    a book is unread, those figures stay the last file's (at most KEEP_DAYS old, dated in weightsAsOf and in the source
+    line the page prints); with none to keep they are left out. What was reported, beaten or missed is always this run's.
+    -> "own" (`new`'s figures stand), "kept" (the last file's) or "none"."""
+    cover, old = new.get("weightCoverage") or 0, old or {}
+    had = old.get("weightCoverage") or 0
+    if cover > 0.5 and not (missing and cover < had - 0.05):
+        return "own"
+    asof = str(old.get("weightsAsOf") or "")
+    try:
+        day = datetime.fromisoformat(asof.replace("Z", "+00:00")).astimezone(ZoneInfo("America/New_York"))
+        fresh = had > 0.5 and (datetime.fromisoformat((now or now_iso()).replace("Z", "+00:00")) - day).days < KEEP_DAYS
+    except (ValueError, TypeError):
+        fresh = False
+    for part in ("total", "groups", "sectors"):
+        mine, his = new[part], old.get(part) or {}
+        for k, st in ([(None, mine)] if part == "total" else mine.items()):
+            st["surprise"] = ((his if k is None else his.get(k)) or {}).get("surprise") if fresh else None
+    new["blendedEps"] = old.get("blendedEps") if fresh else None
+    new["weightsAsOf"] = asof if fresh else None
+    if not fresh:
+        return "none"
+    new["weightCoverage"] = had
+    new["source"] = f"{new.get('source') or 'index members'} · surprise as of {day:%b} {day.day}"
+    return "kept"
 
 
 def main():
     uni = read(OUT / "universe.json", {}) or {}
     q = season_quarter()
-    bp = book_prices()
-    print(f"[season] book prices for {len(bp)} tickers")
+    bp, missing = book_prices()
+    print(f"[season] book prices for {len(bp)} tickers" + (f" - unread: {', '.join(missing)}" if missing else ""))
     today = date.today().isoformat()
     etfs = sorted(set(SECTOR_ETF.values()) | set(uni.get("indices", {}).keys()) | set(INDEX_LEVEL.values()))
     px = closes(etfs, q["end"][:8] + "01")
     hist = read(OUT / "history.json", {"series": {}}) or {"series": {}}
+    last = read(OUT / "season.json", {}) or {}
+    last = last if (last.get("quarter") or {}).get("label") == q["label"] else {}
     season = {"quarter": q, "asOf": now_iso(), "indices": {}}
     for etf, ix in (uni.get("indices") or {}).items():
         rows, upcoming, results = [], [], []
@@ -142,12 +175,6 @@ def main():
         terms = [(a, e, p) for a, e, p in terms if a and e is not None and p]
         cover = sum(a for a, _, _ in terms)
         blended = level * sum(a * e / p for a, e, p in terms) / cover if (level and cover > 0.5) else None
-        if blended is not None:
-            ser = hist["series"].setdefault(f"{etf}:{q['label']}", [])
-            if ser and ser[-1]["date"] == today:
-                ser[-1] = {"date": today, "eps": round(blended, 4)}
-            else:
-                ser.append({"date": today, "eps": round(blended, 4)})
         rv = [x for x in results if x.get("revSurprisePct") is not None]
         total["revenueReported"] = len(rv)
         total["pctRevenueBeat"] = round(sum(1 for x in rv if x["revSurprisePct"] > 0) / len(rv) * 100, 1) if rv else None
@@ -155,8 +182,20 @@ def main():
         results.sort(key=lambda x: x["date"] or "", reverse=True)
         upcoming.sort(key=lambda x: (x["date"], x["time"] or ""))
         season["indices"][etf] = {"name": ix.get("name"), "source": ix.get("source"), "total": total, "groups": groups, "sectors": sectors,
-                                  "blendedEps": blended, "weightCoverage": cover, "results": results[:600], "upcoming": upcoming[:200]}
-        print(f"[season] {etf} {q['label']}: {total['reported']}/{total['members']} reported · beat {total['pctBeat']} · surprise {total['surprise']} · blended EPS {blended}")
+                                  "blendedEps": blended, "weightCoverage": cover, "results": results[:600], "upcoming": upcoming[:200],
+                                  "weightsAsOf": season["asOf"]}
+        was = (last.get("indices") or {}).get(etf) or {}
+        weighted = guard_weights(season["indices"][etf], {"weightsAsOf": last.get("asOf"), **was}, missing)
+        if weighted != "own":
+            print(f"[season] {etf}: share prices cover {cover:.0%} of the weight (last file {(was.get('weightCoverage') or 0):.0%}) - "
+                  f"surprise and blended EPS {'kept from the last file' if weighted == 'kept' else 'left out'}")
+        elif blended is not None:
+            ser = hist["series"].setdefault(f"{etf}:{q['label']}", [])
+            if ser and ser[-1]["date"] == today:
+                ser[-1] = {"date": today, "eps": round(blended, 4)}
+            else:
+                ser.append({"date": today, "eps": round(blended, 4)})
+        print(f"[season] {etf} {q['label']}: {total['reported']}/{total['members']} reported · beat {total['pctBeat']} · surprise {total['surprise']} · blended EPS {season['indices'][etf]['blendedEps']}")
     write(OUT / "season.json", season)
     write(OUT / "history.json", hist)
     write_calendar()

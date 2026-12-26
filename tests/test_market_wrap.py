@@ -725,6 +725,7 @@ def test_z317_year_bases_and_the_final_close():
     assert mw.year_base(D("2027-01-04")) == D("2026-12-31")                         # Jan 1, 2027 is a Friday holiday
     assert mw.year_final(D("2027-01-04")) == D("2027-12-31")                        # Jan 1, 2028 is a Saturday: Dec 31 trades
     assert mw.year_base(D("2023-01-03")) == D("2022-12-30")
+    assert len(mw.year_sessions(D("2024-12-31"), D("2025-12-31"))) == 250          # Jan 9, 2025: closed for President Carter's funeral
 
 
 def test_z317_the_year_to_date_on_a_closed_day():

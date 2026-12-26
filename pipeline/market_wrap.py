@@ -959,6 +959,14 @@ YEAR_NOTE = ("Price changes only: stock dividends and bond interest aren't count
              "it was for its holder. World indices are in their own currency.")
 
 
+# Days the exchange closed outside its holiday rules (a national day of mourning): the rules can't know them, a year's count must.
+ONE_OFF_CLOSED = {"2025-01-09"}
+
+
+def year_sessions(a, b):
+    return [d for d in sessions_in(a, b) if d.isoformat() not in ONE_OFF_CLOSED]
+
+
 def year_path(closes_, base, S, level=None):
     """The S&P 500 inside (base, S] from its daily closes (+ the latest level when the history hasn't got it yet)."""
     p0 = closes_.get(base.isoformat())
@@ -979,7 +987,7 @@ def year_path(closes_, base, S, level=None):
         if c / peak - 1 < dd[0]:
             dd = (c / peak - 1, peak_d, d)
     b, w, hi = max(chg, key=lambda x: x[1]), min(chg, key=lambda x: x[1]), max(days, key=lambda x: x[1])
-    return {"sessions": len(days), "expected": len(sessions_in(base, S)), "up": sum(1 for _, c in chg if c > 0), "down": sum(1 for _, c in chg if c < 0),
+    return {"sessions": len(days), "expected": len(year_sessions(base, S)), "up": sum(1 for _, c in chg if c > 0), "down": sum(1 for _, c in chg if c < 0),
             "best": {"date": b[0], "chg": round(b[1], 2)}, "worst": {"date": w[0], "chg": round(w[1], 2)},
             "high": {"date": hi[0], "level": round(hi[1], 2)},
             "maxDrawdown": {"pct": round(dd[0] * 100, 2), "from": dd[1], "to": dd[2]} if dd[1] else None}
@@ -1021,8 +1029,8 @@ def yearly(S, mk, derived, state="final"):
     path = year_path(mk.hist.get("^GSPC") or {}, base, S, spx.get("last"))
     label = str(S.year) if done else f"{S.year} (to date)"
     out = {"kind": "yearly", "label": label, "year": S.year, "from": base.isoformat(), "through": S.isoformat(),
-           "sessions": len(sessions_in(base, S)), "complete": done, "final": state == "final" or S < mk.S,
-           "finalClose": final.isoformat(), "sessionsLeft": len(sessions_in(S, final)), "markets": rows, "path": path, "note": YEAR_NOTE}
+           "sessions": len(year_sessions(base, S)), "complete": done, "final": state == "final" or S < mk.S,
+           "finalClose": final.isoformat(), "sessionsLeft": len(year_sessions(S, final)), "markets": rows, "path": path, "note": YEAR_NOTE}
     out["headline"], out["bullets"] = year_words(out)
     return out
 

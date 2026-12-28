@@ -1,49 +1,49 @@
 {
  "schema": "valuatio-prediction-scorecard/v1",
- "build": "z299",
- "generatedAt": "2026-12-25T19:17:48Z",
+ "build": "z306",
+ "generatedAt": "2026-12-28T14:48:10Z",
  "note": "Live predictions only (the table is append-only). Skill = 1 - Brier / Brier of the naive forecast: above 0 beats it. byHorizon splits each subject by horizon (hitRate95 = Wilson 95 % interval); history = hit rate by the month resolved.",
  "subjects": {
   "regime": {
-   "made": 10,
-   "resolved": 3,
+   "made": 14,
+   "resolved": 4,
    "void": 0,
-   "open": 7,
+   "open": 10,
    "hitRate": 1.0,
    "persistenceHitRate": 1.0,
-   "brier": 0.1147,
+   "brier": 0.1126,
    "brierPersistence": 0.0,
-   "brierBaseRates": 0.5962,
+   "brierBaseRates": 0.592,
    "skillVsPersistence": null,
-   "skillVsBaseRates": 0.8076,
-   "logLoss": 0.3069,
+   "skillVsBaseRates": 0.8098,
+   "logLoss": 0.3036,
    "calibration": [
     {
      "from": 0.7,
      "to": 0.9,
-     "n": 3,
-     "avgP": 0.7358,
+     "n": 4,
+     "avgP": 0.7382,
      "hitRate": 1.0
     }
    ],
    "byHorizon": {
     "1": {
-     "made": 4,
-     "resolved": 3,
+     "made": 5,
+     "resolved": 4,
      "hitRate": 1.0,
      "hitRate95": [
-      0.4385,
+      0.5101,
       1.0
      ],
      "persistenceHitRate": 1.0,
-     "brier": 0.1147,
+     "brier": 0.1126,
      "brierPersistence": 0.0,
-     "brierBaseRates": 0.5962,
+     "brierBaseRates": 0.592,
      "skillVsPersistence": null,
-     "skillVsBaseRates": 0.8076
+     "skillVsBaseRates": 0.8098
     },
     "5": {
-     "made": 4,
+     "made": 5,
      "resolved": 0,
      "hitRate": null,
      "hitRate95": null,
@@ -55,7 +55,7 @@
      "skillVsBaseRates": null
     },
     "21": {
-     "made": 1,
+     "made": 2,
      "resolved": 0,
      "hitRate": null,
      "hitRate95": null,
@@ -67,7 +67,7 @@
      "skillVsBaseRates": null
     },
     "63": {
-     "made": 1,
+     "made": 2,
      "resolved": 0,
      "hitRate": null,
      "hitRate95": null,
@@ -82,56 +82,20 @@
    "history": [
     {
      "month": "2026-12",
-     "resolved": 3,
+     "resolved": 4,
      "hitRate": 1.0,
      "persistenceHitRate": 1.0
     }
    ],
    "latest": [
     {
-     "id": "regime:1:2026-12-23",
-     "madeAt": "2026-12-23T14:45:52Z",
-     "state": "neutral",
-     "top": "neutral",
-     "p": 0.7358,
-     "actual": "neutral",
-     "hit": true
-    },
-    {
-     "id": "regime:5:2026-12-23",
-     "madeAt": "2026-12-23T14:45:52Z",
-     "state": "neutral",
-     "top": "neutral",
-     "p": 0.5714,
-     "actual": null,
-     "hit": null
-    },
-    {
-     "id": "regime:1:2026-12-24",
-     "madeAt": "2026-12-24T14:45:50Z",
-     "state": "neutral",
-     "top": "neutral",
-     "p": 0.7407,
-     "actual": "neutral",
-     "hit": true
-    },
-    {
-     "id": "regime:5:2026-12-24",
-     "madeAt": "2026-12-24T14:45:50Z",
-     "state": "neutral",
-     "top": "neutral",
-     "p": 0.5714,
-     "actual": null,
-     "hit": null
-    },
-    {
      "id": "regime:1:2026-12-25",
      "madeAt": "2026-12-25T19:17:48Z",
      "state": "neutral",
      "top": "neutral",
      "p": 0.7455,
-     "actual": null,
-     "hit": null
+     "actual": "neutral",
+     "hit": true
     },
     {
      "id": "regime:21:2026-12-25",
@@ -154,6 +118,42 @@
     {
      "id": "regime:63:2026-12-25",
      "madeAt": "2026-12-25T19:17:48Z",
+     "state": "neutral",
+     "top": "expansion",
+     "p": 0.4706,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "regime:1:2026-12-28",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "neutral",
+     "top": "neutral",
+     "p": 0.75,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "regime:21:2026-12-28",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "neutral",
+     "top": "expansion",
+     "p": 0.5625,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "regime:5:2026-12-28",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "neutral",
+     "top": "neutral",
+     "p": 0.5909,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "regime:63:2026-12-28",
+     "madeAt": "2026-12-28T14:48:10Z",
      "state": "neutral",
      "top": "expansion",
      "p": 0.4706,
@@ -671,6 +671,836 @@
      "state": "steady",
      "top": "steady",
      "p": 0.7055,
+     "actual": null,
+     "hit": null
+    }
+   ]
+  },
+  "sector.XLK": {
+   "made": 3,
+   "resolved": 0,
+   "void": 0,
+   "open": 3,
+   "hitRate": null,
+   "persistenceHitRate": null,
+   "brier": null,
+   "brierPersistence": null,
+   "brierBaseRates": null,
+   "skillVsPersistence": null,
+   "skillVsBaseRates": null,
+   "logLoss": null,
+   "calibration": [],
+   "byHorizon": {
+    "5": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    },
+    "21": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    },
+    "63": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    }
+   },
+   "history": [],
+   "latest": [
+    {
+     "id": "sector.XLK:21:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "leading",
+     "top": "inline",
+     "p": 0.5404,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "sector.XLK:5:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "leading",
+     "top": "leading",
+     "p": 0.6529,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "sector.XLK:63:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "leading",
+     "top": "inline",
+     "p": 0.5927,
+     "actual": null,
+     "hit": null
+    }
+   ]
+  },
+  "sector.XLV": {
+   "made": 3,
+   "resolved": 0,
+   "void": 0,
+   "open": 3,
+   "hitRate": null,
+   "persistenceHitRate": null,
+   "brier": null,
+   "brierPersistence": null,
+   "brierBaseRates": null,
+   "skillVsPersistence": null,
+   "skillVsBaseRates": null,
+   "logLoss": null,
+   "calibration": [],
+   "byHorizon": {
+    "5": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    },
+    "21": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    },
+    "63": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    }
+   },
+   "history": [],
+   "latest": [
+    {
+     "id": "sector.XLV:21:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "lagging",
+     "top": "inline",
+     "p": 0.4966,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "sector.XLV:5:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "lagging",
+     "top": "lagging",
+     "p": 0.665,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "sector.XLV:63:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "lagging",
+     "top": "inline",
+     "p": 0.5175,
+     "actual": null,
+     "hit": null
+    }
+   ]
+  },
+  "sector.XLY": {
+   "made": 3,
+   "resolved": 0,
+   "void": 0,
+   "open": 3,
+   "hitRate": null,
+   "persistenceHitRate": null,
+   "brier": null,
+   "brierPersistence": null,
+   "brierBaseRates": null,
+   "skillVsPersistence": null,
+   "skillVsBaseRates": null,
+   "logLoss": null,
+   "calibration": [],
+   "byHorizon": {
+    "5": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    },
+    "21": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    },
+    "63": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    }
+   },
+   "history": [],
+   "latest": [
+    {
+     "id": "sector.XLY:21:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "inline",
+     "top": "inline",
+     "p": 0.6721,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "sector.XLY:5:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "inline",
+     "top": "inline",
+     "p": 0.7871,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "sector.XLY:63:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "inline",
+     "top": "inline",
+     "p": 0.6688,
+     "actual": null,
+     "hit": null
+    }
+   ]
+  },
+  "sector.XLP": {
+   "made": 3,
+   "resolved": 0,
+   "void": 0,
+   "open": 3,
+   "hitRate": null,
+   "persistenceHitRate": null,
+   "brier": null,
+   "brierPersistence": null,
+   "brierBaseRates": null,
+   "skillVsPersistence": null,
+   "skillVsBaseRates": null,
+   "logLoss": null,
+   "calibration": [],
+   "byHorizon": {
+    "5": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    },
+    "21": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    },
+    "63": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    }
+   },
+   "history": [],
+   "latest": [
+    {
+     "id": "sector.XLP:21:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "lagging",
+     "top": "inline",
+     "p": 0.5325,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "sector.XLP:5:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "lagging",
+     "top": "lagging",
+     "p": 0.6455,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "sector.XLP:63:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "lagging",
+     "top": "inline",
+     "p": 0.5117,
+     "actual": null,
+     "hit": null
+    }
+   ]
+  },
+  "sector.XLE": {
+   "made": 3,
+   "resolved": 0,
+   "void": 0,
+   "open": 3,
+   "hitRate": null,
+   "persistenceHitRate": null,
+   "brier": null,
+   "brierPersistence": null,
+   "brierBaseRates": null,
+   "skillVsPersistence": null,
+   "skillVsBaseRates": null,
+   "logLoss": null,
+   "calibration": [],
+   "byHorizon": {
+    "5": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    },
+    "21": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    },
+    "63": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    }
+   },
+   "history": [],
+   "latest": [
+    {
+     "id": "sector.XLE:21:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "inline",
+     "top": "inline",
+     "p": 0.3971,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "sector.XLE:5:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "inline",
+     "top": "inline",
+     "p": 0.5385,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "sector.XLE:63:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "inline",
+     "top": "inline",
+     "p": 0.3648,
+     "actual": null,
+     "hit": null
+    }
+   ]
+  },
+  "sector.XLI": {
+   "made": 3,
+   "resolved": 0,
+   "void": 0,
+   "open": 3,
+   "hitRate": null,
+   "persistenceHitRate": null,
+   "brier": null,
+   "brierPersistence": null,
+   "brierBaseRates": null,
+   "skillVsPersistence": null,
+   "skillVsBaseRates": null,
+   "logLoss": null,
+   "calibration": [],
+   "byHorizon": {
+    "5": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    },
+    "21": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    },
+    "63": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    }
+   },
+   "history": [],
+   "latest": [
+    {
+     "id": "sector.XLI:21:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "inline",
+     "top": "inline",
+     "p": 0.7037,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "sector.XLI:5:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "inline",
+     "top": "inline",
+     "p": 0.7896,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "sector.XLI:63:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "inline",
+     "top": "inline",
+     "p": 0.6856,
+     "actual": null,
+     "hit": null
+    }
+   ]
+  },
+  "sector.XLB": {
+   "made": 3,
+   "resolved": 0,
+   "void": 0,
+   "open": 3,
+   "hitRate": null,
+   "persistenceHitRate": null,
+   "brier": null,
+   "brierPersistence": null,
+   "brierBaseRates": null,
+   "skillVsPersistence": null,
+   "skillVsBaseRates": null,
+   "logLoss": null,
+   "calibration": [],
+   "byHorizon": {
+    "5": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    },
+    "21": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    },
+    "63": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    }
+   },
+   "history": [],
+   "latest": [
+    {
+     "id": "sector.XLB:21:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "lagging",
+     "top": "inline",
+     "p": 0.4908,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "sector.XLB:5:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "lagging",
+     "top": "lagging",
+     "p": 0.6034,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "sector.XLB:63:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "lagging",
+     "top": "inline",
+     "p": 0.5,
+     "actual": null,
+     "hit": null
+    }
+   ]
+  },
+  "sector.XLU": {
+   "made": 3,
+   "resolved": 0,
+   "void": 0,
+   "open": 3,
+   "hitRate": null,
+   "persistenceHitRate": null,
+   "brier": null,
+   "brierPersistence": null,
+   "brierBaseRates": null,
+   "skillVsPersistence": null,
+   "skillVsBaseRates": null,
+   "logLoss": null,
+   "calibration": [],
+   "byHorizon": {
+    "5": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    },
+    "21": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    },
+    "63": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    }
+   },
+   "history": [],
+   "latest": [
+    {
+     "id": "sector.XLU:21:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "lagging",
+     "top": "inline",
+     "p": 0.4011,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "sector.XLU:5:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "lagging",
+     "top": "lagging",
+     "p": 0.7149,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "sector.XLU:63:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "lagging",
+     "top": "inline",
+     "p": 0.3617,
+     "actual": null,
+     "hit": null
+    }
+   ]
+  },
+  "sector.XLRE": {
+   "made": 3,
+   "resolved": 0,
+   "void": 0,
+   "open": 3,
+   "hitRate": null,
+   "persistenceHitRate": null,
+   "brier": null,
+   "brierPersistence": null,
+   "brierBaseRates": null,
+   "skillVsPersistence": null,
+   "skillVsBaseRates": null,
+   "logLoss": null,
+   "calibration": [],
+   "byHorizon": {
+    "5": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    },
+    "21": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    },
+    "63": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    }
+   },
+   "history": [],
+   "latest": [
+    {
+     "id": "sector.XLRE:21:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "inline",
+     "top": "inline",
+     "p": 0.4019,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "sector.XLRE:5:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "inline",
+     "top": "inline",
+     "p": 0.5329,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "sector.XLRE:63:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "inline",
+     "top": "inline",
+     "p": 0.4294,
+     "actual": null,
+     "hit": null
+    }
+   ]
+  },
+  "sector.XLC": {
+   "made": 3,
+   "resolved": 0,
+   "void": 0,
+   "open": 3,
+   "hitRate": null,
+   "persistenceHitRate": null,
+   "brier": null,
+   "brierPersistence": null,
+   "brierBaseRates": null,
+   "skillVsPersistence": null,
+   "skillVsBaseRates": null,
+   "logLoss": null,
+   "calibration": [],
+   "byHorizon": {
+    "5": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    },
+    "21": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    },
+    "63": {
+     "made": 1,
+     "resolved": 0,
+     "hitRate": null,
+     "hitRate95": null,
+     "persistenceHitRate": null,
+     "brier": null,
+     "brierPersistence": null,
+     "brierBaseRates": null,
+     "skillVsPersistence": null,
+     "skillVsBaseRates": null
+    }
+   },
+   "history": [],
+   "latest": [
+    {
+     "id": "sector.XLC:21:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "leading",
+     "top": "inline",
+     "p": 0.5961,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "sector.XLC:5:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "leading",
+     "top": "leading",
+     "p": 0.5948,
+     "actual": null,
+     "hit": null
+    },
+    {
+     "id": "sector.XLC:63:2026-12-24",
+     "madeAt": "2026-12-28T14:48:10Z",
+     "state": "leading",
+     "top": "inline",
+     "p": 0.6427,
      "actual": null,
      "hit": null
     }

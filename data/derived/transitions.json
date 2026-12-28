@@ -1,7 +1,7 @@
 {
  "schema": "valuatio-transitions/v1",
- "build": "z299",
- "generatedAt": "2026-12-25T19:17:48Z",
+ "build": "z306",
+ "generatedAt": "2026-12-28T14:48:10Z",
  "note": "Counts of state A followed by state B k steps later; 'smoothed' adds 1 per cell. The walk-forward test predicts each step from the history before it only, against persistence (it stays) and the base rates.",
  "families": {
   "regime": {
@@ -13,15 +13,15 @@
     "neutral",
     "risk_off"
    ],
-   "observations": 144,
+   "observations": 145,
    "first": "2026-05-24",
-   "last": "2026-12-25",
+   "last": "2026-12-28",
    "segments": 5,
    "baseRates": {
-    "risk_on_melt_up": 0.2014,
-    "expansion": 0.3958,
-    "neutral": 0.3819,
-    "risk_off": 0.0208
+    "risk_on_melt_up": 0.2,
+    "expansion": 0.3931,
+    "neutral": 0.3862,
+    "risk_off": 0.0207
    },
    "runLengths": {
     "risk_on_melt_up": {
@@ -51,14 +51,14 @@
    },
    "current": {
     "state": "neutral",
-    "steps": 6,
+    "steps": 7,
     "since": "2026-12-19",
     "complete": true
    },
    "horizons": {
     "1": {
      "k": 1,
-     "pairs": 139,
+     "pairs": 140,
      "counts": [
       [
        27,
@@ -75,7 +75,7 @@
       [
        0,
        10,
-       40,
+       41,
        1
       ],
       [
@@ -100,9 +100,9 @@
       ],
       [
        0.0,
-       0.1961,
-       0.7843,
-       0.0196
+       0.1923,
+       0.7885,
+       0.0192
       ],
       [
        0.0,
@@ -125,10 +125,10 @@
        0.0164
       ],
       [
-       0.0182,
-       0.2,
-       0.7455,
-       0.0364
+       0.0179,
+       0.1964,
+       0.75,
+       0.0357
       ],
       [
        0.1667,
@@ -139,49 +139,49 @@
      ],
      "fromHere": {
       "state": "neutral",
-      "n": 51,
+      "n": 52,
       "dist": {
-       "risk_on_melt_up": 0.0182,
-       "expansion": 0.2,
-       "neutral": 0.7455,
-       "risk_off": 0.0364
+       "risk_on_melt_up": 0.0179,
+       "expansion": 0.1964,
+       "neutral": 0.75,
+       "risk_off": 0.0357
       },
       "interval95": {
        "risk_on_melt_up": [
         0.0,
-        0.07
+        0.0688
        ],
        "expansion": [
-        0.1102,
-        0.3246
+        0.108,
+        0.319
        ],
        "neutral": [
-        0.6537,
-        0.8751
+        0.6597,
+        0.8776
        ],
        "risk_off": [
-        0.0035,
-        0.103
+        0.0034,
+        0.1012
        ]
       },
       "top": "neutral"
      },
      "walkForward": {
-      "tested": 127,
+      "tested": 128,
       "warmup": 12,
       "model": {
-       "hitRate": 0.8031,
-       "brier": 0.3563
+       "hitRate": 0.8047,
+       "brier": 0.3544
       },
       "persistence": {
-       "hitRate": 0.8031,
-       "brier": 0.3937
+       "hitRate": 0.8047,
+       "brier": 0.3906
       },
       "baseRates": {
-       "hitRate": 0.3622,
-       "brier": 0.7001
+       "hitRate": 0.3594,
+       "brier": 0.6994
       },
-      "independent": 127,
+      "independent": 128,
       "thin": false,
       "beatsPersistence": true,
       "beatsBaseRates": true
@@ -189,7 +189,7 @@
     },
     "5": {
      "k": 5,
-     "pairs": 124,
+     "pairs": 125,
      "counts": [
       [
        20,
@@ -206,7 +206,7 @@
       [
        0,
        15,
-       24,
+       25,
        0
       ],
       [
@@ -231,8 +231,8 @@
       ],
       [
        0.0,
-       0.3846,
-       0.6154,
+       0.375,
+       0.625,
        0.0
       ],
       [
@@ -256,10 +256,10 @@
        0.0172
       ],
       [
-       0.0233,
-       0.3721,
-       0.5814,
-       0.0233
+       0.0227,
+       0.3636,
+       0.5909,
+       0.0227
       ],
       [
        0.1667,
@@ -270,47 +270,47 @@
      ],
      "fromHere": {
       "state": "neutral",
-      "n": 39,
+      "n": 40,
       "dist": {
-       "risk_on_melt_up": 0.0233,
-       "expansion": 0.3721,
-       "neutral": 0.5814,
-       "risk_off": 0.0233
+       "risk_on_melt_up": 0.0227,
+       "expansion": 0.3636,
+       "neutral": 0.5909,
+       "risk_off": 0.0227
       },
       "interval95": {
        "risk_on_melt_up": [
         0.0,
-        0.0897
+        0.0876
        ],
        "expansion": [
-        0.2489,
-        0.541
+        0.2422,
+        0.5297
        ],
        "neutral": [
-        0.459,
-        0.7511
+        0.4703,
+        0.7578
        ],
        "risk_off": [
         0.0,
-        0.0897
+        0.0876
        ]
       },
       "top": "neutral"
      },
      "walkForward": {
-      "tested": 112,
+      "tested": 113,
       "warmup": 12,
       "model": {
-       "hitRate": 0.5179,
-       "brier": 0.6547
+       "hitRate": 0.5221,
+       "brier": 0.6518
       },
       "persistence": {
-       "hitRate": 0.625,
-       "brier": 0.75
+       "hitRate": 0.6283,
+       "brier": 0.7434
       },
       "baseRates": {
-       "hitRate": 0.3304,
-       "brier": 0.7357
+       "hitRate": 0.3274,
+       "brier": 0.7355
       },
       "independent": 23,
       "thin": true,
@@ -582,10 +582,10 @@
     }
    },
    "stationary": [
-    0.1758,
-    0.4026,
-    0.3828,
-    0.0388
+    0.1746,
+    0.3998,
+    0.3871,
+    0.0385
    ]
   },
   "quad.official": {
@@ -3269,7 +3269,3499 @@
     0.6541,
     0.1759
    ]
+  },
+  "sector.XLK": {
+   "label": "Technology (XLK) vs the S&P 500 (SPY), last 21 sessions",
+   "step": "session",
+   "states": [
+    "lagging",
+    "inline",
+    "leading"
+   ],
+   "observations": 5146,
+   "first": "2006-07-13",
+   "last": "2026-12-24",
+   "segments": 3,
+   "baseRates": {
+    "lagging": 0.1378,
+    "inline": 0.6213,
+    "leading": 0.241
+   },
+   "runLengths": {
+    "lagging": {
+     "runs": 127,
+     "mean": 5.21,
+     "median": 2,
+     "max": 35
+    },
+    "inline": {
+     "runs": 314,
+     "mean": 10.11,
+     "median": 4,
+     "max": 79
+    },
+    "leading": {
+     "runs": 188,
+     "mean": 6.59,
+     "median": 3,
+     "max": 48
+    }
+   },
+   "current": {
+    "state": "leading",
+    "steps": 1,
+    "since": "2026-12-24",
+    "complete": true
+   },
+   "horizons": {
+    "5": {
+     "k": 5,
+     "pairs": 5131,
+     "counts": [
+      [
+       396,
+       283,
+       21
+      ],
+      [
+       285,
+       2499,
+       411
+      ],
+      [
+       18,
+       410,
+       808
+      ]
+     ],
+     "shares": [
+      [
+       0.5657,
+       0.4043,
+       0.03
+      ],
+      [
+       0.0892,
+       0.7822,
+       0.1286
+      ],
+      [
+       0.0146,
+       0.3317,
+       0.6537
+      ]
+     ],
+     "smoothed": [
+      [
+       0.5647,
+       0.404,
+       0.0313
+      ],
+      [
+       0.0894,
+       0.7817,
+       0.1288
+      ],
+      [
+       0.0153,
+       0.3317,
+       0.6529
+      ]
+     ],
+     "fromHere": {
+      "state": "leading",
+      "n": 1236,
+      "dist": {
+       "lagging": 0.0153,
+       "inline": 0.3317,
+       "leading": 0.6529
+      },
+      "interval95": {
+       "lagging": [
+        0.0092,
+        0.0229
+       ],
+       "inline": [
+        0.306,
+        0.3584
+       ],
+       "leading": [
+        0.6268,
+        0.6797
+       ]
+      },
+      "top": "leading"
+     },
+     "walkForward": {
+      "tested": 5119,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.7195,
+       "brier": 0.4148
+      },
+      "persistence": {
+       "hitRate": 0.721,
+       "brier": 0.5579
+      },
+      "baseRates": {
+       "hitRate": 0.6183,
+       "brier": 0.5431
+      },
+      "independent": 1024,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": true
+     }
+    },
+    "21": {
+     "k": 21,
+     "pairs": 5083,
+     "counts": [
+      [
+       79,
+       387,
+       208
+      ],
+      [
+       383,
+       2110,
+       681
+      ],
+      [
+       216,
+       668,
+       351
+      ]
+     ],
+     "shares": [
+      [
+       0.1172,
+       0.5742,
+       0.3086
+      ],
+      [
+       0.1207,
+       0.6648,
+       0.2146
+      ],
+      [
+       0.1749,
+       0.5409,
+       0.2842
+      ]
+     ],
+     "smoothed": [
+      [
+       0.1182,
+       0.5731,
+       0.3087
+      ],
+      [
+       0.1209,
+       0.6645,
+       0.2147
+      ],
+      [
+       0.1753,
+       0.5404,
+       0.2843
+      ]
+     ],
+     "fromHere": {
+      "state": "leading",
+      "n": 1235,
+      "dist": {
+       "lagging": 0.1753,
+       "inline": 0.5404,
+       "leading": 0.2843
+      },
+      "interval95": {
+       "lagging": [
+        0.1547,
+        0.1971
+       ],
+       "inline": [
+        0.513,
+        0.5685
+       ],
+       "leading": [
+        0.2598,
+        0.31
+       ]
+      },
+      "top": "inline"
+     },
+     "walkForward": {
+      "tested": 5071,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.6129,
+       "brier": 0.5482
+      },
+      "persistence": {
+       "hitRate": 0.5009,
+       "brier": 0.9982
+      },
+      "baseRates": {
+       "hitRate": 0.6147,
+       "brier": 0.5486
+      },
+      "independent": 242,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": true
+     }
+    },
+    "63": {
+     "k": 63,
+     "pairs": 4957,
+     "counts": [
+      [
+       87,
+       336,
+       223
+      ],
+      [
+       375,
+       2037,
+       694
+      ],
+      [
+       201,
+       715,
+       289
+      ]
+     ],
+     "shares": [
+      [
+       0.1347,
+       0.5201,
+       0.3452
+      ],
+      [
+       0.1207,
+       0.6558,
+       0.2234
+      ],
+      [
+       0.1668,
+       0.5934,
+       0.2398
+      ]
+     ],
+     "smoothed": [
+      [
+       0.1356,
+       0.5193,
+       0.3451
+      ],
+      [
+       0.1209,
+       0.6555,
+       0.2235
+      ],
+      [
+       0.1672,
+       0.5927,
+       0.2401
+      ]
+     ],
+     "fromHere": {
+      "state": "leading",
+      "n": 1205,
+      "dist": {
+       "lagging": 0.1672,
+       "inline": 0.5927,
+       "leading": 0.2401
+      },
+      "interval95": {
+       "lagging": [
+        0.1468,
+        0.1889
+       ],
+       "inline": [
+        0.5654,
+        0.6208
+       ],
+       "leading": [
+        0.2166,
+        0.2647
+       ]
+      },
+      "top": "inline"
+     },
+     "walkForward": {
+      "tested": 4945,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.6168,
+       "brier": 0.5501
+      },
+      "persistence": {
+       "hitRate": 0.488,
+       "brier": 1.0241
+      },
+      "baseRates": {
+       "hitRate": 0.6097,
+       "brier": 0.5514
+      },
+      "independent": 79,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": true
+     }
+    }
+   },
+   "ticker": "XLK",
+   "sector": "Technology",
+   "relative21": 0.03574,
+   "relativeAsOf": "2026-12-24",
+   "band": 0.02,
+   "lookback": 21
+  },
+  "sector.XLV": {
+   "label": "Healthcare (XLV) vs the S&P 500 (SPY), last 21 sessions",
+   "step": "session",
+   "states": [
+    "lagging",
+    "inline",
+    "leading"
+   ],
+   "observations": 5146,
+   "first": "2006-07-13",
+   "last": "2026-12-24",
+   "segments": 3,
+   "baseRates": {
+    "lagging": 0.2318,
+    "inline": 0.5367,
+    "leading": 0.2314
+   },
+   "runLengths": {
+    "lagging": {
+     "runs": 173,
+     "mean": 6.89,
+     "median": 3,
+     "max": 73
+    },
+    "inline": {
+     "runs": 373,
+     "mean": 7.18,
+     "median": 4,
+     "max": 76
+    },
+    "leading": {
+     "runs": 203,
+     "mean": 5.86,
+     "median": 2,
+     "max": 41
+    }
+   },
+   "current": {
+    "state": "lagging",
+    "steps": 1,
+    "since": "2026-12-24",
+    "complete": true
+   },
+   "horizons": {
+    "5": {
+     "k": 5,
+     "pairs": 5131,
+     "counts": [
+      [
+       793,
+       378,
+       20
+      ],
+      [
+       371,
+       1926,
+       456
+      ],
+      [
+       29,
+       445,
+       713
+      ]
+     ],
+     "shares": [
+      [
+       0.6658,
+       0.3174,
+       0.0168
+      ],
+      [
+       0.1348,
+       0.6996,
+       0.1656
+      ],
+      [
+       0.0244,
+       0.3749,
+       0.6007
+      ]
+     ],
+     "smoothed": [
+      [
+       0.665,
+       0.3174,
+       0.0176
+      ],
+      [
+       0.135,
+       0.6992,
+       0.1658
+      ],
+      [
+       0.0252,
+       0.3748,
+       0.6
+      ]
+     ],
+     "fromHere": {
+      "state": "lagging",
+      "n": 1191,
+      "dist": {
+       "lagging": 0.665,
+       "inline": 0.3174,
+       "leading": 0.0176
+      },
+      "interval95": {
+       "lagging": [
+        0.6385,
+        0.692
+       ],
+       "inline": [
+        0.2916,
+        0.3444
+       ],
+       "leading": [
+        0.0109,
+        0.0258
+       ]
+      },
+      "top": "lagging"
+     },
+     "walkForward": {
+      "tested": 5119,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.6663,
+       "brier": 0.4777
+      },
+      "persistence": {
+       "hitRate": 0.6691,
+       "brier": 0.6618
+      },
+      "baseRates": {
+       "hitRate": 0.5347,
+       "brier": 0.6099
+      },
+      "independent": 1024,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": true
+     }
+    },
+    "21": {
+     "k": 21,
+     "pairs": 5083,
+     "counts": [
+      [
+       361,
+       589,
+       235
+      ],
+      [
+       585,
+       1486,
+       659
+      ],
+      [
+       247,
+       649,
+       272
+      ]
+     ],
+     "shares": [
+      [
+       0.3046,
+       0.497,
+       0.1983
+      ],
+      [
+       0.2143,
+       0.5443,
+       0.2414
+      ],
+      [
+       0.2115,
+       0.5557,
+       0.2329
+      ]
+     ],
+     "smoothed": [
+      [
+       0.3047,
+       0.4966,
+       0.1987
+      ],
+      [
+       0.2144,
+       0.5441,
+       0.2415
+      ],
+      [
+       0.2118,
+       0.5551,
+       0.2331
+      ]
+     ],
+     "fromHere": {
+      "state": "lagging",
+      "n": 1185,
+      "dist": {
+       "lagging": 0.3047,
+       "inline": 0.4966,
+       "leading": 0.1987
+      },
+      "interval95": {
+       "lagging": [
+        0.2791,
+        0.3314
+       ],
+       "inline": [
+        0.4686,
+        0.5255
+       ],
+       "leading": [
+        0.1766,
+        0.222
+       ]
+      },
+      "top": "inline"
+     },
+     "walkForward": {
+      "tested": 5071,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.5279,
+       "brier": 0.6213
+      },
+      "persistence": {
+       "hitRate": 0.4175,
+       "brier": 1.1651
+      },
+      "baseRates": {
+       "hitRate": 0.5303,
+       "brier": 0.6158
+      },
+      "independent": 242,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": false
+     }
+    },
+    "63": {
+     "k": 63,
+     "pairs": 4957,
+     "counts": [
+      [
+       244,
+       590,
+       305
+      ],
+      [
+       584,
+       1506,
+       593
+      ],
+      [
+       362,
+       509,
+       264
+      ]
+     ],
+     "shares": [
+      [
+       0.2142,
+       0.518,
+       0.2678
+      ],
+      [
+       0.2177,
+       0.5613,
+       0.221
+      ],
+      [
+       0.3189,
+       0.4485,
+       0.2326
+      ]
+     ],
+     "smoothed": [
+      [
+       0.2145,
+       0.5175,
+       0.268
+      ],
+      [
+       0.2178,
+       0.5611,
+       0.2211
+      ],
+      [
+       0.319,
+       0.4482,
+       0.2329
+      ]
+     ],
+     "fromHere": {
+      "state": "lagging",
+      "n": 1139,
+      "dist": {
+       "lagging": 0.2145,
+       "inline": 0.5175,
+       "leading": 0.268
+      },
+      "interval95": {
+       "lagging": [
+        0.1914,
+        0.239
+       ],
+       "inline": [
+        0.489,
+        0.5469
+       ],
+       "leading": [
+        0.2429,
+        0.2942
+       ]
+      },
+      "top": "inline"
+     },
+     "walkForward": {
+      "tested": 4945,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.5147,
+       "brier": 0.6271
+      },
+      "persistence": {
+       "hitRate": 0.4073,
+       "brier": 1.1854
+      },
+      "baseRates": {
+       "hitRate": 0.5246,
+       "brier": 0.6236
+      },
+      "independent": 79,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": false
+     }
+    }
+   },
+   "ticker": "XLV",
+   "sector": "Healthcare",
+   "relative21": -0.04601,
+   "relativeAsOf": "2026-12-24",
+   "band": 0.02,
+   "lookback": 21
+  },
+  "sector.XLY": {
+   "label": "Consumer Discretionary (XLY) vs the S&P 500 (SPY), last 21 sessions",
+   "step": "session",
+   "states": [
+    "lagging",
+    "inline",
+    "leading"
+   ],
+   "observations": 5146,
+   "first": "2006-07-13",
+   "last": "2026-12-24",
+   "segments": 3,
+   "baseRates": {
+    "lagging": 0.1798,
+    "inline": 0.6213,
+    "leading": 0.199
+   },
+   "runLengths": {
+    "lagging": {
+     "runs": 160,
+     "mean": 5.65,
+     "median": 2,
+     "max": 41
+    },
+    "inline": {
+     "runs": 325,
+     "mean": 9.56,
+     "median": 4,
+     "max": 141
+    },
+    "leading": {
+     "runs": 167,
+     "mean": 6.13,
+     "median": 3,
+     "max": 39
+    }
+   },
+   "current": {
+    "state": "inline",
+    "steps": 7,
+    "since": "2026-12-16",
+    "complete": true
+   },
+   "horizons": {
+    "5": {
+     "k": 5,
+     "pairs": 5131,
+     "counts": [
+      [
+       566,
+       339,
+       20
+      ],
+      [
+       343,
+       2506,
+       333
+      ],
+      [
+       11,
+       342,
+       671
+      ]
+     ],
+     "shares": [
+      [
+       0.6119,
+       0.3665,
+       0.0216
+      ],
+      [
+       0.1078,
+       0.7876,
+       0.1047
+      ],
+      [
+       0.0107,
+       0.334,
+       0.6553
+      ]
+     ],
+     "smoothed": [
+      [
+       0.611,
+       0.3664,
+       0.0226
+      ],
+      [
+       0.108,
+       0.7871,
+       0.1049
+      ],
+      [
+       0.0117,
+       0.334,
+       0.6543
+      ]
+     ],
+     "fromHere": {
+      "state": "inline",
+      "n": 3182,
+      "dist": {
+       "lagging": 0.108,
+       "inline": 0.7871,
+       "leading": 0.1049
+      },
+      "interval95": {
+       "lagging": [
+        0.0975,
+        0.119
+       ],
+       "inline": [
+        0.773,
+        0.8014
+       ],
+       "leading": [
+        0.0945,
+        0.1158
+       ]
+      },
+      "top": "inline"
+     },
+     "walkForward": {
+      "tested": 5119,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.7289,
+       "brier": 0.4076
+      },
+      "persistence": {
+       "hitRate": 0.7289,
+       "brier": 0.5423
+      },
+      "baseRates": {
+       "hitRate": 0.6173,
+       "brier": 0.5495
+      },
+      "independent": 1024,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": true
+     }
+    },
+    "21": {
+     "k": 21,
+     "pairs": 5083,
+     "counts": [
+      [
+       217,
+       478,
+       230
+      ],
+      [
+       503,
+       2114,
+       527
+      ],
+      [
+       184,
+       580,
+       250
+      ]
+     ],
+     "shares": [
+      [
+       0.2346,
+       0.5168,
+       0.2486
+      ],
+      [
+       0.16,
+       0.6724,
+       0.1676
+      ],
+      [
+       0.1815,
+       0.572,
+       0.2465
+      ]
+     ],
+     "smoothed": [
+      [
+       0.2349,
+       0.5162,
+       0.2489
+      ],
+      [
+       0.1602,
+       0.6721,
+       0.1678
+      ],
+      [
+       0.1819,
+       0.5713,
+       0.2468
+      ]
+     ],
+     "fromHere": {
+      "state": "inline",
+      "n": 3144,
+      "dist": {
+       "lagging": 0.1602,
+       "inline": 0.6721,
+       "leading": 0.1678
+      },
+      "interval95": {
+       "lagging": [
+        0.1476,
+        0.1732
+       ],
+       "inline": [
+        0.6558,
+        0.6886
+       ],
+       "leading": [
+        0.155,
+        0.1811
+       ]
+      },
+      "top": "inline"
+     },
+     "walkForward": {
+      "tested": 5071,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.6164,
+       "brier": 0.555
+      },
+      "persistence": {
+       "hitRate": 0.5088,
+       "brier": 0.9824
+      },
+      "baseRates": {
+       "hitRate": 0.6145,
+       "brier": 0.5563
+      },
+      "independent": 242,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": true
+     }
+    },
+    "63": {
+     "k": 63,
+     "pairs": 4957,
+     "counts": [
+      [
+       264,
+       441,
+       208
+      ],
+      [
+       445,
+       2063,
+       575
+      ],
+      [
+       192,
+       570,
+       199
+      ]
+     ],
+     "shares": [
+      [
+       0.2892,
+       0.483,
+       0.2278
+      ],
+      [
+       0.1443,
+       0.6692,
+       0.1865
+      ],
+      [
+       0.1998,
+       0.5931,
+       0.2071
+      ]
+     ],
+     "smoothed": [
+      [
+       0.2893,
+       0.4825,
+       0.2282
+      ],
+      [
+       0.1445,
+       0.6688,
+       0.1866
+      ],
+      [
+       0.2002,
+       0.5923,
+       0.2075
+      ]
+     ],
+     "fromHere": {
+      "state": "inline",
+      "n": 3083,
+      "dist": {
+       "lagging": 0.1445,
+       "inline": 0.6688,
+       "leading": 0.1866
+      },
+      "interval95": {
+       "lagging": [
+        0.1324,
+        0.1572
+       ],
+       "inline": [
+        0.6523,
+        0.6855
+       ],
+       "leading": [
+        0.1732,
+        0.2006
+       ]
+      },
+      "top": "inline"
+     },
+     "walkForward": {
+      "tested": 4945,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.6127,
+       "brier": 0.5575
+      },
+      "persistence": {
+       "hitRate": 0.5108,
+       "brier": 0.9784
+      },
+      "baseRates": {
+       "hitRate": 0.6123,
+       "brier": 0.5589
+      },
+      "independent": 79,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": true
+     }
+    }
+   },
+   "ticker": "XLY",
+   "sector": "Consumer Discretionary",
+   "relative21": -0.01834,
+   "relativeAsOf": "2026-12-24",
+   "band": 0.02,
+   "lookback": 21
+  },
+  "sector.XLP": {
+   "label": "Consumer Staples (XLP) vs the S&P 500 (SPY), last 21 sessions",
+   "step": "session",
+   "states": [
+    "lagging",
+    "inline",
+    "leading"
+   ],
+   "observations": 5146,
+   "first": "2006-07-13",
+   "last": "2026-12-24",
+   "segments": 3,
+   "baseRates": {
+    "lagging": 0.2759,
+    "inline": 0.5066,
+    "leading": 0.2175
+   },
+   "runLengths": {
+    "lagging": {
+     "runs": 224,
+     "mean": 6.32,
+     "median": 2,
+     "max": 40
+    },
+    "inline": {
+     "runs": 414,
+     "mean": 6.17,
+     "median": 4,
+     "max": 54
+    },
+    "leading": {
+     "runs": 191,
+     "mean": 5.85,
+     "median": 2,
+     "max": 49
+    }
+   },
+   "current": {
+    "state": "lagging",
+    "steps": 4,
+    "since": "2026-12-21",
+    "complete": true
+   },
+   "horizons": {
+    "5": {
+     "k": 5,
+     "pairs": 5131,
+     "counts": [
+      [
+       915,
+       475,
+       26
+      ],
+      [
+       471,
+       1757,
+       368
+      ],
+      [
+       34,
+       364,
+       721
+      ]
+     ],
+     "shares": [
+      [
+       0.6462,
+       0.3355,
+       0.0184
+      ],
+      [
+       0.1814,
+       0.6768,
+       0.1418
+      ],
+      [
+       0.0304,
+       0.3253,
+       0.6443
+      ]
+     ],
+     "smoothed": [
+      [
+       0.6455,
+       0.3354,
+       0.019
+      ],
+      [
+       0.1816,
+       0.6764,
+       0.142
+      ],
+      [
+       0.0312,
+       0.3253,
+       0.6435
+      ]
+     ],
+     "fromHere": {
+      "state": "lagging",
+      "n": 1416,
+      "dist": {
+       "lagging": 0.6455,
+       "inline": 0.3354,
+       "leading": 0.019
+      },
+      "interval95": {
+       "lagging": [
+        0.6209,
+        0.6707
+       ],
+       "inline": [
+        0.3113,
+        0.3605
+       ],
+       "leading": [
+        0.0126,
+        0.0268
+       ]
+      },
+      "top": "lagging"
+     },
+     "walkForward": {
+      "tested": 5119,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.6605,
+       "brier": 0.4874
+      },
+      "persistence": {
+       "hitRate": 0.6617,
+       "brier": 0.6767
+      },
+      "baseRates": {
+       "hitRate": 0.5054,
+       "brier": 0.6246
+      },
+      "independent": 1024,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": true
+     }
+    },
+    "21": {
+     "k": 21,
+     "pairs": 5083,
+     "counts": [
+      [
+       353,
+       753,
+       307
+      ],
+      [
+       742,
+       1320,
+       505
+      ],
+      [
+       325,
+       479,
+       299
+      ]
+     ],
+     "shares": [
+      [
+       0.2498,
+       0.5329,
+       0.2173
+      ],
+      [
+       0.2891,
+       0.5142,
+       0.1967
+      ],
+      [
+       0.2947,
+       0.4343,
+       0.2711
+      ]
+     ],
+     "smoothed": [
+      [
+       0.25,
+       0.5325,
+       0.2175
+      ],
+      [
+       0.2891,
+       0.514,
+       0.1969
+      ],
+      [
+       0.2948,
+       0.434,
+       0.2712
+      ]
+     ],
+     "fromHere": {
+      "state": "lagging",
+      "n": 1413,
+      "dist": {
+       "lagging": 0.25,
+       "inline": 0.5325,
+       "leading": 0.2175
+      },
+      "interval95": {
+       "lagging": [
+        0.2279,
+        0.2731
+       ],
+       "inline": [
+        0.5068,
+        0.5588
+       ],
+       "leading": [
+        0.1965,
+        0.2395
+       ]
+      },
+      "top": "inline"
+     },
+     "walkForward": {
+      "tested": 5071,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.4967,
+       "brier": 0.6378
+      },
+      "persistence": {
+       "hitRate": 0.3875,
+       "brier": 1.225
+      },
+      "baseRates": {
+       "hitRate": 0.5009,
+       "brier": 0.6311
+      },
+      "independent": 242,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": false
+     }
+    },
+    "63": {
+     "k": 63,
+     "pairs": 4957,
+     "counts": [
+      [
+       343,
+       697,
+       321
+      ],
+      [
+       711,
+       1313,
+       497
+      ],
+      [
+       338,
+       450,
+       287
+      ]
+     ],
+     "shares": [
+      [
+       0.252,
+       0.5121,
+       0.2359
+      ],
+      [
+       0.282,
+       0.5208,
+       0.1971
+      ],
+      [
+       0.3144,
+       0.4186,
+       0.267
+      ]
+     ],
+     "smoothed": [
+      [
+       0.2522,
+       0.5117,
+       0.2361
+      ],
+      [
+       0.2821,
+       0.5206,
+       0.1973
+      ],
+      [
+       0.3145,
+       0.4184,
+       0.2672
+      ]
+     ],
+     "fromHere": {
+      "state": "lagging",
+      "n": 1361,
+      "dist": {
+       "lagging": 0.2522,
+       "inline": 0.5117,
+       "leading": 0.2361
+      },
+      "interval95": {
+       "lagging": [
+        0.2297,
+        0.2758
+       ],
+       "inline": [
+        0.4856,
+        0.5386
+       ],
+       "leading": [
+        0.2141,
+        0.2591
+       ]
+      },
+      "top": "inline"
+     },
+     "walkForward": {
+      "tested": 4945,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.4866,
+       "brier": 0.6397
+      },
+      "persistence": {
+       "hitRate": 0.3925,
+       "brier": 1.215
+      },
+      "baseRates": {
+       "hitRate": 0.4971,
+       "brier": 0.6373
+      },
+      "independent": 79,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": false
+     }
+    }
+   },
+   "ticker": "XLP",
+   "sector": "Consumer Staples",
+   "relative21": -0.05931,
+   "relativeAsOf": "2026-12-24",
+   "band": 0.02,
+   "lookback": 21
+  },
+  "sector.XLE": {
+   "label": "Energy (XLE) vs the S&P 500 (SPY), last 21 sessions",
+   "step": "session",
+   "states": [
+    "lagging",
+    "inline",
+    "leading"
+   ],
+   "observations": 5146,
+   "first": "2006-07-13",
+   "last": "2026-12-24",
+   "segments": 3,
+   "baseRates": {
+    "lagging": 0.3651,
+    "inline": 0.3226,
+    "leading": 0.3123
+   },
+   "runLengths": {
+    "lagging": {
+     "runs": 229,
+     "mean": 8.11,
+     "median": 3,
+     "max": 63
+    },
+    "inline": {
+     "runs": 400,
+     "mean": 3.97,
+     "median": 2,
+     "max": 42
+    },
+    "leading": {
+     "runs": 189,
+     "mean": 8.42,
+     "median": 4,
+     "max": 59
+    }
+   },
+   "current": {
+    "state": "inline",
+    "steps": 2,
+    "since": "2026-12-23",
+    "complete": true
+   },
+   "horizons": {
+    "5": {
+     "k": 5,
+     "pairs": 5131,
+     "counts": [
+      [
+       1352,
+       408,
+       116
+      ],
+      [
+       408,
+       888,
+       352
+      ],
+      [
+       114,
+       359,
+       1134
+      ]
+     ],
+     "shares": [
+      [
+       0.7207,
+       0.2175,
+       0.0618
+      ],
+      [
+       0.2476,
+       0.5388,
+       0.2136
+      ],
+      [
+       0.0709,
+       0.2234,
+       0.7057
+      ]
+     ],
+     "smoothed": [
+      [
+       0.7201,
+       0.2177,
+       0.0623
+      ],
+      [
+       0.2477,
+       0.5385,
+       0.2138
+      ],
+      [
+       0.0714,
+       0.2236,
+       0.705
+      ]
+     ],
+     "fromHere": {
+      "state": "inline",
+      "n": 1648,
+      "dist": {
+       "lagging": 0.2477,
+       "inline": 0.5385,
+       "leading": 0.2138
+      },
+      "interval95": {
+       "lagging": [
+        0.2273,
+        0.269
+       ],
+       "inline": [
+        0.5147,
+        0.5628
+       ],
+       "leading": [
+        0.1945,
+        0.234
+       ]
+      },
+      "top": "inline"
+     },
+     "walkForward": {
+      "tested": 5119,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.6556,
+       "brier": 0.4966
+      },
+      "persistence": {
+       "hitRate": 0.6572,
+       "brier": 0.6857
+      },
+      "baseRates": {
+       "hitRate": 0.3589,
+       "brier": 0.672
+      },
+      "independent": 1024,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": true
+     }
+    },
+    "21": {
+     "k": 21,
+     "pairs": 5083,
+     "counts": [
+      [
+       759,
+       528,
+       579
+      ],
+      [
+       510,
+       647,
+       472
+      ],
+      [
+       589,
+       459,
+       540
+      ]
+     ],
+     "shares": [
+      [
+       0.4068,
+       0.283,
+       0.3103
+      ],
+      [
+       0.3131,
+       0.3972,
+       0.2897
+      ],
+      [
+       0.3709,
+       0.289,
+       0.3401
+      ]
+     ],
+     "smoothed": [
+      [
+       0.4066,
+       0.283,
+       0.3103
+      ],
+      [
+       0.3131,
+       0.3971,
+       0.2898
+      ],
+      [
+       0.3708,
+       0.2891,
+       0.34
+      ]
+     ],
+     "fromHere": {
+      "state": "inline",
+      "n": 1629,
+      "dist": {
+       "lagging": 0.3131,
+       "inline": 0.3971,
+       "leading": 0.2898
+      },
+      "interval95": {
+       "lagging": [
+        0.291,
+        0.336
+       ],
+       "inline": [
+        0.3737,
+        0.4212
+       ],
+       "leading": [
+        0.2682,
+        0.3123
+       ]
+      },
+      "top": "inline"
+     },
+     "walkForward": {
+      "tested": 5071,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.3607,
+       "brier": 0.6816
+      },
+      "persistence": {
+       "hitRate": 0.3838,
+       "brier": 1.2325
+      },
+      "baseRates": {
+       "hitRate": 0.3512,
+       "brier": 0.6769
+      },
+      "independent": 242,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": false
+     }
+    },
+    "63": {
+     "k": 63,
+     "pairs": 4957,
+     "counts": [
+      [
+       682,
+       544,
+       616
+      ],
+      [
+       541,
+       575,
+       460
+      ],
+      [
+       599,
+       450,
+       490
+      ]
+     ],
+     "shares": [
+      [
+       0.3702,
+       0.2953,
+       0.3344
+      ],
+      [
+       0.3433,
+       0.3648,
+       0.2919
+      ],
+      [
+       0.3892,
+       0.2924,
+       0.3184
+      ]
+     ],
+     "smoothed": [
+      [
+       0.3702,
+       0.2954,
+       0.3344
+      ],
+      [
+       0.3433,
+       0.3648,
+       0.292
+      ],
+      [
+       0.3891,
+       0.2925,
+       0.3184
+      ]
+     ],
+     "fromHere": {
+      "state": "inline",
+      "n": 1576,
+      "dist": {
+       "lagging": 0.3433,
+       "inline": 0.3648,
+       "leading": 0.292
+      },
+      "interval95": {
+       "lagging": [
+        0.3202,
+        0.3671
+       ],
+       "inline": [
+        0.3414,
+        0.3889
+       ],
+       "leading": [
+        0.27,
+        0.3148
+       ]
+      },
+      "top": "inline"
+     },
+     "walkForward": {
+      "tested": 4945,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.3535,
+       "brier": 0.6784
+      },
+      "persistence": {
+       "hitRate": 0.3519,
+       "brier": 1.2963
+      },
+      "baseRates": {
+       "hitRate": 0.3531,
+       "brier": 0.6752
+      },
+      "independent": 79,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": false
+     }
+    }
+   },
+   "ticker": "XLE",
+   "sector": "Energy",
+   "relative21": -0.00279,
+   "relativeAsOf": "2026-12-24",
+   "band": 0.02,
+   "lookback": 21
+  },
+  "sector.XLI": {
+   "label": "Industrials (XLI) vs the S&P 500 (SPY), last 21 sessions",
+   "step": "session",
+   "states": [
+    "lagging",
+    "inline",
+    "leading"
+   ],
+   "observations": 5146,
+   "first": "2006-07-13",
+   "last": "2026-12-24",
+   "segments": 3,
+   "baseRates": {
+    "lagging": 0.1743,
+    "inline": 0.6533,
+    "leading": 0.1724
+   },
+   "runLengths": {
+    "lagging": {
+     "runs": 177,
+     "mean": 5.07,
+     "median": 2,
+     "max": 40
+    },
+    "inline": {
+     "runs": 343,
+     "mean": 9.51,
+     "median": 4,
+     "max": 111
+    },
+    "leading": {
+     "runs": 170,
+     "mean": 5.22,
+     "median": 2,
+     "max": 45
+    }
+   },
+   "current": {
+    "state": "inline",
+    "steps": 1,
+    "since": "2026-12-24",
+    "complete": true
+   },
+   "horizons": {
+    "5": {
+     "k": 5,
+     "pairs": 5131,
+     "counts": [
+      [
+       539,
+       348,
+       10
+      ],
+      [
+       346,
+       2645,
+       357
+      ],
+      [
+       9,
+       361,
+       516
+      ]
+     ],
+     "shares": [
+      [
+       0.6009,
+       0.388,
+       0.0111
+      ],
+      [
+       0.1033,
+       0.79,
+       0.1066
+      ],
+      [
+       0.0102,
+       0.4074,
+       0.5824
+      ]
+     ],
+     "smoothed": [
+      [
+       0.6,
+       0.3878,
+       0.0122
+      ],
+      [
+       0.1036,
+       0.7896,
+       0.1068
+      ],
+      [
+       0.0112,
+       0.4072,
+       0.5816
+      ]
+     ],
+     "fromHere": {
+      "state": "inline",
+      "n": 3348,
+      "dist": {
+       "lagging": 0.1036,
+       "inline": 0.7896,
+       "leading": 0.1068
+      },
+      "interval95": {
+       "lagging": [
+        0.0935,
+        0.1141
+       ],
+       "inline": [
+        0.7759,
+        0.8035
+       ],
+       "leading": [
+        0.0966,
+        0.1175
+       ]
+      },
+      "top": "inline"
+     },
+     "walkForward": {
+      "tested": 5119,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.7181,
+       "brier": 0.4082
+      },
+      "persistence": {
+       "hitRate": 0.7208,
+       "brier": 0.5583
+      },
+      "baseRates": {
+       "hitRate": 0.6525,
+       "brier": 0.5179
+      },
+      "independent": 1024,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": true
+     }
+    },
+    "21": {
+     "k": 21,
+     "pairs": 5083,
+     "counts": [
+      [
+       196,
+       457,
+       244
+      ],
+      [
+       485,
+       2334,
+       496
+      ],
+      [
+       197,
+       540,
+       134
+      ]
+     ],
+     "shares": [
+      [
+       0.2185,
+       0.5095,
+       0.272
+      ],
+      [
+       0.1463,
+       0.7041,
+       0.1496
+      ],
+      [
+       0.2262,
+       0.62,
+       0.1538
+      ]
+     ],
+     "smoothed": [
+      [
+       0.2189,
+       0.5089,
+       0.2722
+      ],
+      [
+       0.1465,
+       0.7037,
+       0.1498
+      ],
+      [
+       0.2265,
+       0.619,
+       0.1545
+      ]
+     ],
+     "fromHere": {
+      "state": "inline",
+      "n": 3315,
+      "dist": {
+       "lagging": 0.1465,
+       "inline": 0.7037,
+       "leading": 0.1498
+      },
+      "interval95": {
+       "lagging": [
+        0.1347,
+        0.1587
+       ],
+       "inline": [
+        0.6883,
+        0.7194
+       ],
+       "leading": [
+        0.1379,
+        0.1622
+       ]
+      },
+      "top": "inline"
+     },
+     "walkForward": {
+      "tested": 5071,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.648,
+       "brier": 0.5169
+      },
+      "persistence": {
+       "hitRate": 0.524,
+       "brier": 0.9521
+      },
+      "baseRates": {
+       "hitRate": 0.6498,
+       "brier": 0.5244
+      },
+      "independent": 242,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": true
+     }
+    },
+    "63": {
+     "k": 63,
+     "pairs": 4957,
+     "counts": [
+      [
+       142,
+       498,
+       236
+      ],
+      [
+       506,
+       2219,
+       510
+      ],
+      [
+       221,
+       509,
+       116
+      ]
+     ],
+     "shares": [
+      [
+       0.1621,
+       0.5685,
+       0.2694
+      ],
+      [
+       0.1564,
+       0.6859,
+       0.1577
+      ],
+      [
+       0.2612,
+       0.6017,
+       0.1371
+      ]
+     ],
+     "smoothed": [
+      [
+       0.1627,
+       0.5677,
+       0.2696
+      ],
+      [
+       0.1566,
+       0.6856,
+       0.1578
+      ],
+      [
+       0.2615,
+       0.6007,
+       0.1378
+      ]
+     ],
+     "fromHere": {
+      "state": "inline",
+      "n": 3235,
+      "dist": {
+       "lagging": 0.1566,
+       "inline": 0.6856,
+       "leading": 0.1578
+      },
+      "interval95": {
+       "lagging": [
+        0.1443,
+        0.1693
+       ],
+       "inline": [
+        0.6697,
+        0.7017
+       ],
+       "leading": [
+        0.1455,
+        0.1706
+       ]
+      },
+      "top": "inline"
+     },
+     "walkForward": {
+      "tested": 4945,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.6471,
+       "brier": 0.5252
+      },
+      "persistence": {
+       "hitRate": 0.5009,
+       "brier": 0.9982
+      },
+      "baseRates": {
+       "hitRate": 0.6429,
+       "brier": 0.5307
+      },
+      "independent": 79,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": true
+     }
+    }
+   },
+   "ticker": "XLI",
+   "sector": "Industrials",
+   "relative21": 0.01939,
+   "relativeAsOf": "2026-12-24",
+   "band": 0.02,
+   "lookback": 21
+  },
+  "sector.XLB": {
+   "label": "Materials (XLB) vs the S&P 500 (SPY), last 21 sessions",
+   "step": "session",
+   "states": [
+    "lagging",
+    "inline",
+    "leading"
+   ],
+   "observations": 5146,
+   "first": "2006-07-13",
+   "last": "2026-12-24",
+   "segments": 3,
+   "baseRates": {
+    "lagging": 0.2429,
+    "inline": 0.5453,
+    "leading": 0.2118
+   },
+   "runLengths": {
+    "lagging": {
+     "runs": 212,
+     "mean": 5.87,
+     "median": 3,
+     "max": 35
+    },
+    "inline": {
+     "runs": 418,
+     "mean": 6.61,
+     "median": 3,
+     "max": 128
+    },
+    "leading": {
+     "runs": 209,
+     "mean": 5.21,
+     "median": 2,
+     "max": 42
+    }
+   },
+   "current": {
+    "state": "lagging",
+    "steps": 6,
+    "since": "2026-12-17",
+    "complete": true
+   },
+   "horizons": {
+    "5": {
+     "k": 5,
+     "pairs": 5131,
+     "counts": [
+      [
+       752,
+       461,
+       32
+      ],
+      [
+       464,
+       1915,
+       417
+      ],
+      [
+       31,
+       421,
+       638
+      ]
+     ],
+     "shares": [
+      [
+       0.604,
+       0.3703,
+       0.0257
+      ],
+      [
+       0.166,
+       0.6849,
+       0.1491
+      ],
+      [
+       0.0284,
+       0.3862,
+       0.5853
+      ]
+     ],
+     "smoothed": [
+      [
+       0.6034,
+       0.3702,
+       0.0264
+      ],
+      [
+       0.1661,
+       0.6845,
+       0.1493
+      ],
+      [
+       0.0293,
+       0.3861,
+       0.5846
+      ]
+     ],
+     "fromHere": {
+      "state": "lagging",
+      "n": 1245,
+      "dist": {
+       "lagging": 0.6034,
+       "inline": 0.3702,
+       "leading": 0.0264
+      },
+      "interval95": {
+       "lagging": [
+        0.5766,
+        0.6308
+       ],
+       "inline": [
+        0.3439,
+        0.3975
+       ],
+       "leading": [
+        0.0183,
+        0.0361
+       ]
+      },
+      "top": "lagging"
+     },
+     "walkForward": {
+      "tested": 5119,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.6394,
+       "brier": 0.4969
+      },
+      "persistence": {
+       "hitRate": 0.6449,
+       "brier": 0.7103
+      },
+      "baseRates": {
+       "hitRate": 0.5433,
+       "brier": 0.6032
+      },
+      "independent": 1024,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": true
+     }
+    },
+    "21": {
+     "k": 21,
+     "pairs": 5083,
+     "counts": [
+      [
+       281,
+       610,
+       351
+      ],
+      [
+       654,
+       1607,
+       500
+      ],
+      [
+       299,
+       551,
+       230
+      ]
+     ],
+     "shares": [
+      [
+       0.2262,
+       0.4911,
+       0.2826
+      ],
+      [
+       0.2369,
+       0.582,
+       0.1811
+      ],
+      [
+       0.2769,
+       0.5102,
+       0.213
+      ]
+     ],
+     "smoothed": [
+      [
+       0.2265,
+       0.4908,
+       0.2827
+      ],
+      [
+       0.237,
+       0.5818,
+       0.1813
+      ],
+      [
+       0.277,
+       0.5097,
+       0.2133
+      ]
+     ],
+     "fromHere": {
+      "state": "lagging",
+      "n": 1242,
+      "dist": {
+       "lagging": 0.2265,
+       "inline": 0.4908,
+       "leading": 0.2827
+      },
+      "interval95": {
+       "lagging": [
+        0.2038,
+        0.2503
+       ],
+       "inline": [
+        0.4634,
+        0.5189
+       ],
+       "leading": [
+        0.2583,
+        0.3083
+       ]
+      },
+      "top": "inline"
+     },
+     "walkForward": {
+      "tested": 5071,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.5354,
+       "brier": 0.6122
+      },
+      "persistence": {
+       "hitRate": 0.4163,
+       "brier": 1.1674
+      },
+      "baseRates": {
+       "hitRate": 0.5435,
+       "brier": 0.6067
+      },
+      "independent": 242,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": false
+     }
+    },
+    "63": {
+     "k": 63,
+     "pairs": 4957,
+     "counts": [
+      [
+       302,
+       610,
+       307
+      ],
+      [
+       613,
+       1570,
+       519
+      ],
+      [
+       299,
+       534,
+       203
+      ]
+     ],
+     "shares": [
+      [
+       0.2477,
+       0.5004,
+       0.2518
+      ],
+      [
+       0.2269,
+       0.5811,
+       0.1921
+      ],
+      [
+       0.2886,
+       0.5154,
+       0.1959
+      ]
+     ],
+     "smoothed": [
+      [
+       0.248,
+       0.5,
+       0.252
+      ],
+      [
+       0.227,
+       0.5808,
+       0.1922
+      ],
+      [
+       0.2887,
+       0.5149,
+       0.1963
+      ]
+     ],
+     "fromHere": {
+      "state": "lagging",
+      "n": 1219,
+      "dist": {
+       "lagging": 0.248,
+       "inline": 0.5,
+       "leading": 0.252
+      },
+      "interval95": {
+       "lagging": [
+        0.2243,
+        0.2727
+       ],
+       "inline": [
+        0.4724,
+        0.5284
+       ],
+       "leading": [
+        0.2283,
+        0.277
+       ]
+      },
+      "top": "inline"
+     },
+     "walkForward": {
+      "tested": 4945,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.5444,
+       "brier": 0.6084
+      },
+      "persistence": {
+       "hitRate": 0.4186,
+       "brier": 1.1628
+      },
+      "baseRates": {
+       "hitRate": 0.546,
+       "brier": 0.606
+      },
+      "independent": 79,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": false
+     }
+    }
+   },
+   "ticker": "XLB",
+   "sector": "Materials",
+   "relative21": -0.03749,
+   "relativeAsOf": "2026-12-24",
+   "band": 0.02,
+   "lookback": 21
+  },
+  "sector.XLU": {
+   "label": "Utilities (XLU) vs the S&P 500 (SPY), last 21 sessions",
+   "step": "session",
+   "states": [
+    "lagging",
+    "inline",
+    "leading"
+   ],
+   "observations": 5146,
+   "first": "2006-07-13",
+   "last": "2026-12-24",
+   "segments": 3,
+   "baseRates": {
+    "lagging": 0.3517,
+    "inline": 0.3574,
+    "leading": 0.2909
+   },
+   "runLengths": {
+    "lagging": {
+     "runs": 238,
+     "mean": 7.6,
+     "median": 3,
+     "max": 53
+    },
+    "inline": {
+     "runs": 439,
+     "mean": 4.15,
+     "median": 3,
+     "max": 41
+    },
+    "leading": {
+     "runs": 205,
+     "mean": 7.29,
+     "median": 3,
+     "max": 43
+    }
+   },
+   "current": {
+    "state": "lagging",
+    "steps": 1,
+    "since": "2026-12-24",
+    "complete": true
+   },
+   "horizons": {
+    "5": {
+     "k": 5,
+     "pairs": 5131,
+     "counts": [
+      [
+       1293,
+       460,
+       54
+      ],
+      [
+       442,
+       987,
+       402
+      ],
+      [
+       74,
+       383,
+       1036
+      ]
+     ],
+     "shares": [
+      [
+       0.7156,
+       0.2546,
+       0.0299
+      ],
+      [
+       0.2414,
+       0.539,
+       0.2196
+      ],
+      [
+       0.0496,
+       0.2565,
+       0.6939
+      ]
+     ],
+     "smoothed": [
+      [
+       0.7149,
+       0.2547,
+       0.0304
+      ],
+      [
+       0.2415,
+       0.5387,
+       0.2197
+      ],
+      [
+       0.0501,
+       0.2567,
+       0.6932
+      ]
+     ],
+     "fromHere": {
+      "state": "lagging",
+      "n": 1807,
+      "dist": {
+       "lagging": 0.7149,
+       "inline": 0.2547,
+       "leading": 0.0304
+      },
+      "interval95": {
+       "lagging": [
+        0.6943,
+        0.7359
+       ],
+       "inline": [
+        0.235,
+        0.2752
+       ],
+       "leading": [
+        0.023,
+        0.0388
+       ]
+      },
+      "top": "lagging"
+     },
+     "walkForward": {
+      "tested": 5119,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.6439,
+       "brier": 0.502
+      },
+      "persistence": {
+       "hitRate": 0.6456,
+       "brier": 0.7087
+      },
+      "baseRates": {
+       "hitRate": 0.3481,
+       "brier": 0.6709
+      },
+      "independent": 1024,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": true
+     }
+    },
+    "21": {
+     "k": 21,
+     "pairs": 5083,
+     "counts": [
+      [
+       609,
+       723,
+       470
+      ],
+      [
+       639,
+       610,
+       559
+      ],
+      [
+       541,
+       485,
+       447
+      ]
+     ],
+     "shares": [
+      [
+       0.338,
+       0.4012,
+       0.2608
+      ],
+      [
+       0.3534,
+       0.3374,
+       0.3092
+      ],
+      [
+       0.3673,
+       0.3293,
+       0.3035
+      ]
+     ],
+     "smoothed": [
+      [
+       0.338,
+       0.4011,
+       0.2609
+      ],
+      [
+       0.3534,
+       0.3374,
+       0.3092
+      ],
+      [
+       0.3672,
+       0.3293,
+       0.3035
+      ]
+     ],
+     "fromHere": {
+      "state": "lagging",
+      "n": 1802,
+      "dist": {
+       "lagging": 0.338,
+       "inline": 0.4011,
+       "leading": 0.2609
+      },
+      "interval95": {
+       "lagging": [
+        0.3165,
+        0.3601
+       ],
+       "inline": [
+        0.3788,
+        0.424
+       ],
+       "leading": [
+        0.2411,
+        0.2816
+       ]
+      },
+      "top": "inline"
+     },
+     "walkForward": {
+      "tested": 5071,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.3437,
+       "brier": 0.6874
+      },
+      "persistence": {
+       "hitRate": 0.3283,
+       "brier": 1.3433
+      },
+      "baseRates": {
+       "hitRate": 0.3287,
+       "brier": 0.6758
+      },
+      "independent": 242,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": false
+     }
+    },
+    "63": {
+     "k": 63,
+     "pairs": 4957,
+     "counts": [
+      [
+       572,
+       632,
+       543
+      ],
+      [
+       587,
+       654,
+       529
+      ],
+      [
+       589,
+       485,
+       366
+      ]
+     ],
+     "shares": [
+      [
+       0.3274,
+       0.3618,
+       0.3108
+      ],
+      [
+       0.3316,
+       0.3695,
+       0.2989
+      ],
+      [
+       0.409,
+       0.3368,
+       0.2542
+      ]
+     ],
+     "smoothed": [
+      [
+       0.3274,
+       0.3617,
+       0.3109
+      ],
+      [
+       0.3316,
+       0.3694,
+       0.2989
+      ],
+      [
+       0.4089,
+       0.3368,
+       0.2543
+      ]
+     ],
+     "fromHere": {
+      "state": "lagging",
+      "n": 1747,
+      "dist": {
+       "lagging": 0.3274,
+       "inline": 0.3617,
+       "leading": 0.3109
+      },
+      "interval95": {
+       "lagging": [
+        0.3058,
+        0.3498
+       ],
+       "inline": [
+        0.3396,
+        0.3846
+       ],
+       "leading": [
+        0.2895,
+        0.3329
+       ]
+      },
+      "top": "inline"
+     },
+     "walkForward": {
+      "tested": 4945,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.363,
+       "brier": 0.6821
+      },
+      "persistence": {
+       "hitRate": 0.3213,
+       "brier": 1.3573
+      },
+      "baseRates": {
+       "hitRate": 0.323,
+       "brier": 0.6716
+      },
+      "independent": 79,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": false
+     }
+    }
+   },
+   "ticker": "XLU",
+   "sector": "Utilities",
+   "relative21": -0.02249,
+   "relativeAsOf": "2026-12-24",
+   "band": 0.02,
+   "lookback": 21
+  },
+  "sector.XLRE": {
+   "label": "Real Estate (XLRE) vs the S&P 500 (SPY), last 21 sessions",
+   "step": "session",
+   "states": [
+    "lagging",
+    "inline",
+    "leading"
+   ],
+   "observations": 2799,
+   "first": "2015-11-06",
+   "last": "2026-12-24",
+   "segments": 1,
+   "baseRates": {
+    "lagging": 0.3662,
+    "inline": 0.4126,
+    "leading": 0.2212
+   },
+   "runLengths": {
+    "lagging": {
+     "runs": 163,
+     "mean": 6.26,
+     "median": 3,
+     "max": 44
+    },
+    "inline": {
+     "runs": 279,
+     "mean": 4.14,
+     "median": 3,
+     "max": 35
+    },
+    "leading": {
+     "runs": 118,
+     "mean": 5.25,
+     "median": 2,
+     "max": 27
+    }
+   },
+   "current": {
+    "state": "inline",
+    "steps": 1,
+    "since": "2026-12-24",
+    "complete": true
+   },
+   "horizons": {
+    "5": {
+     "k": 5,
+     "pairs": 2794,
+     "counts": [
+      [
+       676,
+       324,
+       25
+      ],
+      [
+       317,
+       614,
+       220
+      ],
+      [
+       27,
+       217,
+       374
+      ]
+     ],
+     "shares": [
+      [
+       0.6595,
+       0.3161,
+       0.0244
+      ],
+      [
+       0.2754,
+       0.5334,
+       0.1911
+      ],
+      [
+       0.0437,
+       0.3511,
+       0.6052
+      ]
+     ],
+     "smoothed": [
+      [
+       0.6586,
+       0.3161,
+       0.0253
+      ],
+      [
+       0.2756,
+       0.5329,
+       0.1915
+      ],
+      [
+       0.0451,
+       0.351,
+       0.6039
+      ]
+     ],
+     "fromHere": {
+      "state": "inline",
+      "n": 1151,
+      "dist": {
+       "lagging": 0.2756,
+       "inline": 0.5329,
+       "leading": 0.1915
+      },
+      "interval95": {
+       "lagging": [
+        0.2504,
+        0.3019
+       ],
+       "inline": [
+        0.5046,
+        0.5621
+       ],
+       "leading": [
+        0.1695,
+        0.2149
+       ]
+      },
+      "top": "inline"
+     },
+     "walkForward": {
+      "tested": 2782,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.5927,
+       "brier": 0.5412
+      },
+      "persistence": {
+       "hitRate": 0.5956,
+       "brier": 0.8088
+      },
+      "baseRates": {
+       "hitRate": 0.4012,
+       "brier": 0.6559
+      },
+      "independent": 557,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": true
+     }
+    },
+    "21": {
+     "k": 21,
+     "pairs": 2778,
+     "counts": [
+      [
+       352,
+       441,
+       232
+      ],
+      [
+       434,
+       462,
+       253
+      ],
+      [
+       227,
+       243,
+       134
+      ]
+     ],
+     "shares": [
+      [
+       0.3434,
+       0.4302,
+       0.2263
+      ],
+      [
+       0.3777,
+       0.4021,
+       0.2202
+      ],
+      [
+       0.3758,
+       0.4023,
+       0.2219
+      ]
+     ],
+     "smoothed": [
+      [
+       0.3434,
+       0.43,
+       0.2267
+      ],
+      [
+       0.3776,
+       0.4019,
+       0.2205
+      ],
+      [
+       0.3756,
+       0.402,
+       0.2224
+      ]
+     ],
+     "fromHere": {
+      "state": "inline",
+      "n": 1149,
+      "dist": {
+       "lagging": 0.3776,
+       "inline": 0.4019,
+       "leading": 0.2205
+      },
+      "interval95": {
+       "lagging": [
+        0.3501,
+        0.4061
+       ],
+       "inline": [
+        0.3741,
+        0.4307
+       ],
+       "leading": [
+        0.1972,
+        0.2451
+       ]
+      },
+      "top": "inline"
+     },
+     "walkForward": {
+      "tested": 2766,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.3695,
+       "brier": 0.6739
+      },
+      "persistence": {
+       "hitRate": 0.3424,
+       "brier": 1.3153
+      },
+      "baseRates": {
+       "hitRate": 0.3995,
+       "brier": 0.6605
+      },
+      "independent": 132,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": false
+     }
+    },
+    "63": {
+     "k": 63,
+     "pairs": 2736,
+     "counts": [
+      [
+       350,
+       422,
+       238
+      ],
+      [
+       424,
+       492,
+       229
+      ],
+      [
+       238,
+       222,
+       121
+      ]
+     ],
+     "shares": [
+      [
+       0.3465,
+       0.4178,
+       0.2356
+      ],
+      [
+       0.3703,
+       0.4297,
+       0.2
+      ],
+      [
+       0.4096,
+       0.3821,
+       0.2083
+      ]
+     ],
+     "smoothed": [
+      [
+       0.3465,
+       0.4176,
+       0.2359
+      ],
+      [
+       0.3702,
+       0.4294,
+       0.2003
+      ],
+      [
+       0.4092,
+       0.3818,
+       0.2089
+      ]
+     ],
+     "fromHere": {
+      "state": "inline",
+      "n": 1145,
+      "dist": {
+       "lagging": 0.3702,
+       "inline": 0.4294,
+       "leading": 0.2003
+      },
+      "interval95": {
+       "lagging": [
+        0.3428,
+        0.3987
+       ],
+       "inline": [
+        0.4013,
+        0.4586
+       ],
+       "leading": [
+        0.1779,
+        0.2242
+       ]
+      },
+      "top": "inline"
+     },
+     "walkForward": {
+      "tested": 2724,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.3869,
+       "brier": 0.6659
+      },
+      "persistence": {
+       "hitRate": 0.3499,
+       "brier": 1.3003
+      },
+      "baseRates": {
+       "hitRate": 0.4053,
+       "brier": 0.6605
+      },
+      "independent": 44,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": false
+     }
+    }
+   },
+   "ticker": "XLRE",
+   "sector": "Real Estate",
+   "relative21": 0.00923,
+   "relativeAsOf": "2026-12-24",
+   "band": 0.02,
+   "lookback": 21
+  },
+  "sector.XLC": {
+   "label": "Communication Services (XLC) vs the S&P 500 (SPY), last 21 sessions",
+   "step": "session",
+   "states": [
+    "lagging",
+    "inline",
+    "leading"
+   ],
+   "observations": 2121,
+   "first": "2018-07-19",
+   "last": "2026-12-24",
+   "segments": 1,
+   "baseRates": {
+    "lagging": 0.2202,
+    "inline": 0.5799,
+    "leading": 0.1999
+   },
+   "runLengths": {
+    "lagging": {
+     "runs": 76,
+     "mean": 6.14,
+     "median": 3,
+     "max": 52
+    },
+    "inline": {
+     "runs": 161,
+     "mean": 7.61,
+     "median": 4,
+     "max": 116
+    },
+    "leading": {
+     "runs": 87,
+     "mean": 4.6,
+     "median": 2,
+     "max": 31
+    }
+   },
+   "current": {
+    "state": "leading",
+    "steps": 24,
+    "since": "2026-11-20",
+    "complete": true
+   },
+   "horizons": {
+    "5": {
+     "k": 5,
+     "pairs": 2116,
+     "counts": [
+      [
+       295,
+       159,
+       13
+      ],
+      [
+       163,
+       906,
+       161
+      ],
+      [
+       9,
+       160,
+       250
+      ]
+     ],
+     "shares": [
+      [
+       0.6317,
+       0.3405,
+       0.0278
+      ],
+      [
+       0.1325,
+       0.7366,
+       0.1309
+      ],
+      [
+       0.0215,
+       0.3819,
+       0.5967
+      ]
+     ],
+     "smoothed": [
+      [
+       0.6298,
+       0.3404,
+       0.0298
+      ],
+      [
+       0.133,
+       0.7356,
+       0.1314
+      ],
+      [
+       0.0237,
+       0.3815,
+       0.5948
+      ]
+     ],
+     "fromHere": {
+      "state": "leading",
+      "n": 419,
+      "dist": {
+       "lagging": 0.0237,
+       "inline": 0.3815,
+       "leading": 0.5948
+      },
+      "interval95": {
+       "lagging": [
+        0.0113,
+        0.0403
+       ],
+       "inline": [
+        0.3366,
+        0.4293
+       ],
+       "leading": [
+        0.549,
+        0.6425
+       ]
+      },
+      "top": "leading"
+     },
+     "walkForward": {
+      "tested": 2104,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.6768,
+       "brier": 0.465
+      },
+      "persistence": {
+       "hitRate": 0.6863,
+       "brier": 0.6274
+      },
+      "baseRates": {
+       "hitRate": 0.5765,
+       "brier": 0.5839
+      },
+      "independent": 421,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": true
+     }
+    },
+    "21": {
+     "k": 21,
+     "pairs": 2100,
+     "counts": [
+      [
+       150,
+       205,
+       112
+      ],
+      [
+       206,
+       779,
+       245
+      ],
+      [
+       95,
+       241,
+       67
+      ]
+     ],
+     "shares": [
+      [
+       0.3212,
+       0.439,
+       0.2398
+      ],
+      [
+       0.1675,
+       0.6333,
+       0.1992
+      ],
+      [
+       0.2357,
+       0.598,
+       0.1663
+      ]
+     ],
+     "smoothed": [
+      [
+       0.3213,
+       0.4383,
+       0.2404
+      ],
+      [
+       0.1679,
+       0.6326,
+       0.1995
+      ],
+      [
+       0.2365,
+       0.5961,
+       0.1675
+      ]
+     ],
+     "fromHere": {
+      "state": "leading",
+      "n": 403,
+      "dist": {
+       "lagging": 0.2365,
+       "inline": 0.5961,
+       "leading": 0.1675
+      },
+      "interval95": {
+       "lagging": [
+        0.1969,
+        0.2795
+       ],
+       "inline": [
+        0.5494,
+        0.6447
+       ],
+       "leading": [
+        0.1331,
+        0.2057
+       ]
+      },
+      "top": "inline"
+     },
+     "walkForward": {
+      "tested": 2088,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.5814,
+       "brier": 0.5879
+      },
+      "persistence": {
+       "hitRate": 0.4761,
+       "brier": 1.0479
+      },
+      "baseRates": {
+       "hitRate": 0.5733,
+       "brier": 0.5913
+      },
+      "independent": 100,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": true
+     }
+    },
+    "63": {
+     "k": 63,
+     "pairs": 2058,
+     "counts": [
+      [
+       143,
+       251,
+       55
+      ],
+      [
+       248,
+       699,
+       262
+      ],
+      [
+       36,
+       258,
+       106
+      ]
+     ],
+     "shares": [
+      [
+       0.3185,
+       0.559,
+       0.1225
+      ],
+      [
+       0.2051,
+       0.5782,
+       0.2167
+      ],
+      [
+       0.09,
+       0.645,
+       0.265
+      ]
+     ],
+     "smoothed": [
+      [
+       0.3186,
+       0.5575,
+       0.1239
+      ],
+      [
+       0.2054,
+       0.5776,
+       0.217
+      ],
+      [
+       0.0918,
+       0.6427,
+       0.2655
+      ]
+     ],
+     "fromHere": {
+      "state": "leading",
+      "n": 400,
+      "dist": {
+       "lagging": 0.0918,
+       "inline": 0.6427,
+       "leading": 0.2655
+      },
+      "interval95": {
+       "lagging": [
+        0.0657,
+        0.1221
+       ],
+       "inline": [
+        0.5969,
+        0.6903
+       ],
+       "leading": [
+        0.2241,
+        0.3103
+       ]
+      },
+      "top": "inline"
+     },
+     "walkForward": {
+      "tested": 2046,
+      "warmup": 12,
+      "model": {
+       "hitRate": 0.5679,
+       "brier": 0.5886
+      },
+      "persistence": {
+       "hitRate": 0.4624,
+       "brier": 1.0753
+      },
+      "baseRates": {
+       "hitRate": 0.5596,
+       "brier": 0.5998
+      },
+      "independent": 33,
+      "thin": false,
+      "beatsPersistence": true,
+      "beatsBaseRates": true
+     }
+    }
+   },
+   "ticker": "XLC",
+   "sector": "Communication Services",
+   "relative21": 0.09727,
+   "relativeAsOf": "2026-12-24",
+   "band": 0.02,
+   "lookback": 21
   }
  },
- "missing": []
+ "missing": [
+  "sector.XLF"
+ ]
 }

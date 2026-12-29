@@ -214,20 +214,76 @@ def next_row(nx):
     return r
 
 
+def _year_ago(history, day):
+    """z332: the report about a year before `day` (365 days, give or take 45) - the same quarter last year."""
+    from datetime import date as _date
+    try:
+        target = _date.fromisoformat(str(day)[:10])
+    except ValueError:
+        return None
+    best = None
+    for h in history or []:
+        try:
+            gap = abs((target - _date.fromisoformat(str(h.get("date"))[:10])).days - 365)
+        except (TypeError, ValueError):
+            continue
+        if gap <= 45 and (best is None or gap < best[0]):
+            best = (gap, h)
+    return best[1] if best else None
+
+
+def _growth(now, before):
+    """Percent change; None where the base is zero or negative (a loss turning into a profit has no growth rate)."""
+    now, before = num(now), num(before)
+    if now is None or before is None or before <= 0:
+        return None
+    return round((now / before - 1) * 100, 1)
+
+
+def quarter_row(history, h):
+    """z332 (Opus; Collin 12-29 0841 ET 'hover to see the estimated / reported numbers for EPS and rev, and percentage
+    growth'): one report's numbers for the calendar - EPS and revenue, estimated and reported, and the growth on the
+    same quarter a year before. Keys are short (2,100 tickers in one file the bot reads too)."""
+    ya = _year_ago(history, h.get("date"))
+    r = {"d": str(h.get("date"))[:10], "e": num(h.get("epsEstimate")), "a": num(h.get("epsActual")),
+         "re": num(h.get("revenueEstimate")), "r": num(h.get("revenueActual"))}
+    if ya:
+        r["eg"] = _growth(h.get("epsActual"), ya.get("epsActual"))
+        r["rg"] = _growth(h.get("revenueActual"), ya.get("revenueActual"))
+    return {k: v for k, v in r.items() if v is not None}
+
+
 def write_calendar():
     """z138 - one small file the bot reads for catalysts: every ticker's next report and its record
-    (beat rate and average surprise over its last 8 reports). -> data/earnings/calendar.json"""
+    (beat rate and average surprise over its last 8 reports). -> data/earnings/calendar.json
+    z332: + "q" - the last report's EPS / revenue, estimated and reported, with growth on a year before; next gains
+    "rev" (the revenue estimate) and "eg" / "rg" (the growth the estimates imply on the same quarter a year before)."""
     out = {}
     for p in sorted(TICK.glob("*.json")):
         doc = read(p) or {}
-        hist = [h for h in (doc.get("history") or []) if h.get("epsActual") is not None and h.get("epsEstimate") is not None][-8:]
+        full = [h for h in (doc.get("history") or []) if h.get("date")]
+        hist = [h for h in full if h.get("epsActual") is not None and h.get("epsEstimate") is not None][-8:]
         nx = doc.get("next") or {}
         beats = [h for h in hist if h["epsActual"] > h["epsEstimate"] + 1e-9]
         sur = [num(h.get("surprisePct")) for h in hist if num(h.get("surprisePct")) is not None]
-        out[p.stem] = {"next": next_row(nx),
+        nrow = next_row(nx)
+        if nrow:
+            rev = num(nx.get("revenueEstimate"))
+            if rev is not None:
+                nrow["rev"] = rev
+            ya = _year_ago(full, nrow["date"])
+            if ya:
+                for k, mine, theirs in (("eg", nx.get("epsEstimate"), ya.get("epsActual")), ("rg", nx.get("revenueEstimate"), ya.get("revenueActual"))):
+                    g = _growth(mine, theirs)
+                    if g is not None:
+                        nrow[k] = g
+        reported = [h for h in full if h.get("epsActual") is not None or h.get("revenueActual") is not None]
+        out[p.stem] = {"next": nrow,
                        "beatRate": round(len(beats) / len(hist), 3) if hist else None,
                        "avgSurprise": round(sum(sur) / len(sur), 2) if sur else None, "n": len(hist),
                        "last": hist[-1]["date"] if hist else None}
+        if reported:
+            out[p.stem]["q"] = quarter_row(full, reported[-1])
     write(OUT / "calendar.json", {"asOf": now_iso(), "tickers": out})
     print(f"[season] calendar: {len(out)} tickers")
 

@@ -31,6 +31,7 @@ except Exception:                      # the module not committed yet: GitHub on
 import json
 import os
 import sys
+import time
 import urllib.request
 import urllib.error
 
@@ -147,20 +148,43 @@ def _num(v):
         return None
 
 
-def fetch_json(url):
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "valuatio-snapshot"})
-        with urllib.request.urlopen(req, timeout=30) as r:
-            return json.loads(r.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        if e.code == 404:
-            print(f"  (skip, 404) {url}")
-            return None
-        print(f"  ! HTTP {e.code} for {url}")
-        return None
-    except Exception as e:
-        print(f"  ! fetch failed {url}: {e}")
-        return None
+UNREAD = {}        # z327: url -> why, for the reads that stayed unread (filled by fetch_json)
+GONE = (401, 403, 404, 410, 451)                      # not there: asked once
+REQUIRED_BOOKS = ("TRAPP2", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4")   # z327: the equity books; TRAPP2-1 (non-equities) is optional
+GRADE_KEYS = ("grade", "grade_score", "coverage", "coverage_total", "ranks")
+SIGNAL_KEYS = ("signal_tier", "signal_confidence", "signal_note")
+
+
+def fetch_json(url, waits=(5, 15, 40)):
+    """GET a JSON file -> the data, or None.
+    z327 (SR-164, Opus): a read that failed used to be printed and passed over, so a run that lost a book or the grades
+    still upserted - blanks over good rows until the next hourly run. GitHub's file server answers 503 for a while now
+    and then (12-26: two of the five books in one run), so a failed read is asked again after 5, 15 and 40 s, as
+    earnings_common.read_book does (z321). A file that isn't there (404 and the like) is not asked twice. Whatever stays
+    unread is kept in UNREAD with the reason; main() decides what that means for the run."""
+    why = ""
+    for wait in (*waits, None):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "valuatio-snapshot"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                data = json.loads(r.read().decode("utf-8"))
+            UNREAD.pop(url, None)
+            return data
+        except urllib.error.HTTPError as e:
+            why = f"HTTP {e.code}"
+            if e.code in GONE:
+                print(f"  (skip, {e.code}) {url}")
+                UNREAD[url] = why
+                return None
+        except Exception as e:                        # timeouts, resets, a cut-off body
+            why = f"{type(e).__name__}: {str(e)[:120]}"
+        if wait is None:
+            break
+        print(f"  ! {why} for {url} - asked again in {wait}s")
+        time.sleep(wait)
+    print(f"  ! {why} for {url} - unread after {len(waits) + 1} tries")
+    UNREAD[url] = why
+    return None
 
 
 def load_master_rows():
@@ -315,6 +339,21 @@ def upsert(rows):
     return done
 
 
+def lost_inputs():
+    """z327: what this run couldn't read -> (equity books, grades lost?, signals lost?). A missing signals file (404) is
+    no signals - their columns are cleared as before; a signals file that is there but unread is not."""
+    books = [repo for url, repo in MASTER_SOURCES if repo in REQUIRED_BOOKS and url in UNREAD]
+    grades = GRADES_URL in UNREAD
+    sig = UNREAD.get(SIGNALS_URL)
+    return books, grades, bool(sig) and sig != "HTTP 404"
+
+
+def keep_columns(rows, drop):
+    """z327: leave the columns of an input this run couldn't read out of every row - the upsert merges, so Supabase keeps
+    the last good values. Same keys on every row (one batch = one column list)."""
+    return [{k: v for k, v in r.items() if k not in drop} for r in rows] if drop else rows
+
+
 def main():
     print("Loading master rows…")
     master = load_master_rows()
@@ -322,19 +361,33 @@ def main():
     grades = load_grades()
     print("Loading signals…")
     signals = load_signals()
+    books, grades_lost, signals_lost = lost_inputs()
+    if books:
+        # z327 (SR-164): an equity book lost = its tickers' rows missing, and a ticker it shares with a later book taken from
+        # the thinner copy. Nothing is written; the table keeps the last full sync, and the run fails so the next one is not
+        # stood down by the late-start gate.
+        print(f"! {', '.join(books)} unread after the retries ({'; '.join(UNREAD[u] for u, r in MASTER_SOURCES if r in books)}) - "
+              f"nothing synced this run; ticker_snapshot keeps the last full sync")
+        return 1
     print(f"Building snapshot for {len(master)} tickers…")
     rows = build_rows(master, grades, signals)
     graded = sum(1 for r in rows if r["grade"])
     priced = sum(1 for r in rows if r["price"] is not None)
     print(f"  {priced} priced, {graded} graded")
+    drop = (GRADE_KEYS if grades_lost else ()) + (SIGNAL_KEYS if signals_lost else ())
+    if drop:
+        print(f"  ! {'the grades' if grades_lost else ''}{' and ' if grades_lost and signals_lost else ''}{'the signals' if signals_lost else ''} "
+              f"unread - those columns are left as they are in Supabase this run")
+    rows = keep_columns(rows, drop)
     print("Upserting to Supabase…")
     n = upsert(rows)
     print(f"Done. {n} rows synced.")
+    return 0
 
 
 if __name__ == "__main__":
     try:
-        main()
+        sys.exit(main())
     except Exception as e:
         print(f"FATAL: {e}")
         sys.exit(1)

@@ -22,7 +22,10 @@ SSGA = "https://www.ssga.com/us/en/intermediary/library-content/products/fund-da
 WIKI = {"SPY": "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies",
         "QQQ": "https://en.wikipedia.org/wiki/Nasdaq-100",
         "DIA": "https://en.wikipedia.org/wiki/Dow_Jones_Industrial_Average"}
-NAMES = {"SPY": "S&P 500", "QQQ": "Nasdaq-100", "DIA": "Dow Jones 30"}
+NAMES = {"SPY": "S&P 500", "QQQ": "Nasdaq-100", "DIA": "Dow Jones 30",
+         "MDY": "S&P MidCap 400", "SLY": "S&P SmallCap 600"}      # z340 (Collin 12-29: 'more indexes'): State Street files too
+# the fewest members a list may have before it is believed (a short read keeps the previous list)
+MIN_MEMBERS = {"SPY": 90, "QQQ": 90, "DIA": 25, "MDY": 350, "SLY": 500}
 
 
 def log(*a):
@@ -73,19 +76,22 @@ def from_wiki(etf):
 def main():
     old = read(OUT / "universe.json", {}) or {}
     idx = dict(old.get("indices") or {})
-    for etf in ("SPY", "DIA", "QQQ"):
+    for etf in ("SPY", "DIA", "QQQ", "MDY", "SLY"):
         members, source = [], None
-        if etf in ("SPY", "DIA"):
+        if etf in ("SPY", "DIA", "MDY", "SLY"):
             try:
                 members, source = from_ssga(etf), "State Street daily holdings"
             except Exception as e:
                 log(f"{etf}: State Street failed ({e}) - trying Wikipedia")
-        if len(members) < (25 if etf == "DIA" else 90):
+        if len(members) < MIN_MEMBERS[etf] and etf in WIKI:
             try:
                 members, source = from_wiki(etf), "Wikipedia components list"
             except Exception as e:
                 log(f"{etf}: Wikipedia failed ({e})")
         # fill a missing sector from the S&P list (Dow / Nasdaq names are mostly S&P members)
+        if members and len(members) < MIN_MEMBERS[etf]:
+            log(f"{etf}: only {len(members)} members read (fewer than {MIN_MEMBERS[etf]}) - not believed")
+            members = []
         if members:
             idx[etf] = {"name": NAMES[etf], "source": source, "updatedAt": now_iso(), "members": members}
             log(f"{etf}: {len(members)} members from {source}")
@@ -106,7 +112,7 @@ def main():
         except Exception as e:
             log(f"SPY: sector fill failed ({e})")
     sp = {m["ticker"]: m.get("sector") for m in spm}
-    for etf in ("DIA", "QQQ"):
+    for etf in ("DIA", "QQQ", "MDY", "SLY"):
         for m in (idx.get(etf) or {}).get("members") or []:
             if not m.get("sector"):
                 m["sector"] = sp.get(m["ticker"])

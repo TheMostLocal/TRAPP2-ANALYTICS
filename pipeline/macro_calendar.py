@@ -39,6 +39,8 @@ ET = ZoneInfo("America/New_York")
 FED = "https://www.federalreserve.gov/monetarypolicy/"
 FOMC_URL = FED + "fomccalendars.htm"
 BEA_URL = "https://apps.bea.gov/API/signup/release_dates.json"
+# z332 (Opus): the target range after each decision - FRED's copy of the Fed's upper and lower limits (daily, no key)
+FRED_RANGE = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd=2024-01-01"
 BEA_KINDS = {"gdp": "Gross Domestic Product", "pce": "Personal Income and Outlays"}
 UA = {"User-Agent": "Mozilla/5.0 (valuatio macro calendar)", "Accept": "text/html,application/json,*/*"}
 MONTHS = {m: i + 1 for i, m in enumerate(("January", "February", "March", "April", "May", "June", "July", "August",
@@ -243,6 +245,48 @@ def newer(a, b):
     return a if (a or {}).get("meeting", "") >= (b or {}).get("meeting", "") else b
 
 
+def parse_fred_csv(text):
+    """FRED's graph CSV (a date column, then the series) -> {date: value}; '.' (no value) is skipped."""
+    out = {}
+    for line in str(text or "").splitlines()[1:]:
+        parts = line.strip().split(",")
+        if len(parts) < 2 or not re.match(r"\d{4}-\d{2}-\d{2}$", parts[0]):
+            continue
+        try:
+            out[parts[0]] = float(parts[1])
+        except ValueError:
+            continue
+    return out
+
+
+def decision_outcomes(meetings, upper, lower, today):
+    """z332 (Opus; Collin 12-29 0841 ET 'with something like the Fed rate decision can you please show what the outcome
+    was?'): each past decision's result - the target range in force after the decision (it takes effect the next day)
+    against the one on the decision's day: {"move": "cut" | "hold" | "hike", "bp", "lower", "upper"}. A meeting with no
+    decision, one still to come, or one the series don't reach yet gets none."""
+    days = sorted(set(upper) & set(lower))
+    def on_or_before(d):
+        best = None
+        for x in days:
+            if x <= d:
+                best = x
+            else:
+                break
+        return best
+    for m in meetings:
+        m.pop("outcome", None)
+        d = m.get("date")
+        if not d or m.get("decision") is False or d >= today.isoformat():
+            continue
+        before = on_or_before(d)
+        after = next((x for x in days if x > d), None)
+        if not before or not after or (date.fromisoformat(after) - date.fromisoformat(d)).days > 7:
+            continue
+        bp = int(round((upper[after] - upper[before]) * 100))
+        m["outcome"] = {"move": "cut" if bp < 0 else "hike" if bp > 0 else "hold", "bp": bp, "lower": lower[after], "upper": upper[after]}
+    return meetings
+
+
 def build(get=fetch, config=None, prev=None, now=None):
     now = now or now_utc()
     today, stamp = now.astimezone(ET).date(), now.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -294,6 +338,22 @@ def build(get=fetch, config=None, prev=None, now=None):
             doc["fed"]["meetings"] = pm
         _source(src["fomc"], stamp, False, e)
         _source(src["sep"], stamp, False, "not looked for: the calendar page could not be read")
+    # z332: what each past decision did to the target range (FRED); a failed read keeps the last run's outcomes
+    try:
+        up = parse_fred_csv(get(FRED_RANGE.format(sid="DFEDTARU")))
+        lo = parse_fred_csv(get(FRED_RANGE.format(sid="DFEDTARL")))
+        if len(up) < 30 or len(lo) < 30:
+            raise ValueError("the target range series came back short")
+        decision_outcomes(doc["fed"]["meetings"], up, lo, today)
+        src.setdefault("fedRange", {"name": "FRED - the Fed's target range (DFEDTARU / DFEDTARL)", "url": "https://fred.stlouisfed.org/series/DFEDTARU"})
+        _source(src["fedRange"], stamp, True, last=max(up))
+    except Exception as e:                              # noqa: BLE001
+        had = {m["date"]: m.get("outcome") for m in (pf.get("meetings") or []) if m.get("outcome")}
+        for m in doc["fed"]["meetings"]:
+            if m["date"] in had and "outcome" not in m:
+                m["outcome"] = had[m["date"]]
+        src.setdefault("fedRange", {"name": "FRED - the Fed's target range (DFEDTARU / DFEDTARL)", "url": "https://fred.stlouisfed.org/series/DFEDTARU"})
+        _source(src["fedRange"], stamp, False, e)
     # the BEA: moved releases
     try:
         rel, moved, short = apply_bea(doc["releases"], json.loads(get(BEA_URL)), today)

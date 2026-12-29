@@ -524,7 +524,10 @@ def breadth(docs, uni):
         if m.get("yoyPct") is None or (today - d(m["latest"]["date"])).days > 460:
             continue
         ya = near(doc["points"][:-1], d(m["latest"]["date"]) - timedelta(days=365), 75)
-        now_rows.append((t, m["yoyPct"], ya["employees"], m["latest"]["employees"], (uni.get(t) or {}).get("sector") or "Other"))
+        # z331 (Opus; Collin 12-29 0841 ET 'the chart for biggest cuts and hires is not specifying the timeline'): each row
+        # keeps its own two dates - the latest count and the one about a year before it is compared with
+        now_rows.append((t, m["yoyPct"], ya["employees"], m["latest"]["employees"], (uni.get(t) or {}).get("sector") or "Other",
+                         str(m["latest"]["date"])[:10], str(ya["date"])[:10]))
     outliers = [r for r in now_rows if abs(r[1]) > 60]
     now_rows = [r for r in now_rows if abs(r[1]) <= 60]          # z155: |YoY| > 60 % = a merger or a source mismatch, not hiring
     sectors = {}
@@ -543,9 +546,9 @@ def breadth(docs, uni):
             years.append(dict(s, year=y))
     big = [r for r in now_rows if r[3] >= 1000]
     return {"asOf": now_iso(), "now": summarize(now_rows), "sectors": sectors, "byYear": years,
-            "excluded": [{"ticker": r[0], "yoyPct": round(r[1], 1), "employees": r[3]} for r in sorted(outliers, key=lambda r: -abs(r[1]))],
-            "cutting": [{"ticker": r[0], "yoyPct": round(r[1], 1), "employees": r[3]} for r in sorted(big, key=lambda r: r[1])[:15]],
-            "growing": [{"ticker": r[0], "yoyPct": round(r[1], 1), "employees": r[3]} for r in sorted(big, key=lambda r: -r[1])[:15]],
+            "excluded": [{"ticker": r[0], "yoyPct": round(r[1], 1), "employees": r[3], "before": r[2], "asOf": r[5], "from": r[6]} for r in sorted(outliers, key=lambda r: -abs(r[1]))],
+            "cutting": [{"ticker": r[0], "yoyPct": round(r[1], 1), "employees": r[3], "before": r[2], "asOf": r[5], "from": r[6]} for r in sorted(big, key=lambda r: r[1])[:15]],
+            "growing": [{"ticker": r[0], "yoyPct": round(r[1], 1), "employees": r[3], "before": r[2], "asOf": r[5], "from": r[6]} for r in sorted(big, key=lambda r: -r[1])[:15]],
             "note": "cutting ≤ −2 % YoY, growing ≥ +2 %; latest headcount within 15 months vs the point nearest a year earlier (±75 days); moves beyond ±60 % (mergers, source mismatches) left out"}
 
 

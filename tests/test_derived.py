@@ -160,6 +160,10 @@ def test_volume_stats():
     assert s["dv20"] == int(dv.rnd(sum(c * x for c, x in zip(MK[-20:], v[-20:])) / 20, 4))
     s0 = dv.stats(DS, MK, [0] * n, BMAP, TODAY, DS[-1], {})          # an index level, a rate: no volume
     assert "a20" not in s0 and "a63" not in s0 and "rv" not in s0 and "dv20" not in s0
+    # z325 (SR-144): a crypto pair's volume is already dollars - its dollar volume is the volume's own average
+    sq = dv.stats(DS, MK, v, BMAP, TODAY, DS[-1], {}, qvol=True)
+    assert sq["dv20"] == int(dv.rnd(sum(v[-20:]) / 20, 4)) and sq["a20"] == s["a20"]
+    assert dv.quote_volume("BTC-USD") and dv.quote_volume("eth-usdt") and not dv.quote_volume("AAPL") and not dv.quote_volume("EURUSD=X")
     assert dv.avg_volume([None] * 10 + [100] * 10, 20) is None      # half the window missing
     assert dv.avg_volume([0] * 5 + [100] * 15, 20) == 75            # a 0 is a session without trades
 

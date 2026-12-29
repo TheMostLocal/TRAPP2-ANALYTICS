@@ -637,14 +637,25 @@ def scorecard(log_rows, outcome_rows, now_iso):
 
 
 # ---------------------------------------------------------------------------------------------------------- I/O ---
-def fetch_json(url, timeout=60):
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "valuatio-transitions"})
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return json.loads(r.read().decode("utf-8"))
-    except Exception as e:                              # noqa: BLE001
-        print(f"  {url.rsplit('/', 1)[-1]}: not read ({type(e).__name__})")
-        return None
+def fetch_json(url, timeout=60, waits=(5, 15, 40)):
+    """z327 (Opus; ⏰ 130 (cc)): GitHub's file server answers 503 for a while now and then. A lost SPY read dropped all
+    eleven sector families from transitions.json - and once the day's regime snapshot is in, the later runs of the day
+    stand down, so What Next went without them until the next morning. Asked again after 5, 15 and 40 s, as
+    earnings_common.read_book does (z321); a file that isn't there (404 and the like) is not asked twice."""
+    import time
+    import urllib.error
+    for wait in (*waits, None):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "valuatio-transitions"})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except Exception as e:                          # noqa: BLE001
+            gone = isinstance(e, urllib.error.HTTPError) and e.code in (401, 403, 404, 410, 451)
+            if gone or wait is None:
+                print(f"  {url.rsplit('/', 1)[-1]}: not read ({type(e).__name__}{' ' + str(e.code) if isinstance(e, urllib.error.HTTPError) else ''})"
+                      + ("" if gone else f" after {len(waits) + 1} tries"))
+                return None
+            time.sleep(wait)
 
 
 def write_if_changed(path, doc, volatile=("generatedAt",)):

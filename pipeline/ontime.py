@@ -79,6 +79,10 @@ TABLE = {
         S("supabase-sync.yml", ["*:20"], tz="UTC", days="daily", late=30),
         S("ticker-snapshot-sync.yml", ["*:30"], tz="UTC", days="daily", late=30),
         S("warning.yml", ["09:20", "18:40"], days="weekdays", late=240),     # z196: early warning (light - a late start just runs again)
+        # z336: the news store (Supabase news_articles), the whole book - every 2 h on weekdays, once on weekends. A late
+        # start just runs again (upserts, nothing committed); late 100: a slot never overlaps the next.
+        S("news.yml", ["07:15", "09:15", "11:15", "13:15", "15:15", "17:15", "19:15"], days="weekdays", late=100),
+        S("news.yml", ["11:15"], days="sat,sun", late=240),
         # z201: today's trends - every 30 min in the session (0945 the first read after the open ... 1615 / 1645 the
         # official close), 1845 once more for late member closes. Light: a late cron start just runs again (no commit
         # when nothing changed). late 25: a slot never overlaps the next.

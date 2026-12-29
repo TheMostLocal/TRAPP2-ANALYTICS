@@ -1,0 +1,49 @@
+# ============================================================
+#  >>> DESTINATION: TheMostLocal/TRAPP2-ANALYTICS
+#  >>> FILE PATH:   .github/workflows/news.yml
+#
+#  z336 (Opus, 12-29) - THE NEWS STORE, the whole book. Every ticker in every book (TRAPP2-4 whole, not its 400 largest)
+#  through pipeline/fetch_news.py --all: each article read once (author, the tickers it is about, topics - products,
+#  scandals, awards ... -, analyst targets word for word with who said them, the time checked) and upserted into
+#  Supabase news_articles, which the app and the bot read. Nothing is committed (the repo doesn't grow);
+#  data/news/latest.json stays with analytics.yml as the fallback.
+#  Slots (ET, kept by pipeline/ontime.py's on-time clock): 07:15 … 19:15 every 2 h on weekdays, 11:15 on weekends.
+#  Needs SUPABASE_URL + SUPABASE_SERVICE_ROLE (already set here) and the table: supabase/news_articles.sql (until it is
+#  applied each run warns and stops green). Public repo: no billed minutes.
+# ============================================================
+name: news
+
+on:
+  schedule:
+    - cron: '15 12-23/2 * * 1-5'   # 0715 … 1715 EST (an hour later in summer); the on-time clock keeps the ET slots
+    - cron: '15 0 * * 2-6'         # 1915 EST
+    - cron: '15 16 * * 0,6'        # weekends 1115 EST
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: news
+  cancel-in-progress: false
+
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - name: Install
+        run: pip install -r requirements.txt
+      - name: The whole book's news into Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          PRIVATE_READ_TOKEN: ${{ secrets.PRIVATE_READ_TOKEN }}   # XTRAPP's human article fixes (key-only)
+          NEWS_WORKERS: '4'
+        run: python pipeline/fetch_news.py --all --supabase --no-latest

@@ -36,11 +36,14 @@ try:                                   # z211: TRAPP2-1 (disabled on GitHub sinc
     _t21.install()
 except Exception:                      # the module not committed yet: GitHub only, as before
     _t21 = None
+import argparse
+import concurrent.futures
 import json
 import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -53,6 +56,7 @@ import yfinance as yf
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import private_read  # noqa: E402  - z239: XTRAPP is key-only (PRIVATE_READ_TOKEN)
+import news_enrich  # noqa: E402  - z336: author, tickers it is about, topics, analyst targets word for word, product, award, time check
 
 # Repo owner — resolved at runtime so the pipeline follows the repos to any
 # GitHub account. Actions sets GITHUB_REPOSITORY_OWNER automatically;
@@ -120,9 +124,9 @@ def _name_tokens(name):
     return out[:3]  # first few distinctive words are enough
 
 
-def load_universe():
+def load_universe(whole=False):
     """Return (ordered_tickers, {ticker: [name_tokens]}); market caps are kept in
-    MCAPS so the RSS fallback can pick the largest names."""
+    MCAPS so the RSS fallback can pick the largest names. z336: whole=True (news.yml) takes every TRAPP2-4 name."""
     tickers, seen, names = [], set(), {}
     for url in REPOS:
         try:
@@ -134,7 +138,7 @@ def load_universe():
         except Exception as e:
             print(f"  ✗ {url.split('/')[4]}: {e}", file=sys.stderr)
             continue
-        if "/TRAPP2-4/" in url:
+        if "/TRAPP2-4/" in url and not whole:
             def _mc(r):
                 try:
                     return float(r.get("marketcap") or 0)
@@ -353,64 +357,138 @@ def apply_xtrapp_fixes(items):
     return out, stats
 
 
-def main():
-    tickers, names = load_universe()
-    print(f"Pulling news for {len(tickers)} tickers …")
+SB_TABLE = "news_articles"
+KEEP_DAYS = int(os.environ.get("NEWS_KEEP_DAYS") or 180)
+
+
+def _sb_creds():
+    url = re.sub(r"/rest/v1/?$", "", (os.environ.get("SUPABASE_URL") or "").strip().rstrip("/"))
+    key = next((os.environ.get(n, "").strip() for n in ("SUPABASE_SERVICE_ROLE", "SUPABASE_SERVICE_KEY", "SUPABASE_SERVICE_ROLE_KEY")
+                if os.environ.get(n, "").strip()), "")
+    return url, key
+
+
+def _sb(method, path, body=None, prefer=None):
+    url, key = _sb_creds()
+    h = {"apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+    if prefer:
+        h["Prefer"] = prefer
+    req = urllib.request.Request(url + path, method=method, headers=h, data=None if body is None else json.dumps(body).encode("utf-8"))
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return r.read()
+
+
+def push_supabase(items, keep_days=KEEP_DAYS):
+    """z336: every article into news_articles (one row per story; first_seen_at stays the first time), then rows
+    published more than keep_days ago are removed. Without the secrets or the table it says so and returns."""
+    url, key = _sb_creds()
+    if not url or not key:
+        print("  supabase: SUPABASE_URL / SUPABASE_SERVICE_ROLE not set - not pushed")
+        return 0
+    rows, seen = [], set()
+    for a in items:
+        r = news_enrich.row_for_supabase(a)
+        if r["id"] not in seen:
+            seen.add(r["id"])
+            rows.append(r)
+    done = 0
+    try:
+        for i in range(0, len(rows), 500):
+            _sb("POST", f"/rest/v1/{SB_TABLE}?on_conflict=id", rows[i:i + 500], prefer="resolution=merge-duplicates,return=minimal")
+            done += len(rows[i:i + 500])
+        cutoff = (datetime.now(timezone.utc) - __import__("datetime").timedelta(days=keep_days)).isoformat(timespec="seconds").replace("+00:00", "Z")
+        _sb("DELETE", f"/rest/v1/{SB_TABLE}?published_at=lt.{cutoff}", prefer="return=minimal")
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", "replace")[:240]
+        if e.code == 404 or "PGRST205" in body or "does not exist" in body:
+            print(f"::warning::news: the {SB_TABLE} table isn't in Supabase yet - apply supabase/news_articles.sql ({done} pushed)")
+            return done
+        print(f"::warning::news: Supabase answered {e.code} after {done} rows: {body}")
+        return done
+    print(f"  supabase: {done} articles upserted into {SB_TABLE} · rows published before {cutoff[:10]} removed ({keep_days}-day window)")
+    return done
+
+
+def _fetch_raw(t):
+    try:
+        raw = yf.Ticker(t).news or []
+        err = None
+    except Exception as e:                                  # noqa: BLE001
+        raw, err = [], f"{t}: {type(e).__name__}: {str(e)[:160]}"
+    time.sleep(SLEEP)
+    return t, raw, err
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="the news corpus (z336: whole book, enriched, Supabase)")
+    ap.add_argument("--all", action="store_true", help="every ticker in every book (no TRAPP2-4 cap, no global cap)")
+    ap.add_argument("--supabase", action="store_true", help="upsert into Supabase news_articles and prune old rows")
+    ap.add_argument("--no-latest", action="store_true", help="don't write data/news/latest.json")
+    ap.add_argument("--workers", type=int, default=int(os.environ.get("NEWS_WORKERS") or 1))
+    ap.add_argument("--keep-days", type=int, default=KEEP_DAYS)
+    args = ap.parse_args(argv)
+    tickers, names = load_universe(whole=args.all)
+    universe = set(tickers)
+    run_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    print(f"Pulling news for {len(tickers)} tickers ({max(1, args.workers)} at a time) …")
 
     items, have_urls = [], set()
     confident_n = 0
     errors, first_err, empty = 0, None, 0
-    for i, t in enumerate(tickers, 1):
-        try:
-            raw = yf.Ticker(t).news or []
-        except Exception as e:
-            raw = []
-            errors += 1
-            first_err = first_err or f"{t}: {type(e).__name__}: {str(e)[:160]}"
-        if not raw:
-            empty += 1
-        for n in raw[:PER_TICKER]:
-            c = n.get("content") or n
-            url = (c.get("canonicalUrl") or {}).get("url") or c.get("link") or n.get("link")
-            title = c.get("title") or n.get("title")
-            if not url or not title or url in have_urls:
-                continue
-            have_urls.add(url)
-            summary = (c.get("summary") or c.get("description") or "")[:400]
-            related = _related_tickers(c, n)
-            confident = _is_about(t, names.get(t), f"{title} {summary}", related)
-            if confident:
-                confident_n += 1
-            ts = c.get("pubDate") or n.get("providerPublishTime")
-            if isinstance(ts, (int, float)):
-                ts = datetime.fromtimestamp(ts, tz=timezone.utc).isoformat(timespec="seconds")
-            items.append({
-                "via": "yfinance",
-                "url": url, "headline": title, "summary": summary,
-                # Confident → keep the ticker. Not confident → BLANK so the
-                # frontend sends it to review instead of mis-attributing it.
-                "ticker": t if confident else "",
-                "source": ((c.get("provider") or {}).get("displayName")
-                           or n.get("publisher") or "Yahoo"),
-                "datetime": ts,
-                "_fetchedByTicker": True,
-                "_tickerConfident": confident,
-                # Keep the fetch-origin so the frontend can SUGGEST it in review
-                # without treating it as confirmed.
-                "_suggestedTicker": t,
-            })
-        if i % 50 == 0:
-            print(f"  … {i}/{len(tickers)} · {len(items)} articles ({confident_n} confident)")
-        time.sleep(SLEEP)
-        if len(items) >= GLOBAL_CAP:
-            print("  global cap reached")
-            break
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.workers))
+    try:
+        for i, (t, raw, err) in enumerate(pool.map(_fetch_raw, tickers), 1):
+            if err:
+                errors += 1
+                first_err = first_err or err
+            if not raw:
+                empty += 1
+            for n in raw[:PER_TICKER]:
+                c = n.get("content") or n
+                url = (c.get("canonicalUrl") or {}).get("url") or c.get("link") or n.get("link")
+                title = c.get("title") or n.get("title")
+                if not url or not title or url in have_urls:
+                    continue
+                have_urls.add(url)
+                summary = (c.get("summary") or c.get("description") or "")[:400]
+                related = _related_tickers(c, n)
+                confident = _is_about(t, names.get(t), f"{title} {summary}", related)
+                ts = c.get("pubDate") or n.get("providerPublishTime")
+                if isinstance(ts, (int, float)):
+                    ts = datetime.fromtimestamp(ts, tz=timezone.utc).isoformat(timespec="seconds")
+                item = {
+                    "via": "yfinance",
+                    "url": url, "headline": title, "summary": summary,
+                    # Confident → keep the ticker. Not confident → BLANK so the
+                    # frontend sends it to review instead of mis-attributing it.
+                    "ticker": t if confident else "",
+                    "source": ((c.get("provider") or {}).get("displayName")
+                               or n.get("publisher") or "Yahoo"),
+                    "datetime": ts,
+                    "_fetchedByTicker": True,
+                    "_tickerConfident": confident,
+                    # Keep the fetch-origin so the frontend can SUGGEST it in review
+                    # without treating it as confirmed.
+                    "_suggestedTicker": t,
+                }
+                item = news_enrich.enrich(item, related=related & universe, universe=universe, names=names,
+                                          symbol_hit=_symbol_hit, name_hit=_name_hit, fetched_at=run_at)
+                confident_n += 1 if item.get("_tickerConfident") else 0
+                items.append(item)
+            if i % 100 == 0:
+                print(f"  … {i}/{len(tickers)} · {len(items)} articles ({confident_n} confident)")
+            if not args.all and len(items) >= GLOBAL_CAP:
+                print("  global cap reached")
+                break
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
 
     print(f"  fetch stats: {len(tickers)} tickers · {errors} raised · {empty} returned no news")
     if RSS_FALLBACK and len(items) < RSS_MIN_ITEMS:
         print(f"  yfinance gave {len(items)} items (< {RSS_MIN_ITEMS}) - falling back to keyless RSS"
               + (f"; first yfinance error: {first_err}" if first_err else ""))
         extra, rs = rss_fallback(tickers, names, have_urls)
+        extra = [news_enrich.enrich(a, universe=universe, names=names, symbol_hit=_symbol_hit, name_hit=_name_hit, fetched_at=run_at) for a in extra]
         items += extra
         confident_n += sum(1 for a in extra if a.get("_tickerConfident"))
         print(f"  rss fallback: {len(extra)} items from {rs['topicFeeds']} topic + {rs['tickerFeeds']} ticker feeds"
@@ -427,17 +505,27 @@ def main():
     print(f"  XTRAPP article fixes: {xs['loaded']} on file · {xs['retagged']} retagged · {xs['untagged']} general news"
           f" · {xs['dropped']} dropped as bad · {xs['edited']} text edits" + (f" · read failed: {xs['error']}" if xs['error'] else ""))
     items.sort(key=lambda a: a.get("datetime") or "", reverse=True)
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps({
-        "generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "count": len(items), "items": items,
-    }, separators=(",", ":")))
+    nt = sum(len(a.get("targets") or []) for a in items)
+    tops = {}
+    for a in items:
+        for k in a.get("topics") or []:
+            tops[k] = tops.get(k, 0) + 1
+    print(f"  read from the text: {nt} analyst targets · {sum(1 for a in items if a.get('author'))} bylines · "
+          f"{sum(1 for a in items if a.get('awardOf'))} awards paired · times {sum(1 for a in items if a.get('timeCheck') != 'ok')} not ok · topics {tops}")
+    if args.supabase:
+        push_supabase(items, args.keep_days)
+    if not args.no_latest:
+        OUT.parent.mkdir(parents=True, exist_ok=True)
+        OUT.write_text(json.dumps({
+            "generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "count": len(items), "items": items,
+        }, separators=(",", ":")))
     blank = len(items) - confident_n
     via = {}
     for a in items:
         via[a.get("via", "?")] = via.get(a.get("via", "?"), 0) + 1
-    print(f"✓ news/latest.json: {len(items)} articles · {confident_n} confidently tagged · {blank} → review (blank ticker)"
-          f" · by source {via}")
+    print(f"✓ news: {len(items)} articles · {confident_n} confidently tagged · {blank} → review (blank ticker)"
+          f" · by source {via}" + ("" if args.no_latest else " · news/latest.json written"))
     return 0
 
 

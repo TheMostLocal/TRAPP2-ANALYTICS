@@ -1,11 +1,11 @@
 {
  "schema": "valuatio-symbols/v1",
  "build": "z268",
- "asOf": "2026-12-28T23:31:32+00:00",
- "date": "2026-12-28",
+ "asOf": "2026-12-29T12:28:11+00:00",
+ "date": "2026-12-29",
  "rule": "A listed line is flagged when no book prices it, or when its symbol now belongs to another company than the one it named. Why comes from config/symbol_events.json (dated and sourced; 'not checked' when general knowledge), the SEC's ticker map compared run to run (a change confirmed on two runs), or a rule (index names, coins without -USD, TradingView's continuous futures, expired options, a share class without its separator). The suggestion is the line to write - Collin's tickers.txt files are never edited here.",
  "counts": {
-  "flagged": 120,
+  "flagged": 121,
   "byStatus": {
    "form": 20,
    "acquired": 38,
@@ -14,12 +14,12 @@
    "expired": 4,
    "renamed": 16,
    "delisted": 5,
-   "elsewhere": 1,
-   "reassigned": 2
+   "reassigned": 3,
+   "elsewhere": 1
   },
-  "symbols": 77,
-  "events": 65,
-  "detected": 0,
+  "symbols": 80,
+  "events": 68,
+  "detected": 3,
   "priced": 2484
  },
  "secMap": {
@@ -106,6 +106,26 @@
    "now": "American Axle & Manufacturing Holdings, Inc. (now Dauch Corporation) trades as DCH since 2026-02-05 (NYSE)",
    "nowType": "renamed",
    "gone": true
+  },
+  "BEP": {
+   "events": [
+    {
+     "type": "reassigned",
+     "cik": 2154631,
+     "name": "Brookfield Renewable Partners Inc.",
+     "was": "Brookfield Renewable Partners L.P.",
+     "wasCik": 1533232,
+     "symbol": "BEP",
+     "date": "2026-12-28",
+     "detected": "2026-12-29",
+     "source": "the SEC's ticker map (company_tickers_exchange.json), the same change on two runs",
+     "checked": null,
+     "text": "BEP is Brookfield Renewable Partners Inc. since 2026-12-28 (it was Brookfield Renewable Partners L.P.)"
+    }
+   ],
+   "now": "BEP is Brookfield Renewable Partners Inc. since 2026-12-28 (it was Brookfield Renewable Partners L.P.)",
+   "nowType": "reassigned",
+   "sameCompanySince": "2026-12-28"
   },
   "BK": {
    "events": [
@@ -499,6 +519,24 @@
    "nowType": "acquired",
    "gone": true
   },
+  "JACS": {
+   "events": [
+    {
+     "type": "dropped",
+     "name": "Jackson Acquisition Co II",
+     "cik": 2039058,
+     "symbol": "JACS",
+     "date": "2026-12-28",
+     "detected": "2026-12-29",
+     "source": "the SEC's ticker map (company_tickers_exchange.json), the same change on two runs",
+     "checked": null,
+     "text": "Jackson Acquisition Co II (SEC company 2039058) left the SEC's ticker list on or before 2026-12-28"
+    }
+   ],
+   "now": "Jackson Acquisition Co II (SEC company 2039058) left the SEC's ticker list on or before 2026-12-28",
+   "nowType": "dropped",
+   "gone": true
+  },
   "JNPR": {
    "events": [
     {
@@ -786,6 +824,24 @@
    ],
    "now": "Sunnova Energy International Inc.: NYSE suspended it on 2025-06; Chapter 11 in June 2025 (the month only) (general knowledge - not checked on the web)",
    "nowType": "delisted",
+   "gone": true
+  },
+  "OGN": {
+   "events": [
+    {
+     "type": "dropped",
+     "name": "Organon & Co.",
+     "cik": 1821825,
+     "symbol": "OGN",
+     "date": "2026-12-28",
+     "detected": "2026-12-29",
+     "source": "the SEC's ticker map (company_tickers_exchange.json), the same change on two runs",
+     "checked": null,
+     "text": "Organon & Co. (SEC company 1821825) left the SEC's ticker list on or before 2026-12-28"
+    }
+   ],
+   "now": "Organon & Co. (SEC company 1821825) left the SEC's ticker list on or before 2026-12-28",
+   "nowType": "dropped",
    "gone": true
   },
   "OLPX": {
@@ -1855,7 +1911,7 @@
   },
   "TRAPP2-2": {
    "listed": 241,
-   "flagged": 36,
+   "flagged": 37,
    "byStatus": {
     "form": 3,
     "acquired": 17,
@@ -1863,6 +1919,7 @@
     "renamed": 6,
     "unknown": 6,
     "delisted": 2,
+    "reassigned": 1,
     "elsewhere": 1
    },
    "lines": [
@@ -2045,6 +2102,17 @@
      "suggest": "remove the line",
      "source": "https://www.sec.gov/Archives/edgar/data/0001796898/000135445726000941/maxndelistreason.txt",
      "checked": "2026-12-23"
+    },
+    {
+     "line": 150,
+     "listed": "BEP",
+     "symbol": "BEP",
+     "status": "reassigned",
+     "why": "BEP is Brookfield Renewable Partners Inc. since 2026-12-28 (it was Brookfield Renewable Partners L.P.)",
+     "suggest": "keep BEP only if you mean Brookfield Renewable Partners Inc.",
+     "source": "the SEC's ticker map (company_tickers_exchange.json), the same change on two runs",
+     "checked": null,
+     "detected": "2026-12-29"
     },
     {
      "line": 153,

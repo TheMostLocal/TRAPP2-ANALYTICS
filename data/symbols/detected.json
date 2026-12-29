@@ -1,0 +1,39 @@
+{
+ "schema": "valuatio-symbols-detected/v1",
+ "asOf": "2026-12-29T12:28:11+00:00",
+ "note": "Append-only: SEC ticker-map changes confirmed on two runs (symbols.sec_diff).",
+ "events": [
+  {
+   "type": "reassigned",
+   "cik": 2154631,
+   "name": "Brookfield Renewable Partners Inc.",
+   "was": "Brookfield Renewable Partners L.P.",
+   "wasCik": 1533232,
+   "symbol": "BEP",
+   "date": "2026-12-28",
+   "detected": "2026-12-29",
+   "source": "the SEC's ticker map (company_tickers_exchange.json), the same change on two runs",
+   "checked": null
+  },
+  {
+   "type": "dropped",
+   "name": "Jackson Acquisition Co II",
+   "cik": 2039058,
+   "symbol": "JACS",
+   "date": "2026-12-28",
+   "detected": "2026-12-29",
+   "source": "the SEC's ticker map (company_tickers_exchange.json), the same change on two runs",
+   "checked": null
+  },
+  {
+   "type": "dropped",
+   "name": "Organon & Co.",
+   "cik": 1821825,
+   "symbol": "OGN",
+   "date": "2026-12-28",
+   "detected": "2026-12-29",
+   "source": "the SEC's ticker map (company_tickers_exchange.json), the same change on two runs",
+   "checked": null
+  }
+ ]
+}

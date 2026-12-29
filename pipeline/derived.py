@@ -88,7 +88,7 @@ KEYS = {
     "ath": "[highest close in our history, date]", "fa": "% from it",
     "m50": "50-session average close", "v50": "% vs it", "m200": "200-session average close", "v200": "% vs it",
     "a20": "20-session average volume", "a63": "63-session average volume (Yahoo's 3-month)",
-    "dv20": "20-session average close x volume (quote currency)", "rv": "last session's volume / prior 63-session average",
+    "dv20": "20-session average close x volume (quote currency); a crypto pair's volume is already money, so its own average", "rv": "last session's volume / prior 63-session average",
     "s20": "annualized volatility %, 20 observations", "s60": "60", "s252": "252",
     "ppy": "observations per year when not 252 (365 = a 7-day market)",
     "b5": "[beta vs ^GSPC, 60 completed monthly returns (Yahoo's method), n, R^2]",
@@ -301,10 +301,17 @@ def through_month(today):
     return (today.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
 
 
-def stats(ds, cs, vs, bmap, today, bench_last, m=None):
+def quote_volume(t):
+    """z325 (SR-144, Claude Duet): Yahoo gives a crypto pair's volume in the quote currency (BTC-USD's 'volume' is
+    ~$23.6B a day, not coins), so close x volume counted the price twice: BTC-USD's dv20 read $1,110T for ~$24B."""
+    return str(t or "").upper().endswith(("-USD", "-USDT", "-USDC"))
+
+
+def stats(ds, cs, vs, bmap, today, bench_last, m=None, qvol=False):
     """Everything for one ticker. ds/cs/vs from series(); bmap {date: benchmark close}; today = ET date of the run;
     bench_last = the benchmark's last session (the stale test); m = its master row as masters() reads it (Yahoo's
-    figures to check against; m["us"] = a US-listed USD equity / ETF, which a computed beta may fill)."""
+    figures to check against; m["us"] = a US-listed USD equity / ETF, which a computed beta may fill); qvol = the
+    volume is already money in the quote currency (quote_volume(t): a crypto pair), so dollar volume = volume."""
     m = m or {}
     n = len(ds)
     if n < 2:
@@ -349,7 +356,7 @@ def stats(ds, cs, vs, bmap, today, bench_last, m=None):
     a20, a63 = avg_volume(vs, 20), avg_volume(vs, 63)
     if a20 is not None:
         out["a20"] = int(round(a20))
-        dv = [c * v for c, v in zip(cs[-20:], vs[-20:]) if v is not None]
+        dv = [(v if qvol else c * v) for c, v in zip(cs[-20:], vs[-20:]) if v is not None]
         if dv:
             out["dv20"] = int(rnd(sum(dv) / len(dv), 4))
     if a63 is not None:
@@ -566,7 +573,7 @@ def build(mast, bench, hist=history, today=None, workers=8):
             ds, cs, vs = series(hist(b, t))
             if len(ds) >= 2:
                 try:
-                    s = stats(ds, cs, vs, bmap, today, bench_last, m)
+                    s = stats(ds, cs, vs, bmap, today, bench_last, m, qvol=quote_volume(t))
                 except Exception as e:      # noqa: BLE001 - one bad file must not stop the run
                     log(f"  ✗ {t}: {e}")
                     return t, None, b

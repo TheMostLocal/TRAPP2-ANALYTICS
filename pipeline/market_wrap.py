@@ -94,6 +94,7 @@ import ontime  # noqa: E402  - the repo's NYSE calendar (holidays / trading_day)
 import context_facts  # noqa: E402  - z223: the "In context" sentences (S&P 500 year rank, drawdown, streak ...)
 import credit_context  # noqa: E402  - z247: credit spreads as context - one more "In context" sentence
 import company_recap  # noqa: E402  - z375: which companies were bought, went bankrupt or left their exchange
+import news_tickers  # noqa: E402  - z376: Review's cards for tickers the news names that no book has
 import private_read  # noqa: E402  - z239: XTRAPP / TRAPP2-PORT are key-only (PRIVATE_READ_TOKEN) + the privacy guard
 
 if os.environ.get("WRAP_OFFLINE") != "1":
@@ -103,7 +104,7 @@ if os.environ.get("WRAP_OFFLINE") != "1":
     except Exception:                             # noqa: BLE001 - GitHub only
         t21_mirror = None
 
-BUILD = "z317"                    # z276: Review asks 'is this 5 %+ holder management?' (data/sec/holders/open.json, kind 'holder'); z273: a book's quote sources row flagged watch (the fallback carried its last pass) is a Market Wrap card; z268: the symbol registry's per-book tickers.txt cards (data/symbols/registry.json) in Review + the report line; z265: the SEC leadership's same-person questions (data/sec/same_person/open.json) in Review; z259: a whole book missing is one card (Data Health booksDown); z250: no negative zero ("-0 bp"); z239 before
+BUILD = "z370"                    # z276: Review asks 'is this 5 %+ holder management?' (data/sec/holders/open.json, kind 'holder'); z273: a book's quote sources row flagged watch (the fallback carried its last pass) is a Market Wrap card; z268: the symbol registry's per-book tickers.txt cards (data/symbols/registry.json) in Review + the report line; z265: the SEC leadership's same-person questions (data/sec/same_person/open.json) in Review; z259: a whole book missing is one card (Data Health booksDown); z250: no negative zero ("-0 bp"); z239 before
 SCHEMA = "valuatio-market-wrap/v1"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -1629,26 +1630,33 @@ def people_cards(doc):
 
 
 
+HOLDER_KEEP = ("pct", "basis", "filed", "shares", "count", "cls", "counted", "date", "acc", "cik", "officers", "same", "others")
+
+
 def holder_cards(doc):
     """z276: 'Is <name> management at <T>?' - an individual's 13D / 13G stake the management score can't match to the
     company's officers / directors on file (management_score.holder_questions -> data/sec/holders/open.json). The hub
     answers Yes (the stake counts as ownership held) / No (an outside holder, never counted); the answer rides in XTRAPP
-    (reviewResolved 'holder:...#yes') and pipeline/people_review.py records it. Neither is asked again."""
+    (reviewResolved 'holder:...#yes') and pipeline/people_review.py records it. Neither is asked again.
+    z370: the answer may carry a role (chairman, founder, a former CEO ...), so the card also gets what the records hold
+    that helps: who runs the company, who shares the surname, the other holders, the filing itself (HOLDER_KEEP). A stake is
+    never shown over 100 %: 'not known' when nothing usable gives it."""
     out = []
     for q in ((doc or {}).get("items") or []):
         if not isinstance(q, dict) or not str(q.get("id", "")).startswith("holder:") or not q.get("name"):
             continue
-        pct = q.get("pct")
-        out.append({"id": q["id"], "type": "dataCheck", "source": "SEC filings", "area": "Leadership", "kind": "holder",
-                    "sev": "watch", "ticker": q.get("ticker"), "name": q.get("name"), "pct": pct,
-                    "label": f"{q.get('ticker')}: is {q.get('name')} management? ({q.get('kind') or '13D / 13G'} {q.get('date') or ''}, "
-                             f"{pct:.1f}% of the shares)" if isinstance(pct, (int, float)) else f"{q.get('ticker')}: is {q.get('name')} management?",
-                    "detail": (f"{q.get('name')} filed a {q.get('kind') or '13D / 13G'} stake in {q.get('ticker')} ({q.get('date')}), but no "
-                               "officer or director on file has that name (no Form 4 in the window the records keep). Yes - "
-                               "management: the management score counts the stake as ownership held (>= 1 % +3, >= 5 % +6). "
-                               "No - an outside holder (a family member, a fund's partner, an activist): never counted. Neither "
-                               "is asked again.")[:2000],
-                    "acc": q.get("acc")})
+        pct = q.get("pct") if isinstance(q.get("pct"), (int, float)) and 0 <= q["pct"] <= 100 else None
+        filed = f"{q.get('kind') or '13D / 13G'} {q.get('date') or ''}".strip()
+        stake = ("stake not known" if pct is None else f"{pct:.1f}%, by the filing" if q.get("basis") == "filing" else f"{pct:.1f}% of the shares")
+        card = {"id": q["id"], "type": "dataCheck", "source": "SEC filings", "area": "Leadership", "kind": "holder",
+                "sev": "watch", "ticker": q.get("ticker"), "name": q.get("name"), "form": q.get("kind"),
+                "label": f"{q.get('ticker')}: is {q.get('name')} management? ({filed}, {stake})",
+                "detail": ("No officer or director on file has that name (no Form 4 in the window the records keep). Yes - management: the "
+                           "management score counts the stake as ownership held (>= 1 % +3, >= 5 % +6). No - an outside holder: "
+                           "never counted. A role is optional. Neither is asked again.")}
+        card.update({k: q[k] for k in HOLDER_KEEP if q.get(k) not in (None, [], "")})
+        card["pct"] = pct
+        out.append(card)
     out.sort(key=lambda c: (-(c.get("pct") or 0), c["id"]))
     return out
 
@@ -1776,7 +1784,7 @@ def privacy_checks(probes):
                 "Checked each run with no token (SR-TOP's done test).", **vals)]
 
 
-def review_feed(checks, audit, S, resolved, now, ledger=None, people=None, symbols=None, holders=None):
+def review_feed(checks, audit, S, resolved, now, ledger=None, people=None, symbols=None, holders=None, news=None, companies=None):
     """Every check a human must look at + every open Financials card -> one feed for the app's Review hub. A check or card
     decided in Review (XTRAPP reviewResolved) is not sent again; its check stays in the report marked reviewed."""
     resolved = resolved or {}
@@ -1805,11 +1813,12 @@ def review_feed(checks, audit, S, resolved, now, ledger=None, people=None, symbo
     ppl = [x for x in (people or []) if x["id"] not in resolved]               # z265: same-person questions
     ppl += [x for x in (holders or []) if x["id"] not in resolved]             # z276: is this 5 %+ holder management?
     sym = [x for x in (symbols or []) if x["id"] not in resolved]              # z268: one card per book's tickers.txt
-    items = sorted(items, key=lambda x: order.get(x["sev"], 9)) + led + ppl + sym + fin
+    items = sorted(items, key=lambda x: order.get(x["sev"], 9)) + [x for x in (companies or []) if x["id"] not in resolved] + led + ppl + sym + fin      # z375: a held name's deal, ahead of the cap
     items = items[:REVIEW_MAX]
+    items += [x for x in (news or []) if x["id"] not in resolved]              # z376: on top of the cap (its own is config atOnce): 394 people questions fill it
     cnt = Counter(x["sev"] for x in items)
     area = Counter(x.get("area") for x in items)
-    seen = sum(1 for c in checks if c.get("reviewed")) + sum(1 for k in resolved if str(k).startswith(("fin:", "ledger:", "person:", "symbols:", "holder:", "company:"))
+    seen = sum(1 for c in checks if c.get("reviewed")) + sum(1 for k in resolved if str(k).startswith(("fin:", "ledger:", "person:", "symbols:", "holder:", "newticker:", "company:"))
                                                              and "#" not in str(k))
     return {"_schema": REVIEW_SCHEMA, "build": BUILD, "generatedAt": now.isoformat(timespec="seconds"), "session": S.isoformat(),
             "counts": {"open": len(items), "bySev": dict(cnt), "byArea": dict(area), "reviewed": seen},
@@ -1973,7 +1982,9 @@ def build(src, now=None):
     feed = review_feed(checks, audit, S, resolved, now, ledger=led_cards,
                        people=people_cards(src.get(ANALYTICS, "data/sec/same_person/open.json")),   # z265
                        holders=holder_cards(src.get(ANALYTICS, "data/sec/holders/open.json")),      # z276
-                       symbols=co_cards + symbol_cards(sym_reg))                                              # z268
+                       companies=co_cards,                                                         # z375
+                       symbols=symbol_cards(sym_reg),                                              # z268
+                       news=news_tickers.cards(src.get(ANALYTICS, "data/intake/news_candidates.json")))   # z376
     summary = {k: sum(1 for c in checks if c["sev"] == k) for k in SEV_ORDER}
     eqp = sorted((p for p in (got["eq"] or []) if isinstance(p, dict) and p.get("t")), key=lambda p: p["t"])
     q = got["quad"] or {}

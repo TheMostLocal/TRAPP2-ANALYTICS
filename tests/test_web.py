@@ -560,6 +560,7 @@ def test_z289_build_carries_geo():
     assert (n["segN"], n["prodN"]) == (2, 2)                                   # Data Center + Gaming: the parts are inside
     st = out["stats"]
     assert (st["withSplits"], st["withGeo"], st["withChinaRevenue"]) == (1, 1, 1)
+    assert out["geo"]["us"] == {"NVDA": [69.3, "10-K", "2026-01-25"]}          # z348: the small file the valuation page reads
 
 
 # ---- z290: the books' ETFs in the web; the web for the bot -----------------------------------------------------------

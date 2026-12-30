@@ -20,6 +20,7 @@
 #                              origin), per-company circularity (who it funds that buys from it, and how much)
 #       data/web/chains.json  - every chain (the app merges the ones it doesn't have)
 #       data/web/ipo.json     - upcoming lock-up releases / quiet-period ends (the bot avoids new longs into big unlocks)
+#       data/web/geo.json     - z348: each filer's share of revenue from the United States, as filed (the valuation page)
 #  z199 - OWNERSHIP FROM THE FILINGS: data/sec/<T>.json now carries each company's 5 %+ holders (Schedule 13D / 13G) and
 #         its SEC profile. A holder that is itself a company in the universe (matched by CIK) becomes an 'owns' edge with
 #         confidence 'filing' - or confirms the curated edge it duplicates. Passive 13G stakes of asset managers, banks,
@@ -984,6 +985,10 @@ def build(today=None, books=None, sec_dir=None, universe=None, ratings=None, fun
                                  "· etfPct: % of its shares the books' ETFs hold (N-PORT) · chains: supply chains it is in."),
                         "ctx": ctx},
             "money": money,
+            # z348: the share of revenue from the United States, as filed - a small file for the valuation page (z351), which
+            # took 30 % abroad for every company
+            "geo": {"asOf": asof, "build": BUILD, "note": "us: ticker -> [% of revenue from the United States, form, period] (newest 10-Q / 10-K that splits it)",
+                    "us": {t: [n["geo"]["us"]] + n["geoOf"][:2] for t, n in nodes.items() if (n.get("geo") or {}).get("us") is not None}},
             "chains": {"asOf": asof, "build": BUILD, "note": chains_doc.get("note"), "chains": chains},
             "ipo": {"asOf": asof, "build": BUILD, "note": ipo_cfg.get("note"), "events": ipos, "ipos": ipo_cfg.get("ipos") or {}},
             "stats": stats}
@@ -995,7 +1000,7 @@ def main():
     ratings = _get_json(f"{RAW}/TRAPP2-CREDIT/main/data/ratings.json")
     out = build(today, books, DATA / "sec", None, ratings, funds_dir=DATA / "funds")
     OUT.mkdir(parents=True, exist_ok=True)
-    for name in ("nodes", "money", "chains", "ipo", "context"):
+    for name in ("nodes", "money", "chains", "ipo", "context", "geo"):
         (OUT / f"{name}.json").write_text(json.dumps(out[name], separators=(",", ":"), default=str))
     n_about = write_about(out["about"], out["nodes"]["asOf"], OUT)                 # z288
     s = out["stats"]

@@ -289,6 +289,22 @@ def test_z372_a_stock_that_left_its_exchange_and_still_trades():
     assert x["type"] == "otc" and x["headline"] == "It left Nasdaq for the over-the-counter market." and "successor" not in x
 
 
+def test_z386_a_company_that_ended_is_listed_though_a_book_still_shows_its_last_price():
+    """AES was bought on 12-02 and stood in TRAPP2-2 at $15.04 on 12-30: 'a book prices it' hid its line."""
+    H = {k: sy.settle(v) for k, v in sy.by_symbol([
+        {"symbol": "AES", "type": "acquired", "date": "2026-12-02", "name": "The AES Corporation", "by": "A Buyer", "deal": {"cash": 15.0, "currency": "USD"}, "source": "https://x.test", "checked": "2026-12-30"},
+        {"symbol": "OTCX", "type": "otc", "date": "2026-04-24", "name": "Over Inc", "source": "https://x.test", "checked": "2026-12-30"},
+        {"symbol": "DRPD", "type": "dropped", "date": "2026-12-28", "name": "Dropped Inc", "cik": 9, "detected": "2026-12-28"},
+        {"symbol": "KEPT", "type": "company-renamed", "date": "2026-12-01", "name": "New Name", "was": "Old Name", "source": "https://x.test", "checked": "2026-12-30"}]).items()}
+    priced = {t: {} for t in ("AES", "OTCX", "DRPD", "KEPT", "FINE")}
+    r = sy.classify("AES", priced, H, {}, "2026-12-30", {t: "TRAPP2-2" for t in priced})
+    assert r["status"] == "acquired" and r["suggest"] == "remove the line" and "The book still shows its last price" in r["why"], r
+    for t in ("OTCX", "DRPD", "KEPT", "FINE"):
+        assert sy.classify(t, priced, H, {}, "2026-12-30", {}) is None, t
+    gone = sy.classify("AES", {}, H, {}, "2026-12-30", {})
+    assert gone["status"] == "acquired" and "still shows" not in gone["why"]
+
+
 def test_z373_which_books_keep_a_dropped_tickers_files():
     """Taking a line out is safe only in a book whose archive is there (its z373 pull request is merged); the laptop's book takes
     the change from TRAPP2-CORE."""

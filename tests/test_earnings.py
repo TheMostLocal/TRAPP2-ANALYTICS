@@ -256,6 +256,34 @@ def test_eps_currency():
             fe.TICK = keep
 
 
+def test_the_whole_run():
+    """z359: main() itself, from the calendar to the currency tags. On its first run (12-30 0912 ET) z354's last step got a
+    company's calendar rows instead of the books' and stopped the step after the reading was done; the tests called the
+    functions one by one."""
+    names = ("OUT", "TICK", "PAUSE", "NEW_MAX", "book_rows", "fx_usd", "finnhub_calendar", "refresh_next", "fetch_one", "today_ny")
+    keep, asked = {k: getattr(fe, k) for k in names}, []
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            fe.OUT, fe.TICK, fe.PAUSE, fe.NEW_MAX = Path(tmp), Path(tmp) / "tickers", 0, 5
+            fe.TICK.mkdir()
+            fe.today_ny = lambda: date(2026, 12, 30)
+            fe.write(fe.OUT / "universe.json", {"indices": {"QQQ": {"members": [{"ticker": "PDD"}, {"ticker": "AAPL"}, {"ticker": "NEWB"}]}}})
+            fe.write(fe.TICK / "PDD.json", {"ticker": "PDD", "yahooAt": fe.now_iso(), "updatedAt": fe.now_iso(), "history": _q(18.0, 9.51, 19.33, 21.04), "next": None})
+            fe.book_rows = lambda: {"PDD": {"financialCurrency": "CNY", "eps": 9.07, "price": 88.15, "currency": "USD"}, "AAPL": {"financialCurrency": "USD", "eps": 8.98, "price": 343.4}}
+            fe.fx_usd = lambda path=None: {"CNY": 0.14986717}
+            fe.finnhub_calendar = lambda a, b: {"AAPL": [{"symbol": "AAPL", "date": "2027-01-28", "hour": "amc", "epsEstimate": 2.96, "year": 2027, "quarter": 1}]}
+            fe.refresh_next = lambda *a, **k: None
+            fe.fetch_one = lambda t: asked.append(t) or {"ticker": t, "history": _q(1.0, 1.1, 1.2, 1.3), "next": None, "updatedAt": fe.now_iso()}
+            assert fe.main() == 0
+            doc = {t: fe.read(fe.TICK / f"{t}.json") for t in ("PDD", "AAPL", "NEWB")}
+            assert doc["PDD"]["ccy"] == "CNY" and "ccy" not in doc["AAPL"] and "ccy" not in doc["NEWB"]
+            assert asked[0] in ("AAPL", "NEWB") and "NEWB" in asked and "PDD" not in asked      # never read first; PDD was read today
+            assert doc["AAPL"]["next"]["date"] == "2027-01-28" and len(doc["NEWB"]["history"]) == 4
+        finally:
+            for k, v in keep.items():
+                setattr(fe, k, v)
+
+
 def test_the_season_counts_and_weighs():
     """Reported without an estimate is reported; not read yet is not 'not reported'; PDD's yuan weigh as dollars."""
     q = bs.season_quarter(date(2026, 12, 30))

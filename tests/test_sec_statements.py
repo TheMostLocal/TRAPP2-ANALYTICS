@@ -386,6 +386,36 @@ def test_z266_only_total_equity_tagged():
     b = ss.build(_bs_facts({}, te=320, rnci=80), fye="0125", ticker="THC", facts_from=fs.facts_from)["balance"][0]
     assert b["totalStockholdersEquity"] == 300 * M and b["_src"]["totalStockholdersEquity"] == "StockholdersEquity"   # tagged: as filed
 
+def test_z354_a_total_only_when_its_parts_are_here():
+    """Chevron's 'total debt' was its 0.7 billion of short-term borrowings (33.5 in all), NVIDIA's 'cash + short-term
+    investments' its cash alone (29.1 of 76.7): one part under a name the reader doesn't know. The page then takes the
+    book's figure - a derived total would have stood in its way."""
+    def at(e, v, form="10-Q"):
+        return {"end": e, "val": v, "form": form, "filed": e, "fy": 2026, "fp": "Q"}
+    def flow(a, e, v, form="10-Q"):
+        return dict(at(e, v, form), start=a)
+    base = {"Revenues": [flow("2026-07-01", "2026-09-30", 5e10), flow("2025-01-01", "2025-12-31", 19e10, "10-K")],
+            "NetIncomeLoss": [flow("2026-07-01", "2026-09-30", 4e9), flow("2025-01-01", "2025-12-31", 15e9, "10-K")],
+            "Assets": [at("2025-12-31", 25e10, "10-K"), at("2026-09-30", 26e10)],
+            "StockholdersEquity": [at("2025-12-31", 19e10, "10-K"), at("2026-09-30", 19.4e10)],
+            "CashAndCashEquivalentsAtCarryingValue": [at("2025-12-31", 6e9, "10-K"), at("2026-09-30", 13.9e9)]}
+
+    def newest(**more):
+        us = {k: {"units": {"USD": v}} for k, v in dict(base, **more).items()}
+        return ss.build({"facts": {"us-gaap": us}}, fye="1231", ticker="CVX", facts_from=fs.facts_from)["balanceQuarterly"][0]
+    b = newest(ShortTermBorrowings=[at("2026-09-30", 0.731e9)])
+    assert b["date"] == "2026-09-30" and b["shortTermDebt"] == 0.731e9 and "totalDebt" not in b and "netDebt" not in b, b
+    b = newest(ShortTermBorrowings=[at("2026-09-30", 0.731e9)], LongTermNotesPayable=[at("2026-09-30", 32.8e9)])      # z354's name
+    assert b["totalDebt"] == 33.531e9 and b["_src"]["longTermDebt"] == "LongTermNotesPayable" and b["netDebt"] == 33.531e9 - 13.9e9
+    b = newest(LongTermDebtNoncurrent=[at("2026-09-30", 32.8e9)])                                    # no current part filed: none
+    assert b["totalDebt"] == 32.8e9
+    assert b["cashAndShortTermInvestments"] == 13.9e9                                                # never filed investments
+    b = newest(MarketableSecuritiesCurrent=[at("2025-12-31", 4.9e9, "10-K")])
+    assert "cashAndShortTermInvestments" not in b and b["cashAndCashEquivalents"] == 13.9e9, b       # filed before, not here
+    b = newest(MarketableSecuritiesCurrent=[at("2025-12-31", 4.9e9, "10-K"), at("2026-09-30", 0)])
+    assert b["cashAndShortTermInvestments"] == 13.9e9                                                # a filed zero is a zero
+
+
 if __name__ == "__main__":
     fails = 0
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]

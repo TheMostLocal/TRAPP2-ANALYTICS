@@ -78,6 +78,9 @@
 #         10-K label files not found (24 filed by Donnelley, 0001193125-: no <base>_lab.xml - its linkbases sit inside the
 #         schema, <base>.xsd): the labels are read from the schema then; a report read without labels is read once more
 #         (sm.LABELS_V, the z289 re-read budget).
+#  z354 - sm.K10_VER 3: the 10-K's customers read again (sec_more, 'the customer sentences read again'), SEC_K10_REREAD
+#         (120) a run; every name of config/company_aliases.json counts as a company; a 10-K the SEC didn't serve is
+#         asked for on the next runs (three times), and an older read is never lost to a failed one.
 #  z293 - live checks #944 / #947 (the 12-24 runs): sm.K10_VER 2 - the 10-K customer reader asks for evidence (sec_more's
 #         z293 note); the 10-Ks read by z288 are read again from their own budget (SEC_K10_REREAD, 120) and their
 #         companies go first among a run's rest with the older proxies; customers_10k gets the books' names and tickers
@@ -88,6 +91,10 @@
 #         quarterly, in the app's field names, each number's concept or formula kept - -> data/fin/<T>.json (written
 #         only when it changed). FACTS_VERSION 5 re-reads every company once (400 a run, ~6 runs); after that a company
 #         whose newest 10-Q / 10-K is newer than its facts is read in the same run its filing is seen.
+#  z354 - REPORTS AND LINES THAT WERE MISSING: a 10-Q / 10-K the SEC's company facts don't have is read from its own XBRL
+#         (complete_facts); a quarter in no filing comes from the year-to-date figures (solve_quarters, "ytd"); a balance-
+#         sheet line that changed its name is followed (followed, "like"); operating and finance leases also by their two
+#         parts. pipeline/fundamentals.py proves a newer balance sheet at Yahoo's own date before anything uses it.
 #  Timely: EDGAR's "current filings" feed is read each run and any company with a new 8-K or Form 4 is
 #  refreshed first; the rest rotate (oldest first). SEC asks for <= 10 requests / s and a contact in the
 #  User-Agent (SEC_USER_AGENT).
@@ -153,6 +160,20 @@ ITEMS = {"1.01": "material agreement", "1.02": "agreement terminated", "1.03": "
          "5.03": "bylaws amended", "5.07": "shareholder vote", "7.01": "Reg FD disclosure", "8.01": "other events", "9.01": "exhibits"}
 RED = {"1.03", "4.02", "3.01", "4.01", "2.04", "2.06"}
 CAUTION = {"5.02", "2.05", "1.05", "5.01"}
+# z354: Oracle's and Deere's long-term debt, NVIDIA's and Zscaler's securities stood under names the list didn't have, so
+# their debt read 10.5 (its finance leases) and 0.1 billion, their cash without the investments. The names a line also goes under, after the
+# usual ones (a name fills only a date no better one covers; pipeline/fundamentals.py uses the sum only where Yahoo's
+# figure for the same date matched it) - and FOLLOW below: a line that stopped is followed to the name that carries on
+LTD_ALSO, DC_ALSO, STI_ALSO = sst.LTD_ALSO, sst.DC_ALSO, sst.STI_ALSO                      # one list, both readers
+# a total the filing gives only by its parts, on the date both parts are there
+PARTS = {"opLease": ("OperatingLeaseLiabilityCurrent", "OperatingLeaseLiabilityNoncurrent"),
+         "finLease": ("FinanceLeaseLiabilityCurrent", "FinanceLeaseLiabilityNoncurrent")}
+# balance-sheet lines whose name may change: what the new name may hold, and what makes it another figure
+FOLLOW = {"longTermDebt": r"Debt|Notes|Loans?Pay|Borrow|Bonds?|Obligations", "debtCurrent": r"Debt|Notes|Loans?Pay|Borrow|Bonds?|Obligations",
+          "shortDebt": r"Debt|Notes|Loans?Pay|Borrow|CommercialPaper", "stInvest": r"Securities|Investments"}
+NOT_THE_LINE = (r"FairValue|Disclosure|Unamortized|Maturit(?!ySecurities)|Proceeds|Payments|Repay|Gain|Loss(?!Current)|Percent|Rate|Face|Unused|"
+                r"Capacity|Pledge|Collateral|Guarant|Parent|Elimin|Policy|Tax|Impair|Receivable|Income|Restricted|Equity(?!Securities)|Lessor|"
+                r"Operating|Purchase|Expense|Issued|Weighted|Number|Trading(?!Securities)|Contractual|Undiscounted|DueNext|Remainder")
 # z187: every name a company may file the line item under, in priority order - merged by period, so a company that
 # switched names (ASC 606 moved most revenue to RevenueFromContractWithCustomer... in 2018) keeps a current series
 CONCEPTS = {
@@ -165,7 +186,7 @@ CONCEPTS = {
     "operatingCashFlow": ["NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"],
     "capex": ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"],
     "cash": ["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents", "Cash"],
-    "longTermDebt": ["LongTermDebtNoncurrent", "LongTermDebt", "LongTermDebtAndCapitalLeaseObligations"],
+    "longTermDebt": ["LongTermDebtNoncurrent", "LongTermDebt", "LongTermDebtAndCapitalLeaseObligations"] + LTD_ALSO,
     "equity": ["StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],
     "dilutedShares": ["WeightedAverageNumberOfDilutedSharesOutstanding"],
     # z198 - THE BUSINESS WEB, P1: the money structure behind the relationships (owner 11-19: "how much of a company is
@@ -184,14 +205,15 @@ CONCEPTS = {
            "Depreciation"],                                                  # cash-flow statement: EBITDA = operating income + D&A
     "interestExpense": ["InterestExpense", "InterestExpenseNonoperating", "InterestExpenseDebt"],
     "dps": ["CommonStockDividendsPerShareDeclared", "CommonStockDividendsPerShareCashPaid"],     # USD per share, additive
-    "debtCurrent": ["LongTermDebtCurrent", "DebtCurrent", "LongTermDebtAndCapitalLeaseObligationsCurrent"],
+    "debtCurrent": ["LongTermDebtCurrent", "DebtCurrent", "LongTermDebtAndCapitalLeaseObligationsCurrent"] + DC_ALSO,
     "shortDebt": ["ShortTermBorrowings", "CommercialPaper", "OtherShortTermBorrowings"],
-    "stInvest": ["ShortTermInvestments", "MarketableSecuritiesCurrent", "AvailableForSaleSecuritiesDebtSecuritiesCurrent"],
+    "stInvest": ["ShortTermInvestments", "MarketableSecuritiesCurrent", "AvailableForSaleSecuritiesDebtSecuritiesCurrent"] + STI_ALSO,
     "opLease": ["OperatingLeaseLiability"],
     "finLease": ["FinanceLeaseLiability"],
     "preferred": ["PreferredStockValue", "PreferredStockValueOutstanding", "PreferredStockIncludingAdditionalPaidInCapital"]}   # P/B on COMMON equity
 FLOW_USD = {"revenue", "netIncome", "operatingIncome", "operatingCashFlow", "capex",     # quarters derivable from YTD
             "revenueNet", "grossProfit", "da", "interestExpense", "dps"}
+PER_SHARE = {"epsDiluted"}                                                # not additive to the cent, but FY + 9M - 9M is how it's quoted
 INSTANT = {"cash", "longTermDebt", "equity", "rpo", "purchaseObligations", "equityMethod", "equitySecurities", "equityPrivate",
            "debtCurrent", "shortDebt", "stInvest", "opLease", "finLease", "preferred"}
 SHORT_KEEP = {"rpo", "purchaseObligations", "equityMethod", "equitySecurities", "equityPrivate"}   # z198: latest + a year of trend
@@ -782,6 +804,84 @@ def _concept_points(us, n, unit="USD"):
     return list(best.values())
 
 
+def _day_before(d):
+    return (date.fromisoformat(d) - timedelta(days=1)).isoformat()
+
+
+def solve_quarters(pts):
+    """z354: one concept's quarters from what its filings give - three-month figures and year-to-date ones, both ways:
+    Q2 = H1 - Q1, and Q1 = H1 - Q2 where the first quarter's own 10-Q isn't in the SEC's company facts (Molson Coors, NNN,
+    Kroger, CAVA, United Rentals, Dow: 16 companies stood at a year-old total for it). pts = [(start, end, value, filed)]
+    of 80 to 400 days -> {end: (value, filed, how)} of the quarters no filing gives by themselves (how: None = one
+    year-to-date figure less another)."""
+    span = {}
+    for s, e, v, filed in pts:
+        try:
+            span[(s, e)] = (_days(s, e), v, filed)
+        except (ValueError, TypeError):
+            continue
+    given = {e for (s, e), (n, _, _) in span.items() if 80 <= n <= 100}
+    out = {}
+    for start in {s for (s, e), (n, _, _) in span.items() if n > 100}:
+        zero = _day_before(start)
+        cum = {zero: (0, "")}
+        cum.update({e: (v, f) for (s, e), (n, v, f) in span.items() if s == start})
+        filed_as = set(cum)
+        steps = [(_day_before(s), e, v, f) for (s, e), (n, v, f) in span.items() if 80 <= n <= 100 and s >= start]
+        again = True
+        while again:
+            again = False
+            for a, b, v, f in steps:
+                if a in cum and b not in cum:
+                    cum[b], again = (cum[a][0] + v, max(cum[a][1], f)), True
+                elif b in cum and a not in cum and a > zero:
+                    cum[a], again = (cum[b][0] - v, max(cum[b][1], f)), True
+        ends = sorted(cum)
+        for a, b in zip(ends, ends[1:]):
+            if 80 <= _days(a, b) <= 100 and b not in given:
+                how = None if {a, b} <= filed_as else "FY - Q1..Q3" if _days(start, b) >= 330 else "the year to date less the other quarters"
+                out.setdefault(b, (cum[b][0] - cum[a][0], max(cum[a][1], cum[b][1]), how))
+    return out
+
+
+def year_to_date(pts, fy_end):
+    """z354: this year so far and the same months a year earlier, from the newest filing: {start, end, val, prior: {end, val}}
+    - what a trailing twelve months needs where a quarter in between is in no filing we can read."""
+    after = [p for p in pts if p[0] and fy_end and 0 < _days(fy_end, p[0]) <= 7]
+    if not after:
+        return None
+    s, e, v, filed = max(after, key=lambda p: (p[1], p[3]))
+    for s0, e0, v0, _ in sorted(pts, key=lambda p: p[3], reverse=True):
+        if s0 and 357 <= _days(s0, s) <= 373 and 357 <= _days(e0, e) <= 373:
+            return {"start": s, "end": e, "val": v, "filed": filed, "prior": {"end": e0, "val": v0}}
+    return None
+
+
+def followed(us, key, have, at, unit="USD"):
+    """z354: a balance-sheet line that stopped (`have` = {end: value}, none at the newest balance sheet `at`) -> the name
+    that carries it on: it holds the old line's own values on every date both have (one at least within its last 400
+    days, none that differs) and has the newest date. Two such names that disagree at the newest date: none."""
+    old = {e: v for e, v in have.items() if v}
+    if not old or not at:
+        return None
+    last, best = max(old), []
+    for n in us:
+        if not re.search(FOLLOW[key], n) or re.search(NOT_THE_LINE, n):
+            continue
+        if key == "stInvest" and re.search(r"Noncurrent|LongTerm", n) or key in ("debtCurrent", "shortDebt") and re.search(r"Noncurrent|LongTerm(?!.*Current)", n):
+            continue
+        p = {end: (val, form, fy, fp, filed) for start, end, val, form, fy, fp, filed in _concept_points(us, n, unit) if not start}
+        now = [e for e in p if abs(_days(e, at)) <= 5]
+        both = [e for e in p if e in old]
+        if not now or not both or any(abs(p[e][0] - old[e]) > 0.001 * abs(old[e]) for e in both) or min(_days(e, last) for e in both) > 400:
+            continue
+        best.append((len(both), n, p[now[0]][0], p))
+    if not best or len({round(b[2]) for b in best}) > 1:
+        return None
+    _, n, _, p = max(best, key=lambda b: (b[0], -len(b[1])))
+    return n, {e: x for e, x in p.items() if e > last}
+
+
 def facts_from(cf, concepts=None, flow=None, instant=None, keep=None, with_concept=False, taxonomy="us-gaap", unit="USD"):
     """Compact as-filed series per line item: annual (10-K, ~1-year periods) and quarterly (~3-month). z187: all the
     item's concept names merged by period (priority order breaks ties), quarters a 10-Q reports only year-to-date
@@ -789,17 +889,27 @@ def facts_from(cf, concepts=None, flow=None, instant=None, keep=None, with_conce
     z220: concepts / flow / instant / keep default to the facts set; pipeline/sec_statements.py passes its own (the
     full statements); with_concept=True tags each record with the concept it came from ("c").
     z221: taxonomy ('us-gaap' / 'ifrs-full') and unit (the currency) - the statements read a foreign filer's own; the
-    facts stay us-gaap in USD. A 20-F / 40-F is an annual report like a 10-K."""
+    facts stay us-gaap in USD. A 20-F / 40-F is an annual report like a 10-K.
+    z354: quarters solved per concept both ways (solve_quarters), a total given by its two parts (PARTS), a balance-sheet
+    line followed to its new name (followed; "like" = the old one), and "ytd" where a quarter is in no filing we can read."""
     concepts = CONCEPTS if concepts is None else concepts
     FLOW_USD = globals()["FLOW_USD"] if flow is None else flow           # noqa: N806 - the module names, shadowed
     INSTANT = globals()["INSTANT"] if instant is None else instant       # noqa: N806
     KEEP = globals()["KEEP"] if keep is None else keep                   # noqa: N806
     us = ((cf or {}).get("facts") or {}).get(taxonomy) or {}
+    at = max((p[1] for n in ("Assets", "StockholdersEquity", "LiabilitiesAndStockholdersEquity", "CashAndCashEquivalentsAtCarryingValue")
+              for p in _concept_points(us, n, unit) if not p[0]), default=None)      # z354: the newest balance sheet
     out = {}
     for key, names in concepts.items():
         ann, qtr, ytd, used = {}, {}, {}, {}
+        solved, dated, like = {}, [], None
         for rank, n in enumerate(names):
             pts = _concept_points(us, n, unit)
+            if key in FLOW_USD:
+                for e, vf in solve_quarters([(p[0], p[1], p[2], p[6]) for p in pts if p[0]]).items():
+                    solved.setdefault(e, vf)
+            if key in FLOW_USD or key in PER_SHARE:
+                dated += [[p[0], p[1], p[2], p[6]] for p in pts if p[0] and p[3].startswith("10-Q")] if not dated else []
             for start, end, val, form, fy, fp, filed in pts:
                 rec = {"end": end, "val": val, "fy": fy, "fp": fp, "form": form, "filed": filed}
                 if with_concept:
@@ -830,6 +940,30 @@ def facts_from(cf, concepts=None, flow=None, instant=None, keep=None, with_conce
                     bucket[end] = rec
                     used[(id(bucket), end)] = rank
                     used.setdefault(("concept", end), n)
+        for e, (val, filed, how) in solved.items():                             # z354: within one concept, forwards and backwards
+            if e not in qtr:
+                qtr[e] = {"end": e, "val": val, "fy": None, "fp": None, "form": "derived (YTD)", "filed": filed, "derived": True}
+                if how and with_concept:
+                    qtr[e]["how"] = how
+        if key in PARTS:                                                       # z354: the total from its two parts
+            a, b = ({p[1]: p for p in _concept_points(us, n, unit) if not p[0]} for n in PARTS[key])
+            for e in set(a) & set(b):
+                bucket = ann if is_annual(a[e][3]) else qtr
+                if e not in ann and e not in qtr:
+                    bucket[e] = {"end": e, "val": a[e][2] + b[e][2], "fy": a[e][4], "fp": a[e][5], "form": a[e][3], "filed": a[e][6]}
+                    if with_concept:
+                        bucket[e]["c"] = " + ".join(PARTS[key])
+                    used.setdefault(("concept", e), " + ".join(PARTS[key]))
+        if key in FOLLOW and taxonomy == "us-gaap" and (ann or qtr) and at and not any(abs(_days(e, at)) <= 5 for e in {**ann, **qtr}):
+            had = {e: r["val"] for e, r in {**ann, **qtr}.items()}
+            was = used.get(("concept", max(had)))
+            f = followed(us, key, had, at, unit)
+            if f:
+                like = was
+                for e, (val, form, fy, fp, filed) in f[1].items():
+                    (ann if is_annual(form) else qtr)[e] = dict({"end": e, "val": val, "fy": fy, "fp": fp, "form": form, "filed": filed},
+                                                                **({"c": f[0], "like": was} if with_concept else {}))
+                    used[("concept", e)] = f[0]
         if key in FLOW_USD:                                                    # fill quarters from year-to-date figures
             for start, chain in ytd.items():
                 ends = sorted(chain)
@@ -860,6 +994,15 @@ def facts_from(cf, concepts=None, flow=None, instant=None, keep=None, with_conce
         q = sorted(qtr.values(), key=lambda x: x["end"])[-kq:]
         latest_end = max([x["end"] for x in a] + [x["end"] for x in q])
         doc = {"concept": used.get(("concept", latest_end)) or names[0], "annual": a, "quarterly": q}
+        if like:
+            doc["like"] = like
+        if dated and a:                                                        # z354: a quarter since the year-end is missing
+            since = sorted({x["end"] for x in q if x["end"] > a[-1]["end"]} | {p[1] for p in dated if p[1] > a[-1]["end"]})
+            steps = [a[-1]["end"]] + since
+            if since and (any(not 80 <= _days(x, y) <= 100 for x, y in zip(steps, steps[1:])) or since[-1] not in {x["end"] for x in q}):
+                y = year_to_date(dated, a[-1]["end"])
+                if y:
+                    doc["ytd"] = y
         if key in FLOW_USD and len(q) >= 4:
             last4 = q[-4:]
             try:
@@ -874,6 +1017,34 @@ def facts_from(cf, concepts=None, flow=None, instant=None, keep=None, with_conce
             doc["latest"] = {"end": last["end"], "val": last["val"]}
         out[key] = doc
     return out
+
+
+def complete_facts(cf, sub, arch, today, fetch, most=4):
+    """z354: the SEC's company facts lack whole reports. Since mid-2026 the combined ones of a parent and its subsidiaries are
+    missing (NextEra, Prologis, Southern, Duke, Constellation, Digital Realty ... 58 companies on 12-30, Citigroup from its
+    first quarter), and here and there a single 10-Q (Molson Coors, Kroger, Dow): the figures stop at an older quarter, or a
+    year's chain breaks, with the report out for weeks. A 10-Q / 10-K of the last 400 days that company facts doesn't name
+    is read from its own XBRL and its plain numbers added under its form and dates. -> the accession numbers added"""
+    us = ((cf or {}).get("facts") or {}).get("us-gaap")
+    if not us:
+        return []
+    named = {v.get("accn") for c in us.values() for rows in (c.get("units") or {}).values() for v in rows}
+    if not named - {None}:
+        return []
+    added = []
+    for fd, acc, pdoc, form, _rd in sm.periodic_list(sub, today):
+        if acc in named or len(added) >= most:
+            continue
+        inst = sm.instance_name(pdoc)
+        if not inst:
+            continue
+        rows = sm.instance_facts(fetch(f"{arch}/{acc.replace('-', '')}/{inst}"))
+        for n, unit, start, end, val in rows:
+            us.setdefault(n, {}).setdefault("units", {}).setdefault(unit, []).append(
+                dict({"start": start} if start else {}, end=end, val=val, accn=acc, fy=None, fp=None, form=form, filed=fd))
+        if rows:
+            added.append(acc)
+    return added
 
 
 def read_sched13(pend, docs, cik, today, prio, budget, fetch=None):
@@ -1353,16 +1524,28 @@ def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=No
         url = f"{arch}/{acc.replace('-', '')}/{kdoc.split('/')[-1]}"
         r = {"acc": acc, "filed": fd, "period": rd or None, "doc": kdoc, "url": url, "ver": sm.K10_VER}
         own = list((entity or {}).get("names") or []) + list((entity or {}).get("former") or [])
+        asked = {acc: fd}
         try:
-            txt = sm.html_text(fetch(url))
-            cu = sm.customers_10k(txt, company=company, names=own, known=known, tickers=tickers)     # z293: known names
-            r["customers"], r["groups"] = cu["customers"], cu["groups"]
-            r["profile"] = sm.business_profile(txt, company=company, names=own)
-            r["chars"] = len(txt)
-        except Exception as e:
+            raw = fetch(url)
+        except Exception as e:                                   # z354: not served - asked for again, three times at most
+            raw = None
             log(f"{t}: 10-K {acc} {type(e).__name__}")
-            r["err"] = type(e).__name__                             # read once: an unreadable 10-K waits for the next one
-        doc["k10"], doc["k10Acc"] = r, acc
+            ask_again(doc, acc, asked)
+            if acc in asked:                                       # the third time: a new filing waits with its error, an older read stays
+                doc["k10"] = dict(r, err=type(e).__name__) if knew else dict(
+                    sm.k10_refresh(doc.get("k10"), known=known, tickers=tickers, company=company, names=own), ver=sm.K10_VER)
+                doc["k10Acc"] = acc
+        if raw is not None:
+            try:
+                txt = sm.html_text(raw)
+                cu = sm.customers_10k(txt, company=company, names=own, known=known, tickers=tickers)     # z293: known names
+                r["customers"], r["groups"] = cu["customers"], cu["groups"]
+                r["profile"] = sm.business_profile(txt, company=company, names=own)
+                r["chars"] = len(txt)
+            except Exception as e:
+                log(f"{t}: 10-K {acc} {type(e).__name__}")
+                r["err"] = type(e).__name__                         # read once: an unreadable 10-K waits for the next one
+            doc["k10"], doc["k10Acc"] = r, acc
         new = True
     # Form 4 people seen over time (insiderTx keeps 120 days; who holds a title needs longer)
     f4p = dict(doc.get("f4People") or {})
@@ -1541,13 +1724,13 @@ def main():
     tick_set = set(tick)                                              # z293: what the 10-K customer reader may name
     known_names = {sm.name_core(n) for n in sec_name.values() if n}
     try:
-        known_names |= {sm.name_core(a) for a, v in (json.loads((ROOT / "config" / "company_aliases.json").read_text()).get("aliases") or {}).items() if v}
+        known_names |= {sm.name_core(a) for a in (json.loads((ROOT / "config" / "company_aliases.json").read_text()).get("aliases") or {})}      # z354: + the private and foreign ones
     except Exception:
         pass
     known_names.discard("")
     order = (first + rest)[:PER_RUN]
     log(f"{len(tick)} companies with a CIK · {len(first)} with new 8-K / Form 4 filings first · {len(order)} this run")
-    f4_budget, facts_budget = FORM4_DOCS, FACTS_PER_RUN
+    f4_budget, facts_budget, filled = FORM4_DOCS, FACTS_PER_RUN, 0
     more = {"f144": F144_DOCS, "k502": K502_DOCS, "periodic": PERIODIC_DOCS,          # z219
             "k502old": K502_OLD_DOCS,                                                  # z348: leadership 8-Ks over 120 days old
             "periodicRe": PERIODIC_REREAD,                                             # z289: labels / segments re-read
@@ -1615,6 +1798,15 @@ def main():
         if (t in facts_order or newer) and facts_budget > 0:
             try:
                 cf = get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{c:010d}.json")
+                try:                                                  # z354: the reports company facts doesn't have
+                    more_acc = complete_facts(cf, sub, f"https://www.sec.gov/Archives/edgar/data/{c}", today, lambda u: get(u, raw=True))
+                    if more_acc:
+                        filled += 1
+                        doc["factsPlus"] = more_acc
+                    else:
+                        doc.pop("factsPlus", None)
+                except Exception as e:
+                    log(f"{t}: a report company facts lacks: {type(e).__name__}: {e}")
                 doc["facts"] = facts_from(cf)
                 doc["factsAt"] = now_iso()
                 doc["factsV"] = FACTS_VERSION
@@ -1736,7 +1928,7 @@ def main():
     log(f"index: {len(idx)} companies · red flags in the last 30 days: {', '.join(flagged[:20]) or 'none'} · Form 4 reads left {f4_budget} · facts left {facts_budget}"
         f" · 13D/13G read {read13} (queued {sum(len(d.get('s13Pend') or []) for d in old.values())}"
         f"{'; own portfolio filings skipped for ' + ', '.join(mass13[:12]) if mass13 else ''}) · CUSIPs mapped {len(cm.get('byCusip') or {})}"
-        f" · z220: statements written {fin_written}"
+        f" · z220: statements written {fin_written} · z354: {filled} compan(y/ies) with a report the SEC's company facts lack, read from its own XBRL"
         f" · z219: Form 144 read {F144_DOCS - more['f144']} · 8-K 5.02 read {K502_DOCS - more['k502']} · 10-Q/10-K read {PERIODIC_DOCS - more['periodic']} (+{PERIODIC_REREAD - more['periodicRe']} read again for z289's labels / segments)"
         f" · people {len(ppl)} · 5.02s for review {sum(len(d.get('k502Review') or []) for d in old.values())}"
         f" · z277: 5.02s re-read for pay {K502_PAY_DOCS - more['k502pay']}, pay sentences kept "

@@ -59,6 +59,10 @@ THRESH = 0.06                    # Collin's +6%
 HORIZONS = (("1m", 21), ("3m", 63), ("12m", 252))
 COLS = ["date", "open", "high", "low", "close", "volume", "hl"]
 
+FIRST = "1928-01-03"                                       # the first daily S&P session
+# z354: the five sessions the refresh of 2026-12-26 dropped, as this file had them on 2026-12-19
+LOST_1226 = [[d, c, c, c, c, None, False] for d, c in (("1928-01-13", 17.58), ("1928-01-16", 17.29), ("1928-01-17", 17.3),
+                                                       ("1928-01-18", 17.26), ("1928-01-19", 17.38))]
 SEGMENTS = [
     {"from": None, "to": "1928-01-02", "what": "No daily S&P exists. The Standard Statistics composite was weekly "
      "(1918-1927); not in this file."},
@@ -98,7 +102,16 @@ def _get(url, timeout=60, tries=3, ua="Mozilla/5.0 (valuatio-spx-long)"):
 def fetch_yfinance():
     """[(iso, o, h, l, c, v)] from yfinance, unadjusted (an index has no splits or dividends to adjust anyway)."""
     import yfinance as yf
-    df = yf.Ticker(SYM).history(period="max", interval="1d", auto_adjust=False, actions=False)
+    df = None
+    for span in ({"start": FIRST}, {"period": "max"}):      # z354: "max" is the last 99 years - it lets go of a week of 1928 every week
+        try:
+            got = yf.Ticker(SYM).history(interval="1d", auto_adjust=False, actions=False, **span)
+        except Exception as e:                              # noqa: BLE001
+            print(f"[spx-long] yfinance {span}: {e!r}")
+            continue
+        df = got if df is None or len(got) > len(df) else df
+    if df is None:
+        return []
     out = []
     for ts, r in df.iterrows():
         out.append((ts.date().isoformat(), _num(r.get("Open")), _num(r.get("High")), _num(r.get("Low")),
@@ -140,6 +153,16 @@ def clean(raw):
         hl = not (abs(h - lo) < 1e-9 and abs(h - c) < 1e-9)
         by[d] = [d, None if o is None else round(o, 4), round(h, 4), round(lo, 4), round(c, 4), v, hl]
     return [by[d] for d in sorted(by)]
+
+
+def keep(rows, old):
+    """z354: a session on file that this pull doesn't have stays on file (nothing before the first S&P session, nothing past
+    the pull's last). Yahoo's window moved on by a week between two Saturdays and the file lost Jan 13-19, 1928 with it.
+    -> (rows, the dates kept)"""
+    have = {r[0] for r in rows}
+    last = max(have) if have else ""
+    kept = {r[0]: list(r) for r in old if FIRST <= r[0] < last and r[0] not in have}
+    return sorted([r for r in rows if r[0] >= FIRST] + list(kept.values()), key=lambda r: r[0]), sorted(kept)
 
 
 def checks(rows, t21=None):
@@ -313,7 +336,13 @@ def main(argv):
         if len(rows) < 20000:
             print(f"::error::[spx-long] only {len(rows)} rows from Yahoo - file not written")
             return 1
+        try:
+            old = json.loads((OUT / "GSPC.json").read_text(encoding="utf-8")).get("rows") or []
+        except (OSError, ValueError):
+            old = []
+        rows, kept = keep(rows, LOST_1226 + old)
         ck = checks(rows, read_t21())
+        ck["keptFromBefore"] = {"count": len(kept), "first": kept[0] if kept else None, "last": kept[-1] if kept else None}
         segs = [dict(x) for x in SEGMENTS]
         segs[1]["firstRow"] = rows[0][0]
         doc = {"symbol": SYM, "build": "z235",

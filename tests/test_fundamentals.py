@@ -277,6 +277,109 @@ def test_file_written_once_from_disk():
                 os.environ["DERIVED_BOOKS"] = real[3]
 
 
+# ------------------------------------------------------------------------------------------------ z354 ---
+def two(now, then, concept="X"):
+    """A balance-sheet line at 2026-11-30 (the newest filing) and 2026-08-31 (Yahoo's date); None = not in the filings."""
+    q = [(e, v) for e, v in (("2026-08-31", then), ("2026-11-30", now)) if v is not None]
+    return item(quarterly=q, concept=concept, latest=q[-1] if q else None) if q else None
+
+
+def newer_case(debt_parts, equity, cash, yahoo):
+    keep = ("revenue", "netIncome", "epsDiluted", "operatingIncome", "da", "operatingCashFlow", "capex")
+    f = {k: v for k, v in facts().items() if k in keep}
+    f.update({k: v for k, v in dict(debt_parts, equity=equity, cash=cash).items() if v})
+    return fd.company({"facts": f, "factsV": 5}, master(bookAsOf="2026-08-31", revenueAsOf="2026-09-30", **yahoo), today=date(2026, 12, 30))
+
+
+def test_z354_a_newer_balance_sheet_is_proven_at_yahoos_own_date():
+    """Oracle, 10-Q of 2026-12: its long-term debt goes under a name the reader doesn't know, so 'our' debt was the finance
+    leases - and 'ours is the newer filing' was enough to use it (EV 343 instead of ~515 billion; TRAPP2-CREDIT's own
+    rating for Oracle rose from BBB- to A). Dell's equity really moved from -1.427 to -0.456 billion in one quarter."""
+    orcl = newer_case({"finLease": two(10.515e9, 10.0e9)}, two(76.285e9, 61.818e9), two(34.738e9, 37.0e9),
+                      dict(totalDebt=187.854e9, bookUSD=61.818e9, cash=37.0e9))
+    assert orcl["y"]["debt"][2] == "unproven" and orcl["use"]["debt"] is None and "ev" not in orcl["m"], (orcl["y"], orcl["m"])
+    assert orcl["y"]["eq"][2] == "newer" and orcl["use"]["eq"] == "sec"                # +23 %, and it matched at Yahoo's date
+    dell = newer_case({"longTermDebt": two(30e9, 31e9, "LongTermDebtNoncurrent"), "debtCurrent": two(8.5e9, 7.557e9)}, two(-0.456e9, -1.427e9),
+                      two(13.553e9, 13.0e9), dict(totalDebt=38.557e9, bookUSD=-1.427e9, cash=13.0e9))
+    assert dell["use"]["eq"] == "sec" and dell["y"]["eq"][2] == "newer" and dell["use"]["debt"] == "sec" and "ev" in dell["m"]
+    # a retailer: Yahoo's total holds the operating leases - proven with them, so ours (without them) is used
+    shop = newer_case({"longTermDebt": two(1.9e9, 1.87e9, "LongTermDebtNoncurrent"), "opLease": two(9.9e9, 11.5e9)}, two(10.7e9, 10.65e9),
+                      two(4.6e9, 4.6e9), dict(totalDebt=13.417e9, bookUSD=10.651e9, cash=4.6e9))
+    assert shop["use"]["debt"] == "sec" and shop["b"]["debt"] == 1.9e9, shop["y"]
+    # NVIDIA: the securities are under a new name; at Yahoo's date ours held the cash alone
+    nv = newer_case({"longTermDebt": two(32.4e9, 32.4e9, "LongTermDebtNoncurrent")}, two(266.7e9, 229.0e9), two(29.089e9, 22.443e9),
+                    dict(totalDebt=32.4e9, bookUSD=229.0e9, cash=76.731e9))
+    assert nv["y"]["cash"][2] == "unproven" and nv["use"]["cash"] is None and "ev" not in nv["m"]
+
+
+def test_z354_no_long_term_line_and_nobody_to_compare_with():
+    f = {k: v for k, v in facts().items() if k not in ("longTermDebt", "opLease")}
+    r = fd.company({"facts": f, "factsV": 5}, master(totalDebt=None), today=TODAY)
+    assert r["y"]["debt"][2] == "only" and r["use"]["debt"] is None and "ev" not in r["m"]
+
+
+def test_z354_another_currency_or_a_period_long_gone_is_never_used():
+    """Alibaba: the 20-F's dollar column is a year-end translation, per ORDINARY share (one ADS is eight): $0.80, so the
+    app's P/E read 102.1 (it is 12.1). Toyota: its last dollar facts are from March 2013 - P/E 68."""
+    baba = {"revenue": item(annual=[("2026-03-31", 137.3e9)], concept="Revenues"), "epsDiluted": item(annual=[("2026-03-31", 0.80)]),
+            "netIncome": item(annual=[("2026-03-31", 14.5e9)]), "equity": item(latest=("2026-03-31", 153.796e9)),
+            "cash": item(latest=("2026-03-31", 19.068e9)), "operatingCashFlow": item(annual=[("2026-03-31", 20e9)]),
+            "capex": item(annual=[("2026-03-31", 12e9)]), "dps": item(annual=[("2026-03-31", 0.13)])}
+    r = fd.company({"facts": baba, "factsV": 5}, master(price=81.68, marketcap=203e9, financialCurrency="CNY", eps=6.73, dividend_yield=1.3), today=TODAY)
+    assert "fx" in r["q"] and r["m"] == {} and not [k for k, v in r["use"].items() if v == "sec"], (r["m"], r["use"])
+    assert r["t"]["eps"] == 0.8 and r["y"]["eps"] == [None, None, "fx"] and r["y"]["dy"][2] == "fx"      # shown, marked, not used
+    tm = {"epsDiluted": item(annual=[("2013-03-31", 3.23)]), "netIncome": item(annual=[("2013-03-31", 10.2e9)]),
+          "equity": item(latest=("2013-03-31", 129.166e9)), "cash": item(latest=("2013-03-31", 18.27e9))}
+    r = fd.company({"facts": tm, "factsV": 5}, master(price=219.86, financialCurrency="USD", eps=None, bookUSD=None, cash=None, netIncome=None), today=TODAY)
+    assert "stale" in r["q"] and r["m"] == {} and set(r["use"].values()) <= {None, "yahoo"} and r["y"]["eps"][2] == "stale"
+
+
+def test_z354_quarters_solved_both_ways_and_year_to_date():
+    """The SEC's company facts lack single 10-Qs (Molson Coors' first quarter of 2026, IDACORP's first two): its trailing
+    twelve months stood at the 10-K."""
+    def pt(a, b, v, form="10-Q", filed=None):
+        return {"start": a, "end": b, "val": v, "form": form, "filed": filed or b, "fy": 2026, "fp": "Q"}
+    y25 = [pt("2025-01-01", "2025-03-31", 100), pt("2025-04-01", "2025-06-30", 130), pt("2025-07-01", "2025-09-30", 120),
+           pt("2025-01-01", "2025-06-30", 230), pt("2025-01-01", "2025-09-30", 350), pt("2025-01-01", "2025-12-31", 460, "10-K")]
+    tap = y25 + [pt("2026-04-01", "2026-06-30", 140), pt("2026-01-01", "2026-06-30", 245), pt("2026-07-01", "2026-09-30", 125),
+                 pt("2026-01-01", "2026-09-30", 370)]
+    f = fs.facts_from({"facts": {"us-gaap": {"Revenues": {"units": {"USD": tap}}}}})["revenue"]
+    q = {x["end"]: x["val"] for x in f["quarterly"]}
+    assert q["2026-03-31"] == 105 and q["2025-12-31"] == 110, q                    # Q1 = H1 - Q2, Q4 = FY - 9M
+    assert "ytd" not in f and fd.ttm(f) == (460 + 370 - 350, "2026-09-30", "FY+3Q")
+    ida = y25 + [pt("2026-07-01", "2026-09-30", 125), pt("2026-01-01", "2026-09-30", 370)]        # no 10-Q before the third
+    f = fs.facts_from({"facts": {"us-gaap": {"Revenues": {"units": {"USD": ida}}}}})["revenue"]
+    assert f["ytd"]["prior"] == {"end": "2025-09-30", "val": 350} and fd.ttm(f) == (480, "2026-09-30", "FY+YTD"), f.get("ytd")
+    eps = [pt("2025-01-01", "2025-09-30", 3.0), pt("2025-01-01", "2025-12-31", 4.1, "10-K"), pt("2026-07-01", "2026-09-30", 1.2),
+           pt("2026-01-01", "2026-09-30", 3.6), pt("2025-07-01", "2025-09-30", 1.0)]
+    f = fs.facts_from({"facts": {"us-gaap": {"EarningsPerShareDiluted": {"units": {"USD/shares": eps}}}}})["epsDiluted"]
+    v = fd.ttm(f)
+    assert abs(v[0] - 4.7) < 1e-9 and v[2] == "FY+YTD" and len(f["quarterly"]) == 2      # per share: never solved, only chained
+
+
+def test_z354_leases_by_parts_and_a_line_that_changed_its_name():
+    def at(e, v, form="10-Q", filed=None):
+        return {"end": e, "val": v, "form": form, "filed": filed or e, "fy": 2026, "fp": "Q"}
+    us = {"Assets": {"units": {"USD": [at("2025-01-26", 111e9, "10-K"), at("2026-10-25", 300e9)]}},
+          "OperatingLeaseLiabilityCurrent": {"units": {"USD": [at("2026-10-25", 0.4e9), at("2026-07-26", 0.3e9)]}},
+          "OperatingLeaseLiabilityNoncurrent": {"units": {"USD": [at("2026-10-25", 2.1e9)]}},
+          "MarketableSecuritiesCurrent": {"units": {"USD": [at("2025-01-26", 34.621e9, "10-K"), at("2025-10-26", 49.122e9)]}},
+          "MarketableDebtSecuritiesHeldCurrent": {"units": {"USD": [at("2025-01-26", 34.621e9, "10-K", "2026-02-25"), at("2026-10-25", 61e9)]}},
+          "MarketableSecuritiesGainLoss": {"units": {"USD": [at("2025-01-26", 34.621e9), at("2026-10-25", 1e9)]}},
+          "MarketableSecuritiesNoncurrent": {"units": {"USD": [at("2025-01-26", 2e9), at("2026-10-25", 9e9)]}}}
+    f = fs.facts_from({"facts": {"us-gaap": us}})
+    assert f["opLease"]["latest"] == {"end": "2026-10-25", "val": 2.5e9} and len(f["opLease"]["quarterly"]) == 1
+    assert f["stInvest"]["latest"] == {"end": "2026-10-25", "val": 61e9}, f["stInvest"]
+    assert f["stInvest"]["concept"] == "MarketableDebtSecuritiesHeldCurrent" and f["stInvest"]["like"] == "MarketableSecuritiesCurrent"
+    # two names carry the old values and disagree today: neither is taken
+    us["OtherSecuritiesHeldCurrent"] = {"units": {"USD": [at("2025-01-26", 34.621e9, "10-K", "2026-02-25"), at("2026-10-25", 70e9)]}}
+    f = fs.facts_from({"facts": {"us-gaap": us}})
+    assert f["stInvest"]["latest"]["end"] == "2025-10-26" and "like" not in f["stInvest"]
+    # a line still filed is not looked for anywhere else
+    us["MarketableSecuritiesCurrent"]["units"]["USD"].append(at("2026-10-25", 62e9))
+    assert fs.facts_from({"facts": {"us-gaap": us}})["stInvest"]["latest"]["val"] == 62e9
+
+
 if __name__ == "__main__":
     ok = fail = 0
     for name, fn in sorted((k, v) for k, v in dict(globals()).items() if k.startswith("test_") and callable(v)):

@@ -885,7 +885,8 @@ def bullets(kind, rows, stats, opt, macro, bot, quant, internals=None, flows=Non
             s += f" · regime certainty {c['value'] * 100:.0f}% (needs {c['threshold'] * 100:.0f}%)"
         s += f" · regime gate {'OPEN' if (macro.get('gate') or {}).get('ok') else 'SHUT'}"
         if kind != "daily" and fl.get("changes"):
-            s += f" · the nowcast changed {fl['changes']}x (" + " -> ".join(f"Q{q}" for q in fl.get("path") or []) + ")"
+            path = [q for i, q in enumerate(fl.get("path") or []) if not i or q != fl["path"][i - 1]]      # z354: each quad once per stay
+            s += f" · the nowcast changed {fl['changes']}x (" + " -> ".join(f"Q{q}" for q in path) + ")"
         out.append(s)
     if bot:
         if bot.get("pnl") is not None:

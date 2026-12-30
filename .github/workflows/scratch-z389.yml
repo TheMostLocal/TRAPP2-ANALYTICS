@@ -9,13 +9,26 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - uses: actions/download-artifact@v4
         with: { name: z389-read, path: got, run-id: 52839960665, github-token: "${{ github.token }}" }
+      - uses: actions/checkout@v4
+        with: { repository: "TheMostLocal/TRAPP2", path: books/TRAPP2, sparse-checkout-cone-mode: false, sparse-checkout: "/data/financials/\n/data/master.json" }
+      - uses: actions/checkout@v4
+        with: { repository: "TheMostLocal/TRAPP2-2", path: books/TRAPP2-2, sparse-checkout-cone-mode: false, sparse-checkout: "/data/financials/\n/data/master.json" }
+      - uses: actions/checkout@v4
+        with: { repository: "TheMostLocal/TRAPP2-3", path: books/TRAPP2-3, sparse-checkout-cone-mode: false, sparse-checkout: "/data/financials/\n/data/master.json" }
+      - uses: actions/checkout@v4
+        with: { repository: "TheMostLocal/TRAPP2-4", path: books/TRAPP2-4, sparse-checkout-cone-mode: false, sparse-checkout: "/data/financials/\n/data/master.json" }
+      - uses: actions/checkout@v4
+        with: { repository: "TheMostLocal/TRAPP2-5", path: books/TRAPP2-5, sparse-checkout-cone-mode: false, sparse-checkout: "/data/financials/\n/data/master.json" }
+      - uses: actions/checkout@v4
+        with: { repository: "TheMostLocal/TRAPP2-6", path: books/TRAPP2-6, sparse-checkout-cone-mode: false, sparse-checkout: "/data/financials/\n/data/master.json" }
       - run: python probe/run.py
         env:
+          NET: '1'
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || vars.SEC_USER_AGENT }}

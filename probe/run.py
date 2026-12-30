@@ -1,109 +1,83 @@
-import json, os, re, sys, time, urllib.request
-import xml.etree.ElementTree as ET
-sys.path.insert(0, "pipeline"); sys.path.insert(0, "probe")
-import lib, sec_statements as sst
-from datetime import date
-from multiprocessing import Pool
-S = lib.subs()["subs"]
-CIK = {t: c for c, s in S.items() if s for t in s["tickers"]}
-items = json.load(open("probe/items.json"))
-dd = lambda a, b: abs((date.fromisoformat(a) - date.fromisoformat(b)).days)
-CAND = {"revenue": r"^(Revenue|Sales(?!.*Tax)|Interest(AndDividend)?Income|InterestAndDividend|NoninterestIncome|InsuranceRev|Premium|RealEstateRev|OperatingLeas.*Income|InvestmentIncome|Royalt|GrossProfit|TotalRev|OtherIncome|Income(Loss)?From)",
-        "netIncome": r"^(NetIncomeLoss|ProfitLoss|IncomeLossFromCont|IncomeLossAttr|MinorityInterestInNet)", "costOfRevenue": r"^(Cost|Direct|LaborAnd|OperatingCost|Food|GrossProfit|OilAndGas.*(Expense|Cost)|Lease.*Expense|OperatingExpenses|ProductionTax)",
-        "operatingIncome": r"^(OperatingIncome|OperatingExpenses|CostsAndExp|IncomeLossFromContinuingOperationsBefore|ProfitLossFromOp|ProfitLossBefore|OperatingCostsAndExpenses|Benefits|InterestExpense|Nonoperating|OtherNonop)",
-        "capitalExpenditure": r"^(PaymentsTo(Acquire|Develop|Explore|Construct)|PaymentsForCapital|PaymentsForSoftware|Capital(Expend|izedComp)|PurchaseOf(Prop|Intang|Oil|Expl|Invest)|PaymentsForConstr)",
-        "operatingCashFlow": r"^(NetCashProvidedByUsedInOp|CashFlowsFromUsedInOp|CashProvided)", "cashAndCashEquivalents": r"^(Cash|RestrictedCash|InterestBearingDepositsIn|DueFrom)",
-        "epsdiluted": r"^(EarningsPerShare|IncomeLossFromCont.*PerShare|.*EarningsLossPerShare|NetIncomeLoss.*Per|DistributableIncome.*Per)",
-        "totalStockholdersEquity": r"^(StockholdersEquity$|StockholdersEquityIncl|Partners|Members|CommonStockholders|Equity|Temporary|Redeemable|Preferred|Minority|TreasuryStockV)",
-        "totalLiabilities": r"^(Liabilities|LiabilitiesAnd|Temporary|Redeemable|Minority|StockholdersEquityIncl)", "totalAssets": r"^(Assets$|LiabilitiesAndS|EquityAndL)",
-        "totalCurrentAssets": r"^(AssetsCurrent|CurrentAssets|AssetsHeldForSale|DisposalGroup.*Current)", "totalCurrentLiabilities": r"^(LiabilitiesCurrent|CurrentLiab|Liabilities(Noncurrent)?$)"}
-
-
-def rows(cf, stmt, per):
-    out = {}
-    for tax in ("us-gaap", "ifrs-full"):
-        for n, d in (cf["facts"].get(tax) or {}).items():
-            for u, rs in d["units"].items():
-                for r in rs:
-                    if not r["end"] or dd(r["end"], per) > 20: continue
-                    s = r.get("start"); k = dd(s, r["end"]) if s else 0
-                    if stmt == "balance":
-                        if s: continue
-                        span = "i"
-                    else:
-                        if not s: continue
-                        span = "q" if 80 <= k <= 100 else "y" if 330 <= k <= 400 else f"{round(k / 30.4)}m"
-                    p = out.get((n, u, span))
-                    if p is None or r["filed"] >= p[1]: out[(n, u, span)] = (r["val"], r["filed"])
-    return out
-
-
-def one(x):
-    k, t, stmt, per, f = x[:5]
-    c = CIK.get(t)
-    if not c: return f"{k} {t} {stmt} {per} {f}: no CIK"
-    cf, _ = lib.facts(c); lib.add(cf, lib.plus(c))
-    st = "balance" if stmt.startswith("balance") else stmt
-    R = rows(cf, st, per)
-    want = "y" if st != "balance" and not stmt.endswith("Quarterly") else "q" if st != "balance" else "i"
-    F = lambda v: f"{v:,.2f}" if abs(v) < 1e4 else f"{v / 1e6:,.1f}M"
-    ha = {}
-    for (n, u, sp), (v, fd) in R.items():
-        if re.search(CAND.get(f, "^$"), n) and not re.search(r"Policy|Table|Unrecog|Restructur|ProForma|Tax(?!es)|Percent", n): ha.setdefault(n, []).append(f"{F(v)}{'' if sp == want or sp == 'i' else sp}")
-    cand = "; ".join(f"{n}={','.join(v[:2])}" for n, v in sorted(ha.items(), key=lambda kv: len(kv[0]))[:11])
-    if k == "D":
-        ours, y, src = x[5:8]
-        eq = sorted({n for (n, u, sp), (v, _) in R.items() if y and abs(v - y) <= 0.005 * abs(y)}, key=len)[:4]
-        return f"D {t} {stmt} {per} {f}: ours {F(ours)} [{src[:80]}] yahoo {F(y)} ={eq} | {cand}"
-    return f"M {t} {stmt} {per} {f} {x[5]} [{S[c]['sic']}]: {'NO FACTS AT DATE' if not R else ''} {cand}"
-
-
-def get(u):
-    try:
-        with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": os.environ["SEC_USER_AGENT"].strip(), "Accept-Encoding": "identity"}), timeout=60) as r: b = r.read()
-        time.sleep(0.15); return b
-    except Exception as e: return None
-
-
-ln = lambda t: t.split("}")[-1]
-def facts(xml):
-    root = ET.fromstring(xml); ctx, out = {}, []
-    for c in root:
-        if ln(c.tag) == "context":
-            e, s, dims = None, None, []
-            for x in c.iter():
-                n = ln(x.tag)
-                if n == "startDate": s = 1
-                elif n in ("endDate", "instant"): e = (x.text or "").strip()[:10]
-                elif n in ("explicitMember", "typedMember"): dims.append((x.get("dimension") or "").split(":")[-1].replace("Axis", "") + "=" + ("".join(x.itertext()).strip().split(":")[-1]).replace("Member", ""))
-            ctx[c.get("id")] = (s, e, dims)
-    for x in root:
-        cr = x.get("contextRef")
-        if cr not in ctx or not x.get("unitRef"): continue
-        try: v = float((x.text or "").strip())
-        except ValueError: continue
-        ns = x.tag[1:].split("}")[0]
-        out.append((("" if "/us-gaap/" in ns else "own:") + ln(x.tag), *ctx[cr], v))
-    return out
-
-
-if __name__ == "__main__":
-    lib.unpack()
-    with Pool(4) as p:
-        for l in p.map(one, [x for x in items if x[0] in "DM"], chunksize=4): print(l[:900])
-    for k, t, _, per, lab, sev in [x for x in items if x[0] == "I"]:
-        s = S[CIK[t]]
-        rep = [r for r in s["rows"] if r[4] == per and r[0].startswith(("10-Q", "10-K", "20-F")) and not r[0].endswith("/A")]
-        print(f"I {t} {lab}")
-        for r in rep[:1]:
-            base = f"https://www.sec.gov/Archives/edgar/data/{CIK[t]}/{r[2].replace('-', '')}"
-            x = get(f"{base}/{re.sub('[.]html?$', '', r[3].split('/')[-1])}_htm.xml")
-            if not x: print("   no instance"); continue
-            fx = [q for q in facts(x) if not q[1] and q[2] == per]
-            A = max([q[4] for q in fx if q[0] == "Assets" and not q[3]] or [0])
-            seen = set()
-            for n, _, e, dims, v in fx:
-                if abs(v) >= 0.002 * A and len(dims) <= 1 and re.search(r"Temporary|Redeem|Mezz|Mandator|PartnersCapital|MembersEq|^StockholdersEquity|^Liabilities(And|$)|^Assets$|own:.*(Equity|Preferred|Interest)|PreferredStockValue|MinorityInterest", n) and (n, str(dims), v) not in seen:
-                    if re.search(r"^(StockholdersEquity|PartnersCapital|Assets|Liabilities)", n) and dims: continue
-                    seen.add((n, str(dims), v))
-            for n, d, v in sorted(seen)[:26]: print(f"     {n} {d if d != '[]' else ''} = {v / 1e6:,.3f}M")
+# SCRATCH (z389): the new statements + audit against today's, every company. Prints only.
+import json, os, subprocess, sys, time
+from pathlib import Path
+R = Path.cwd(); STAGE = sys.argv[1] if len(sys.argv) > 1 else "main"
+if STAGE == "build":                                  # build <pipeline dir> <out dir> <new 0/1>
+    pipe, out, new = sys.argv[2], Path(sys.argv[3]), sys.argv[4] == "1"
+    sys.path.insert(0, pipe); sys.path.insert(1, str(R / "probe"))
+    import lib, fetch_sec as fs, sec_statements as sst
+    from multiprocessing import Pool
+    if new: import sec_reports as rep, sec_bulk as sb
+    S = lib.subs()["subs"]; out.mkdir(parents=True, exist_ok=True)
+    PL = json.loads((R / "plus.json").read_text()) if new and (R / "plus.json").exists() else {}
+    def one(c):
+        s = S[c]
+        if not s: return None
+        cf, _ = lib.facts(c)
+        if not cf["facts"]: return ("nofacts", s["tickers"][0])
+        added = []
+        if new:
+            mine = {a for a, w in (PL.get(str(c)) or {}).items() if w == "ok"} if PL else None
+            P = [r for r in lib.plus(c) if mine is None or r[2] in mine]
+            added = lib.add(cf, P, since="2025-11-25")
+        info = []
+        f = None
+        if new:
+            rd = sb.Reader(os.environ["SEC_USER_AGENT"].strip(), 12, 0.5)
+            f = lambda u: rd(u)
+        for t in s["tickers"]:
+            try:
+                st = sst.build(cf, fye=s["fye"], ticker=t, facts_from=fs.facts_from, **({"cik": c, "fetch": f} if new else {}))
+            except Exception as e:
+                return ("fail", t, f"{type(e).__name__}: {e}")
+            if st:
+                st["cik"] = int(c)
+                if added: st["plus"] = added
+                (out / f"{t}.json").write_text(json.dumps(dict(st, updated="x")))
+        return ("read", s["tickers"][0], rd.read) if new and rd.read else None
+    with Pool(4) as p: res = [r for r in p.map(one, sorted(S, key=int), chunksize=8) if r]
+    from collections import Counter
+    print("  build", out.name, Counter(r[0] for r in res), [r for r in res if r[0] == "fail"][:10], "filings read for sheets:", [(r[1], r[2]) for r in res if r[0] == "read"])
+    sys.exit()
+if STAGE == "net":                                     # the real step over the network: index files + every left-out report
+    sys.path.insert(0, sys.argv[2]); sys.path.insert(1, str(R / "probe"))
+    import lib, sec_reports as rep, sec_bulk as sb
+    from datetime import date
+    S = lib.subs()["subs"]; f = sb.Reader(os.environ["SEC_USER_AGENT"].strip(), 1500); t0 = time.time()
+    kn, q = rep.known({int(c) for c in S}, date(2026, 12, 30), f)
+    print(f"index: {q} files, {sum(map(len, kn.values()))} reports, {len(kn)} companies, {time.time() - t0:.0f}s", flush=True)
+    miss = [(c, s["tickers"][0]) for c, s in S.items() if s and {r[2] for r in s["rows"] if r[0] in rep.FORMS and r[1] >= "2025-11-25"} - {a for _, a, _, _ in kn.get(int(c), [])}]
+    print("companies with a report the index lacks:", len(miss), miss[:12])
+    out, why = {}, {}
+    for c in sorted(kn):
+        cf, _ = lib.facts(str(c)); n0 = {k: 0 for k in ()}
+        a, l = rep.complete(cf, c, kn[c], f)
+        if a or l: out[str(c)] = {**{k: "ok" for k in a}, **l}
+        for k, w in l.items(): why[(S[str(c)] or {"tickers": ["?"]})["tickers"][0] + " " + k] = w
+    (R / "plus.json").write_text(json.dumps(out))
+    from collections import Counter
+    print(f"added {sum(v == 'ok' for d in out.values() for v in d.values())} reports of {sum(any(v == 'ok' for v in d.values()) for d in out.values())} companies; {f.read} files read, {f.left} left; {time.time() - t0:.0f}s")
+    print("not added:", Counter(w.split(' of ')[0] for w in why.values())); [print("   ", k, w) for k, w in list(why.items())[:60]]
+    sys.exit()
+if STAGE == "audit":
+    pipe, fin, dst = sys.argv[2:5]; sys.path.insert(0, pipe)
+    import fin_audit as fa
+    fa.MAX_ITEMS = 10**6
+    d = R / ("ad_" + Path(fin).name); d.mkdir(exist_ok=True)
+    for n, tgt in (("fin", R / fin), ("sec", R / "data" / "sec")):
+        if not (d / n).exists(): (d / n).symlink_to(Path(tgt).resolve())
+    a = fa.run(str(R / "books"), d, {}, now="2026-12-30T21:00:00Z"); a.pop("_manual", None)
+    Path(dst).write_text(json.dumps(a)); c = a["counts"]
+    print("  audit", fin, {k: c.get(k) for k in ("equities", "withSec", "ok", "gaps", "stale", "check", "items", "heldBack", "headline", "explained", "notReported")}, a["byKind"])
+    sys.exit()
+env = dict(os.environ)
+run = lambda *a: subprocess.run([sys.executable, "probe/run.py", *a], check=True, env=env)
+sys.path.insert(0, "probe"); import lib; lib.unpack()
+(R / "data/fin/_bulk.json").exists()
+if os.environ.get("NET") == "1": run("net", "probe/new")
+P = [subprocess.Popen([sys.executable, "probe/run.py", "build", *a], env=env) for a in (("pipeline", "fin_old", "0"), ("probe/new", "fin_new", "1"))]
+[p.wait() for p in P]
+for d in ("fin_old", "fin_new"): (R / d / "_bulk.json").write_text("{}")
+P = [subprocess.Popen([sys.executable, "probe/run.py", "audit", *a], env=env) for a in (("pipeline", "fin_old", "a_old.json"), ("probe/new", "fin_new", "a_new.json"))]
+[p.wait() for p in P]
+subprocess.run([sys.executable, "probe/compare.py"], check=True)

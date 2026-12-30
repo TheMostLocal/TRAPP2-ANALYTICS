@@ -161,7 +161,7 @@ ITEMS = {"1.01": "material agreement", "1.02": "agreement terminated", "1.03": "
 RED = {"1.03", "4.02", "3.01", "4.01", "2.04", "2.06"}
 CAUTION = {"5.02", "2.05", "1.05", "5.01"}
 # z354: Oracle's and Deere's long-term debt, NVIDIA's and Zscaler's securities stood under names the list didn't have, so
-# their debt read 0.0 and 0.1 billion and their cash without the investments. The names a line also goes under, after the
+# their debt read 10.5 (its finance leases) and 0.1 billion, their cash without the investments. The names a line also goes under, after the
 # usual ones (a name fills only a date no better one covers; pipeline/fundamentals.py uses the sum only where Yahoo's
 # figure for the same date matched it) - and FOLLOW below: a line that stopped is followed to the name that carries on
 LTD_ALSO, DC_ALSO, STI_ALSO = sst.LTD_ALSO, sst.DC_ALSO, sst.STI_ALSO                      # one list, both readers

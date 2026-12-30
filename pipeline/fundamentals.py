@@ -28,7 +28,7 @@
 #  (disputed - a same-period disagreement beyond 10 %) - neither is used for a decision until a human or a newer
 #  filing settles it (the review list names them).
 #  z354 - FIGURES THAT WERE TAKEN ON TRUST. "Ours is the newer filing" was enough to use a balance sheet nobody confirms:
-#  Oracle's and Deere's long-term debt go under a name the reader doesn't know, so ours was 0.0 and 0.1 billion against
+#  Oracle's and Deere's long-term debt go under a name the reader doesn't know, so ours was 10.5 (its finance leases) and 0.1 billion against
 #  Yahoo's 188 and 62 the quarter before - and Oracle's own rating rose from BBB- to A on it. A newer equity, debt or cash
 #  more than 10 % away from Yahoo's is used only where the SAME construct, put together at Yahoo's own date, matched it.
 #  And two kinds of company are never compared, so never used: one whose statements are in another currency (its dollar

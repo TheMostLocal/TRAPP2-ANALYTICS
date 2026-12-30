@@ -72,10 +72,13 @@ REPOS = [
     f"https://raw.githubusercontent.com/{_GH_OWNER}/TRAPP2-2/main/data/master.json",
     f"https://raw.githubusercontent.com/{_GH_OWNER}/TRAPP2-3/main/data/master.json",
     f"https://raw.githubusercontent.com/{_GH_OWNER}/TRAPP2-4/main/data/master.json",   # z178 - its largest names only (below)
+    f"https://raw.githubusercontent.com/{_GH_OWNER}/TRAPP2-5/main/data/master.json",   # z377 - TRAPP2-4 split over three repos:
+    f"https://raw.githubusercontent.com/{_GH_OWNER}/TRAPP2-6/main/data/master.json",   # z377 - one cap for the three together
 ]
 # z178: TRAPP2-4 holds ~1,600 NYSE equities; news for all of them would add ~25 minutes to a 45-minute job, so it
 # contributes its NEWS_TRAPP2_4_MAX largest names by market cap (the other books are taken whole, as before).
 NEWS_TRAPP2_4_MAX = int(os.environ.get("NEWS_TRAPP2_4_MAX") or 400)
+CAPPED_BOOKS = ("TRAPP2-4", "TRAPP2-5", "TRAPP2-6")       # z377: they share that cap, so the split changes neither the names nor the time
 OUT = Path(__file__).resolve().parent.parent / "data" / "news" / "latest.json"
 XTRAPP_URL = f"https://raw.githubusercontent.com/{_GH_OWNER}/XTRAPP/main/data/xtrapp_data.json"
 PER_TICKER = 4
@@ -137,8 +140,10 @@ def _name_tokens(name):
 
 def load_universe(whole=False):
     """Return (ordered_tickers, {ticker: [name_tokens]}); market caps are kept in
-    MCAPS so the RSS fallback can pick the largest names. z336: whole=True (news.yml) takes every TRAPP2-4 name."""
+    MCAPS so the RSS fallback can pick the largest names. z336: whole=True (news.yml) takes every TRAPP2-4 name.
+    z377: TRAPP2-4, -5 and -6 are ranked together under the one cap, a name that is in two of them counted once."""
     tickers, seen, names = [], set(), {}
+    capped, books = {}, []                                  # z377: the capped books' rows by ticker, taken last (as before)
     for url in REPOS:
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "ValuatioAnalytics"}), timeout=30) as r:
@@ -151,13 +156,19 @@ def load_universe(whole=False):
             continue
         ROWS.extend(r for r in rows if isinstance(r, dict) and r.get("ticker"))     # z348: every name in the books, also past the cap
         BOOKS_READ.append(url.split("/")[4])
-        if "/TRAPP2-4/" in url and not whole:
-            def _mc(r):
-                try:
-                    return float(r.get("marketcap") or 0)
-                except (TypeError, ValueError):
-                    return 0.0
-            rows = sorted(rows, key=_mc, reverse=True)[:NEWS_TRAPP2_4_MAX]
+        if url.split("/")[4] in CAPPED_BOOKS and not whole:
+            for r in rows:
+                capped.setdefault((r.get("ticker") or "").upper(), r)
+            continue
+        books.append(rows)
+
+    def _mc(r):
+        try:
+            return float(r.get("marketcap") or 0)
+        except (TypeError, ValueError):
+            return 0.0
+    books.append(sorted(capped.values(), key=_mc, reverse=True)[:NEWS_TRAPP2_4_MAX])
+    for rows in books:
         for row in rows:
             t = (row.get("ticker") or "").upper()
             if not t or t in seen:

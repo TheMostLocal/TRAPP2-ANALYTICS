@@ -104,7 +104,7 @@ class SnapshotGuard(unittest.TestCase):
         t1 = [u for u, r in sts.MASTER_SOURCES if r == "TRAPP2-1"][0]
         self.assertEqual(f.calls.count(t1), 1)
         self.assertEqual(self.slept, [])
-        self.assertEqual(len(self.upserted[0]), 4)
+        self.assertEqual(len(self.upserted[0]), len(sts.MASTER_SOURCES) - 1)   # z377: every book but the missing one
 
     def test_lost_grades_keep_their_columns(self):
         code, f, log = self.run_main(plan(grades=["timeout"]))

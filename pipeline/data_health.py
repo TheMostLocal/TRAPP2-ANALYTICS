@@ -50,7 +50,11 @@ from zoneinfo import ZoneInfo
 OUT = Path(__file__).resolve().parent.parent / "data" / "health.json"
 RAW = "https://raw.githubusercontent.com/TheMostLocal"
 ET = ZoneInfo("America/New_York")
-BOOKS = ("TRAPP2", "TRAPP2-1", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4")   # z178: + TRAPP2-4
+BOOKS = ("TRAPP2", "TRAPP2-1", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4", "TRAPP2-5", "TRAPP2-6")   # z178: + TRAPP2-4
+# z377: TRAPP2-4 split over three repos. A new book is left out of every check until its session loop has written its first
+# record (data/intraday/feeds.json) - an empty or half-filled repo is not an outage. Once seen it stays on the card
+# (health.json "booksOn"), so a book that vanishes later is an alert like any other.
+NEW_BOOKS = ("TRAPP2-5", "TRAPP2-6")
 
 
 def _sb_auth(key):
@@ -186,12 +190,14 @@ def runner_times():
 GONE = (403, 404, 410, 451)
 BOOK_ALERT_PASSES = 2                     # passes in a row (30 min apart) before the owner is told (pipeline/health_alert.py)
 PROBES = {"TRAPP2": "README.md", "TRAPP2-2": "README.md", "TRAPP2-3": "README.md", "TRAPP2-4": "README.md",
+          "TRAPP2-5": "README.md", "TRAPP2-6": "README.md",
           "TRAPP2-OPTIONS": "README.md", "TRAPP2-CREDIT": "README.md", "TRAPP2-BOT": "data/ledger_audit.json",
           "TRAPP2-ANALYTICS": "data/wrap/latest.json", "TRAPP2-1": "data/fx/rates.json"}
 _BOOK_QUOTES = ("its tickers' quotes and 15-min tape stop on the app, and the bot can't price or open its names - "
                 "GitHub → TheMostLocal/{repo}: is it there, public, and on main?")
 BOOK_NOTE = {
     "TRAPP2": _BOOK_QUOTES, "TRAPP2-2": _BOOK_QUOTES, "TRAPP2-3": _BOOK_QUOTES, "TRAPP2-4": _BOOK_QUOTES,
+    "TRAPP2-5": _BOOK_QUOTES, "TRAPP2-6": _BOOK_QUOTES,
     "TRAPP2-1": ("TRAPP2-1 is read from its mirror (the local runner's uploads to the Analytics project's storage) since GitHub "
                  "disabled the repo on 11-24, so neither answers: is the runner on (valuatio status) and is the Analytics "
                  "project up? FX, the quad, regime certainty and the Fed monitor stop with it (the bot's FX falls back to the "
@@ -219,6 +225,13 @@ def readable(repo, path):
         return False if e.code in GONE else None
     except Exception:                                    # noqa: BLE001 - the network: unknown
         return None
+
+
+def off_books(prev=None, probe=None):
+    """z377: the new books not switched on yet. prev = the last health.json (its booksOn); probe(repo, path) -> True when
+    the file reads (readable) - without one, only what prev already knows."""
+    on = set((prev or {}).get("booksOn") or [])
+    return {b for b in NEW_BOOKS if b not in on and not (probe and probe(b, FEED_PATH) is True)}
 
 
 def repo_state(repo):
@@ -260,9 +273,9 @@ def dark_books(out, prev=None, now=None, probe=None, why=None):
     probe = probe or readable
     why = why or repo_state
     now = now or datetime.now(timezone.utc)
-    repos = []
+    repos, off = [], off_books(prev)
     for _, repo, *_ in CHECKS:
-        if repo not in repos:
+        if repo not in repos and repo not in off:                          # z377: a new book not switched on yet
             repos.append(repo)
     cand = {}
     for repo in repos:
@@ -326,7 +339,7 @@ def book_rows(out, down, github_down):
     return out
 
 
-def supabase_live_check(now, now_et):
+def supabase_live_check(now, now_et, off=()):
     """z159: the newest live quote in the Analytics Supabase project (the books push after every pass)."""
     import os
     url = (os.environ.get("SUPABASE_URL") or "").strip().rstrip("/").replace("/rest/v1", "")
@@ -350,6 +363,8 @@ def supabase_live_check(now, now_et):
             cut = (now - timedelta(minutes=lim or 60)).strftime("%Y-%m-%dT%H:%M:%SZ")
             counts = {}
             for b in BOOKS:
+                if b in off:                                    # z377: not switched on yet
+                    continue
                 rq = urllib.request.Request(f"{url}/rest/v1/live_quotes?select=ticker&book=eq.{b}&fetched_at=gte.{cut}",
                                             headers={**_sb_auth(key), "Prefer": "count=exact", "Range": "0-0"})
                 with urllib.request.urlopen(rq, timeout=30) as r2:
@@ -473,7 +488,7 @@ def _plan_text(a):
     return f"Alpaca {a['plan']}: SIP to {a.get('sipDelayMin')} min ago + {str(a.get('latest') or 'iex').upper()} since"
 
 
-def feed_rows(now, now_et, fetch_fn=None):
+def feed_rows(now, now_et, fetch_fn=None, off=()):
     """z273 (#23 adapters): one row per book - which sources priced its last pass (quotes, 5-minute bars), the Alpaca
     plan, and whether the fallback carried it. Fresh by the newest input's 'at' on the intraday rule. A fresh record whose
     first source served none of the names it could (Alpaca down -> Yahoo for every US name) or answered with an error is
@@ -483,6 +498,8 @@ def feed_rows(now, now_et, fetch_fn=None):
     lim = limit_minutes("intraday", now_et)
     rows = []
     for b in BOOKS:
+        if b in off:                                            # z377: not switched on yet
+            continue
         row = {"name": f"{b} quote sources", "repo": b, "path": FEED_PATH, "feedsBot": False, "rule": "intraday",
                "maxMinutes": lim, "provenance": True}          # a record about the book, not one of its inputs
         try:
@@ -559,7 +576,15 @@ def main():
     now_et = now.astimezone(ET)
     out = []
     t21 = runner_times()
+    try:
+        prev = json.loads(OUT.read_text()) if OUT.exists() else None
+    except Exception:                                    # noqa: BLE001
+        prev = None
+    off = off_books(prev, readable)                      # z377: the new books not switched on yet
+    prev = dict(prev or {}, booksOn=[b for b in NEW_BOOKS if b not in off])
     for name, repo, path, kind, rule, bot in CHECKS:
+        if repo in off:
+            continue
         lim = limit_minutes(rule, now_et)
         row = {"name": name, "repo": repo, "path": path, "feedsBot": bot, "rule": rule, "maxMinutes": lim}
         try:
@@ -580,8 +605,8 @@ def main():
             if isinstance(e, urllib.error.HTTPError):
                 row["http"] = e.code                      # z259: 404 / 403 / 451 = not there; else the network
         out.append(row)
-    out += feed_rows(now, now_et)                        # z273: which source priced each book's last pass
-    sb = supabase_live_check(now, now_et)
+    out += feed_rows(now, now_et, off=off)                        # z273: which source priced each book's last pass
+    sb = supabase_live_check(now, now_et, off)
     if sb:
         out.append(sb)
     ig = supabase_integrity_check(now)                   # z241: the write lock + keep-forever net
@@ -616,16 +641,13 @@ def main():
                          "Intraday Quotes + 15-min Tape → Run workflow; weekday 0807 UTC starts come from the Supabase heartbeat "
                          "(is this repo in valuatio-intraday? re-run supabase/heartbeat.sql)")
     # z259 (#23 item 4): a book unreadable as a whole - one row first, its files' rows tagged, booksDown for the alert
-    try:
-        prev = json.loads(OUT.read_text()) if OUT.exists() else None
-    except Exception:                                    # noqa: BLE001
-        prev = None
     down, github_down = dark_books(out, prev, now)
     book_rows(out, down, github_down)
     summ = {k: sum(1 for r in out if r["status"] == k) for k in ("ok", "stale", "missing", "notDue", "unknown")}
     bad_bot = [r["name"] for r in out if r["feedsBot"] and r["status"] in ("stale", "missing")]
     doc = {"asOf": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "session": session(now_et), "summary": summ,
            "botInputsDown": bad_bot, "booksDown": down, "githubDown": github_down, "alertPasses": BOOK_ALERT_PASSES,
+           "booksOn": prev["booksOn"],                    # z377
            "checks": out}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(doc, indent=1))

@@ -84,7 +84,7 @@ CFG = ROOT / "config"
 OUT = DATA / "web"
 OWNER = os.environ.get("GITHUB_REPOSITORY_OWNER") or "TheMostLocal"
 RAW = f"https://raw.githubusercontent.com/{OWNER}"
-BOOKS = ("TRAPP2", "TRAPP2-1", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4")
+BOOKS = ("TRAPP2", "TRAPP2-1", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4", "TRAPP2-5", "TRAPP2-6")
 STAGES = (("upstream", "up"), ("midstream", "mid"), ("downstream", "down"))
 BUILD = "z290"
 

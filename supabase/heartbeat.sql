@@ -9,7 +9,7 @@
 --
 --  Run in the PORT+ANALYTICS Supabase project -> SQL Editor, in two steps:
 --   1. once, with your token (fine-grained PAT; resource owner TheMostLocal; repositories TRAPP2, TRAPP2-1, TRAPP2-2,
---      TRAPP2-3, TRAPP2-4, TRAPP2-BOT, TRAPP2-OPTIONS, TRAPP2-ANALYTICS, TRAPP2-QUANT; permission Actions: Read and write):
+--      TRAPP2-3, TRAPP2-4, TRAPP2-5, TRAPP2-6, TRAPP2-BOT, TRAPP2-OPTIONS, TRAPP2-ANALYTICS, TRAPP2-QUANT; permission Actions: Read and write):
 --        select vault.create_secret('github_pat_...', 'gh_dispatch_token');
 --      (to replace it later: select vault.update_secret((select id from vault.secrets where name = 'gh_dispatch_token'), 'github_pat_...');)
 --   2. this whole file (safe to re-run: it replaces the jobs by name).
@@ -27,6 +27,10 @@
 --  heartbeat no longer kicks it: out of valuatio-intraday and heartbeat_books, and valuatio-fx-crypto (which only
 --  kicked TRAPP2-1's fx-crypto-refresh.yml) is unscheduled. Nothing TRAPP2-1's local runner writes is touched.
 --  If GitHub restores the repo, put 'TRAPP2-1' back in both lists and the valuatio-fx-crypto job.
+--
+--  z377: TRAPP2-4 split over TRAPP2-4, TRAPP2-5 and TRAPP2-6. Add the two new repos to the token's repository list on GitHub
+--  (the token itself stays the same), then run this whole file again: both are kicked once at the end, and heartbeat_books
+--  shows GitHub's answer for each within a minute. A repo that doesn't exist yet only logs 'not found'.
 -- ============================================================
 
 create extension if not exists pg_cron;
@@ -105,7 +109,7 @@ revoke all on public.heartbeat_recent from anon, authenticated;
 -- z217: one row per book - is it in the live valuatio-intraday job, and what did GitHub answer its latest intraday kick.
 -- in_job reads the job as it runs now (cron.job), not this file, so a job scheduled from an older copy shows up here.
 create or replace view public.heartbeat_books with (security_invoker = true) as
-  with books(repo) as (values ('TRAPP2'), ('TRAPP2-2'), ('TRAPP2-3'), ('TRAPP2-4')),   -- z217.1: - TRAPP2-1 (local runner)
+  with books(repo) as (values ('TRAPP2'), ('TRAPP2-2'), ('TRAPP2-3'), ('TRAPP2-4'), ('TRAPP2-5'), ('TRAPP2-6')),   -- z377: + -5, -6 · z217.1: - TRAPP2-1 (local runner)
        latest as (
          select distinct on (l.repo) l.repo, l.at, l.request_id, r.id as reply_id, r.status_code, r.error_msg, r.content::text as content
            from public.heartbeat_log l
@@ -129,7 +133,7 @@ revoke all on public.heartbeat_books from anon, authenticated;
 
 -- times are UTC (pg_cron); each covers EDT and EST - the loops keep their own Eastern-time rules.
 select cron.schedule('valuatio-intraday', '7 8-23 * * 1-5',
-  $$ select public.kick_workflow(r, 'intraday.yml') from unnest(array['TRAPP2', 'TRAPP2-2', 'TRAPP2-3', 'TRAPP2-4']) as r $$);   -- z178: + TRAPP2-4 · z217.1: - TRAPP2-1 (local runner)
+  $$ select public.kick_workflow(r, 'intraday.yml') from unnest(array['TRAPP2', 'TRAPP2-2', 'TRAPP2-3', 'TRAPP2-4', 'TRAPP2-5', 'TRAPP2-6']) as r $$);   -- z377: + -5, -6 · z178: + TRAPP2-4 · z217.1: - TRAPP2-1 (local runner)
 -- z217.1: TRAPP2-1's FX / crypto refresh runs on the local runner; GitHub can't run it (repo blocked since 11-24)
 select cron.unschedule(jobname) from cron.job where jobname = 'valuatio-fx-crypto';
 select cron.schedule('valuatio-bot', '21 12-21 * * 1-5',
@@ -148,6 +152,6 @@ select cron.schedule('valuatio-quant-backtest', '45 23 * * 1-5',
 select cron.schedule('valuatio-heartbeat-prune', '5 4 * * *',
   $$ delete from public.heartbeat_log where at < now() - interval '7 days' $$);
 
--- z217: kick TRAPP2-4 once now, so heartbeat_books has GitHub's answer for it within a minute (a start while its loop
--- runs only queues behind it; outside the session window it does one pass and stops)
-select public.kick_workflow('TRAPP2-4', 'intraday.yml');
+-- z217: kick a book once now, so heartbeat_books has GitHub's answer for it within a minute (a start while its loop
+-- runs only queues behind it; outside the session window it does one pass and stops). z377: the two new books
+select public.kick_workflow(r, 'intraday.yml') from unnest(array['TRAPP2-5', 'TRAPP2-6']) as r;

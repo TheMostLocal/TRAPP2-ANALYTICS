@@ -84,6 +84,23 @@ def test_the_company_can_be_the_other_one():
     assert (r["kind"], r.get("by")) == ("announced", "Amgen Inc."), r
 
 
+def test_real_announcements_of_2026():
+    adt = ("On October 28, 2026, ADT Inc. (the “Company”) entered into an Agreement and Plan of Merger (the “Merger Agreement”) with Abode Parent, LLC, a Delaware limited liability company (“Parent”), and Abode Merger Sub, Inc., a Delaware corporation and wholly owned "
+           "subsidiary of Parent (“Merger Sub”). Merger Sub will merge with and into the Company with the Company continuing as the surviving corporation. each share of common stock, par value $0.01 per share, of the Company will be converted automatically into the right to receive an "
+           "amount in cash equal to $10.00 per share, without interest.")
+    r = cc.read_8k(HEAD.format("October 28, 2026") + adt, ["1.01", "5.02"], "ADT Inc.", "2026-10-29")
+    assert (r["kind"], r["date"], r["by"], r["terms"].get("cash")) == ("announced", "2026-10-28", "Abode Parent, LLC", 10.0), r
+    shls = ("On November 4, 2026, Shoals Technologies Group, Inc. (“Shoals”) entered into an Agreement and Plan of Merger by and among Shoals, Array Technologies, Inc., a Delaware corporation (“Array”), and Pensacola Merger Sub, Inc. Merger Sub will merge with and into Shoals (the “Merger”), with "
+            "Shoals surviving as a wholly owned subsidiary of Array. each share of Class A common stock of Shoals will be converted into the right to receive 1.6931 shares of Array common stock and, if applicable, cash in lieu of fractional shares.")
+    r = cc.read_8k(HEAD.format("November 4, 2026") + shls, ["1.01", "7.01"], "Shoals Technologies Group, Inc.", "2026-11-04")
+    assert (r["kind"], r["by"], r["terms"].get("ratio"), r["terms"].get("cash")) == ("announced", "Array Technologies, Inc.", 1.6931, None), r
+    vrtx = ("On July 6, 2026, Vertex Pharmaceuticals Incorporated, a Massachusetts corporation (“Parent”), Clark Merger Sub, Inc., a Delaware corporation and a wholly owned subsidiary of Parent (“Merger Sub”), and Crinetics Pharmaceuticals, Inc., a Delaware corporation (the “Company”), entered into "
+            "an Agreement and Plan of Merger. Merger Sub will be merged with and into the Company (the “Merger”), with the Company surviving as a wholly owned subsidiary of Parent. each share of common stock of the Company will be canceled and automatically converted into the right to receive $85.00 per share in cash.")
+    assert cc.read_8k(HEAD.format("July 6, 2026") + vrtx, ["1.01", "7.01"], "VERTEX PHARMACEUTICALS INC / MA", "2026-07-07")["kind"] == "none", "Vertex is the buyer"
+    r = cc.read_8k(HEAD.format("July 6, 2026") + vrtx, ["1.01", "7.01"], "Crinetics Pharmaceuticals, Inc.", "2026-07-07")
+    assert (r["kind"], r["by"], r["terms"].get("cash")) == ("announced", "Vertex Pharmaceuticals Incorporated", 85.0), r
+
+
 def test_a_buyers_share_classes():
     names = {"fox": ["FOXA", "FOX"], "intercontinentalexchange": ["ICE"], "transocean": ["RIG"], "agmortgage": ["MITT", "MITT-PA", "MITTW"]}
     assert cc.tickers_of("Intercontinental Exchange, Inc.", names) == ["ICE"] and cc.tickers_of("AG Mortgage Inc", names) == ["MITT"]

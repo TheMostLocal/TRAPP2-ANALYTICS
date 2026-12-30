@@ -151,6 +151,9 @@ def buyer(text, own=None):
             x = re.sub(r"^Company\s*(?:,\s*(?:and\s+)?|and\s+)", "", x)
             if own and x.lower().startswith(flat(own).lower().rstrip(".") ):
                 x = re.sub(r"^(?:and|with)\s+", "", x[len(flat(own).rstrip(".")):].lstrip("., "))
+            me = re.match(r"(?:the\s+)?([\w&\-]{3,})", flat(own), re.I) if own else None
+            if me:
+                x = re.sub(rf"^{re.escape(me.group(1))}\s*,\s*(?=[A-Z])(?!(?:Inc|Corp|Ltd|LLC|L\.P)\b)", "", x, flags=re.I)      # 'among Shoals, Array Technologies, Inc.'
             if 2 < len(x) <= 90 and x[0].isupper() and not sm_same(x, own):
                 return x
     return None
@@ -342,8 +345,8 @@ def queue(docs, seen, held):
                 rank = 3
             elif "1.02" in its and "2.01" not in its and "1.01" not in its:
                 rank = 4
-            elif "1.01" in its and its & {"7.01", "8.01"} and not its & {"2.03", "2.04", "3.02"}:
-                rank = 5                                                      # where merger agreements are announced
+            elif "1.01" in its and not its & {"2.03", "2.04", "3.02"}:
+                rank = 5 if its & {"7.01", "8.01"} else 6                     # where merger agreements are announced (ADT's 10-29 had neither)
             else:
                 continue
             out.append((0 if t in held else rank, e.get("date") or "", t, e))

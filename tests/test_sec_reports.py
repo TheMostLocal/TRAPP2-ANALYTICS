@@ -312,6 +312,10 @@ def test_a_restated_nine_months_is_not_taken_from_the_year_as_filed():
                y("2025-01-01", "2025-09-30", 1479, "10-Q", "2026-10-30")])
     q4 = next(r for r in d["incomeQuarterly"] if r["date"] == "2025-12-31")
     assert q4["operatingIncome"] == 113 * M, q4                                                                                 # Digital Realty: not -819
+    d = build([("Assets", None, "2025-12-31", M, "10-K", "2026-02-20"), y("2025-01-01", "2025-12-31", 21600, "10-K", "2026-02-20"), y("2025-01-01", "2025-09-30", 19800, "10-Q", "2025-11-05"),
+               y("2025-01-01", "2025-09-30", 16500, "10-Q", "2026-11-05")])
+    q4 = next(r for r in d["incomeQuarterly"] if r["date"] == "2025-12-31")
+    assert q4["operatingIncome"] == 5100 * M, "Occidental: the 10-K's year was already without the business it sold"
 
 
 def test_cash_at_the_end_alone_is_no_cash_flow_statement():
@@ -347,7 +351,7 @@ def test_net_income_is_the_companys_own_share():
     assert ni((COM, -269), (ALL, -225)) == (-225 * M, "derived: consolidated net income (no other owners) (ProfitLoss)")      # Global Net Lease
     assert ni((COM, 104), (ALL, 158), (NCI, 1), ("PreferredStockDividendsAndOtherAdjustments", 2))[0] == 106 * M              # Highwoods: other owners given in part only
     assert ni(("NetIncomeLoss", 22), (ALL, 51), (NCI, 9)) == (22 * M, "NetIncomeLoss")  # the filing's own line stands
-    got = quarter(Q(COM, 1182 * M), Q(ALL, 1187 * M), B("MinorityInterest", 129 * M))["incomeQuarterly"][0]
+    got = quarter(Q(COM, 1182 * M), Q(ALL, 1187 * M), B("MinorityInterest", 129 * M), Q("PreferredStockDividendsIncomeStatementImpact", 5 * M))["incomeQuarterly"][0]
     assert got["netIncome"] == 1182 * M, "5 million apart, and a subsidiary's preferred stock beside it: the common figure stands (Ameren)"
     got = quarter(Q(COM, 43 * M), Q(ALL, 73 * M), B("MinorityInterest", 800 * M))["incomeQuarterly"][0]
     assert got["netIncome"] == 43 * M, "other owners, their share not given: never the whole for the part (Empire State Realty)"

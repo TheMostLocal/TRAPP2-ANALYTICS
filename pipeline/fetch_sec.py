@@ -893,9 +893,10 @@ def solve_quarters(pts, vintages=None):
     Kroger, CAVA, United Rentals, Dow: 16 companies stood at a year-old total for it). pts = [(start, end, value, filed)]
     of 80 to 400 days -> {end: (value, filed, how)} of the quarters no filing gives by themselves (how: None = one
     year-to-date figure less another).
-    z389: `vintages` (_vintages): of two year-to-date figures the shorter one is taken as it stood when the longer one was
-    filed: Digital Realty's nine months of 2025, restated in 2026 to hold a gain of 932 million, less the 10-K's year without
-    it made a fourth quarter of -840 million."""
+    z389: `vintages` (_vintages): a shorter year-to-date figure restated after the longer one was filed is tried as it stood
+    then, too, and the one the quarter fits counts (nearest the average of the quarters before it): S&P Global's nine months
+    of 2025, restated in 2026 without the business it spun off, made a fourth quarter of 5.2 billion (3.9 as reported); Occidental's
+    10-K was itself already without its chemicals, so there the restated nine months are the right ones."""
     span = {}
     for s, e, v, filed in pts:
         try:
@@ -924,7 +925,9 @@ def solve_quarters(pts, vintages=None):
                 how = None if {a, b} <= filed_as else "FY - Q1..Q3" if _days(start, b) >= 330 else "the year to date less the other quarters"
                 less = cum[a][0]
                 if how is None and cum[a][1] > cum[b][1]:
-                    less = next((v for f, v in reversed((vintages or {}).get((start, a)) or []) if f <= cum[b][1]), less)
+                    then = next((v for f, v in reversed((vintages or {}).get((start, a)) or []) if f <= cum[b][1]), less)
+                    n = max(1, round(_days(zero, a) / 91.3))
+                    less = min((less, then), key=lambda x: abs(cum[b][0] - x - x / n))      # noqa: B023
                 out.setdefault(b, (cum[b][0] - less, max(cum[a][1], cum[b][1]), how))
     return out
 
@@ -1014,7 +1017,9 @@ def own_income(p, n, r, c, pref, held, eps):
             return p, "consolidated net income", "ProfitLoss"
         return less[0], HOW, None
     t = c + (pref or 0)
-    whole = [p] if pref and abs(p - t) <= 0.005 * abs(t) else []         # other owners and no share of theirs: the common figure stands (Ameren)
+    if held and not less and abs(p - c) <= 0.01 * abs(c):                # Ameren: the 5 million between them are a subsidiary's preferred dividends
+        return c, "net income for the common shares", None
+    whole = [p] if pref and abs(p - t) <= 0.005 * abs(t) else []
     near = [x for x in less if abs(x - t) <= 0.03 * abs(t)] + whole
     if near:
         v = min(near, key=lambda x: abs(x - t))

@@ -1017,7 +1017,7 @@ def own_income(p, n, r, c, pref, held, eps):
             return p, "consolidated net income", "ProfitLoss"
         return less[0], HOW, None
     t = c + (pref or 0)
-    if held and not less and abs(p - c) <= 0.01 * abs(c):                # Ameren: the 5 million between them are a subsidiary's preferred dividends
+    if not less and abs(p - c) <= 0.01 * abs(c):                         # Ameren, Eversource: the few million between them are a subsidiary's preferred dividends
         return c, "net income for the common shares", None
     whole = [p] if pref and abs(p - t) <= 0.005 * abs(t) else []
     near = [x for x in less if abs(x - t) <= 0.03 * abs(t)] + whole

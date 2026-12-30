@@ -228,6 +228,20 @@ def form_hint(sym, priced, today):
     return None
 
 
+def follow(last, hist, today):
+    """z348: where a renamed / merged symbol is today: PARA -> PSKY -> SKYD; LTHM -> ALTM, which was then bought for cash.
+    -> (the symbol to write or None: gone, the later events)"""
+    to, day, later = last["to"], last["date"], []
+    while True:
+        nxt = next((e for e in hist.get(to, []) if day <= e["date"] <= today and e["type"] in GONE and e not in later), None)
+        if not nxt:
+            return to, later
+        later.append(nxt)
+        if nxt["type"] not in NEEDS_TO:
+            return None, later
+        to, day = nxt["to"], nxt["date"]
+
+
 def classify(sym, priced, hist, sec, today, where, partial=False):
     """One listed symbol -> None (it's fine) or {status, why, suggest, source, checked}."""
     if sym.endswith(".PVT"):
@@ -252,8 +266,9 @@ def classify(sym, priced, hist, sec, today, where, partial=False):
     if last:
         t = last["type"]
         if t in NEEDS_TO:
-            w = where.get(last["to"])
-            sug = f"change the line to {last['to']}" + (f" ({last['to']} is already in {w} - or remove the line)" if w else "")
+            to, later = follow(last, hist, today)
+            w = where.get(to) if to else None
+            sug = f"change the line to {to}" + (f" ({to} is already in {w} - or remove the line)" if w else "") if to else "remove the line"
             status = {"renamed": "renamed", "merged": "merged", "form": "form", "not-listed": "elsewhere"}[t]
         elif t == "acquired":
             bt = last.get("byTicker")
@@ -268,7 +283,7 @@ def classify(sym, priced, hist, sec, today, where, partial=False):
         else:                                          # reassigned / company-renamed, and no book prices it (PARA today)
             sug = f"{sym} is {last.get('name')} now - keep the line only if that's the company you mean; no book prices it today"
             status = "reassigned"
-        why = describe(last) + ("" if len(evs) < 2 else ". Earlier: " + "; ".join(describe(e) for e in evs[:-1][-2:]))
+        why = describe(last) + "".join(f". Then {describe(e)}" for e in (later if t in NEEDS_TO else [])) + ("" if len(evs) < 2 else ". Earlier: " + "; ".join(describe(e) for e in evs[:-1][-2:]))
         return {"status": status, "why": why, "suggest": sug, **_src(last)}
     hint = form_hint(sym, priced, today)
     if hint:

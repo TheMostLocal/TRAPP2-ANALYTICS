@@ -16,7 +16,8 @@
 #    * balance sheet at its latest date: equity, cash (+ short-term investments = Yahoo's "total cash"), debt =
 #      long-term (non-current) + current maturities + short-term borrowings / commercial paper, leases apart (Yahoo's
 #      "total debt" may include them); a component only when it is dated with the rest
-#    * the multiples at the book's price: P/E, P/S, P/B, EV (market cap + debt - total cash), EV / sales, EV / EBITDA,
+#    * the multiples at the book's price: P/E, P/S, P/B, EV (market cap + debt + preferred + minority interests - total
+#      cash), EV / sales, EV / EBITDA,
 #      EV / EBIT, FCF yield, earnings yield, dividend yield, ROE, margins, net debt / EBITDA, interest cover. Market
 #      cap = price x the SEC's share count (data/sec/shares.json, z202) when it has one, else the book's
 #  CHECK, field by field (eps, revenue, net income, EBITDA, equity, debt, cash, dividend yield) against Yahoo's - in
@@ -39,12 +40,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import derived as dv  # noqa: E402  - the books' masters from the checkouts (raw URL fallback), the shared helpers
 
-BUILD = "z252"
+BUILD = "z348"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 SEC_DIR = DATA / "sec"
 SHARES = DATA / "sec" / "shares.json"
 OUT = DATA / "derived" / "fundamentals.json"
+FIN_DIR = DATA / "fin"      # z348: the statements as filed (pipeline/sec_statements.py)
 BOOKS = dv.BOOKS
 SAME_PERIOD = 45                       # days between our period end and Yahoo's statement date to call it the same period
 BANDS = {"eps": 0.02, "rev": 0.02, "ni": 0.02, "eq": 0.02, "ebitda": 0.05, "debt": 0.05, "cash": 0.05, "dy": 0.05}
@@ -58,7 +60,7 @@ KEYS = {
     "filed": "[form, date] of the newest filing used", "v": "the SEC doc's facts version",
     "t": "TTM as filed: eps (diluted, USD/share), dps, rev, ni, oi, ebitda, da, ocf, capex, fcf, gp, int (USD)",
     "te": "an item's own period end where it differs from end", 
-    "b": "balance sheet at its latest date bd: eq (common = eqT - pref), eqT, pref, cash, sti, cashT (= cash + sti), debt "
+    "b": "balance sheet at its latest date bd: eq (common = eqT - pref), eqT (its own shareholders'), nci (minority interests), pref, cash, sti, cashT (= cash + sti), debt "
          "(ltd + current + short-term + finance leases), ltd, dc, sd, opl / fil (operating / finance leases)",
     "dil": "[weighted diluted shares, period end]", "px": "the book's price", "pd": "its date",
     "mc": "[market cap, 'sec' = price x the SEC share count | 'book']",
@@ -241,10 +243,11 @@ def share_rebaser(facts):
 NONCURRENT_LTD = {"LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations"}
 
 
-def company(doc, m, sh=None, today=None, secondary=False):
+def company(doc, m, sh=None, today=None, secondary=False, fin=None):
     """One SEC doc + its master row (as read by read_masters) + its shares.json entry -> the record, or None.
     secondary = another listing of a company whose filings another ticker already prices (a share class, a preferred,
-    a note): per-share figures and market-cap multiples then need Yahoo's agreement."""
+    a note): per-share figures and market-cap multiples then need Yahoo's agreement. fin = its filed statements
+    (data/fin), for the split between its own shareholders' equity and the minority's."""
     f = (doc or {}).get("facts") or {}
     if not f:
         return None
@@ -313,6 +316,11 @@ def company(doc, m, sh=None, today=None, secondary=False):
             x = at_bd(item)
             if x:
                 b[key] = sig(x[0])
+        if "eqT" in b:                                        # z348 (SR-176): the shareholders' own, without the minority's part
+            own, nci = owners_equity(fin, bd, b["eqT"], "IncludingPortion" in (eq[2] or ""))
+            b["eqT"] = sig(own)
+            if nci:
+                b["nci"] = sig(nci)
         if "eqT" in b:                                        # common equity: P/B's denominator (Yahoo's book value)
             b["eq"] = sig(b["eqT"] - (b.get("pref") or 0))
         ltd = at_bd("longTermDebt")
@@ -380,6 +388,23 @@ def company(doc, m, sh=None, today=None, secondary=False):
     return rec
 
 
+def owners_equity(fin, at, eq, total):
+    """(the equity of the company's own shareholders, noncontrolling interests or None) at a balance date. 123 companies
+    file only the total ('StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest'): UnitedHealth's P/B was
+    figured on 104.1 billion, 6.0 of them the minority owners'. The filed statements (data/fin, the same filings) split it;
+    taken only where they hold the same total at that date (another currency or date changes nothing)."""
+    near = lambda x, y: x is not None and y is not None and abs(x - y) <= 0.01 * max(abs(y), 1)      # noqa: E731
+    for r in ((fin or {}).get("balanceQuarterly") or []) + ((fin or {}).get("balance") or []):
+        if not r.get("date") or abs(_days(r["date"], at)) > 5:
+            continue
+        own, whole = num(r.get("totalStockholdersEquity")), num(r.get("totalEquity"))
+        if total and own is not None and near(whole, eq):
+            return own, eq - own
+        if not total and whole is not None and near(own, eq):
+            return eq, whole - own
+    return eq, None
+
+
 def newest_filing(f):
     best = None
     for item in f.values():
@@ -409,7 +434,7 @@ def multiples(t, b, px, mc):
         m["pb"] = div(mc, eq)                                 # negative book: none (Yahoo shows a negative ratio)
         m["fcfy"] = div(fcf, mc)
         if debt is not None and cashT is not None:
-            ev = mc + debt - cashT
+            ev = mc + debt + (b.get("pref") or 0) + (b.get("nci") or 0) - cashT       # z348: + preferred and minority interests
             m["ev"] = ev
             m["evs"] = div(ev, rev)
             m["eve"] = div(ev, ebitda)
@@ -593,7 +618,7 @@ def build(docs, mast, shares=None, today=None):
         if str(m.get("isetf") or "").lower() == "true" or str(m.get("asset_class") or "Equity").lower() not in ("equity", ""):
             continue                                         # a fund / trust: its filing is not a company's
         try:
-            rec = company(docs[tk], m, shr.get(tk), today, secondary=tk in second)
+            rec = company(docs[tk], m, shr.get(tk), today, secondary=tk in second, fin=dv._read(FIN_DIR / f"{tk}.json") if FIN_DIR.is_dir() else None)
         except Exception as e:                               # noqa: BLE001 - one odd filing must not stop the run
             log(f"  ✗ {tk}: {type(e).__name__} {e}")
             continue
@@ -624,7 +649,7 @@ def build(docs, mast, shares=None, today=None):
             "method": ("as filed (SEC XBRL, USD): TTM = last FY + quarters since - the same quarters a year earlier (else 4 "
                        "quarters); per-share figures re-based across splits by the weighted diluted counts; debt = non-current "
                        "+ current + short-term borrowings; total cash = cash + short-term investments; EV = market cap + debt "
-                       "- total cash; Yahoo checked on the same period (45 days)"),
+                       "+ preferred + minority interests - total cash; equity = its own shareholders'; Yahoo checked on the same period (45 days)"),
             "bands": BANDS, "counts": counts, "checks": bands, "review": review[:REVIEW], "tickers": tick}
 
 

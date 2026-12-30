@@ -49,6 +49,34 @@ d["k502"].append({"name": "Cy Dee", "action": "appointed", "titles": ["CEO"], "e
 r = ms.score_company(d, TODAY)
 check("successor named", not any("no permanent CEO" in x["text"] for x in r["reasons"]), r["reasons"])
 
+# 4b. z348: one departure told in two filings (the notice, then the filing that names the successor) is scored once; a second
+# departure years apart, or another person's, still counts
+two = lambda filed, eff, nm="Mark Chi", ti="CFO", acc="0000320193-26-000020": {"name": nm, "action": "resigned", "titles": [ti], "effective": eff,  # noqa: E731
+                                                                              "filed": filed, "acc": acc, "sentence": "He will step down."}
+base = {"ticker": "CC2", "cik": 320193, "k502Seen": {}, "events": [], "insiderTx": []}
+r = ms.score_company(dict(base, k502=[two("2026-08-19", "2026-09-25"), two("2026-09-10", "2026-09-25", acc="0000320193-26-000021")]), TODAY)
+check("one departure, two filings", sum(x["text"].startswith("CFO left") for x in r["reasons"]) == 1 and r["score"] == 60 - 6 - 5, (r["score"], r["reasons"]))
+r = ms.score_company(dict(base, k502=[two("2026-08-19", "2026-09-25", ti="CEO"), two("2026-09-10", "2026-09-25", ti="CEO", acc="0000320193-26-000021")]), TODAY)
+check("told twice is not a revolving door", not any("CEO departures in 24 months" in x["text"] for x in r["reasons"]), r["reasons"])
+r = ms.score_company(dict(base, k502=[two("2025-08-19", "2025-09-25"), two("2026-09-10", "2026-09-25", nm="Dee Oh", acc="0000320193-26-000021")]), TODAY)
+check("two people, two departures", sum(x["text"].startswith("CFO left") for x in r["reasons"]) == 2, r["reasons"])
+
+# 4c. z348: a successor named months ahead, with the departure, is a successor; an interim is not; an interim's own exit is no
+# departure; a departure that names no title takes the one the person's Form 4s give; 'no successor' waits for today's reader
+ev = lambda nm, act, ti, eff, filed, acc="0000320193-26-000030": {"name": nm, "key": nm.lower().replace(" ", "-"), "action": act, "titles": ti, "effective": eff, "filed": filed, "acc": acc,  # noqa: E731
+                                                                "interim": ti[:1] == ["Interim CEO"], "sentence": "x."}
+r = ms.score_company(dict(base, k502=[ev("Al Man", "resigned", ["CEO"], "2026-09-30", "2026-03-24"), ev("Jim Min", "appointed", ["CEO"], "2026-10-01", "2026-03-24")]), TODAY)
+check("named with the departure, six months ahead", r["score"] == 60 - 8, r["reasons"])
+r = ms.score_company(dict(base, k502=[ev("Al Man", "resigned", ["CEO"], "2026-09-30", "2026-09-30"), ev("Jo Int", "appointed", ["Interim CEO"], "2026-09-30", "2026-09-30")]), TODAY)
+check("an interim is not the successor", any("no permanent CEO named" in x["text"] for x in r["reasons"]) and r["score"] == 60 - 8 - 5 - 6, (r["score"], r["reasons"]))
+r = ms.score_company(dict(base, k502=[ev("Jo Int", "resigned", ["Interim CEO"], "2026-09-30", "2026-09-30")]), TODAY)
+check("an interim making way is no departure", r["score"] == 60 and not r["reasons"], r["reasons"])
+lead = {"people": {"julia-don": {"name": "Julia Don", "roles": [], "form4": {"titles": ["CFO"]}}}}
+r = ms.score_company(dict(base, leadership=lead, k502=[ev("Julia Don", "resigned", [], "2026-12-01", "2026-10-05")]), TODAY)
+check("the title from the Form 4s", r["score"] == 60 - 6 and "Julia Don (CFO on their Form 4)" in r["reasons"][0]["text"], r["reasons"])
+old = dict(base, k502PaySeen={"0000320193-26-000030": "2026-06-02"}, k502=[ev("Al Man", "resigned", ["CEO"], "2026-06-01", "2026-06-02")])
+check("read by an older reader: no word on a successor", ms.score_company(old, TODAY)["score"] == 60 - 8 and ms.score_company(dict(old, k502Ver=ms.sm.K502_VER), TODAY)["score"] == 60 - 8 - 5)
+
 # 5. a 5.02 sentence citing cause -> conduct, the sentence kept
 d2 = {"ticker": "DDD", "cik": 4, "k502Seen": {}, "events": [], "insiderTx": [],
       "k502": [{"name": "Ed Fox", "action": "terminated", "titles": ["CFO"], "effective": "2026-09-01", "filed": "2026-09-02", "acc": "0000000004-26-000001",
@@ -59,8 +87,8 @@ check("conduct score", r["score"] == 60 - 6 - 20 - 5, r["score"])
 
 # 6. 8-K red items, each kind once with its count; restatement capped with conduct
 d3 = {"ticker": "EEE", "cik": 5, "insiderTx": [tx("2026-11-01", "A", f"P{i}") for i in range(5)],
-      "events": [{"date": "2026-10-01", "form": "8-K", "items": ["3.01"], "acc": "0000000005-26-000001", "doc": "a.htm"},
-                 {"date": "2026-11-01", "form": "8-K", "items": ["3.01"], "acc": "0000000005-26-000002", "doc": "b.htm"},
+      "events": [{"date": "2026-10-01", "form": "8-K", "items": ["3.01"], "listing": {"kind": "missed"}, "acc": "0000000005-26-000001", "doc": "a.htm"},
+                 {"date": "2026-11-01", "form": "8-K", "items": ["3.01"], "listing": {"kind": "missed", "text": "The bid price had closed below $1.00."}, "acc": "0000000005-26-000002", "doc": "b.htm"},
                  {"date": "2026-11-15", "form": "8-K", "items": ["4.02", "9.01"], "acc": "0000000005-26-000003", "doc": "c.htm"}]}
 r = ms.score_company(d3, TODAY)
 check("delisting once", sum(1 for x in r["reasons"] if "3.01" in x["text"]) == 1 and any("(2 filings in 180 days)" in x["text"] for x in r["reasons"]), r["reasons"])
@@ -307,8 +335,13 @@ tko = [{"date": "2026-11-02", "items": ["2.01", "3.01", "3.03", "5.01", "5.02"],
 r = ms.score_company(rec(events=tko), TODAY)
 check("z277 3.01 with 2.01 / 5.01 is a takeover, shown, not scored", r["score"] == 60 and [x["kind"] for x in r["reasons"]] == ["listing"]
       and r["reasons"][0]["pts"] == 0, r["reasons"])
-r = ms.score_company(rec(events=tko + [{"date": "2026-10-02", "items": ["3.01"], "acc": "0000000077-26-000008"}]), TODAY)
+r = ms.score_company(rec(events=tko + [{"date": "2026-10-02", "items": ["3.01"], "listing": {"kind": "missed"}, "acc": "0000000077-26-000008"}]), TODAY)
 check("z277 a 3.01 alone still counts", r["score"] == 60 - 6, r["reasons"])
+# z348: Hilton, GM, Kraft Heinz and Energy Transfer changed exchange and lost 6 points for 'a failure to meet a listing rule'
+r = ms.score_company(rec(events=[{"date": "2026-10-20", "items": ["3.01", "7.01"], "listing": {"kind": "moves", "to": "Nasdaq Global Select Market"}, "acc": "0000000077-26-000007"}]), TODAY)
+check("z348 a listing that moves is not charged", r["score"] == 60 and r["reasons"][0]["text"] == "8-K 3.01: the company moves its listing to Nasdaq Global Select Market - its own choice - not scored", r["reasons"])
+r = ms.score_company(rec(events=[{"date": "2026-10-20", "items": ["3.01"], "acc": "0000000077-26-000007"}]), TODAY)
+check("z348 a listing notice nobody read is not charged", r["score"] == 60 and "wasn't read" in r["reasons"][0]["text"], r["reasons"])
 # a record not re-read for pay yet: its unrecognised 5.02s' excerpts are read the same way (z228's rule read any pay word)
 achr = {"acc": "0001628280-25-036072", "filed": "2025-07-21", "eventDate": "2025-07-21",
         "excerpt": "Item 5.02 Departure of Directors or Principal Officers; Election of Directors; Appointment of Principal Officers. "

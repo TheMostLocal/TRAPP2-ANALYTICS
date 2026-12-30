@@ -152,6 +152,20 @@ def test_volatility_annualized():
     assert s7["ppy"] == 365
 
 
+def test_futures_and_the_last_bar():
+    """z348 (SR-184): a future's dollar volume with its contract size; a market that never closes: the unfinished bar left out."""
+    v = [100.0] * len(DS)
+    flat = [2.0] * len(DS)
+    f = dv.stats(DS, flat, v, BMAP, TODAY, DS[-1], {}, point=dv.point_value("NG=F"), clock=True)
+    assert f["dv20"] == 2 * 100 * 10000 and f["rv"] == 1.0 and "rvd" not in f, f
+    v2 = v[:-1] + [1.0]
+    f = dv.stats(DS, flat, v2, BMAP, TODAY, DS[-1], {}, point=dv.point_value("CL=F"), clock=dv.round_the_clock("CL=F"))
+    assert f["rv"] == 1.0 and f["rvd"] == DS[-2] and f["a20"] == 100 and f["dv20"] == 2 * 100 * 1000, f
+    s = dv.stats(DS, flat, v2, BMAP, TODAY, DS[-1], {}, point=dv.point_value("AAPL"), clock=dv.round_the_clock("AAPL"))
+    assert s["rv"] == 0.01 and "rvd" not in s                      # a share that barely traded did barely trade
+    assert "dv20" not in dv.stats(DS, flat, v, BMAP, TODAY, DS[-1], {}, point=dv.point_value("XX=F"), clock=True)      # contract size unknown
+
+
 def test_volume_stats():
     n = len(DS)
     v = [1000] * (n - 1) + [3000]

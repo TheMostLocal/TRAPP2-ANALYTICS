@@ -83,13 +83,16 @@ def test_releases_are_complete_and_on_working_days():
     hol = {h["date"] for h in CFG["holidays"]} - {"2027-03-26"}     # Good Friday isn't a federal holiday
     n = {}
     for r in CFG["releases"]:
-        n[r["kind"]] = n.get(r["kind"], 0) + 1
+        if r["date"] >= "2027":
+            n[r["kind"]] = n.get(r["kind"], 0) + 1
         d = date.fromisoformat(r["date"])
         assert d.weekday() < 5 and r["date"] not in hol and r["country"] == "US" and r["time"] in ("08:30", "10:00"), r
     assert n == {"jobs": 12, "cpi": 12, "ppi": 12, "jolts": 12, "eci": 4, "pce": 12, "gdp": 12}
-    jan = {r["kind"]: r["date"] for r in CFG["releases"] if r["date"] < "2027-02"}
+    jan = {r["kind"]: r["date"] for r in CFG["releases"] if "2027" <= r["date"] < "2027-02"}
     assert jan == {"jolts": "2027-01-05", "jobs": "2027-01-08", "cpi": "2027-01-13", "ppi": "2027-01-14", "pce": "2027-01-28",
                    "gdp": "2027-01-28", "eci": "2027-01-29"}
+    dec = {r["kind"]: r["date"] for r in CFG["releases"] if r["date"] < "2027"}        # z348: the rest of this year (bls.gov, bea.gov)
+    assert dec == {"jolts": "2026-12-01", "jobs": "2026-12-04", "cpi": "2026-12-10", "ppi": "2026-12-15", "gdp": "2026-12-23", "pce": "2026-12-23"}
 
 
 def test_a_page_down_keeps_the_last_good_dates_and_says_so():
@@ -134,10 +137,19 @@ def test_the_year_turns_on_january_1_new_york():
     assert d["fed"]["meetings"][0]["date"] == "2027-01-27" and d["fed"]["meetings"][-1]["date"] == "2028-01-26"
 
 
-def test_writes_only_on_a_change_or_weekly():
+def test_a_part_of_a_year_is_not_a_mismatch():
+    d = mc.build(get=pages(), now=NOW)                                            # one GDP and one PCE date of 2026 listed, the BEA has the year's
+    b = json.loads(BEA)
+    b["Gross Domestic Product"]["release_dates"] += ["2026-03-26T12:30:00Z", "2026-12-23T13:30:00Z"]
+    rel, moved, short = mc.apply_bea(CFG["releases"], b, date(2026, 12, 29))
+    assert not moved and not [x for x in short if x.startswith("gdp 2026")], (moved, short)
+    assert d["releases"][0]["date"] == "2026-12-01"
+
+
+def test_writes_only_on_a_change_or_daily():
     a = mc.build(get=pages(), now=NOW)
-    assert not mc.due(mc.build(get=pages(), prev=a, now=NOW + timedelta(days=1)), a, NOW + timedelta(days=1))
-    assert mc.due(mc.build(get=pages(), prev=a, now=NOW + timedelta(days=8)), a, NOW + timedelta(days=8))
+    assert not mc.due(mc.build(get=pages(), prev=a, now=NOW + timedelta(hours=9)), a, NOW + timedelta(hours=9))
+    assert mc.due(mc.build(get=pages(), prev=a, now=NOW + timedelta(days=1)), a, NOW + timedelta(days=1))
     b = copy.deepcopy(a)
     b["releases"][0]["date"] = "2027-01-06"
     assert mc.due(b, a, NOW + timedelta(days=1)) and mc.due(a, None, NOW)

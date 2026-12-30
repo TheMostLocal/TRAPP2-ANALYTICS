@@ -17,7 +17,7 @@
 #  (tests hold the holidays to pipeline/ontime.py's own NYSE rules).
 #  A source that can't be read, or reads as something else, keeps the last good values and says so (sources.<x>.ok =
 #  false, .error): a date never disappears because a page was down. Every entry carries its country ("US" - §1r 14).
-#  Runs in .github/workflows/calendar.yml (daily, and weekday afternoons). Rewritten when a date or a number changed, or once a week for
+#  Runs in .github/workflows/calendar.yml (daily, and weekday afternoons). Rewritten when a date or a number changed, or once a day for
 #  the "checked" stamps.   Env: MACROCAL_OFFLINE=1 (no fetch) · MACROCAL_NOW=ISO (tests)
 # ============================================================
 import copy
@@ -47,7 +47,7 @@ MONTHS = {m: i + 1 for i, m in enumerate(("January", "February", "March", "April
                                           "September", "October", "November", "December"))}
 ROWS = {"change in real gdp": "gdp", "unemployment rate": "unemployment", "pce inflation": "pce",
         "core pce inflation": "corePce", "federal funds rate": "fedFunds"}
-RESTAMP_DAYS = 7
+RESTAMP_DAYS = 1       # z348: was 7 - a page read every day said "checked" up to a week ago
 
 
 def log(*a):
@@ -219,6 +219,8 @@ def apply_bea(releases, doc, today):
         for year in sorted({r["date"][:4] for r in out if r["kind"] == kind}):
             ours = sorted((r for r in out if r["kind"] == kind and r["date"][:4] == year), key=lambda r: r["date"])
             theirs = [x for x in bea_dates(doc, kind) if x[0][:4] == year]
+            if {(r["date"], r["time"]) for r in ours} <= set(theirs):
+                continue                                  # z348: every date we list is the BEA's own (a part of the year is fine)
             if len(theirs) != len(ours):
                 short.append(f"{kind} {year}: {len(theirs)} dates, {len(ours)} listed")
                 continue
@@ -382,7 +384,7 @@ def _content(doc):
 
 
 def due(doc, prev, now):
-    """Write? A date, a number or a source's state changed - or the stamps are a week old."""
+    """Write? A date, a number or a source's state changed - or the stamps are a day old."""
     if not prev or _content(doc) != _content(prev):
         return True
     try:

@@ -9,7 +9,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,3 +17,5 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: z389-read, path: got, run-id: 52839960665, github-token: "${{ github.token }}" }
       - run: python probe/run.py
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || vars.SEC_USER_AGENT }}

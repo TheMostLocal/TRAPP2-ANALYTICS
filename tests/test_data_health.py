@@ -19,6 +19,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+# z345: a legacy JWT-shaped service key (it keeps Authorization: Bearer); a new sb_secret_ key goes on apikey only
+SVC = "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.c2ln"
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 os.environ["T21_MIRROR"] = "off"                                   # the import installs nothing
 import data_health as dh                                           # noqa: E402
@@ -117,12 +120,13 @@ class Integrity(unittest.TestCase):
 
         def fake(req, timeout=None):
             seen["url"], seen["method"], seen["auth"] = req.full_url, req.get_method(), req.get_header("Authorization")
+            seen["apikey"] = req.get_header("Apikey")
             if error is not None:
                 raise error
             return Resp(json.dumps(reply).encode())
         saved_open = dh.urllib.request.urlopen
         saved_env = {k: os.environ.get(k) for k in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE")}
-        os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE"] = "https://abc.supabase.co/rest/v1", "svc"
+        os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE"] = "https://abc.supabase.co/rest/v1", getattr(self, "KEY", SVC)
         dh.urllib.request.urlopen = fake
         try:
             return dh.supabase_integrity_check(self.NOW), seen
@@ -139,7 +143,16 @@ class Integrity(unittest.TestCase):
         self.assertEqual((row["status"], row["kept"], row["path"]), ("ok", 3, "rpc/integrity_selfcheck"))
         self.assertIn("3 row(s) kept", row["note"])
         self.assertEqual((seen["url"], seen["method"], seen["auth"]),
-                         ("https://abc.supabase.co/rest/v1/rpc/integrity_selfcheck", "POST", "Bearer svc"))
+                         ("https://abc.supabase.co/rest/v1/rpc/integrity_selfcheck", "POST", "Bearer " + SVC))
+        self.assertEqual(seen["apikey"], SVC)
+
+    def test_new_secret_key_goes_on_apikey_only(self):     # z345 (STATUS ⏰ 168 (a)): not a JWT, so no Bearer
+        self.KEY = "sb_secret_abc123XYZ"
+        try:
+            row, seen = self.run_with({"ok": True, "problems": [], "kept": 3, "keptLast": "2026-12-22T12:00:00Z", "build": "z241"})
+        finally:
+            del self.KEY
+        self.assertEqual((row["status"], seen["auth"], seen["apikey"]), ("ok", None, "sb_secret_abc123XYZ"))
 
     def test_a_protection_gone_is_missing_and_says_what(self):
         probs = [f"anon may INSERT t{i}" for i in range(8)]
@@ -375,12 +388,13 @@ class Scores(unittest.TestCase):
 
         def fake(req, timeout=None):
             seen["url"], seen["auth"] = req.full_url, req.get_header("Authorization")
+            seen["apikey"] = req.get_header("Apikey")
             if error is not None:
                 raise error
             return Resp(json.dumps(rows).encode())
         saved_open = dh.urllib.request.urlopen
         saved_env = {k: os.environ.get(k) for k in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE")}
-        os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE"] = "https://abc.supabase.co", "svc"
+        os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE"] = "https://abc.supabase.co", getattr(self, "KEY", SVC)
         dh.urllib.request.urlopen = fake
         try:
             return dh.supabase_scores_check(self.NOW, fetch_fn=lambda repo, path: index), seen
@@ -397,7 +411,7 @@ class Scores(unittest.TestCase):
         self.assertEqual((row["status"], row["path"], row["updated"]), ("ok", "management_scores", "2026-12-24T12:16:03Z"))
         self.assertEqual(row["note"], "rows from the same SEC run as the score file (12-24 07:16 ET)")
         self.assertTrue(seen["url"].startswith("https://abc.supabase.co/rest/v1/management_scores?select=as_of&order=as_of.desc"))
-        self.assertEqual(seen["auth"], "Bearer svc")
+        self.assertEqual((seen["auth"], seen["apikey"]), ("Bearer " + SVC, SVC))
 
     def test_behind_the_run_is_stale_and_says_where(self):
         row, _ = self.run_with([{"as_of": "2026-12-22T23:31:59Z"}], index={"asOf": "2026-12-24T12:16:03Z"})

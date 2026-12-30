@@ -111,6 +111,16 @@ _STOP = {
 }
 
 
+def _sb_auth(key):
+    """z345 (STATUS ⏰ 168 (a)): Supabase's new keys (sb_secret_... / sb_publishable_...) are not JWTs and go on the `apikey`
+    header only. A legacy JWT key also goes on `Authorization: Bearer`, exactly as before - today's requests don't change,
+    and a new key works the day it is swapped into the secret."""
+    h = {"apikey": key}
+    if isinstance(key, str) and key.startswith("eyJ") and key.count(".") == 2:
+        h["Authorization"] = f"Bearer {key}"
+    return h
+
+
 def _name_tokens(name):
     """Distinctive uppercase tokens from a company name for loose matching."""
     if not name:
@@ -370,7 +380,7 @@ def _sb_creds():
 
 def _sb(method, path, body=None, prefer=None):
     url, key = _sb_creds()
-    h = {"apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+    h = {**_sb_auth(key), "Content-Type": "application/json"}
     if prefer:
         h["Prefer"] = prefer
     req = urllib.request.Request(url + path, method=method, headers=h, data=None if body is None else json.dumps(body).encode("utf-8"))

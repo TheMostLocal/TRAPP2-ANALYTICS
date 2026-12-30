@@ -28,6 +28,16 @@ STATE = SEC / "_sync.json"
 BATCH = 500
 
 
+def _sb_auth(key):
+    """z345 (STATUS ⏰ 168 (a)): Supabase's new keys (sb_secret_... / sb_publishable_...) are not JWTs and go on the `apikey`
+    header only. A legacy JWT key also goes on `Authorization: Bearer`, exactly as before - today's requests don't change,
+    and a new key works the day it is swapped into the secret."""
+    h = {"apikey": key}
+    if isinstance(key, str) and key.startswith("eyJ") and key.count(".") == 2:
+        h["Authorization"] = f"Bearer {key}"
+    return h
+
+
 def log(*a):
     print("[leadership-sync]", *a, flush=True)
 
@@ -105,8 +115,7 @@ class Supa:
     def _req(self, method, path, body=None, prefer="resolution=merge-duplicates,return=minimal"):
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(f"{self.url}/rest/v1/{path}", data=data, method=method,
-                                     headers={"apikey": self.key, "Authorization": f"Bearer {self.key}",
-                                              "Content-Type": "application/json", "Prefer": prefer})
+                                     headers={**_sb_auth(self.key), "Content-Type": "application/json", "Prefer": prefer})
         with self.open(req, timeout=60) as r:
             return r.status
 
@@ -120,7 +129,7 @@ class Supa:
     def select(self, table, query):
         """z267: GET rows (the cleanup's read of what a company has)."""
         req = urllib.request.Request(f"{self.url}/rest/v1/{table}?{query}", method="GET",
-                                     headers={"apikey": self.key, "Authorization": f"Bearer {self.key}", "Accept": "application/json"})
+                                     headers={**_sb_auth(self.key), "Accept": "application/json"})
         with self.open(req, timeout=60) as r:
             return json.loads(r.read().decode() or "[]")
 

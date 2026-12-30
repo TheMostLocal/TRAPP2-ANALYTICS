@@ -53,6 +53,16 @@ ET = ZoneInfo("America/New_York")
 BOOKS = ("TRAPP2", "TRAPP2-1", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4")   # z178: + TRAPP2-4
 
 
+def _sb_auth(key):
+    """z345 (STATUS ⏰ 168 (a)): Supabase's new keys (sb_secret_... / sb_publishable_...) are not JWTs and go on the `apikey`
+    header only. A legacy JWT key also goes on `Authorization: Bearer`, exactly as before - today's requests don't change,
+    and a new key works the day it is swapped into the secret."""
+    h = {"apikey": key}
+    if isinstance(key, str) and key.startswith("eyJ") and key.count(".") == 2:
+        h["Authorization"] = f"Bearer {key}"
+    return h
+
+
 def fetch(repo, path):
     req = urllib.request.Request(f"{RAW}/{repo}/main/{path}?_={int(datetime.now().timestamp() // 60)}", headers={"User-Agent": "valuatio-health"})
     with urllib.request.urlopen(req, timeout=45) as r:
@@ -327,7 +337,7 @@ def supabase_live_check(now, now_et):
     row = {"name": "Supabase live quotes", "repo": "Supabase (Analytics)", "path": "live_quotes", "feedsBot": False, "rule": "intraday", "maxMinutes": lim}
     try:
         req = urllib.request.Request(f"{url}/rest/v1/live_quotes?select=fetched_at&order=fetched_at.desc&limit=1",
-                                     headers={"apikey": key, "Authorization": f"Bearer {key}", "Accept": "application/json"})
+                                     headers={**_sb_auth(key), "Accept": "application/json"})
         with urllib.request.urlopen(req, timeout=30) as r:
             rows = json.loads(r.read().decode())
         ts = parse(rows[0]["fetched_at"]) if rows else None
@@ -341,7 +351,7 @@ def supabase_live_check(now, now_et):
             counts = {}
             for b in BOOKS:
                 rq = urllib.request.Request(f"{url}/rest/v1/live_quotes?select=ticker&book=eq.{b}&fetched_at=gte.{cut}",
-                                            headers={"apikey": key, "Authorization": f"Bearer {key}", "Prefer": "count=exact", "Range": "0-0"})
+                                            headers={**_sb_auth(key), "Prefer": "count=exact", "Range": "0-0"})
                 with urllib.request.urlopen(rq, timeout=30) as r2:
                     cr = r2.headers.get("Content-Range") or ""
                 counts[b] = int(cr.split("/")[-1]) if cr.split("/")[-1].isdigit() else 0
@@ -374,8 +384,7 @@ def supabase_integrity_check(now):
            "updated": now.strftime("%Y-%m-%dT%H:%M:%SZ")}     # no ageMinutes: it is checked live, not a file's age
     try:
         req = urllib.request.Request(f"{url}/rest/v1/rpc/integrity_selfcheck", data=b"{}", method="POST",
-                                     headers={"apikey": key, "Authorization": f"Bearer {key}",
-                                              "Content-Type": "application/json", "Accept": "application/json"})
+                                     headers={**_sb_auth(key), "Content-Type": "application/json", "Accept": "application/json"})
         with urllib.request.urlopen(req, timeout=30) as r:
             doc = json.loads(r.read().decode() or "null")
     except urllib.error.HTTPError as e:
@@ -423,7 +432,7 @@ def supabase_scores_check(now, fetch_fn=None):
            "feedsBot": False, "rule": "same-run", "maxMinutes": None}
     try:
         req = urllib.request.Request(f"{url}/rest/v1/management_scores?select=as_of&order=as_of.desc.nullslast&limit=1",
-                                     headers={"apikey": key, "Authorization": f"Bearer {key}", "Accept": "application/json"})
+                                     headers={**_sb_auth(key), "Accept": "application/json"})
         with urllib.request.urlopen(req, timeout=30) as r:
             rows = json.loads(r.read().decode() or "[]")
     except Exception as e:

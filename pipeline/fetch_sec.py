@@ -189,8 +189,9 @@ SHORT_KEEP = {"rpo", "purchaseObligations", "equityMethod", "equitySecurities", 
 KEEP = {k: (4, 4) for k in SHORT_KEEP}                                     # (annual, quarterly) records kept; default (10, 12)
 KEEP.update({k: (3, 7) for k in ("revenueNet", "grossProfit", "da", "interestExpense", "dps")})   # z204: FY + 3 quarters + 3 prior
 KEEP.update({k: (2, 3) for k in ("debtCurrent", "shortDebt", "stInvest", "opLease", "finLease", "preferred")})  # z204: the latest balance sheet
-LEADERSHIP_V = 3           # z264: unit heads ("CEO, BDS") are not the company's CEO; 8-K titles read again from their
+LEADERSHIP_V = 4           # z264: unit heads ("CEO, BDS") are not the company's CEO; 8-K titles read again from their
                            # stored sentences; every file rebuilt once (offline - no SEC call) when its version is older
+                           # z348 (4): rows whose name was never one ('Her de', 'Neither Mr') leave the file
                            # z265 (3): one person under two spellings - asked in Review (leadership 'ask'), merged when
                            # answered 'same' (data/sec/same_person/decisions.json, written by pipeline/people_review.py)
 SAME_DIR = ROOT / "data" / "sec" / "same_person"   # z265: its own folder - nothing that reads data/sec/*.json takes it for a company
@@ -1117,6 +1118,9 @@ def rebuild_leadership(doc, today, entity=None, decided=None):
         k502 = []
         for c in doc.get("k502") or []:
             c = dict(c)
+            if not sm._ok_name(sm._clean_name(c.get("name"))):        # z348: 'Her decision not to stand' is not a person
+                k502_changed = True
+                continue
             if c.get("sentence") and len(c["sentence"]) < 400:     # a sentence cut at 400 characters keeps its titles
                 try:
                     ev, _ = sm.parse_502(c["sentence"], filed=c.get("filed"), acc=c.get("acc"), event_date=c.get("effective"),

@@ -475,6 +475,14 @@ def test_budget_env_and_constants():
     assert fs.SCHED13_DOCS >= 0 and fs.SCHED13_PER_CO >= 1 and fs.SCHED13_DAYS >= 400
 
 
+def test_z348_rows_that_were_never_a_person_leave():
+    row = lambda n, a="not standing": {"name": n, "key": n.lower(), "action": a, "titles": ["Director"], "interim": False,      # noqa: E731
+                                       "effective": "2026-05-01", "filed": "2026-05-01", "acc": "1", "sentence": ""}
+    doc = {"leadershipV": 3, "k502": [row("Her de"), row("Neither Mr"), row("Jane Q. Roe")], "leadership": {}, "leadershipAt": "2026-05-02T00:00:00Z"}
+    assert fs.rebuild_leadership(doc, date(2026, 12, 29), {"names": ["ACME INC", "ACM"]}) is True
+    assert [c["name"] for c in doc["k502"]] == ["Jane Q. Roe"] and doc["leadershipV"] == fs.LEADERSHIP_V and "Her de" not in json.dumps(doc["leadership"])
+
+
 def test_z264_rebuild_leadership_offline():
     """z264: an older file's 8-K titles are read again from their sentences and the leadership rebuilt - no SEC call;
     leadershipAt moves only when something changed."""

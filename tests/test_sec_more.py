@@ -152,6 +152,19 @@ def test_502_other_wordings():
     assert ev[0]["effective"] == "2026-04-01"
 
 
+def test_502_names_are_people_z348():
+    """SR-190: 54 of the 1,389 rows on file were 'Her de', 'Neither Mr', 'Sweet’s de' - a sentence about a decision, not a name."""
+    for t in ("Her decision not to stand for re-election is not as a result of any disagreement with management.",
+              "Ms. Sweet’s decision not to stand for reelection was solely for personal reasons.",
+              "Neither Mr. Levitan’s nor Dr. Satchu’s decision not to stand for re-election was a result of any disagreement.",
+              "There was no arrangement pursuant to which Ms Gray was appointed as Chief Financial Officer."):
+        assert sm.parse_502(t, filed="2026-05-02")[0] == [], t
+    ev = lambda t: [(e["name"], e["action"], e["titles"]) for e in sm.parse_502(t, filed="2026-05-02")[0]]      # noqa: E731
+    assert ev("On March 3, 2026, Jane Q. Roe notified the Board of Acme that she will not stand for re-election.") == [("Jane Q. Roe", "not standing", ["Director"])]
+    assert ev("Maria van der Berg’s decision not to stand for re-election was announced.") == [("Maria van der Berg", "not standing", ["Director"])]
+    assert ev("On May 1, 2026, the Board appointed Oscar de la Hoya as Chief Financial Officer, effective June 1, 2026.") == [("Oscar de la Hoya", "appointed", ["CFO"])]
+
+
 def test_timeline_nvda_kress_profile():
     ev = _ev(K1111, "0001045810-26-000082", "2026-11-12")[0] + _ev(K1122, "0001045810-26-000090", "2026-11-23")[0]
     f4 = [{"owner": "Kress Colette", "ownerCik": 1588670, "role": "EVP & Chief Financial Officer", "date": "2026-12-09", "acc": "x"},

@@ -431,7 +431,8 @@ def item502_text(text):
     return ""
 
 
-_NM = r"(?:(?:Mr|Ms|Mrs|Dr)\.\s+)?((?:[A-Z][a-zA-Z'’\-]+|[A-Z]\.)(?:\s+(?:[A-Z]\.|[A-Z][a-zA-Z'’\-]+|de|van|von|da|del|la)){1,4}(?:,?\s+(?:Jr|Sr|II|III|IV)\.?)?)"
+# z348: a particle is a whole word - 'Her decision not to stand' was filed as a director named 'Her de' (54 of 1,389 rows)
+_NM = r"(?:(?:Mr|Ms|Mrs|Dr)\.?\s+)?((?:[A-Z][a-zA-Z'’\-]+|[A-Z]\.)(?:\s+(?:[A-Z]\.|[A-Z][a-zA-Z'’\-]+|(?:de|van|von|der|den|da|del|la|du|di|dos|ter|ten)\b)){1,4}(?:,?\s+(?:Jr|Sr|II|III|IV)\.?)?)"
 _AGE = r"(?:,\s*(?:age\s*)?\d{2}(?:\s*years old)?,?)?"
 _OF = r"(?:as\s+|to\s+(?!the\s+Board)(?=[A-Z]|the\s+|its\s+|interim|acting)|to\s+serve\s+as\s+|to\s+the\s+(?:position|role|office)s?\s+of\s+|to\s+the\s+positions?\s+of\s+|to\s+be\s+(?:the\s+)?)"
 _POSS = r"(?:the\s+Company's\s+|its\s+|our\s+|the\s+|[A-Z][A-Za-z&.\-]+(?:\s+[A-Z][A-Za-z&.\-]+)?(?:'s|’s)\s+)?"
@@ -467,14 +468,22 @@ def _sentences(t):
 
 
 def _clean_name(n):
-    n = re.sub(r"^(?:Mr|Ms|Mrs|Dr)\.\s+", "", (n or "").strip(" ,"))
-    return n
+    n = re.sub(r"^(?:Mr|Ms|Mrs|Dr)\.?\s+", "", (n or "").strip(" ,"))
+    return re.sub(r"['’]s?$", "", n)                          # 'Jane Roe’s decision'
+
+
+# z348: a sentence's own opening words are not a first name ('Neither Mr', 'His de', 'Ms Gray')
+NOT_FIRST = re.compile(r"^(?:Mr|Ms|Mrs|Dr|His|Her|Their|Its|Our|He|She|They|It|Neither|None|Each|Both|Either|All|Any|No|Such|The|This|That|These|"
+                       r"Those|There|Effective|Upon|Following|Pursuant|Also|In|On|As|At|By|For|From|To|With|After|Before|Since|Until|While|When|"
+                       r"If|Although)\b", re.I)
 
 
 def _ok_name(n):
     if not n or NOT_NAME.search(n):
         return False
     toks = [w for w in re.split(r"\s+", n) if w]
+    if NOT_FIRST.match(n) or toks[-1] in ("de", "van", "von", "der", "den", "da", "del", "la", "du", "di", "dos", "ter", "ten"):
+        return False
     return 2 <= len(toks) <= 6 and sum(1 for w in toks if len(w.strip(".")) > 1) >= 2
 
 
@@ -496,10 +505,10 @@ def parse_502(text, filed=None, acc=None, event_date=None, company=None, entity=
         for rx, action in PATTERNS:
             for m in re.finditer(rx, s, re.I if action == "not standing" else 0):
                 if action == "not standing":
-                    pm = re.search(_NM, s[:m.start()][-160:])
-                    if not pm:
+                    nms = [_clean_name(x.group(1)) for x in re.finditer(_NM, s[:m.start()][-160:])]
+                    nm, title = next((x for x in nms if _ok_name(x)), None), "Director"      # z348: 'On March 3, 2026, Jane Roe …'
+                    if not nm:
                         continue
-                    nm, title = _clean_name(pm.group(1)), "Director"
                 else:
                     nm = _clean_name(m.group(1))
                     title = (m.group(2) if m.lastindex and m.lastindex >= 2 else None) or ""

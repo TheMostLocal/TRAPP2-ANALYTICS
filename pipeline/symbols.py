@@ -54,7 +54,8 @@ REGISTRY = OUT / "registry.json"
 SEEN = OUT / "sec_seen.json"
 DETECTED = OUT / "detected.json"
 RAW = "https://raw.githubusercontent.com/" + (os.environ.get("VALUATIO_OWNER") or "TheMostLocal")
-BOOKS = ("TRAPP2", "TRAPP2-1", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4")
+BOOKS = ("TRAPP2", "TRAPP2-1", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4", "TRAPP2-5", "TRAPP2-6")
+NEW_BOOKS = ("TRAPP2-5", "TRAPP2-6")              # z377: TRAPP2-4 split over three repos; one that isn't filled yet is left out, not unread
 SEC_MAP_URL = "https://www.sec.gov/files/company_tickers_exchange.json"
 UA = os.environ.get("SEC_USER_AGENT") or ""
 
@@ -373,10 +374,13 @@ def build(lists, masters, events, detected, sec, today, now, errors=()):
         for t, info in priced_rows(masters.get(b)).items():
             priced.setdefault(t, info)
             where.setdefault(t, b)
-    partial = [b for b in BOOKS if masters.get(b) is None]
+    absent = {b for b in NEW_BOOKS if b not in lists and b not in masters}          # z377: not filled yet (main)
+    partial = [b for b in BOOKS if masters.get(b) is None and b not in absent]
     hist = by_symbol(list(events) + [dict(e) for e in (detected or []) if isinstance(e, dict) and e.get("symbol") and e.get("type") in TYPES])
     out_lists, counts = {}, Counter()
     for b in BOOKS:
+        if b in absent:
+            continue
         txt = lists.get(b)
         if txt is None:
             out_lists[b] = {"error": "tickers.txt not read this run"}
@@ -462,6 +466,8 @@ def main():
             try:
                 dst[b] = get(f"{RAW}/{b}/main/{path}", text=text)
             except Exception as e:                     # noqa: BLE001 - one unread file makes the run partial, not failed
+                if b in NEW_BOOKS and getattr(e, "code", None) == 404:
+                    continue                           # z377: the book isn't filled yet
                 dst[b] = None
                 errors.append(f"{b} {path}: {type(e).__name__}: {e}"[:200])
     events, bad = load_events(read(CONFIG, {}) or {})

@@ -28,9 +28,6 @@ except ImportError:                                       # fetch_news.py import
     sys.modules["yfinance"] = types.ModuleType("yfinance")
 NEW = ("TRAPP2-5", "TRAPP2-6")
 UTC = timezone.utc
-# symbols.py is z372's (the record of renamed / delisted companies): its list follows once that is merged, together with the
-# rule that a line which moved to another book is a move and not a company that is gone
-LATER = {"symbols.py"}
 # news_tickers.py's FOUNDING is on purpose the five books of 12-30: a new one counts from its first read on (z376)
 FOUNDING = "FOUNDING = "
 
@@ -43,8 +40,6 @@ class EveryList(unittest.TestCase):
     def test_every_list_of_books_names_the_new_ones(self):
         short = []
         for p in sorted(PIPE.glob("*.py")):
-            if p.name in LATER:
-                continue
             for m in re.finditer(r"[(\[]\s*(?:f?\"(?:books/)?TRAPP2(?:-\d)?\"\s*,\s*)+f?\"(?:books/)?TRAPP2(?:-\d)?\"\s*[)\]]", p.read_text()):
                 names = re.findall(r"TRAPP2(?:-\d)?", m.group(0))
                 if p.read_text()[:m.start()].endswith(FOUNDING):
@@ -185,6 +180,21 @@ class NotThereYet(unittest.TestCase):
         finally:
             st.UNREAD.clear()
             st.UNREAD.update(keep)
+
+    def test_the_symbol_record_is_whole_without_them(self):
+        import symbols as sy
+        rows = lambda *t: [{"ticker": x, "name": x, "price": "1", "asset_class": "Equity"} for x in t]        # noqa: E731
+        old = [b for b in sy.BOOKS if b not in NEW]
+        lists, masters = {b: "" for b in old}, {b: rows() for b in old}
+        lists["TRAPP2-4"], masters["TRAPP2-4"] = "AAA\nBBB\n", rows("AAA", "BBB")
+        args = ([], {}, {}, "2026-12-30", "x")
+        doc = sy.build(lists, masters, *args)
+        self.assertEqual((doc["partial"], sorted(doc["lists"])), ([], sorted(old)))                          # not filled yet: as today
+        lists["TRAPP2-4"], masters["TRAPP2-4"] = "AAA\n", rows("AAA")                                        # BBB's line moved
+        doc = sy.build(dict(lists, **{"TRAPP2-5": "BBB\n"}), dict(masters, **{"TRAPP2-5": rows("BBB")}), *args)
+        self.assertEqual((doc["partial"], doc["counts"]["flagged"], "BBB" in doc["symbols"]), ([], 0, False))   # a move is no event
+        doc = sy.build(dict(lists, **{"TRAPP2-5": "BBB\n"}), dict(masters, **{"TRAPP2-5": None}), *args)
+        self.assertEqual(doc["partial"], ["TRAPP2-5"])                                                       # there but unread: partial
 
     def test_the_earnings_weights_are_not_held_back(self):
         import build_earnings_season as bs

@@ -231,6 +231,9 @@ def test_run_end_to_end():
         assert doc["counts"]["pendingBooks"] == 1 and not doc["tickers"]["TSM"].get("w")
         doc = fa.run(books, data, {"reviewResolved": {card["id"]: "2026-12-18T05:00:00Z"}}, now="2026-12-18T03:30:00Z")
         assert not any(x["ticker"] == "TSM" for x in doc["items"]) and doc["counts"]["resolved"] == 1
+        # z385: put back in Review since - the card is raised again
+        doc = fa.run(books, data, {"reviewResolved": {card["id"]: "2026-12-18T05:00:00Z"}, "reviewHistory": [{"id": card["id"], "a": "undo", "at": "2026-12-18T06:00:00Z"}]}, now="2026-12-18T06:30:00Z")
+        assert any(x["id"] == card["id"] for x in doc["items"]) and doc["counts"].get("resolved", 0) == 0
         # with the SEC statements built, NVDA is no longer stale or missing its current liabilities
         (data / "fin" / "NVDA.json").write_text(json.dumps(sec()))
         doc = fa.run(books, data, {}, now="2026-12-18T04:00:00Z")

@@ -16,7 +16,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "pipeline"))
 
 import fetch_sec as fs  # noqa: E402
+import management_score as ms  # noqa: E402
 import people_review as pr  # noqa: E402
+import review_state as rs  # noqa: E402
 import sec_more as sm  # noqa: E402
 
 TODAY = date(2026, 12, 23)
@@ -93,10 +95,102 @@ def test_record_keeps_a_decision():
     assert n == 1 and dec["decisions"]["HOOD"]["tenev-vlad+tenev-vladimir"]["answer"] == "dismissed"   # marked reviewed, no answer
     dec, n = pr.record(dec, {"person:HOOD:tenev-vladimir+tenev-vlad#same": "2026-12-23T13:00:00Z"}, now="t2")
     assert n == 1 and dec["decisions"]["HOOD"]["tenev-vlad+tenev-vladimir"]["answer"] == "same"         # an answer replaces it
+    dec2, n = pr.record(dec, {"person:HOOD:tenev-vlad+tenev-vladimir#different": "2026-12-22T13:00:00Z"}, now="t3")
+    assert n == 0 and dec2 == dec and pr.record(dec, {}, now="t3") == (dec, 0)                        # an answer stays: an older one, or none at all, changes nothing
     dec2, n = pr.record(dec, {"person:HOOD:tenev-vlad+tenev-vladimir#different": "2026-12-24T13:00:00Z"}, now="t3")
-    assert n == 0 and dec2 == dec                                                                     # an answer stays
+    assert n == 1 and dec2["decisions"]["HOOD"]["tenev-vlad+tenev-vladimir"]["answer"] == "different"  # z385: changed in Review since
+    assert dec2["earlier"] == [{"ticker": "HOOD", "key": "tenev-vlad+tenev-vladimir", "answer": "same", "answeredAt": "2026-12-23T13:00:00Z",
+                                "until": "2026-12-24T13:00:00Z", "why": "changed"}]
     assert pr.answers({"person:BRK-B:abel-greg+abel-gregory#same": "x", "person:bad id": "x", "fin:AAPL:eps": "x"}) == \
         {("BRK-B", "abel-greg+abel-gregory"): {"answer": "same", "at": "x"}}
+
+
+def xt_after(*steps):
+    """What the app leaves in XTRAPP after these steps (id, answer or 'undo', time): reviewResolved as an older device may still
+    hold it, with every key ever written, and the history with a record for each step."""
+    res, hist = {}, []
+    for i, a, at in steps:
+        if a != "undo":
+            res.update({i: at, f"{i}#{a}": at})
+        hist.append({"id": i, "a": a, "at": at})
+    return {"reviewResolved": res, "reviewHistory": hist}
+
+
+def test_z385_what_stands():
+    a, b, c = (f"2026-12-30T{h}:00:00.000Z" for h in (19, 20, 21))
+    p = "person:DGX:davis+davis-james"
+    assert rs.live(xt_after((p, "same", a))) == {p: a, p + "#same": a}
+    assert rs.live(xt_after((p, "same", a), (p, "undo", b))) == {}                                    # put back: as if never answered
+    assert rs.live(xt_after((p, "same", a), (p, "undo", b), (p, "different", c))) == {p: c, p + "#different": c}
+    assert rs.live(xt_after((p, "same", a), (p, "different", b))) == {p: b, p + "#different": b}      # the later of two
+    old = dict(xt_after((p, "same", a), (p, "different", b)), reviewResolved={p: a, p + "#same": a})    # an old page saved over the later answer
+    assert rs.live(old) == {p: b, p + "#different": b} and rs.live(dict(old, reviewResolved={})) == {p: b, p + "#different": b}
+    # one press put back in one record; other kinds of card; what can't be read changes nothing
+    xt = {"reviewResolved": {"fin:T:missing:1": a, "fin:T:missing:2": a, "wrap:x:2026-12-30": c},
+          "reviewHistory": [{"id": "undo:fin:T:missing:1", "a": "undo", "at": b, "items": [{"id": "fin:T:missing:1", "of": a}, {"id": "wrap:x:2026-12-30", "of": a}]}, None, {"a": "undo"}, "x"]}
+    assert rs.live(xt) == {"fin:T:missing:2": a, "wrap:x:2026-12-30": c}
+    assert rs.live(None) == rs.live({}) == rs.live({"reviewResolved": [1]}) == {} and rs.live({"reviewResolved": {"k": a}, "reviewHistory": "x"}) == {"k": a}
+
+
+def run_main(xt, td):
+    class R(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+    f = [Path(td) / n for n in ("dec.json", "ask.json", "hdec.json", "hask.json")]
+    pr.main(opener=lambda req, timeout=0: R(json.dumps(xt).encode()), decided_file=f[0], ask_file=f[1], hold_decided=f[2], hold_ask=f[3])
+    return json.loads(f[0].read_text()) if f[0].exists() else {}, json.loads(f[2].read_text())
+
+
+def test_z385_same_person_by_mistake_is_split_again_and_asked_again():
+    ent, p = {"names": ["QUEST DIAGNOSTICS INC", "DGX"]}, "person:DGX:davis+davis-james"
+    a, b, c = (f"2026-12-30T{h}:00:00.000Z" for h in (19, 23, 25 - 2))
+    doc = dgx()
+    fs.rebuild_leadership(doc, TODAY, ent)
+    with tempfile.TemporaryDirectory() as td:
+        dec, _ = run_main(xt_after((p, "same", a)), td)
+        dz = fs.decided_for(dec, "DGX2", ["DGX", "DGX2"])                       # the company's other ticker follows too
+        assert fs.rebuild_leadership(doc, TODAY, ent, dz) is True and ceos(doc) == ["James E. Davis"]
+        # taken back after the run recorded it: the next run lets it go, whatever an older device still holds
+        dec, _ = run_main(xt_after((p, "same", a), (p, "undo", b)), td)
+        assert dec["decisions"] == {} and [(x["answer"], x["why"], x["until"]) for x in dec["earlier"]] == [("same", "put back", b)]
+        dz = fs.decided_for(dec, "DGX2", ["DGX", "DGX2"])
+        assert dz is None and doc.get("peopleDecided", "") != fs.decided_sig(dz)          # so fetch_sec.py builds this one again
+        assert fs.rebuild_leadership(doc, TODAY, ent, dz) is True and ceos(doc) == ["J E Davis", "James E. Davis"] and "peopleDecided" not in doc
+        assert "davis+davis-james" in [q["id"] for q in doc["leadership"]["ask"]]
+        assert fs.write_asks({"DGX": doc}, Path(td) / "o.json", now="t") == 2             # asked again
+        again, _ = run_main(xt_after((p, "same", a), (p, "undo", b)), td)
+        assert again == dec                                                               # and nothing moves on the run after
+        dec, _ = run_main(xt_after((p, "same", a), (p, "undo", b), (p, "different", "2026-12-31T01:00:00.000Z")), td)
+        assert dec["decisions"]["DGX"]["davis+davis-james"]["answer"] == "different" and len(dec["earlier"]) == 1
+
+
+def test_z385_a_holder_taken_back_or_changed():
+    h, a, b, c = "holder:TV:azcarraga-emilio", "2026-12-30T19:00:00.000Z", "2026-12-30T20:00:00.000Z", "2026-12-30T21:00:00.000Z"
+    role = lambda t, **k: dict({"role": t, "status": "current"}, **k)          # noqa: E731
+    with tempfile.TemporaryDirectory() as td:
+        xt = xt_after((h, "yes", a))
+        xt["reviewHistory"][0]["more"] = role("Chairman")
+        _, hd = run_main(xt, td)
+        assert ms.holder_decisions(Path(td) / "hdec.json") == {"TV": {"azcarraga-emilio": "yes"}} and hd["decisions"]["TV"]["azcarraga-emilio"]["role"]["title"] == "Chairman"
+        xt2 = xt_after((h, "yes", a), (h, "undo", b))                            # put back: the stake isn't counted, and the role isn't public any more
+        _, hd = run_main(xt2, td)
+        assert ms.holder_decisions(Path(td) / "hdec.json") == {} and "Chairman" not in json.dumps(hd)
+        xt3 = xt_after((h, "yes", a), (h, "undo", b), (h, "yes", c))
+        xt3["reviewHistory"][2]["more"] = role("CEO")
+        _, hd = run_main(xt3, td)
+        assert hd["decisions"]["TV"]["azcarraga-emilio"]["role"]["title"] == "CEO"
+        xt4 = xt_after((h, "yes", a), (h, "undo", b), (h, "yes", c), (h, "no", "2026-12-30T22:00:00.000Z"))    # 'Change answer', no undo between
+        _, hd = run_main(xt4, td)
+        row = hd["decisions"]["TV"]["azcarraga-emilio"]
+        assert row["answer"] == "no" and "role" not in row and [x["why"] for x in hd["earlier"]] == ["put back", "changed"]
+    # the same answer with another role, given later
+    d1, _ = pr.record_holders({}, {h + "#yes": a}, history=[{"id": h, "a": "yes", "at": a, "more": role("Chairman")}])
+    d2, n = pr.record_holders(d1, {h + "#yes": b}, history=[{"id": h, "a": "yes", "at": b, "more": role("CEO")}])
+    assert n == 1 and d2["decisions"]["TV"]["azcarraga-emilio"]["role"]["title"] == "CEO"
+    assert pr.record_holders(d2, {h + "#yes": b}, history=[{"id": h, "a": "yes", "at": b, "more": role("CEO")}])[1] == 0
 
 
 def test_z276_holder_answers_recorded():

@@ -60,6 +60,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import review_state  # noqa: E402  - z385: Review's decisions without the ones that were put back
 
 BUILD = "z266"                   # z266: manual values - a history never deleted, expiry, the SEC-first recheck (§1r entry 45)
 ROOT = Path(__file__).resolve().parent.parent
@@ -771,7 +772,7 @@ def manual_history(old, recs, fixes_all, audited, today):
 def run(books_dir, data_dir=DATA, xt=None, now=None):
     xt = xt or {}
     fixes_all = xt.get("finFixes") or {}
-    resolved = xt.get("reviewResolved") or {}
+    resolved = review_state.live(xt)                        # z385: without what was put back in Review
     rows, where = universe(books_dir)
     fx = fx_rates(books_dir)                                # z233: dollars per unit, from the books' FX pairs
     lines, items = {}, []

@@ -39,9 +39,9 @@ def how(h, s=""):
     return {k: v["how"] for k, v in nt.mentions(h, s, SEC).items()}
 
 
-def run(items, universe=("NVDA", "BRK-B", "Z", "IWM"), prev=None, listed=None, reg=None, resolved=None, dec=None, lookup=None, conf=CONF, now=NOW, stored=None):
+def run(items, universe=("NVDA", "BRK-B", "Z", "IWM"), prev=None, listed=None, reg=None, resolved=None, dec=None, lookup=None, conf=CONF, now=NOW, stored=None, undone=None):
     return nt.run({"items": items, "universe": list(universe)}, sec=SEC, reg=reg or {}, listed=listed or {}, resolved=resolved or {}, prev=prev or {},
-                  dec=dec or {}, conf=conf, stored=stored, lookup=lookup, now=now)
+                  dec=dec or {}, conf=conf, stored=stored, lookup=lookup, now=now, undone=undone)
 
 
 def test_what_a_text_gives():
@@ -194,6 +194,32 @@ def test_answers_are_kept_and_not_asked_again():
     D = dec["decisions"]
     assert D["ADSK"]["addedTo"] == "TRAPP2-3" and D["ADSK"]["addedOn"] == "2027-01-05" and D["ADSK"]["answer"] == "accepted" and D["CTAS"]["answer"] == "accepted"
     assert D["CTAS"]["name"] == "CINTAS CORP"                                                       # what was known when it was asked
+
+
+def test_z385_an_answer_taken_back_is_asked_again():
+    a, b, c = "2026-12-30T21:00:00.000Z", "2026-12-30T22:00:00.000Z", "2026-12-30T23:00:00.000Z"
+    items = [story("Autodesk (ADSK) CEO on AI"), story("Cintas (CTAS) beats")]
+    doc, dec, _ = run(items)
+    doc, dec, _ = run([], prev=doc, dec=dec, resolved={"newticker:ADSK": a, "newticker:ADSK#yes": a, "newticker:CTAS": a, "newticker:CTAS#no": a})
+    assert not doc["items"] and list(dec["decisions"]) == ["ADSK", "CTAS"]
+    # both put back in one press; an older device's copy still holds the answers
+    xt = {"reviewResolved": {"newticker:ADSK": a, "newticker:ADSK#yes": a, "newticker:CTAS": a, "newticker:CTAS#no": a},
+          "reviewHistory": [{"id": "undo:newticker:ADSK", "a": "undo", "at": b, "items": [{"id": "newticker:ADSK", "of": a}, {"id": "newticker:CTAS", "of": a}]}]}
+    import review_state as rs
+    back = {"resolved": rs.live(xt), "undone": rs.taken_back(xt["reviewHistory"])}
+    doc, dec, line = run([], prev=doc, dec=dec, **back)
+    assert dec["decisions"] == {} and [(x["symbol"], x["answer"], x["why"]) for x in dec["earlier"]] == [("ADSK", "accepted", "put back"), ("CTAS", "declined", "put back")] and "2 answer(s)" in line
+    assert {s: x["state"] for s, x in doc["items"].items()} == {"ADSK": "ask", "CTAS": "ask"}          # no new story needed
+    ask = nt.cards(doc, nt.config())
+    assert sorted(x["ticker"] for x in ask) == ["ADSK", "CTAS"] and "Autodesk (ADSK) CEO on AI" in next(x for x in ask if x["ticker"] == "ADSK")["detail"]
+    doc2, dec2, line = run([], prev=doc, dec=dec, **back)
+    assert dec2 == dec and doc2["items"] == doc["items"] and "0 answer(s)" in line                     # once
+    # answered again, then changed without an undo
+    xt["reviewResolved"].update({"newticker:ADSK": c, "newticker:ADSK#no": c})
+    doc, dec, _ = run([], prev=doc, dec=dec, resolved=rs.live(xt), undone=rs.taken_back(xt["reviewHistory"]))
+    assert dec["decisions"]["ADSK"]["answer"] == "declined" and list(doc["items"]) == ["CTAS"]
+    _, dec, _ = run([], prev=doc, dec=dec, resolved={"newticker:ADSK#yes": "2026-12-31T01:00:00.000Z"}, undone=rs.taken_back(xt["reviewHistory"]))
+    assert dec["decisions"]["ADSK"]["answer"] == "accepted" and dec["earlier"][-1]["why"] == "changed"
 
 
 def test_a_book_that_gets_it_ends_the_question_and_old_ones_leave():

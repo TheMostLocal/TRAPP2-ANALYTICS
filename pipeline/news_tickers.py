@@ -29,7 +29,8 @@
 #                                     the day it turned up on a book's list. A master ticker list in the app can read it as is
 #  THE LOOP: cards() -> market_wrap.review_feed -> data/review/open.json -> the app (newtickers.js) -> XTRAPP reviewResolved
 #      newticker:<T> = decided    newticker:<T>#yes = add it    newticker:<T>#no = not for the app
-#  -> record() here, on the next news run. Neither is asked again. His tickers.txt files are never edited by a job.
+#  -> record() here, on the next news run. Neither is asked again, until he takes the answer back (z385, review_state.py): the
+#  symbol then goes back to the candidates with the story it was asked with. His tickers.txt files are never edited by a job.
 #
 #  Runs in news.yml after fetch_news.py --dump (never fails that job). First run: also the stories already in Supabase
 #  news_articles. tests/test_news_tickers.py is offline.
@@ -50,6 +51,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 import news_names  # noqa: E402
+import review_state  # noqa: E402
 import symbols  # noqa: E402
 
 BUILD = "z387"
@@ -344,12 +346,28 @@ def answers(resolved):
     return out
 
 
-def record(dec, resolved, cands, listed, conf, now=None):
+def record(dec, resolved, cands, listed, conf, now=None, undone=None):
     """New answers -> the decisions doc, with what was known when it was asked. -> (doc, how many changed). An answer stays
-    when XTRAPP forgets it (120 days); a later yes or no replaces it."""
+    when XTRAPP forgets it (120 days); a later yes or no replaces it. z385: one that was taken back (undone:
+    review_state.taken_back) leaves the doc, and its symbol is a candidate again."""
     now = now or now_iso()
     d = {t: dict(v) for t, v in ((dec or {}).get("decisions") or {}).items()}
+    earlier = list((dec or {}).get("earlier") or [])
     n = 0
+    for i, at in sorted((undone or {}).items()):
+        m = ID.match(str(i))
+        t = m.group(1) if m and not m.group(2) else None
+        cur = d.get(t)
+        if not cur or at <= str(cur.get("at") or ""):
+            continue
+        earlier.append(review_state.ended(cur, at, "put back", symbol=t))
+        del d[t]
+        n += 1
+        st = cur.get("story") or {}
+        if t not in cands and st.get("h"):                           # the news may not name it again soon: the question it was
+            cands[t] = {"n": cur.get("stories") or 1, "named": int(st.get("how") != "linked"), "k": [story_key(st["h"])],
+                        "stories": [{**{k: st[k] for k in ("h", "u", "s", "at") if st.get(k)}, "how": st.get("how") or "named", "at": st.get("at") or at[:19]}],
+                        "first": st.get("at") or at[:19], "last": at[:19]}
     for t, a in answers(resolved).items():
         cur = d.get(t)
         if cur and (cur.get("answer") == a["answer"] or a["answer"] == "dismissed" or a["at"] < str(cur.get("at") or "")):
@@ -358,7 +376,9 @@ def record(dec, resolved, cands, listed, conf, now=None):
         row = {k: (cur or {}).get(k) for k in ("name", "exchange", "type", "stories", "story", "addedTo", "addedOn") if (cur or {}).get(k)}
         row.update({k: c[k] for k in ("name", "exchange", "type") if c.get(k)})
         if c.get("stories"):
-            row.update(stories=c.get("n"), story={"h": c["stories"][0]["h"], "u": c["stories"][0]["u"]})
+            row.update(stories=c.get("n"), story={k: c["stories"][0][k] for k in ("h", "u", "s", "at", "how") if c["stories"][0].get(k)})
+        if cur and cur.get("answer") != "dismissed":
+            earlier.append(review_state.ended(cur, a["at"], "changed", symbol=t))
         row.update(answer=a["answer"], at=a["at"], recordedAt=now, source="news")
         if a["answer"] == "accepted":
             row["book"] = conf["book"]
@@ -370,8 +390,8 @@ def record(dec, resolved, cands, listed, conf, now=None):
             n += 1
     doc = {"_schema": DECISIONS_SCHEMA, "note": "Collin's answers in Review to 'the news names a ticker no book has: add it?' (z376), "
            "one row per symbol, kept for good. accepted: add the line to book's data/tickers.txt (addedTo / addedOn once it is there). "
-           "declined / dismissed: not asked again. Written by pipeline/news_tickers.py from XTRAPP reviewResolved.",
-           "decisions": dict(sorted(d.items()))}
+           "declined / dismissed: not asked again. earlier: answers taken back or changed since (z385). Written by pipeline/news_tickers.py from XTRAPP reviewResolved.",
+           "decisions": dict(sorted(d.items())), **({"earlier": earlier} if earlier else {})}
     return doc, n
 
 
@@ -432,7 +452,7 @@ def read_lists():
     return listed, got
 
 
-def run(dump, *, sec, reg, listed, resolved, prev, dec, conf, stored=None, lookup=None, now=None):
+def run(dump, *, sec, reg, listed, resolved, prev, dec, conf, stored=None, lookup=None, now=None, undone=None):
     """One run, no network of its own. -> (candidates doc, decisions doc, a line for the log)."""
     now = now or now_iso()
     books = {str(t).upper() for t in dump.get("universe") or []} | set(listed)
@@ -443,7 +463,7 @@ def run(dump, *, sec, reg, listed, resolved, prev, dec, conf, stored=None, looku
     for batch in ([stored] if first and stored else []) + [dump.get("items") or []]:
         a, b = scan(batch, cands, books, sec, set(conf["ignore"]), coin_symbols(books, conf))
         stories, hits = stories + a, hits + b
-    dec, changed = record(dec, resolved, cands, listed, conf, now) if resolved is not None else (dec, 0)
+    dec, changed = record(dec, resolved, cands, listed, conf, now, undone) if resolved is not None else (dec, 0)
     calls = settle(cands, sec, reg, books, listed, conf, decided=set((dec or {}).get("decisions") or {}), lookup=lookup, today=now[:10])
     by = Counter(c["state"] for c in cands.values())
     doc = {"schema": SCHEMA, "build": BUILD, "asOf": now, "filled": bool((prev or {}).get("filled") or stored), "book": conf["book"],
@@ -482,7 +502,7 @@ def main(argv=None):
         return 0
     import people_review
     xt = people_review.read_xtrapp()
-    resolved = xt.get("reviewResolved") if isinstance(xt, dict) and isinstance(xt.get("reviewResolved"), dict) else None
+    resolved = review_state.live(xt) if isinstance(xt, dict) and isinstance(xt.get("reviewResolved"), dict) else None      # z385
     if resolved is None:
         log("XTRAPP not read - Review's answers are recorded on a later run")
     stored = None
@@ -498,10 +518,10 @@ def main(argv=None):
         return yahoo(s)
     reg = (read(symbols.REGISTRY, {}) or {}).get("symbols") or {}
     doc, dec, line = run(dump, sec=sec, reg=reg, listed=listed, resolved=resolved, prev=prev, dec=read(DECISIONS, {}) or {}, conf=config(),
-                         stored=stored, lookup=lookup)
+                         stored=stored, lookup=lookup, undone=review_state.taken_back((xt or {}).get("reviewHistory")))
     doc["books"] = sorted(set(lists) & prices)
     changed = symbols.write_if_changed(CANDIDATES, doc)
-    if dec.get("decisions"):
+    if dec.get("decisions") or DECISIONS.exists():                   # z385: the only answer can be taken back
         symbols.write_if_changed(DECISIONS, dec)
     log(line + ("" if changed else " (unchanged)"))
     return 0

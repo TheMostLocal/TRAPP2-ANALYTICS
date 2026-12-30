@@ -469,6 +469,13 @@ def test_z220_financials_and_review_feed():
     assert c["fin.missing"]["review"] == "fin" and "fin.missing.watch" not in c
     order = [mw.SEV_ORDER[x["sev"]] for x in doc["checks"]]
     assert order == sorted(order)
+    # z385: both put back in Review in one press - they are in the feed again, and the check is open
+    fx[("XTRAPP", "data/xtrapp_data.json")]["reviewHistory"] = [{"id": "undo:x", "a": "undo", "at": "2026-12-11T15:20:00Z", "items": [
+        {"id": "wrap:bot.dialed:2026-12-10"}, {"id": "fin:BX:identity:2026-09-30"}]}]
+    again = mw.build(_src(fx), now)
+    ids = [x["id"] for x in again["_feed"]["items"]]
+    assert "wrap:bot.dialed:2026-12-10" in ids and "fin:BX:identity:2026-09-30" in ids and again["_feed"]["counts"]["reviewed"] == 0
+    assert "reviewed" not in _ids(again)["bot.dialed"]
     # an old audit is stale
     fx[("TRAPP2-ANALYTICS", "data/fin/audit.json")]["asOf"] = "2026-12-09T12:00:00Z"
     assert _ids(mw.build(_src(fx), now))["fin.age"]["sev"] == "stale"

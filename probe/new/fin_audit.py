@@ -393,6 +393,9 @@ def _na_reason(merged, sec, prof, stmt, r, f):
         later = [x for x in rows("balance") if (x.get("date") or "") > (r.get("date") or "") and _num(x.get(f))]
         if later or r["totalAssets"] < 5e6:
             return "a blank-check company before it raised its money: the filed balance sheet lists no cash"
+    if stmt.startswith(("cashflow", "income")) and any("NetAssetsInLiquidation" in str((x.get("_src") or {}).get("totalStockholdersEquity"))
+                                                       and (x.get("date") or "") >= (r.get("date") or "9") for x in rows("balance")):
+        return "the company is being wound up: its filing gives net assets in liquidation, and no income or cash flow statement"
     if f == "cashAndCashEquivalents" and r.get("totalAssets") == 0:
         return "the filed balance sheet has no assets"
     if not sec and f in NEVER_NA and len(rows(stmt)) >= 4 and _never(merged, stmt, f):

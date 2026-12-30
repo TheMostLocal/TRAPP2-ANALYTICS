@@ -25,7 +25,7 @@ import gzip
 import json
 import re
 import xml.etree.ElementTree as ET
-from datetime import timedelta
+from datetime import date, timedelta
 from itertools import combinations
 
 FORMS = ("10-Q", "10-K", "20-F", "40-F")
@@ -203,7 +203,7 @@ MEZZANINE = re.compile(r"^(TemporaryEquityCarryingAmount(AttributableToParent|In
                        r"|RedeemableNoncontrollingInterestEquity(Common|Preferred|Other)?(CarryingAmount|FairValue)"
                        r"|SharesSubjectToMandatoryRedemptionSettlementTerms(Maximum)?Amount(Noncurrent)?)$")
 CLASS_AXES = {"StatementClassOfStockAxis", "ConsolidatedEntitiesAxis", "StatementEquityComponentsAxis", "DebtInstrumentAxis", "LegalEntityAxis",
-              "OwnershipAxis", "PartnerCapitalAccountClassAxis", "PartnerTypeOfPartnersCapitalAccountAxis"}
+              "OwnershipAxis", "CapitalUnitsByClassAxis", "PartnerCapitalAccountClassAxis", "PartnerTypeOfPartnersCapitalAccountAxis"}
 
 
 def _scale(*vals):
@@ -253,13 +253,64 @@ def fact_rows(cf, at):
     return [("us-gaap", c, unit, None, at, val, {}) for (c, unit), (_, val) in out.items()]
 
 
-def report_of(cf, at):
-    """(accession, form) of the newest report that gives the balance sheet dated `at`, or (None, None)."""
-    best = ("", None, None)
+def reports_of(cf, at):
+    """[(accession, form)] of the newest report that gives the balance sheet dated `at`, and of the first one (its own)."""
+    got = {}
     us = ((cf or {}).get("facts") or {}).get("us-gaap") or {}
     for c in ("Assets", "LiabilitiesAndStockholdersEquity", "StockholdersEquity", "Liabilities"):
         for vals in ((us.get(c) or {}).get("units") or {}).values():
             for v in vals:
-                if v.get("end") == at and v.get("accn") and str(v.get("form") or "").startswith(FORMS) and (v.get("filed") or "") > best[0]:
-                    best = (v["filed"], v["accn"], v["form"])
-    return best[1], best[2]
+                if v.get("end") == at and v.get("accn") and str(v.get("form") or "").startswith(FORMS):
+                    got[v["accn"]] = (v.get("filed") or "", v["accn"], v["form"])
+    by = sorted(got.values())
+    return [x[1:] for x in dict.fromkeys(by[-1:] + by[:1])]
+
+
+class Filings:
+    """The filings behind one company's sheets, each read once and at most `most` of them (fetch = bytes of a sec.gov address)."""
+
+    def __init__(self, cf, cik=None, fetch=None, most=3):
+        self.cf, self.cik, self.fetch, self.most, self.read = cf, cik, fetch if cik else None, most, {}
+
+    def rows(self, at):
+        """Yields the figures of the reports that give the sheet dated `at`; nothing where they can't be read (next run)."""
+        for acc, form in reports_of(self.cf, at) if self.fetch else []:
+            if acc not in self.read and len(self.read) < self.most:
+                try:
+                    self.read[acc] = numbers(instance(f"https://www.sec.gov/Archives/edgar/data/{int(self.cik)}/{acc.replace('-', '')}", self.fetch, None, form))[0]
+                except Exception:                                              # noqa: BLE001
+                    self.read[acc] = []
+            if self.read.get(acc):
+                yield self.read[acc]
+
+
+# lines a few companies tag only under a name of their own; taken by that exact name, where no standard one is given
+OWN_NAMES = {"revenue": ("VoyageRevenues", "TotalRevenues", "TotalRevenue", "TotalNetRevenues", "TotalNetRevenue"),      # Dynagas LNG Partners
+             "totalLiabilities": ("TotalLiabilities",),                                                                # Tennessee Valley Authority
+             "totalEquity": ("ProprietaryCapital", "NetAssetsInLiquidation"),                                          # TVA; Aimco, being wound up
+             "totalStockholdersEquity": ("ProprietaryCapital", "NetAssetsInLiquidationAttributableToParent", "NetAssetsInLiquidation")}
+
+
+def own_name(rows, field, at, days=None):
+    """(value, name) of the line `field` under the company's own name for it, at / for the period ending `at` | None."""
+    for n in OWN_NAMES[field]:
+        for tax, c, unit, start, end, val, dims in rows:
+            if c != n or tax in ("us-gaap", "ifrs-full") or end != at or dims or val is None or bool(start) != bool(days):
+                continue
+            if not days or days[0] <= (date.fromisoformat(end) - date.fromisoformat(start)).days <= days[1]:
+                return val, c
+    return None
+
+
+def parents(rows, at, total):
+    """Shareholders' equity where only the statement of changes in equity parts it from the other owners' -> (value, name) | None."""
+    who = {}
+    for tax, c, unit, start, end, val, dims in rows:
+        if tax == "us-gaap" and not start and end == at and val is not None and len(dims) == 1 \
+                and c in ("StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest", "PartnersCapitalIncludingPortionAttributableToNoncontrollingInterest"):
+            who.setdefault(dims.get("StatementEquityComponentsAxis"), (val, c))
+    if "ParentMember" in who and 0 < abs(who["ParentMember"][0]) and who["ParentMember"][0] != total:
+        return who["ParentMember"][0], who["ParentMember"][1] + " (Parent)"
+    if (who.get("NoncontrollingInterestMember") or (0,))[0]:
+        return total - who["NoncontrollingInterestMember"][0], who["NoncontrollingInterestMember"][1] + " less its Noncontrolling Interest part"
+    return None

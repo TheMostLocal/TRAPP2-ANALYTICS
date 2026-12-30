@@ -23,7 +23,7 @@ if STAGE == "build":                                  # build <pipeline dir> <ou
         info = []
         f = None
         if new:
-            rd = sb.Reader(os.environ["SEC_USER_AGENT"].strip(), 12, 0.5)
+            rd = sb.Reader(os.environ["SEC_USER_AGENT"].strip(), 14, 0.5)
             f = lambda u: rd(u)
         for t in s["tickers"]:
             try:
@@ -81,3 +81,4 @@ for d in ("fin_old", "fin_new"): (R / d / "_bulk.json").write_text("{}")
 P = [subprocess.Popen([sys.executable, "probe/run.py", "audit", *a], env=env) for a in (("pipeline", "fin_old", "a_old.json"), ("probe/new", "fin_new", "a_new.json"))]
 [p.wait() for p in P]
 subprocess.run([sys.executable, "probe/compare.py"], check=True)
+if Path("probe/diag3.py").exists(): subprocess.run([sys.executable, "probe/diag3.py"], check=True)

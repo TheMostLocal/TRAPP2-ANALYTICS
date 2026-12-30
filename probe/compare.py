@@ -39,6 +39,7 @@ def yh(t):
         if p.exists(): return json.loads(p.read_text())
     return {}
 num = lambda v: isinstance(v, (int, float)) and v == v
+special = []
 moved, verdict, worse, filled, lost, addp = Counter(), Counter(), [], Counter(), [], Counter()
 S = sorted({p.stem for d in ("fin_old", "fin_new") for p in Path(d).glob("*.json") if not p.stem.startswith("_")})
 for t in S:
@@ -53,7 +54,14 @@ for t in S:
                 u, v = ra[d].get(f), rb[d].get(f)
                 if num(u) and not num(v): lost.append((t, st, d, f, u, (ra[d]["_src"] or {}).get(f))); continue
                 if not num(v) or u == v: continue
-                if not num(u): filled[f] += 1; continue
+                if not num(u):
+                    filled[f] += 1
+                    w = str((rb[d].get("_src") or {}).get(f))
+                    if ("pre-tax income" in w or "own name" in w or "the filing: S" in w) and st in ("income", "balance", "incomeQuarterly") and d >= "2025-09":
+                        if y is None: y = yh(t)
+                        yr = next((r for r in y.get(st) or [] if num(r.get(f)) and abs((date.fromisoformat(r["date"]) - date.fromisoformat(d)).days) <= 20), None)
+                        special.append((t, st, d, f, v, yr and yr[f], w[:60]))
+                    continue
                 if abs(u - v) <= 0.0005 * max(abs(u), abs(v)): continue
                 moved[f] += 1
                 if f not in fa.COMPARE and f not in ("operatingIncome", "costOfRevenue", "epsdiluted", "capitalExpenditure"): continue
@@ -65,7 +73,17 @@ for t in S:
                 verdict[(f, k)] += 1
                 if k in ("was equal", "further"): worse.append((t, st, d, f, u, v, yr[f], (ra[d].get("_src") or {}).get(f), (rb[d].get("_src") or {}).get(f)))
 print("### periods added", dict(addp)); print("### lines filled", dict(filled)); print("### figures moved", dict(moved)); print("### against Yahoo"); [print("  ", k, v) for k, v in sorted(verdict.items())]
-print("### LOST", len(lost), Counter(x[3] if len(x) > 4 else x[1] for x in lost)); [print("  ", x) for x in lost[:60]]
+print("### LOST", len(lost), Counter(x[3] if len(x) > 4 else x[1] for x in lost)); [print("  ", x) for x in [q for q in lost if len(q) < 5 or q[4]][:90]]
+print("### SPECIAL", len(special)); [print("  ", *x) for x in special[:150]]
+ow = []
+for t in S:
+    b = rd("fin_new", t)
+    for r in (b.get("balanceQuarterly") or [])[:1]:
+        w = str((r.get("_src") or {}).get("totalStockholdersEquity"))
+        if w.startswith("the filing"):
+            y = yh(t); yr = next((q for q in y.get("balanceQuarterly") or [] if num(q.get("totalStockholdersEquity")) and abs((date.fromisoformat(q["date"]) - date.fromisoformat(r["date"])).days) <= 20), None)
+            ow.append((t, r["date"], r.get("totalEquity"), r["totalStockholdersEquity"], yr and yr["totalStockholdersEquity"], w[:70]))
+print("### OWNERS", len(ow)); [print("  ", *x) for x in ow]
 print("### FURTHER FROM YAHOO", len(worse), len({w[0] for w in worse}))
 byt = defaultdict(list); [byt[(w[0], w[3])].append(w) for w in worse]
 for (t, f), w in sorted(byt.items(), key=lambda kv: -len(kv[1]))[:150]:

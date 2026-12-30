@@ -19,7 +19,7 @@
 #  be read tonight never costs the statements on file (sec_statements.lost). A balance sheet that doesn't add up is looked up
 #  in its own filing for the redeemable shares it gives by class.
 #  Env: SEC_USER_AGENT (required by the SEC: "Name email"), SEC_BULK_ZIP (a local copy - tests, or a re-run),
-#       SEC_BULK_FORCE=1 (build even if the SEC hasn't republished), SEC_PLUS_PER_RUN (filings read a night, 1200).
+#       SEC_BULK_FORCE=1 (build even if the SEC hasn't republished), SEC_PLUS_PER_RUN (files read a night, 1500).
 #  Run: python pipeline/sec_bulk.py   (.github/workflows/sec-bulk.yml, nightly after the SEC's rebuild)
 # ============================================================
 import json
@@ -41,7 +41,7 @@ import sec_reports as rep  # noqa: E402 - z389: the reports the zip leaves out
 import sec_statements as sst  # noqa: E402
 
 BUILD = "z389"
-PLUS_PER_RUN = int(os.environ.get("SEC_PLUS_PER_RUN") or 1200)        # filings read a night: ~420 on 12-30
+PLUS_PER_RUN = int(os.environ.get("SEC_PLUS_PER_RUN") or 1500)        # files read a night: about 1,000 the first time, then only new reports
 ROOT = Path(__file__).resolve().parent.parent
 SEC_DIR = ROOT / "data" / "sec"
 FIN_DIR = ROOT / "data" / "fin"

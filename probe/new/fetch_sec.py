@@ -961,7 +961,8 @@ def flows(us, names, unit="USD"):
     return out
 
 
-NCI_NAMES = ["NetIncomeLossAttributableToNoncontrollingInterest", "ProfitLossAttributableToNoncontrollingInterests"]
+NCI_NAMES = ["NetIncomeLossAttributableToNoncontrollingInterest", "ProfitLossAttributableToNoncontrollingInterests",
+             "ProfitLossFromContinuingOperationsAttributableToNoncontrollingInterests"]      # the last: Femsa
 NCI_RED = ["NetIncomeLossAttributableToRedeemableNoncontrollingInterest"]
 NCI_HELD = ["MinorityInterest", "MinorityInterestInOperatingPartnerships", "NoncontrollingInterests", "PartnersCapitalAttributableToNoncontrollingInterest",
             "RedeemableNoncontrollingInterestEquityCarryingAmount", "RedeemableNoncontrollingInterestEquityCommonCarryingAmount"]

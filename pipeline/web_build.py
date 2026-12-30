@@ -52,6 +52,9 @@
 #         customer, other 10-Ks naming it, China / Taiwan revenue, the books' ETFs' share, chains) - the bot records it on
 #         every trade as context and grades it; nothing in the bot's decisions reads it.
 #  Env: WEB_OFFLINE=1 (no raw fetches) · WEB_NOW=YYYY-MM-DD (tests)
+#  z354 - A SHARE SAYS WHAT IT IS A SHARE OF: `base` (a segment's or a unit's figure), `yr` (an older year's), `min` (more
+#         than n %), `each` (unnamed customers, a share each). Only a share of the whole company, this year, becomes
+#         pctOfRevenue, a dollar figure or the bot's context (cust). Blocks of the older reader are made over here.
 #  z293 - live check #944 / #945 (the 12-24 runs): z288's reader listed headings and sentence words as customers ('Operating
 #         Expenses Operating' 32 % for AAPL - into context.json's cust -, 'Minimum', 'Furthermore', 'INC AND SUBSIDIARIES
 #         Dollars' …, ≈140 of 185 names) and read KIM's 'respectively' list as one share. A 10-K block kept by that reader
@@ -538,24 +541,42 @@ def name_index(books, ents, profiles, sec_names, aliases, pick=None, prefer=None
         c = _sm.name_core(nm)
         if t is None or t in books or t in (ents or {}):
             idx[c] = pick(t) if t else None
+        else:
+            idx.setdefault(c, None)                                # z354: a company outside the books ('Walgreens') is known, not linked
     return idx
 
 
 def _share_text(c, whose):
     """'27 % of The Clorox Company's net sales' / 'more than 10 % of Skyworks' revenue' / 'with B, C: substantially all of
-    AbbVie's sales' - the share as filed, of whose figure."""
-    of = {"sales": "net sales", "revenues": "revenue"}.get(c.get("of"), c.get("of") or "revenue")
+    AbbVie's sales' / 'more than 25 % of the net sales of Post's Foodservice segment (with US Foods, 2024)' - the share as
+    filed, of whose figure (z354: a segment's is not the company's; an older year is said)."""
+    of = {"revenues": "revenue"}.get(c.get("of"), c.get("of") or "revenue")      # z354: 'net sales' is read as such
     pos = f"{whose}'" if str(whose).endswith("s") else f"{whose}'s"
-    w = f" (with {', '.join(c.get('with'))})" if c.get("with") else ""
+    b = c.get("base")
+    if b and (re.search(r"\b(?:segments?|business(?:es)?|division|unit|mine|field|plant|facility)$", b) or all(w[:1].isupper() or w in ("&", "and") for w in b.split())):
+        what = f"the {of} of {pos} {b}"
+    else:
+        what = f"{pos} {b} {of}" if b else f"{pos} {of}"
+    x = [f"with {', '.join(c['with'])}" if c.get("with") else None, str(c["yr"]) if c.get("yr") else None]
+    w = f" ({', '.join(y for y in x if y)})" if any(x) else ""
     if c.get("pct") is not None:
-        return f"{c['pct']:g} % of {pos} {of}"
+        return f"{c['pct']:g}{'-%g' % c['hi'] if c.get('hi') else ''} % of {what}{w}"
     if c.get("together") is not None:
-        return f"{c['together']:g} % of {pos} {of} together{w}"
+        return f"{c['together']:g} % of {what} together{w}"
     if c.get("all"):
-        return f"substantially all of {pos} {of}{w}"
+        return f"substantially all of {what}{w}"
     if c.get("atLeast"):
-        return f"more than 10 % of {pos} {of}{w}"
-    return f"a share of {pos} {of}{w}"
+        return f"more than {c.get('min') or 10:g} % of {what}{w}"
+    return f"a share of {what}{w}"
+
+
+def _k10_row(c, year=None):
+    """z354: a share as the web carries it - its year only where it is older than the 10-K's."""
+    r = {k: c.get(k) for k in ("pct", "together", "hi", "min", "base", "each", "of", "kind") if c.get(k) not in (None, [])}
+    r.update({k: True for k in ("all", "atLeast") if c.get(k)})
+    if c.get("yr") and year and c["yr"] < year:
+        r["yr"] = c["yr"]
+    return r
 
 
 def customer_edges(k10, idx, books, edges, facts, pick=None):
@@ -574,8 +595,10 @@ def customer_edges(k10, idx, books, edges, facts, pick=None):
         L["k10"] = {x: k.get(x) for x in ("acc", "filed", "period", "url") if k.get(x)}
         if k.get("profile"):
             L["profile10k"] = k["profile"]
+        year = int(str(k.get("period") or k.get("filed") or "0")[:4] or 0)       # a fiscal year named for its start ('fiscal 2025' to 01-2026) isn't old
+        year -= 1 if str(k.get("period") or "")[5:7] in ("01", "02", "03") else 0
         if k.get("groups"):
-            L["customerGroups"] = [{"pct": g.get("pct"), "of": g.get("of"), "kind": g.get("kind"), "who": g.get("who")} for g in k["groups"]]
+            L["customerGroups"] = [dict({"pct": g.get("pct"), "who": g.get("who")}, **_k10_row(g, year)) for g in k["groups"]]
         for c in k.get("customers") or []:
             o = idx.get(_sm.name_core(c.get("name")))
             if not o and "/" in str(c.get("name")):                # z293: 'Amazon/Whole Foods Market', 'Walmart/Sam’s Club'
@@ -583,20 +606,18 @@ def customer_edges(k10, idx, books, edges, facts, pick=None):
             o = pick(o) if o else None
             if o == me:
                 o = None
-            row = {"name": c.get("name"), "t": o, "pct": c.get("pct"), "together": c.get("together"), "all": c.get("all") or None,
-                   "atLeast": c.get("atLeast") or None, "of": c.get("of"), "kind": c.get("kind")}
-            row = {a: b for a, b in row.items() if b is not None}
+            row = dict({"name": c.get("name")}, **({"t": o} if o else {}), **_k10_row(c, year), **({"with": c["with"]} if c.get("with") else {}))
+            old = row.get("yr")
             sup = c.get("kind") == "supplier"
             L.setdefault("suppliers" if sup else "customers", []).append(row)
             if not o or not c.get("cue", True):
                 continue
             a, b = (o, me) if sup else (me, o)                     # supplier, customer
             rev = (facts.get(a) or {}).get("rev")
-            pct = c.get("pct") if c.get("kind") == "revenue" and not sup else None
+            pct = c.get("pct") if c.get("kind") == "revenue" and not sup and not c.get("base") and not old else None      # z354: the company's, this year
             ev = {"date": k.get("filed"), "text": f"10-K ({k.get('period') or k.get('filed')}): " + (c.get("text") or "")[:300],
                   "src": "SEC", "acc": k.get("acc"), "url": k.get("url"), "confidence": "filing"}
-            back = {"t": t, "pct": c.get("pct"), "together": c.get("together"), "of": c.get("of"), "filed": k.get("filed")}
-            back = {x: y for x, y in back.items() if y is not None}
+            back = {x: y for x, y in dict({"t": t}, **_k10_row(c, year), filed=k.get("filed")).items() if y is not None and x != "kind"}
             lists.setdefault(o, {}).setdefault("supplierOf" if sup else "customerOf", []).append(back)
             cur = have.get((a, b))
             if cur is not None:
@@ -616,7 +637,7 @@ def customer_edges(k10, idx, books, edges, facts, pick=None):
                 continue
             na, nb = (books.get(a) or {}).get("name") or a, (books.get(b) or {}).get("name") or b
             e = {"id": eid, "type": "supplies", "from": a, "to": b, "confidence": "filing", "src10k": t,
-                 "label": f"{na} {'supplies' if sup else 'sells to'} {nb}: {_share_text(c, nb if sup else na)} (10-K)",
+                 "label": f"{na} {'supplies' if sup else 'sells to'} {nb}: {_share_text(dict(c, yr=old), nb if sup else na)} (10-K)",
                  "events": [ev], "kind10k": c.get("kind")}
             if pct is not None:
                 e["pctOfRevenue"] = pct
@@ -624,7 +645,7 @@ def customer_edges(k10, idx, books, edges, facts, pick=None):
                     e["amountUSD"] = round(pct / 100 * rev)
                     e["amountNote"] = "≈ share of revenue × the supplier's current annual revenue"
             elif c.get("pct") is not None:
-                e["pctOf"] = [c["pct"], c.get("of")]
+                e["pctOf"] = [c["pct"], " ".join(x for x in (c.get("base"), c.get("of"), f"({old})" if old else None) if x)]
             made[eid] = e
             out.append(e)
     for t, L in lists.items():
@@ -702,7 +723,8 @@ def web_context(nodes, holders, today):
             c["d13"] = len(d13)
             if (d13[0].get("filed") or "") >= cut:
                 c["d13new"] = [d13[0].get("name"), d13[0].get("filed"), d13[0].get("pct")]
-        cu = [x for x in n.get("customers") or [] if x.get("pct") is not None and x.get("kind", "revenue") == "revenue"]
+        cu = [x for x in n.get("customers") or [] if x.get("pct") is not None and x.get("kind", "revenue") == "revenue"
+              and not x.get("base") and not x.get("yr")]            # z354: of the whole company, this year
         if cu:
             top = max(cu, key=lambda x: x["pct"])
             c["cust"] = [top.get("name"), top.get("t"), top["pct"]]

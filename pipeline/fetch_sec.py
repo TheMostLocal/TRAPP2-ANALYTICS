@@ -78,6 +78,9 @@
 #         10-K label files not found (24 filed by Donnelley, 0001193125-: no <base>_lab.xml - its linkbases sit inside the
 #         schema, <base>.xsd): the labels are read from the schema then; a report read without labels is read once more
 #         (sm.LABELS_V, the z289 re-read budget).
+#  z354 - sm.K10_VER 3: the 10-K's customers read again (sec_more, 'the customer sentences read again'), SEC_K10_REREAD
+#         (120) a run; every name of config/company_aliases.json counts as a company; a 10-K the SEC didn't serve is
+#         asked for on the next runs (three times), and an older read is never lost to a failed one.
 #  z293 - live checks #944 / #947 (the 12-24 runs): sm.K10_VER 2 - the 10-K customer reader asks for evidence (sec_more's
 #         z293 note); the 10-Ks read by z288 are read again from their own budget (SEC_K10_REREAD, 120) and their
 #         companies go first among a run's rest with the older proxies; customers_10k gets the books' names and tickers
@@ -1353,16 +1356,28 @@ def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=No
         url = f"{arch}/{acc.replace('-', '')}/{kdoc.split('/')[-1]}"
         r = {"acc": acc, "filed": fd, "period": rd or None, "doc": kdoc, "url": url, "ver": sm.K10_VER}
         own = list((entity or {}).get("names") or []) + list((entity or {}).get("former") or [])
+        asked = {acc: fd}
         try:
-            txt = sm.html_text(fetch(url))
-            cu = sm.customers_10k(txt, company=company, names=own, known=known, tickers=tickers)     # z293: known names
-            r["customers"], r["groups"] = cu["customers"], cu["groups"]
-            r["profile"] = sm.business_profile(txt, company=company, names=own)
-            r["chars"] = len(txt)
-        except Exception as e:
+            raw = fetch(url)
+        except Exception as e:                                   # z354: not served - asked for again, three times at most
+            raw = None
             log(f"{t}: 10-K {acc} {type(e).__name__}")
-            r["err"] = type(e).__name__                             # read once: an unreadable 10-K waits for the next one
-        doc["k10"], doc["k10Acc"] = r, acc
+            ask_again(doc, acc, asked)
+            if acc in asked:                                       # the third time: a new filing waits with its error, an older read stays
+                doc["k10"] = dict(r, err=type(e).__name__) if knew else dict(
+                    sm.k10_refresh(doc.get("k10"), known=known, tickers=tickers, company=company, names=own), ver=sm.K10_VER)
+                doc["k10Acc"] = acc
+        if raw is not None:
+            try:
+                txt = sm.html_text(raw)
+                cu = sm.customers_10k(txt, company=company, names=own, known=known, tickers=tickers)     # z293: known names
+                r["customers"], r["groups"] = cu["customers"], cu["groups"]
+                r["profile"] = sm.business_profile(txt, company=company, names=own)
+                r["chars"] = len(txt)
+            except Exception as e:
+                log(f"{t}: 10-K {acc} {type(e).__name__}")
+                r["err"] = type(e).__name__                         # read once: an unreadable 10-K waits for the next one
+            doc["k10"], doc["k10Acc"] = r, acc
         new = True
     # Form 4 people seen over time (insiderTx keeps 120 days; who holds a title needs longer)
     f4p = dict(doc.get("f4People") or {})
@@ -1541,7 +1556,7 @@ def main():
     tick_set = set(tick)                                              # z293: what the 10-K customer reader may name
     known_names = {sm.name_core(n) for n in sec_name.values() if n}
     try:
-        known_names |= {sm.name_core(a) for a, v in (json.loads((ROOT / "config" / "company_aliases.json").read_text()).get("aliases") or {}).items() if v}
+        known_names |= {sm.name_core(a) for a in (json.loads((ROOT / "config" / "company_aliases.json").read_text()).get("aliases") or {})}      # z354: + the private and foreign ones
     except Exception:
         pass
     known_names.discard("")

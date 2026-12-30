@@ -431,7 +431,7 @@ def test_web_priority_reads_configs():
 
 
 # ---- z288: customers named in the 10-Ks -----------------------------------------------------------------------------
-def C(name, pct=None, kind="revenue", of="sales", cue=True, **kw):
+def C(name, pct=None, kind="revenue", of="net sales", cue=True, **kw):
     return dict({"name": name, "pct": pct, "atLeast": False, "all": False, "of": of, "kind": kind, "cue": cue,
                  "text": f"Net sales to {name} were {pct}% of consolidated net sales."}, **kw)
 
@@ -469,7 +469,7 @@ def test_z288_name_index_exact_names_only():
     b3 = {"AA": {"name": "Alcoa Corporation"}, "HWM": {"name": "Howmet Aerospace Inc."}}
     idx3 = wb.name_index(b3, {}, {"HWM": {"formerNames": [{"name": "ALCOA INC"}]}}, {}, {})
     assert idx3["alcoa"] == "AA" and idx3["howmetaerospace"] == "HWM"            # a name today beats another's former name
-    assert "samsung" in idx and idx["samsung"] is None and "gone" not in idx  # known unlisted; an alias outside the books ignored
+    assert "samsung" in idx and idx["samsung"] is None and "gone" in idx and idx["gone"] is None      # known, never linked; z354: nor one outside the books
     assert "walmartindexetf" not in idx                                      # funds are no one's customer
 
 
@@ -493,15 +493,49 @@ def test_z288_customer_edges():
     assert t["label"] == "Taiwan Semiconductor Manufacturing Company Limited supplies NVIDIA Corporation: 80 % of NVIDIA Corporation's purchases (10-K)"
     assert by["K10-NVDA-GOOGL"]["to"] == "GOOGL"                              # GOOG / GOOGL: one ticker
     abbv = {c["name"]: c for c in lists["ABBV"]["customers"]}
-    assert abbv["Skyrizi"] == {"name": "Skyrizi", "together": 10.0, "of": "sales", "kind": "revenue"}       # listed, not linked
+    assert abbv["Skyrizi"] == {"name": "Skyrizi", "together": 10.0, "of": "net sales", "kind": "revenue"}       # listed, not linked
     nv = {c["name"]: c.get("t") for c in lists["NVDA"]["customers"]}
     assert nv == {"Alphabet Inc.": "GOOGL", "Twin Holdings": None, "NVIDIA Corp": None}                    # ambiguous; itself
     assert lists["NVDA"]["suppliers"][0]["t"] == "TSM" and lists["TSM"]["supplierOf"] == [{"t": "NVDA", "pct": 80.0, "of": "purchases", "filed": "2026-02-25"}]
-    assert lists["WMT"]["customerOf"] == [{"t": "CLX", "pct": 27.0, "of": "sales", "filed": "2026-08-10"}]
+    assert lists["WMT"]["customerOf"] == [{"t": "CLX", "pct": 27.0, "of": "net sales", "filed": "2026-08-10"}]
     assert lists["CLX"]["customerGroups"][0]["who"] == "the Company’s five largest customers" and lists["CLX"]["profile10k"].startswith("The Clorox")
     assert lists["CLX"]["k10"] == {"acc": "0000021076-26-000020", "filed": "2026-08-10", "period": "2026-06-30", "url": "https://www.sec.gov/x/clx.htm"}
     again, conf2, _ = wb.customer_edges(K10S, idx, BOOKS288, edges + new, {"CLX": {"rev": 7.1e9}}, pick)
     assert again == [] and conf2 == 7                                         # every pair now linked: confirmations, no duplicates
+
+
+def test_z354_segment_year_and_floor():
+    """A segment's share is no share of the company, an older year is said, a floor is a floor - and none of them makes a dollar figure."""
+    books = {"POST": {"name": "Post Holdings, Inc."}, "SYY": {"name": "Sysco Corporation"}, "USFD": {"name": "US Foods Holding Corp."}, "WMT": {"name": "Walmart Inc."},
+             "INGM": {"name": "Ingram Micro Holding Corporation"}, "HPQ": {"name": "HP Inc."}}
+    k10 = {"POST": {"acc": "a", "filed": "2026-11-20", "period": "2026-09-30", "customers": [
+        {"name": "Walmart", "pct": 17.7, "of": "net sales", "kind": "revenue", "cue": True, "yr": 2026, "text": "t"},
+        {"name": "Sysco", "pct": None, "together": 40.8, "with": ["US Foods"], "base": "Foodservice segment", "of": "net sales", "kind": "revenue", "cue": True, "yr": 2026, "text": "t"}],
+        "groups": [{"pct": 20.0, "each": [20.0, 10.0], "of": "accounts receivable", "kind": "receivables", "who": "Two customers", "yr": 2026, "text": "t"},
+                   {"pct": None, "atLeast": True, "min": 10.0, "of": "revenue", "kind": "revenue", "who": "one customer", "yr": 2024, "text": "t"}]},
+        "HPQ": {"acc": "b", "filed": "2026-12-10", "period": "2026-10-31", "customers": [
+            {"name": "Ingram Micro", "pct": 12.0, "of": "net revenue", "kind": "revenue", "cue": True, "yr": 2025, "text": "t"},
+            {"name": "Walmart", "pct": None, "atLeast": True, "min": 25.0, "of": "purchases", "kind": "supplier", "cue": True, "with": ["Target"], "text": "t"}]}}
+    idx = wb.name_index(books, {}, {}, {}, {"Walmart": "WMT", "Sysco": "SYY", "Ingram Micro": "INGM"})
+    new, _, L = wb.customer_edges(k10, idx, books, [], {"POST": {"rev": 8e9}, "HPQ": {"rev": 55e9}})
+    by = {e["id"]: e for e in new}
+    assert by["K10-POST-WMT"]["pctOfRevenue"] == 17.7 and by["K10-POST-WMT"]["amountUSD"] == round(0.177 * 8e9)
+    s = by["K10-POST-SYY"]
+    assert "pctOfRevenue" not in s and "amountUSD" not in s and s["label"].endswith("40.8 % of the net sales of Post Holdings, Inc.'s Foodservice segment together (with US Foods) (10-K)")
+    h = by["K10-HPQ-INGM"]                                                   # last year's share: said, never multiplied by this year's revenue
+    assert "pctOfRevenue" not in h and "amountUSD" not in h and h["label"].endswith("12 % of HP Inc.'s net revenue (2025) (10-K)") and h["pctOf"] == [12.0, "net revenue (2025)"]
+    assert by["K10-WMT-HPQ"]["label"].endswith("more than 25 % of HP Inc.'s purchases (with Target) (10-K)")
+    cu = {c["name"]: c for c in L["POST"]["customers"]}
+    assert "yr" not in cu["Walmart"] and cu["Sysco"]["base"] == "Foodservice segment" and L["HPQ"]["customers"][0]["yr"] == 2025
+    assert L["POST"]["customerGroups"] == [{"pct": 20.0, "who": "Two customers", "each": [20.0, 10.0], "of": "accounts receivable", "kind": "receivables"},
+                                           {"pct": None, "who": "one customer", "min": 10.0, "of": "revenue", "kind": "revenue", "atLeast": True, "yr": 2024}]
+    assert L["SYY"]["customerOf"] == [{"t": "POST", "together": 40.8, "base": "Foodservice segment", "of": "net sales", "filed": "2026-11-20"}]
+    nodes = {t: dict({"kind": "public"}, **{k: L[t][k] for k in ("customers",) if L.get(t, {}).get(k)}) for t in books}
+    ctx = wb.web_context(nodes, {}, TODAY)
+    assert ctx["POST"]["cust"] == ["Walmart", "WMT", 17.7] and "cust" not in ctx.get("HPQ", {})      # the bot's record: the whole company, this year
+    # a fiscal year named for its start is this year's ('fiscal 2025' to January 2026)
+    k = {"HPQ": {"acc": "c", "filed": "2026-03-20", "period": "2026-01-31", "customers": [{"name": "Ingram Micro", "pct": 12.0, "of": "net revenue", "kind": "revenue", "cue": True, "yr": 2025, "text": "t"}]}}
+    assert wb.customer_edges(k, idx, books, [], {})[2]["HPQ"]["customers"][0].get("yr") is None
 
 
 def test_z288_build_carries_customers():
@@ -512,7 +546,7 @@ def test_z288_build_carries_customers():
                                           {"ticker": "WMT", "name": "Walmart Inc.", "isetf": "false"}]})
         out = wb.build(TODAY, books, d, None, None)
     n = out["nodes"]["nodes"]
-    assert n["CLX"]["customers"] == [{"name": "Walmart Stores, Inc", "t": "WMT", "pct": 27.0, "of": "sales", "kind": "revenue"}]
+    assert n["CLX"]["customers"] == [{"name": "Walmart Stores, Inc", "t": "WMT", "pct": 27.0, "of": "net sales", "kind": "revenue"}]
     assert n["WMT"]["customerOf"][0]["t"] == "CLX" and n["CLX"]["profile10k"].startswith("The Clorox Company")
     assert any(e["id"] == "K10-CLX-WMT" for e in out["money"]["edges"]) and n["WMT"]["money"]["edges"] == ["K10-CLX-WMT"]
     st = out["stats"]

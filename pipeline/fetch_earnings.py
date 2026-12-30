@@ -359,8 +359,8 @@ def tag_currency(tickers, rows, rates):
 
 def main():
     uni = read(OUT / "universe.json", {}) or {}
-    rows = book_rows()
-    tickers = sorted({m["ticker"] for ix in (uni.get("indices") or {}).values() for m in ix.get("members") or [] if m.get("ticker")} | set(rows))
+    books = book_rows()              # z359: 'rows' is a company's calendar rows below - the two shared the name, and tag_currency got the wrong one
+    tickers = sorted({m["ticker"] for ix in (uni.get("indices") or {}).values() for m in ix.get("members") or [] if m.get("ticker")} | set(books))
     if not tickers:
         log("no universe yet (run fetch_index_members.py)")
         return 0
@@ -424,7 +424,7 @@ def main():
             tried(t)
         time.sleep(PAUSE)
     log(f"refreshed {ok} · empty / failed {fail}")
-    tag_currency(tickers, rows, fx_usd())
+    tag_currency(tickers, books, fx_usd())
     return 0
 
 

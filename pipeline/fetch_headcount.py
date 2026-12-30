@@ -522,23 +522,43 @@ def near(points, target, tol):
     return best[1] if best else None
 
 
-def ttm_revenue(fin, at):
-    """Trailing-12-month revenue at a date: the 4 quarters ending on / before it (latest within 100 days),
-    else the fiscal year ending within 100 days of it."""
-    if not fin:
+SAME_PERIOD = 10                     # days: the books date a period at its month's end, the company at its own last Saturday
+
+
+def ttm_revenue(fin, at, filed=None):
+    """Trailing-12-month revenue at a date. z359 (SR-225): the period that ends WITH the count comes first, within ten days
+    either way - the fiscal year, its four quarters, then the filing's own twelve months. Only then the four quarters before
+    it (latest within 100 days), or a fiscal year within 100 days. Apple's count is of Sep 26, 2026 and the book's year of
+    Sep 30, so its revenue read a quarter short (466.8 billion to June, 478.8 to September); Disney's September quarter
+    isn't in the book yet, but its 10-K is."""
+    fin = fin or {}
+    rows = lambda k: sorted([x for x in fin.get(k) or [] if d(x.get("date")) and num(x.get("revenue")) is not None], key=lambda x: x["date"])      # noqa: E731
+    gap = lambda x: abs((d(x["date"]) - at).days)                                                                                              # noqa: E731
+    years, q = rows("income"), [x for x in rows("incomeQuarterly") if (d(x["date"]) - at).days <= SAME_PERIOD]
+    own = [x for x in years if gap(x) <= SAME_PERIOD]
+    if own:
+        return num(min(own, key=gap)["revenue"])
+    last4 = q[-4:] if len(q) >= 4 and (d(q[-1]["date"]) - d(q[-4]["date"])).days <= 300 else None
+    if last4 and gap(last4[-1]) > SAME_PERIOD and filed and abs((d(filed[0]) - at).days) <= SAME_PERIOD:
+        return filed[1]
+    if last4 and gap(last4[-1]) <= 100:
+        return sum(num(x["revenue"]) for x in last4)
+    if filed and abs((d(filed[0]) - at).days) <= SAME_PERIOD:
+        return filed[1]
+    near_ = [x for x in years if gap(x) <= 100]
+    return num(min(near_, key=gap)["revenue"]) if near_ else None
+
+
+def filed_revenue(rec, currency="USD"):
+    """(period end, revenue) from data/derived/fundamentals.json: in dollars, current, and Yahoo's own figure agrees with it."""
+    rec = rec or {}
+    if str(currency or "USD").upper() != "USD" or (rec.get("use") or {}).get("rev") != "sec" or set(rec.get("q") or []) & {"fx", "stale"}:
         return None
-    q = sorted([x for x in fin.get("incomeQuarterly") or [] if d(x.get("date")) and num(x.get("revenue")) is not None], key=lambda x: x["date"])
-    q = [x for x in q if d(x["date"]) <= at]
-    if len(q) >= 4 and (at - d(q[-1]["date"])).days <= 100:
-        last4 = q[-4:]
-        if (d(last4[-1]["date"]) - d(last4[0]["date"])).days <= 300:
-            return sum(num(x["revenue"]) for x in last4)
-    a = [x for x in fin.get("income") or [] if d(x.get("date")) and num(x.get("revenue")) is not None]
-    a = [x for x in a if abs((d(x["date"]) - at).days) <= 100]
-    return num(a[0]["revenue"]) if a else None
+    y, rev, end = (rec.get("y") or {}).get("rev") or [], num((rec.get("t") or {}).get("rev")), (rec.get("te") or {}).get("rev") or rec.get("end")
+    return (end, rev) if rev and d(end) and len(y) > 2 and y[2] in ("agree", "near") else None
 
 
-def metrics(points, fin, info):
+def metrics(points, fin, info, filed=None):
     if not points:
         return {}
     last = points[-1]
@@ -549,7 +569,7 @@ def metrics(points, fin, info):
     recent = [p for p in points if (ld - d(p["date"])).days <= 400]
     rpe = []
     for p in points[-24:]:
-        r = ttm_revenue(fin, d(p["date"]))
+        r = ttm_revenue(fin, d(p["date"]), filed)
         if r and p["employees"]:
             rpe.append({"date": p["date"], "revenue": round(r), "employees": p["employees"], "rpe": round(r / p["employees"])})
     cur = None
@@ -656,6 +676,7 @@ def main():
         if reported and reported[-1]["employees"] == e:
             continue                                         # the quote page repeats the latest report - nothing new
         adds[t].append({"date": at.isoformat(), "employees": e, "source": "profile", "fy": at != today})
+    filed = (read(OUT.parent / "derived" / "fundamentals.json") or {}).get("tickers") or {}                # z359
     docs = {}
     for t, info in uni.items():
         # z152: undated quote-page points from the first run are dropped - the dated one above replaces them
@@ -669,7 +690,7 @@ def main():
         left = misreads(merge([], [{k: v for k, v in o.items() if k not in ("firstSeen", "lastSeen")} for o in obs]))
         if left:                                             # z348: what was left out of the series, for the page to say
             doc["leftOut"] = [{"date": p["date"], "employees": p["employees"], "source": p["source"]} for p in left]
-        doc["metrics"] = metrics(pts, fins.get(t), info)
+        doc["metrics"] = metrics(pts, fins.get(t), info, filed_revenue(filed.get(t), (fins.get(t) or {}).get("currency") or info.get("currency")))
         write(OUT / f"{t}.json", doc)
         docs[t] = doc
     index = {t: {"employees": doc["metrics"]["latest"]["employees"], "date": doc["metrics"]["latest"]["date"],

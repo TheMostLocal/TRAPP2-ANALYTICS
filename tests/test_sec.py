@@ -8,9 +8,10 @@
 # ============================================================
 import json
 import os
+import re
 import sys
 import tempfile
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -609,9 +610,8 @@ def test_z264_rebuild_leadership_offline():
     assert cut["k502"][0]["titles"] == ["CEO", "Director"] and cut["leadershipV"] == fs.LEADERSHIP_V
 
 
-def test_z354_a_report_company_facts_lack_is_read_from_its_own_xbrl():
-    """NextEra (a combined report with Florida Power & Light): the SEC's company facts stop at the first quarter of 2026, its
-    10-Qs of July and October are out. The parent's plain numbers count; a subsidiary's, a segment's and a class's don't."""
+def nextera():
+    """What the SEC has for NextEra: company facts to March 2026, the 10-Qs of July and October as instances only."""
     ns = ('xmlns="http://www.xbrl.org/2003/instance" xmlns:us-gaap="http://fasb.org/us-gaap/2026" xmlns:nee="http://x/nee" '
           'xmlns:xbrldi="http://xbrl.org/2006/xbrldi" xmlns:iso4217="http://www.xbrl.org/2003/iso4217"')
     def ctx(i, period, dim=""):
@@ -627,9 +627,6 @@ def test_z354_a_report_company_facts_lack_is_read_from_its_own_xbrl():
                 + f'<us-gaap:EarningsPerShareDiluted contextRef="q" unitRef="ps">{cum[2]}</us-gaap:EarningsPerShareDiluted>'
                 + f'<us-gaap:StockholdersEquity contextRef="i" unitRef="usd">{cum[3]}</us-gaap:StockholdersEquity></xbrl>').encode()
     q2, q3 = doc("2026-04-01", "2026-06-30", (7500, 14700, 1.05, 60000)), doc("2026-07-01", "2026-09-30", (8100, 22800, 2.28, 61498))
-    got = sm.instance_facts(q3)
-    assert ("Revenues", "USD", "2026-07-01", "2026-09-30", 8100.0) in got and ("EarningsPerShareDiluted", "USD/shares", "2026-07-01", "2026-09-30", 2.28) in got
-    assert ("StockholdersEquity", "USD", None, "2026-09-30", 61498.0) in got and len(got) == 4, got       # not FPL's, not the company's own tags
     def pt(a, b, v, form, acc):
         return {"start": a, "end": b, "val": v, "form": form, "filed": b, "accn": acc, "fy": 2026, "fp": "Q"}
     cf = {"facts": {"us-gaap": {"Revenues": {"units": {"USD": [
@@ -638,6 +635,16 @@ def test_z354_a_report_company_facts_lack_is_read_from_its_own_xbrl():
     sub = {"filings": {"recent": {"form": ["10-Q", "8-K", "10-Q", "10-Q", "10-K"], "filingDate": ["2026-10-21", "2026-10-21", "2026-07-22", "2026-04-23", "2026-02-13"],
                                   "accessionNumber": ["A7", "A8", "A6", "A5", "A4"], "reportDate": ["2026-09-30", "", "2026-06-30", "2026-03-31", "2025-12-31"],
                                   "primaryDocument": ["nee-20260930.htm", "x.htm", "nee-20260630.htm", "nee-20260331.htm", "nee-20251231.htm"]}}}
+    return cf, sub, q2, q3
+
+
+def test_z354_a_report_company_facts_lack_is_read_from_its_own_xbrl():
+    """NextEra (a combined report with Florida Power & Light): the SEC's company facts stop at the first quarter of 2026, its
+    10-Qs of July and October are out. The parent's plain numbers count; a subsidiary's, a segment's and a class's don't."""
+    cf, sub, q2, q3 = nextera()
+    got = sm.instance_facts(q3)
+    assert ("Revenues", "USD", "2026-07-01", "2026-09-30", 8100.0) in got and ("EarningsPerShareDiluted", "USD/shares", "2026-07-01", "2026-09-30", 2.28) in got
+    assert ("StockholdersEquity", "USD", None, "2026-09-30", 61498.0) in got and len(got) == 4, got       # not FPL's, not the company's own tags
     asked = []
     def fetch(u):
         asked.append(u)
@@ -650,6 +657,70 @@ def test_z354_a_report_company_facts_lack_is_read_from_its_own_xbrl():
     assert fd.ttm(f) == (27000 + 22800 - 20300, "2026-09-30", "FY+3Q")
     assert fs.complete_facts(cf, sub, "x", date(2026, 12, 30), fetch) == [] and len(asked) == 2          # named now: not read again
     assert fs.complete_facts({"facts": {}}, sub, "x", date(2026, 12, 30), fetch) == []                    # a fund has no such facts
+
+
+def test_z359_the_whole_run_on_a_small_sec():
+    """main() from start to end, two companies: NextEra (company facts without its newest reports) and Hilton (an 8-K 3.01
+    that is a move to Nasdaq, a five-percent holder, no company facts). Each step has its own try / except, so a slip in the
+    glue between them is a line in the log and no more: no line may name an error the test didn't ask for."""
+    cf, nee, q2, q3 = nextera()
+    day = date(2026, 12, 30)
+
+    class Day(date):                                          # the run's own today: the filings above don't age
+        @classmethod
+        def today(cls):
+            return day
+    ago = lambda n: (day - timedelta(days=n)).isoformat()      # noqa: E731
+    r = nee["filings"]["recent"]
+    r["items"] = [""] * len(r["form"])
+    nee.update(name="NEXTERA ENERGY INC", fiscalYearEnd="1231", sic="4911")
+    hlt = {"name": "Hilton Worldwide Holdings Inc.", "sic": "7011", "fiscalYearEnd": "1231", "filings": {"recent": {
+        "form": ["8-K", "SCHEDULE 13G", "4"], "filingDate": [ago(12), ago(30), ago(20)], "accessionNumber": ["0001-26-1", "0001-26-2", "0001-26-3"],
+        "reportDate": [ago(12), "", ago(21)], "items": ["3.01,7.01", "", ""], "primaryDocument": ["hlt-8k.htm", "xslSCHEDULE_13G_X01/primary_doc.xml", "xslF345X05/form4.xml"]}}}
+    notice = ("<html><body><p>Item 3.01 Notice of Delisting or Failure to Satisfy a Continued Listing Rule or Standard; Transfer of Listing.</p><p>On this date, "
+              "Hilton Worldwide Holdings Inc. (the Company) notified the New York Stock Exchange that it will voluntarily transfer the listing of its common "
+              "stock from the NYSE to The Nasdaq Stock Market LLC (Nasdaq). The Company expects trading on Nasdaq to begin on January 4, 2027 under its current "
+              "ticker symbol HLT.</p><p>Item 7.01 Regulation FD Disclosure.</p></body></html>").encode()
+
+    def get(url, raw=False):
+        if url.endswith("company_tickers.json"):
+            return {"0": {"ticker": "NEE", "cik_str": 753308, "title": "NEXTERA ENERGY INC"}, "1": {"ticker": "HLT", "cik_str": 1585689, "title": "Hilton Worldwide Holdings Inc."}}
+        if "browse-edgar" in url:
+            return b"<feed/>"
+        if "/submissions/" in url:
+            return nee if "753308" in url else hlt
+        if "companyfacts" in url and "753308" in url:
+            return cf
+        if "_htm.xml" in url:
+            return q3 if "20260930" in url else q2
+        if url.endswith("hlt-8k.htm"):
+            return notice
+        if url.endswith("primary_doc.xml"):
+            return by_url(url)
+        raise OSError("not here")
+
+    names = ("OUT", "FIN_OUT", "SAME_DIR", "DECIDED_FILE", "ASK_FILE", "UA", "get", "universe", "log", "web_priority", "date")
+    keep, lines = {k: getattr(fs, k) for k in names}, []
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        try:
+            fs.OUT, fs.FIN_OUT, fs.SAME_DIR = t / "sec", t / "fin", t / "sec" / "same_person"
+            fs.DECIDED_FILE, fs.ASK_FILE, fs.UA = fs.SAME_DIR / "decisions.json", fs.SAME_DIR / "open.json", "test a@b.c"
+            fs.get, fs.universe, fs.web_priority = get, (lambda: {"NEE": {}, "HLT": {}}), (lambda root=None: {})
+            fs.log, fs.date = (lambda *a: lines.append(" ".join(map(str, a)))), Day
+            assert fs.main() == 0
+            n, h, ix, fin = (json.loads((t / p).read_text()) for p in ("sec/NEE.json", "sec/HLT.json", "sec/index.json", "fin/NEE.json"))
+        finally:
+            for k, v in keep.items():
+                setattr(fs, k, v)
+    odd = [x for x in lines if set(re.findall(r"\w+(?:Error|Exception)\b", x)) - {"OSError"}]      # OSError = a page this SEC doesn't have
+    assert not odd, odd
+    assert n["factsPlus"] == ["A7", "A6"] and n["facts"]["revenue"]["quarterly"][-1] == dict(n["facts"]["revenue"]["quarterly"][-1], end="2026-09-30", val=8100), n["facts"]["revenue"]
+    assert "2026-09-30" in json.dumps(fin) and "1 compan(y/ies) with a report the SEC's company facts lack" in lines[-1]
+    e = h["events"][0]
+    assert e["items"] == ["3.01", "7.01"] and "3.01" not in e["red"] and h["k301"]["0001-26-1"]["kind"] == "moves", e
+    assert [x["name"] for x in h["holders"]] and h["factsErr"].startswith("OSError") and set(ix["tickers"]) == {"NEE", "HLT"}
+    assert not ix["tickers"]["HLT"]["red30"], "a move is no red flag for the bot"
 
 
 if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)

@@ -1,0 +1,25 @@
+{
+ "_schema": "valuatio-ticker-decisions/v1",
+ "note": "Collin's answers in Review to 'the news names a ticker no book has: add it?' (z376), one row per symbol, kept for good. accepted: the line goes into book's data/tickers.txt, and that book's own loop puts it there (z405, z406; addedTo / addedOn once it is there). declined / dismissed: not asked again. earlier: answers taken back or changed since (z385). Written by pipeline/news_tickers.py from XTRAPP reviewResolved.",
+ "decisions": {
+  "SKHY": {
+   "name": "SK hynix Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "stories": 29,
+   "story": {
+    "h": "SK Hynix (SKHY) Faces Fresh DRAM Competition After Regulatory Shift",
+    "u": "https://finance.yahoo.com/technology/articles/sk-hynix-skhy-faces-fresh-130834718.html",
+    "s": "Simply Wall St.",
+    "at": "2026-12-30T13:08:34",
+    "how": "tag"
+   },
+   "answer": "accepted",
+   "at": "2026-12-30T22:23:14.717Z",
+   "recordedAt": "2026-12-30T23:45:39Z",
+   "source": "news",
+   "addedTo": "TRAPP2-3",
+   "addedOn": "2026-12-30"
+  }
+ }
+}

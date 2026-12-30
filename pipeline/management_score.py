@@ -43,6 +43,10 @@
 #               'controlled company' finding (that reader is unchanged) until it is read again; its count, Chair / CEO and
 #               lead director aren't shown meanwhile - one line says so.
 #    stability  median tenure of the current officers whose start the 8-Ks give (3+ needed)
+#    owners     z275 ownership held, z370: a 13D / 13G stake is the filing's own % where its share count doesn't fit ours (an ADS
+#               of several shares, a split, convertibles - TV's 22.3 % read as 15,099.6 %), never over 100 %; a Form 4 holding,
+#               which states no %, isn't counted where the filings around it show other units. Review's answer to 'is this
+#               holder management?' may carry a role: a former role never counts (holder_decisions)
 #  Score = 60 (nothing adverse on file) + the points below, clamped 0-100. Labels: 75+ strong, 60-74 steady,
 #  45-59 watch, 30-44 weak, < 30 poor. Every point carries its reason, its date and the filing's link.
 #  'Not scored' when the filings read so far are too thin to say anything: no 8-K 5.02 read yet AND fewer than 5
@@ -108,6 +112,9 @@ CAPS = {"conduct": -30, "turnover": -24, "sell_cluster": -6, "sale_after_plan": 
 PROXY_DAYS = sm.PROXY_DAYS          # z285: a proxy older than this (~18 months) isn't read into the score
 OWN_MAX_AGE_DAYS = 3 * 365          # z275: a holder's latest Form 4 holding older than this isn't counted (left, or never trades)
 OWN_SOME, OWN_STRONG = 0.01, 0.05   # z275: share of the SEC share count held by officers and directors
+UNIT_GAP = 1.25                     # z370: shares / our count more than this times the filing's own % - other units (an ADS of
+#                                     several shares, a reverse split since, convertibles): the filing's % is the stake
+UNIT_GAP_F4, UNIT_DAYS = 1.5, 200   # z370: a Form 4 gives no %: what the 13D / 13G filings nearest in time say about the units
 CONDUCT_RX = sm.CONDUCT_RX                 # z277: one pattern (sec_more), read through sm.conduct_hit (negations, terms)
 
 
@@ -216,6 +223,43 @@ def _mgmt_names(doc):
     return out
 
 
+def _num(v):
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return None
+    return x if x == x and abs(x) != float("inf") else None
+
+
+def stake_of(shares, filed_pct, shares_out):
+    """z370: one 13D / 13G stake -> (% or None, 'shares' | 'filing' | None), never over 100 %.
+    Shares over our share count, unless the two count different things: Televisa's filings count its Series A, B, D and L
+    shares (79.0 bn), our count its ADSs (523 M), so 22.3 % read as 15,099.6 %. Then the % the filing itself states is the
+    stake. A filing's % that is far ABOVE ours is of one class of shares (LEVI's Class A), so ours stays - the part of the
+    whole company. Neither usable: not known."""
+    n, filed = _num(shares), _num(filed_pct)
+    filed = filed if filed is not None and 0 < filed <= 100 else None
+    calc = 100 * n / shares_out if n is not None and n >= 0 and shares_out and shares_out > 0 else None
+    if calc is not None and calc <= 100 and (filed is None or calc <= UNIT_GAP * filed):
+        return calc, "shares"
+    if filed is not None:
+        return filed, "filing"
+    return None, None
+
+
+def units_differ(doc, shares_out, day):
+    """z370: do the company's filings count its shares in other units than our count, around this day? A Form 4 states no %,
+    so its holding is checked against the two 13D / 13G filings nearest in time that do: both must say so (a reverse split
+    changes the units from one filing to the next: NRDY's 18.6 on 06-11, 1.1 on 08-19)."""
+    d0, near = _d(day), []
+    for f in doc.get("s13") or []:
+        n, p, d = (_num(f.get("shares")), _num(f.get("pct")), _d(f.get("event"))) if isinstance(f, dict) else (None, None, None)
+        if d0 and d and n and p and 1 <= p <= 100 and abs((d - d0).days) <= UNIT_DAYS:
+            near.append((abs((d - d0).days), 100 * n / shares_out / p))
+    near = [r for _g, r in sorted(near)[:2]]
+    return bool(near) and min(near) >= UNIT_GAP_F4
+
+
 def ownership(doc, shares_out, today, decided=None):
     """z275 (#20 v2, 'ownership held'): what officers and directors still own, two sources per person:
       - Form 4: the newest non-derivative line with a post-transaction holding ('after'), direct and indirect counted
@@ -226,8 +270,11 @@ def ownership(doc, shares_out, today, decided=None):
     stake who can't be matched to management are listed ('individuals'), never scored - a family heir or an activist is
     not management. z276: decided = {name key: 'yes' | 'no' | 'dismissed'} from Review - a 'yes' is management (the stake
     counts), any answer takes the person off the list of questions ('individuals' keeps only the undecided).
-    -> {'pct', 'shares', 'holders': [{name, role, shares, pct, date, acc, src}], 'asOf', 'individuals'} or None (no share
-    count, nothing held, or a total over 100 % - a share-count unit mismatch, never scored)."""
+    z370: a stake's % is stake_of()'s (the filing's own where the units differ), a Form 4 holding whose units differ
+    (units_differ) or that alone is over 100 % isn't turned into a % at all ('unknown' names them), and people whose stakes
+    add up to over 100 % report the same shares (a family's trust): only the largest is counted ('joint').
+    -> {'pct', 'shares', 'holders': [{name, role, shares, pct, basis, date, acc, src}], 'asOf', 'individuals', 'unknown'?,
+    'joint'?} or None (no share count, nothing held)."""
     if not shares_out or shares_out <= 0:
         return None
     cut = (today - timedelta(days=OWN_MAX_AGE_DAYS)).isoformat()
@@ -246,20 +293,23 @@ def ownership(doc, shares_out, today, decided=None):
             latest[k] = t
     per, alias = {}, {}
     for (who, _ind), t in latest.items():
-        try:
-            n = float(t["after"])
-        except (TypeError, ValueError):
-            continue
-        if n <= 0:
+        n = _num(t["after"])
+        if n is None or n <= 0:
             continue
         e = per.setdefault(who, {"name": t.get("owner"), "role": t.get("role"), "shares": 0.0, "date": t["date"], "acc": t.get("acc"),
-                                 "src": "Form 4"})
+                                 "src": "Form 4", "basis": "shares"})
         e["shares"] += n
         if t["date"] > e["date"]:
             e.update(date=t["date"], acc=t.get("acc"), role=t.get("role") or e["role"])
         nk = _name_key(t.get("owner"))
         if nk:
             alias[nk] = who
+    gap = {}                                                    # z370: one answer per day, not one per person
+    for e in per.values():
+        pct = 100 * e["shares"] / shares_out
+        if pct >= 0.05 and e["date"] not in gap:                # a holding too small to matter needs no check
+            gap[e["date"]] = units_differ(doc, shares_out, e["date"])
+        e["pct"] = None if pct > 100 or (pct >= 0.05 and gap[e["date"]]) else pct
     decided = decided or {}
     mgmt, newest, individuals = _mgmt_names(doc) | {k for k, a in decided.items() if a == "yes"}, {}, {}
     for f in doc.get("s13") or []:                              # z275: 13D / 13G stakes of management
@@ -267,43 +317,49 @@ def ownership(doc, shares_out, today, decided=None):
             continue
         if not (cut <= str(f["event"])[:10] <= t_iso):
             continue
-        try:
-            n = float(f.get("shares") or 0)
-        except (TypeError, ValueError):
-            continue
+        n = _num(f.get("shares") or 0)
         nk = _name_key(f.get("name"))
         k = f.get("cik") or f.get("filerCik") or nk
-        if not k or n < 0:
+        if not k or n is None or n < 0:
             continue
+        pct, basis = stake_of(n, f.get("pct"), shares_out) if n > 0 else (0.0, "shares")
         if nk in mgmt and _person(f.get("name")) and f.get("type") in (None, "", "IN"):
             if k not in newest or str(f["event"]) >= str(newest[k]["event"]):
-                newest[k] = dict(f, _nk=nk, _n=n)
+                newest[k] = dict(f, _nk=nk, _n=n, _pct=pct, _basis=basis)
         elif f.get("type") == "IN" and n > 0 and _person(f.get("name")) and nk and nk not in decided:
             if k not in individuals or str(f["event"]) >= individuals[k]["date"]:
-                individuals[k] = {"name": f.get("name"), "key": nk, "pct": round(100 * n / shares_out, 3),
-                                  "date": str(f["event"])[:10], "kind": f.get("kind"), "acc": f.get("acc")}
+                individuals[k] = {"name": f.get("name"), "key": nk, "pct": None if pct is None else round(pct, 3),
+                                  "date": str(f["event"])[:10], "kind": f.get("kind"), "acc": f.get("acc"),
+                                  "basis": basis, "filed": f.get("pct"), "shares": round(n), "count": round(shares_out),
+                                  "cls": re.sub(r"\s+", " ", str(f.get("cls") or "")).strip()[:80] or None}
+    twin = {}
     for k, f in newest.items():
         who = k if k in per else alias.get(f["_nk"], k)
+        gen = re.search(r"\b(jr|sr|ii|iii|iv)\b", str(f.get("name") or "").lower())
+        who = twin.setdefault((f["_nk"], gen and gen.group(1)), who)      # z370: one name under two filer numbers (JBS's Batista,
+        #                                                                  SB's Hajioannou) is one person; CVNA's Garcia II and III are not
         lab = f"{f.get('kind')} {str(f['event'])[:10]}"
         if who in per:
-            if f["_n"] > per[who]["shares"]:
-                per[who].update(shares=f["_n"], src=lab, acc=f.get("acc"))
+            if f["_pct"] is not None and f["_pct"] > (per[who]["pct"] or 0):
+                per[who].update(shares=f["_n"], src=lab, acc=f.get("acc"), pct=f["_pct"], basis=f["_basis"])
         elif f["_n"] > 0:
             per[who] = {"name": f.get("name"), "role": "5 %+ holder on file", "shares": f["_n"], "date": str(f["event"])[:10],
-                        "acc": f.get("acc"), "src": lab}
-    if not per:
-        return {"pct": 0.0, "shares": 0, "holders": [], "asOf": None,
-                "individuals": sorted(individuals.values(), key=lambda x: -x["pct"])[:5]} if individuals else None
-    total = sum(e["shares"] for e in per.values())
-    pct = total / shares_out
-    if pct > 1.0:
-        return None
-    holders = sorted(per.values(), key=lambda e: -e["shares"])
+                        "acc": f.get("acc"), "src": lab, "pct": f["_pct"], "basis": f["_basis"]}
+    asked = sorted(individuals.values(), key=lambda x: (x["pct"] is not None, -(x["pct"] or 0)))[:5]
+    unknown = sorted(e["name"] or "" for e in per.values() if e["pct"] is None)
+    holders = sorted((e for e in per.values() if e["pct"] is not None), key=lambda e: -e["pct"])
+    more = {"unknown": unknown} if unknown else {}
+    if not holders:
+        return dict({"pct": 0.0, "shares": 0, "holders": [], "asOf": None, "individuals": asked}, **more) if asked else None
+    total = sum(e["pct"] for e in holders)
+    if total > 100:
+        total, more["joint"] = holders[0]["pct"], len(holders)
     for e in holders:
-        e["pct"] = round(100 * e["shares"] / shares_out, 3)
+        e["pct"] = round(e["pct"], 3)
         e["shares"] = round(e["shares"])
-    return {"pct": round(100 * pct, 3), "shares": round(total), "holders": holders, "asOf": max(e["date"] for e in holders),
-            "individuals": sorted(individuals.values(), key=lambda x: -x["pct"])[:5]}
+    counted = holders[:1] if "joint" in more else holders
+    return dict({"pct": round(total, 3), "shares": sum(e["shares"] for e in counted), "holders": holders,
+                 "asOf": max(e["date"] for e in counted), "individuals": asked}, **more)
 
 
 def score_company(doc, today=None, shares_out=None, decided=None):
@@ -554,12 +610,19 @@ def score_company(doc, today=None, shares_out=None, decided=None):
     # ---------------------------------------------------------------------- z275: ownership held (Form 4 holdings)
     own = ownership(doc, shares_out, today, decided)
     if own and own["pct"] >= 100 * OWN_SOME:
-        top = "; ".join(f"{h['name']} ({h.get('role') or 'insider'}; {h.get('src') or 'Form 4'}) {h['pct']:.2f}%" for h in own["holders"][:3])
-        more = len(own["holders"]) - 3
+        counted = own["holders"][:1] if own.get("joint") else own["holders"]
+        top = "; ".join(f"{h['name']} ({h.get('role') or 'insider'}; {h.get('src') or 'Form 4'}) {h['pct']:.2f}%" for h in counted[:3])
+        more = len(counted) - 3
+        filed = [h for h in counted if h.get("basis") == "filing"]            # z370: their share count and ours don't fit
+        said = (f" - the % is the filing's own for {'these stakes' if len(filed) > 1 else 'this stake' if len(counted) == 1 else filed[0]['name']}: "
+                "its share count doesn't fit ours (another kind of share, a split, or a later count)" if filed else "")
+        if own.get("joint"):
+            said += f" - {own['joint']} people's stakes add up to over 100%, so they report some of the same shares: only the largest counts"
         strong = own["pct"] >= 100 * OWN_STRONG
         add("ownership", PTS["owners_strong" if strong else "owners_some"],
-            f"officers and directors hold at least {own['pct']:.2f}% of the shares ({own['shares']:,} of {round(shares_out):,}; "
-            f"each one's newest Form 4 holding, direct and indirect, or 13D / 13G stake): {top}" + (f" and {more} more" if more > 0 else ""),
+            f"officers and directors hold at least {own['pct']:.2f}% of the shares ("
+            + ("" if filed else f"{own['shares']:,} of {round(shares_out):,}; ")
+            + f"each one's newest Form 4 holding, direct and indirect, or 13D / 13G stake): {top}" + (f" and {more} more" if more > 0 else "") + said,
             own["asOf"], own["holders"][0].get("acc"), cap="ownership")
 
     # ---------------------------------------------------------------------- z285: the board (the newest DEF 14A)
@@ -678,36 +741,91 @@ def share_counts(path=None):
     return out
 
 
-def holder_decisions(path=None):
-    """z276: {ticker: {name key: answer}} from data/sec/holders/decisions.json ({} when there is none yet)."""
+def _over(end, today):
+    """z370: has a role that ends '2018', '2018-01' or '2018-01-31' ended by today? The end of the year / month counts."""
+    e = str(end or "")
+    return bool(e) and e + "-12-31"[len(e) - 4:] < today.isoformat() if re.fullmatch(r"\d{4}(-\d\d){0,2}", e) else False
+
+
+def holder_decisions(path=None, today=None):
+    """z276: {ticker: {name key: answer}} from data/sec/holders/decisions.json ({} when there is none yet).
+    z370: a yes given with a role that is former, or whose end has passed since, no longer counts."""
+    today = today or datetime.now(timezone.utc).date()
     try:
         doc = json.loads(Path(path or HOLDERS / "decisions.json").read_text())
     except Exception:
         return {}
-    return {t: {k: (v or {}).get("answer") for k, v in (d or {}).items()} for t, d in ((doc or {}).get("decisions") or {}).items()}
+
+    def ans(v):
+        r = (v or {}).get("role") or {}
+        a = (v or {}).get("answer")
+        return "no" if a == "yes" and (r.get("status") == "former" or _over(r.get("to"), today)) else a
+    return {t: {k: ans(v) for k, v in (d or {}).items()} for t, d in ((doc or {}).get("decisions") or {}).items()}
 
 
-def holder_questions(scores, today=None):
+def holder_help(doc, asked):
+    """z370: what the records already hold that helps to answer 'is this holder management?' ->
+    {"officers": [[name, title, source, date]] (who runs the company, by its own filings), "same": the same for people with
+    the holder's surname, per name key, "others": [[name, %, 13D | 13G, date, key]] (the other people with a stake)}."""
+    rank = ("CEO", "Co-CEO", "Interim CEO", "Chair", "President", "CFO")
+    run, kin = [], {}
+    for p in ((doc.get("leadership") or {}).get("people") or {}).values():
+        live = [r for r in p.get("roles") or [] if r.get("status") != "former" and r.get("title")]
+        if not live or not p.get("name"):
+            continue
+        live.sort(key=lambda r: rank.index(r["title"]) if r["title"] in rank else 9)
+        row = [p["name"], " / ".join(dict.fromkeys(r["title"] for r in live[:2])), live[0].get("source"), live[0].get("asOf") or live[0].get("start")]
+        if live[0]["title"] in rank:
+            run.append((rank.index(live[0]["title"]), row))
+        last = [w for w in re.sub(r"[^a-z ]", " ", str(p["name"]).lower()).split() if len(w) > 2 and w not in sm.SUFFIX][-1:]
+        for x in asked:
+            if last and last[0] in str(x.get("key") or "").split("-"):
+                kin.setdefault(x["key"], []).append(row)
+    others = {}
+    for f in doc.get("s13") or []:
+        nk = _name_key(f.get("name")) if isinstance(f, dict) and f.get("type") == "IN" and _person(f.get("name")) else None
+        if nk and _num(f.get("shares")) and str(f.get("event") or "") >= (others.get(nk) or ["", None, None, ""])[3]:
+            others[nk] = [f["name"], _num(f.get("pct")), f.get("kind"), str(f.get("event"))[:10], nk]
+    return {"officers": [r for _k, r in sorted(run, key=lambda x: x[0])[:4]], "same": {k: v[:3] for k, v in kin.items()},
+            "others": sorted(others.values(), key=lambda o: -(o[1] or 0))[:6]}
+
+
+def holder_questions(scores, today=None, helps=None):
     """z276: one Review question per undecided individual 13D / 13G holder at >= OWN_SOME of a company's shares - the
-    stake would count as ownership held if they are management. -> the open.json doc."""
-    items = []
+    stake would count as ownership held if they are management. -> the open.json doc.
+    z370: + the filing's own % ('filed') and how the stake was read ('basis'; pct None: not known), the company's
+    filer number (with acc: the filing's address), the insider stake counted today ('counted') and what the records hold
+    that helps to answer (holder_help)."""
+    items = {}
     for t, v in sorted(scores.items()):
-        for x in ((v.get("ownership") or {}).get("individuals") or []):
-            if x.get("key") and (x.get("pct") or 0) >= 100 * OWN_SOME:
-                items.append({"id": f"holder:{t}:{x['key']}", "ticker": t, "name": x.get("name"), "key": x["key"],
-                              "pct": x.get("pct"), "date": x.get("date"), "kind": x.get("kind"), "acc": x.get("acc")})
+        own = v.get("ownership") or {}
+        h = (helps or {}).get(t) or {}
+        for x in own.get("individuals") or []:
+            if not x.get("key") or not (x.get("pct") is None or x["pct"] >= 100 * OWN_SOME):
+                continue
+            it = {"id": f"holder:{t}:{x['key']}", "ticker": t, "name": x.get("name"), "key": x["key"],
+                  "pct": x.get("pct"), "date": x.get("date"), "kind": x.get("kind"), "acc": x.get("acc"),
+                  "basis": x.get("basis"), "filed": x.get("filed"), "shares": x.get("shares"), "count": x.get("count"), "cls": x.get("cls"),
+                  "counted": own.get("pct"), "cik": h.get("cik"),
+                  "officers": h.get("officers"), "same": (h.get("same") or {}).get(x["key"]),
+                  "others": [o[:4] for o in h.get("others") or [] if o[4] != x["key"]][:5]}
+            if it["id"] in items and str(items[it["id"]]["date"]) >= str(it["date"]):
+                continue                                     # one person under two filer numbers: one question
+            items[it["id"]] = {k: v2 for k, v2 in it.items() if v2 not in (None, [], "") or k == "pct"}
     return {"_schema": HOLD_ASK_SCHEMA, "asOf": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "note": ("Review's question 'is this 5 %+ holder management?' (z276, management_score.py): an individual's 13D / 13G "
                      "stake that can't be matched to the company's officers / directors on file. Yes -> the stake counts as "
-                     "ownership held; No -> never counted. Answers: data/sec/holders/decisions.json (people_review.py)."),
-            "items": items}
+                     "ownership held; No -> never counted. Answers: data/sec/holders/decisions.json (people_review.py). z370: pct is "
+                     "the stake as counted ('basis' shares: over our share count; filing: the filing's own %, where the counts "
+                     "don't fit; none: not known), filed the filing's own %."),
+            "items": list(items.values())}
 
 
 def build(today=None, sec_dir=SEC_DIR, shares=None, decisions=None):
     today = today or datetime.now(timezone.utc).date()
-    out, n = {}, 0
+    out, helps, n = {}, {}, 0
     counts = share_counts(Path(sec_dir) / "shares.json") if shares is None else shares
-    decs = holder_decisions(Path(sec_dir) / "holders" / "decisions.json") if decisions is None else decisions
+    decs = holder_decisions(Path(sec_dir) / "holders" / "decisions.json", today) if decisions is None else decisions
     for f in sorted(Path(sec_dir).glob("*.json")):
         if f.name in NOT_DOCS:
             continue
@@ -718,25 +836,28 @@ def build(today=None, sec_dir=SEC_DIR, shares=None, decisions=None):
         t = doc.get("ticker") or f.stem
         n += 1
         out[t] = score_company(doc, today, counts.get(str(t).upper()), decs.get(t) or decs.get(str(t).upper()))
+        asked = (out[t].get("ownership") or {}).get("individuals")
+        if asked:
+            helps[t] = dict(holder_help(doc, asked), cik=doc.get("cik"))                 # z370: for Review's card, not for the score files
     scored = [v["score"] for v in out.values() if v.get("score") is not None]
     by = {}
     for v in out.values():
         by[v["label"]] = by.get(v["label"], 0) + 1
     return {
-        "asOf": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "version": VERSION, "build": "z286",
+        "asOf": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "version": VERSION, "build": "z370",
         "shards": "data/sec/management/<first letter of the ticker, lower case>.json",
         "method": ("60 = nothing adverse on file; points from 8-K 5.02 (turnover, interim, no successor, conduct sentences), "
                    "8-K 4.02 / 4.01 / 5.05 / 3.01 / 1.03, Form 4 (selling clusters, open-market buys, sales within 90 days of a "
                    "10b5-1 adoption), the 5.02's pay sentences (z277: retention money after a CEO / CFO exit, a recovery not made, "
                    "accountability after conduct - a clawback, a pay cut, pay given up), officer tenure, ownership held by officers and directors "
-                   "(z275: newest Form 4 holdings ÷ the SEC share count, >= 1 % +3, >= 5 % +6), the board from the newest proxy (z285: a "
+                   "(z275: newest Form 4 holdings ÷ the SEC share count, or the 13D / 13G's own % where its share count doesn't fit ours, >= 1 % +3, >= 5 % +6), the board from the newest proxy (z285: a "
                    "controlled company -3, directors independent under half -4 / under two thirds -2, the CEO also Chair or an executive "
                    "Chair with no lead independent director -2; capped -6); clamped 0-100. Labels: 75+ strong, 60-74 "
                    "steady, 45-59 watch, 30-44 weak, < 30 poor. A summary of disclosed events - not a judgement of people."),
         "points": PTS, "caps": CAPS,
         "counts": {"companies": n, "scored": len(scored), "byLabel": by,
                    "median": statistics.median(scored) if scored else None},
-        "scores": out,
+        "scores": out, "helps": helps,
     }
 
 
@@ -768,7 +889,7 @@ def sync(doc):
 
 def write(doc, out=OUT, shards=SHARDS):
     """The compact file + the shards (only shards whose content changed are rewritten)."""
-    compact = {k: v for k, v in doc.items() if k != "scores"}
+    compact = {k: v for k, v in doc.items() if k not in ("scores", "helps")}
     compact["scores"] = {t: [v.get("score"), v.get("label"), v.get("evidence")] for t, v in sorted(doc["scores"].items())}
     Path(shards).mkdir(parents=True, exist_ok=True)
     Path(out).write_text(json.dumps(compact, separators=(",", ":"), ensure_ascii=False))
@@ -792,7 +913,7 @@ def write(doc, out=OUT, shards=SHARDS):
 def write_questions(doc, path=None):
     """z276: data/sec/holders/open.json - rewritten only when the questions changed."""
     p = Path(path or HOLDERS / "open.json")
-    q = holder_questions(doc["scores"])
+    q = holder_questions(doc["scores"], helps=doc.get("helps"))
     try:
         old = json.loads(p.read_text())
     except Exception:

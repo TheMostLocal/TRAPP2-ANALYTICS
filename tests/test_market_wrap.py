@@ -802,22 +802,6 @@ def test_z317_the_wrap_carries_both_years():
         mw.yearly = keep
 
 
-if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)
-    ok = fail = 0
-    for name, fn in sorted((k, v) for k, v in dict(globals()).items() if k.startswith("test_") and callable(v)):
-        try:
-            fn()
-            ok += 1
-            print(f"PASS {name}")
-        except Exception as ex:                  # noqa: BLE001
-            import traceback
-            fail += 1
-            print(f"FAIL {name}: {type(ex).__name__} {ex}")
-            traceback.print_exc(limit=3)
-    print(f"\n{ok} passed, {fail} failed")
-    sys.exit(1 if fail else 0)
-
-
 def test_z273_a_pass_the_fallback_carried_is_a_watch_card():
     """#23 adapters: Data Health's 'TRAPP2-2 quote sources' row is fresh (ok) but flagged watch - Alpaca served none of the
     US names it could and Yahoo carried the pass. One watch card per book; a stale row is not also a watch card."""
@@ -860,3 +844,35 @@ def test_z276_is_this_holder_management_in_review():
     fx[("TRAPP2-ANALYTICS", "data/sec/holders/open.json")] = {"items": [q]}
     doc = mw.build(_src(fx), datetime(2026, 12, 11, 15, 30, tzinfo=timezone.utc))
     assert q["id"] in [x["id"] for x in doc["_feed"]["items"]] and doc["build"] >= "z276"
+
+
+def test_z370_the_holder_card_reads_the_filing_and_never_over_100():
+    """TV's card said 15,099.6 % of the shares: the filing's own 22.3 % reaches the card with what helps to answer; a % over
+    100 from an older file reads 'stake not known'."""
+    q = {"id": "holder:TV:azcarraga-emilio-fernando-jean", "ticker": "TV", "name": "Emilio Fernando Azcarraga Jean", "key": "azcarraga-emilio-fernando-jean",
+         "pct": 22.3, "date": "2026-06-03", "kind": "13D", "acc": "0001999371-26-012228", "basis": "filing", "filed": 22.3, "shares": 79015058897,
+         "count": 523291118, "cls": "Series A Shares", "counted": 0.0, "cik": 912892,
+         "officers": [["A B", "CEO", "Form 4", "2026-11-23"]], "others": [["Eduardo Tricio Haro", 9.4, "13D", "2026-06-03"]]}
+    old = {k: v for k, v in dict(q, id="holder:TV:old", pct=15099.638).items() if k in ("id", "ticker", "name", "key", "pct", "date", "kind", "acc")}
+    c, o = mw.holder_cards({"items": [old, q]})
+    assert c["label"] == "TV: is Emilio Fernando Azcarraga Jean management? (13D 2026-06-03, 22.3%, by the filing)", c["label"]
+    assert c["kind"] == "holder" and c["form"] == "13D" and c["pct"] == 22.3 and "A role is optional" in c["detail"]
+    assert {k: c[k] for k in mw.HOLDER_KEEP if k in c} == {k: q[k] for k in mw.HOLDER_KEEP if k in q}, c
+    assert o["pct"] is None and o["label"].endswith("(13D 2026-06-03, stake not known)") and "15099" not in json.dumps(o), o
+
+
+# z370: the runner is the last thing in the file - the z273 and z276 tests stood below it and never ran in the workflow
+if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)
+    ok = fail = 0
+    for name, fn in sorted((k, v) for k, v in dict(globals()).items() if k.startswith("test_") and callable(v)):
+        try:
+            fn()
+            ok += 1
+            print(f"PASS {name}")
+        except Exception as ex:                  # noqa: BLE001
+            import traceback
+            fail += 1
+            print(f"FAIL {name}: {type(ex).__name__} {ex}")
+            traceback.print_exc(limit=3)
+    print(f"\n{ok} passed, {fail} failed")
+    sys.exit(1 if fail else 0)

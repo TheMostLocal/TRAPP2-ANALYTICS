@@ -20,12 +20,25 @@
 #      holder:<T>:<name key>#yes    = management - the stake counts as ownership held
 #      holder:<T>:<name key>#no     = an outside holder - never counted
 #  recorded here in data/sec/holders/decisions.json, which management_score.py reads. Neither is asked again.
+#  z370 - THE ROLE (owner 12-30: "needs to allow me to add a role to this person and not just a yes or no. More info the
+#  better, if not known Yes or No are to be accepted"). The holder card's optional details ride in XTRAPP's reviewHistory
+#  (reviewlog.js, z369): {id: 'holder:<T>:<key>', at, a: 'yes' | 'no', more: {role, status: 'current' | 'former', from, to,
+#  source: an https link, note}}. The answer's own record gives them; what is written to decisions.json as "role" is
+#      {title, status, from, to, source, by: 'entered', at}
+#  THIS REPOSITORY IS PUBLIC. Only the role, its dates, current / former and a public link go in (public_role); the note never
+#  does, nor a role with a number, an address or a link in its words, nor a link to a private place (a document, a chat, a
+#  mailbox); a link loses its query and its fragment, which can carry a session.
+#  The app shows the role in the company's SEC leadership as entered by hand, beside what the filings say, never in place of
+#  it. A role that is former, or that isn't an office (a founder's or a family's stake, a controlling holder), never makes a
+#  'yes': the stake then stays out of the score, whatever was sent.
 # ============================================================
+import ipaddress
 import json
 import re
 import sys
+import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -43,6 +56,15 @@ HOLD_DECIDED = HOLD_DIR / "decisions.json"
 HOLD_ASK = HOLD_DIR / "open.json"
 HOLD_SCHEMA = "valuatio-holder-decisions/v1"
 HOLD_ID = re.compile(r"^holder:([A-Z0-9][A-Z0-9.\-]*):([a-z][a-z\-]*)(?:#(yes|no))?$")
+
+
+# z370: the card's list. True: an office - counts while current; False: a stake or a tie, never an office by itself.
+ROLES = {"Chairman": True, "Executive chairman": True, "CEO": True, "CFO": True, "COO": True, "President": True, "Director": True,
+         "Other officer": True, "Founder": None, "Family member": False, "Controlling holder": False}      # None: the answer decides
+PRIVATE_HOSTS = re.compile(r"(?:^|\.)(?:docs\.google\.com|drive\.google\.com|mail\.google\.com|sheets\.google\.com|calendar\.google\.com|"
+                           r"photos\.google\.com|outlook\.[a-z.]+|sharepoint\.com|onedrive\.live\.com|1drv\.ms|dropbox\.com|box\.com|icloud\.com|"
+                           r"notion\.(?:so|site)|slack\.com|discord\.(?:com|gg)|claude\.ai|chatgpt\.com|supabase\.(?:co|com)|"
+                           r"local|localhost|internal|lan|home|corp|test|example|invalid)$", re.I)
 
 
 def log(*a):
@@ -101,6 +123,73 @@ def record(dec, resolved, open_items=None, now=None):
     return dec, n
 
 
+def public_day(v, today=None):
+    """'1997' / '1997-03' / '1997-03-04' as it was typed when it is a real day of 1850 or later, not over 20 years ahead - or None."""
+    s = str(v or "").strip()
+    if not re.fullmatch(r"\d{4}(-\d{2}){0,2}", s):
+        return None
+    try:
+        y = date(*[int(x) for x in (s + "-01-01")[:10].split("-")]).year
+    except ValueError:
+        return None
+    return s if 1850 <= y <= (today or datetime.now(timezone.utc).date()).year + 20 else None
+
+
+def public_link(v):
+    """A source link fit for a public file: https on a public site, without its query and fragment - or None."""
+    s = str(v or "").strip()
+    if not s or len(s) > 300 or not re.fullmatch(r"https://[!-~]+", s) or re.search(r"[\"'<>\\`{}|^]", s):
+        return None
+    try:
+        u = urllib.parse.urlsplit(s)
+        host, port = (u.hostname or "").rstrip("."), u.port
+    except ValueError:
+        return None
+    if u.username is not None or u.password is not None or port not in (None, 443) or not re.fullmatch(r"(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]+", host):
+        return None
+    try:
+        ipaddress.ip_address(host)
+        return None
+    except ValueError:
+        pass
+    return None if PRIVATE_HOSTS.search(host) else f"https://{host}{u.path or '/'}"
+
+
+def public_role(more, today=None):
+    """z370: the details of one answer -> what may be public: {title, status, from, to, source} (only what was given and fits),
+    or None when no role was given. A title in his own words is kept when it reads as one: letters, up to 60 characters."""
+    m = more if isinstance(more, dict) else {}
+    title = re.sub(r"\s+", " ", str(m.get("role") or "")).strip()
+    if title not in ROLES and not (len(title) <= 60 and re.fullmatch(r"[^\W\d_](?:[^\W\d_]|[ .,&'’()/-])*", title)
+                                   and not re.search(r"(?:www\.|\.(?:com|org|net|io|gov)\b|/{2})", title, re.I)):
+        return None
+    out = {"title": title, "status": m.get("status") if m.get("status") in ("current", "former") else None,
+           "from": public_day(m.get("from"), today), "to": public_day(m.get("to"), today), "source": public_link(m.get("source"))}
+    if out["to"] and out["to"] + "-12-31"[len(out["to"]) - 4:] < (today or datetime.now(timezone.utc).date()).isoformat():
+        out["status"] = "former"                                  # it ended: former, whatever was picked
+    return {k: v for k, v in out.items() if v}
+
+
+def counts_as(answer, role):
+    """z370: the answer as the score may use it. A yes with a role that is former or isn't an office becomes a no."""
+    if answer == "yes" and role and (role.get("status") == "former" or ROLES.get(role.get("title")) is False):
+        return "no"
+    return answer
+
+
+def holder_details(history):
+    """z370: XTRAPP reviewHistory -> {(ticker, name key): the newest record that answers it}."""
+    out = {}
+    for r in history if isinstance(history, list) else []:
+        m = HOLD_ID.match(str(r.get("id"))) if isinstance(r, dict) else None
+        if not m or m.group(3) or not str(r.get("at") or ""):
+            continue
+        k = (m.group(1), m.group(2))
+        if k not in out or str(r["at"]) >= str(out[k]["at"]):
+            out[k] = r
+    return out
+
+
 def holder_answers(resolved):
     """z276: XTRAPP reviewResolved -> {(ticker, name key): {"answer": 'yes' | 'no' | 'dismissed', "at": when}}."""
     out = {}
@@ -116,19 +205,30 @@ def holder_answers(resolved):
     return out
 
 
-def record_holders(dec, resolved, open_items=None, now=None):
+def record_holders(dec, resolved, open_items=None, now=None, history=None):
     """z276: new answers -> data/sec/holders/decisions.json's doc. -> (doc, how many recorded). Recorded stays; a later
-    yes / no replaces a 'dismissed'."""
+    yes / no replaces a 'dismissed'. z370: + the role given with the answer (history: XTRAPP's reviewHistory); one that
+    arrives after a plain answer was recorded is added to it, the answer itself stays."""
     dec = json.loads(json.dumps(dec or {}))
     dec.setdefault("decisions", {})
     asked = {it.get("id"): it for it in (open_items or []) if isinstance(it, dict)}
+    told = holder_details(history)
     n = 0
     for (t, key), r in sorted(holder_answers(resolved).items()):
         cur = dec["decisions"].setdefault(t, {}).get(key)
+        d = told.get((t, key)) or {}
+        role = public_role(d.get("more")) if d.get("a") == r["answer"] else None
+        if role:
+            role.update(by="entered", at=d["at"])
         if cur and not (cur.get("answer") == "dismissed" and r["answer"] != "dismissed"):
+            if role and not cur.get("role") and cur.get("answer") == counts_as(r["answer"], role):
+                cur["role"] = role
+                n += 1
             continue
         q = asked.get(f"holder:{t}:{key}") or {}
-        row = {"answer": r["answer"], "answeredAt": r["at"], "recordedAt": now or now_iso()}
+        row = {"answer": counts_as(r["answer"], role), "answeredAt": r["at"], "recordedAt": now or now_iso()}
+        if role:
+            row["role"] = role
         if q.get("name"):
             row["name"] = q["name"]                                  # the question as it was asked
         dec["decisions"][t][key] = row
@@ -136,6 +236,7 @@ def record_holders(dec, resolved, open_items=None, now=None):
     dec["decisions"] = {t: v for t, v in sorted(dec["decisions"].items()) if v}
     dec.update({"_schema": HOLD_SCHEMA, "note": "Review's answers to 'is this 5 %+ holder management?' (z276): 'yes' counts "
                 "the person's 13D / 13G stake in the management score's ownership held, 'no' / 'dismissed' keep it out. "
+                "role (z370): entered by hand with the answer, not from a filing. "
                 "Written by pipeline/people_review.py from XTRAPP reviewResolved; read by pipeline/management_score.py."})
     return dec, n
 
@@ -166,11 +267,12 @@ def main(opener=None, decided_file=None, ask_file=None, hold_decided=None, hold_
         decided_file.write_text(json.dumps(dec, indent=1, sort_keys=True))
     total = sum(len(v) for v in dec["decisions"].values())
     log(f"z265: {n} new same-person answer(s) recorded from Review ({total} in all) -> {decided_file.relative_to(ROOT) if decided_file.is_relative_to(ROOT) else decided_file}")
-    hd, hn = record_holders(read(hold_decided, {}), resolved, (read(hold_ask, {}) or {}).get("items"))   # z276
-    if hn:
+    hd, hn = record_holders(read(hold_decided, {}), resolved, (read(hold_ask, {}) or {}).get("items"), history=xt.get("reviewHistory"))   # z276
+    if hn or not hold_decided.exists():                          # z370: written from the first run on - the app's Leadership tool reads it
         hold_decided.parent.mkdir(parents=True, exist_ok=True)
         hold_decided.write_text(json.dumps(hd, indent=1, sort_keys=True))
-    log(f"z276: {hn} new 'is this holder management?' answer(s) recorded ({sum(len(v) for v in hd['decisions'].values())} in all)")
+    log(f"z276: {hn} new 'is this holder management?' answer(s) recorded ({sum(len(v) for v in hd['decisions'].values())} in all, "
+        f"{sum(1 for v in hd['decisions'].values() for r in v.values() if r.get('role'))} with a role)")
     return 0
 
 

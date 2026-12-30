@@ -99,6 +99,39 @@ def read_book(book, waits=(5, 15, 40)):
             time.sleep(wait)
 
 
+def fx_usd(path=None):
+    """z354: {currency: USD per unit} from the official rates (data/fx/official.json, z310); {} without the file."""
+    r = (read(path or OUT.parent / "fx" / "official.json", {}) or {}).get("rates") or {}
+    return {k: num(v.get("usdPer")) for k, v in r.items() if isinstance(v, dict) and num(v.get("usdPer"))}
+
+
+def eps_ccy(history, fin, ttm, price, rate=None):
+    """z354: the currency of a company's EPS on file where it isn't the dollar of its listing - 'CNY' for PDD, whose four
+    quarters add up to 67.57 while the ADR earned $9.07 and costs $88 (the page said "$21.04" a quarter; Banco Macro's
+    pesos said "$1,281.12"). ADRs come either way - Toyota's, TSMC's and Itau's are in dollars - so the figures decide:
+    the four quarters against the trailing EPS in dollars (`ttm`, the books) and against the price. `fin` = the currency
+    the company reports in, `rate` = USD per unit. None = dollars, or it can't be told (EUR and GBP are too near)."""
+    from math import log
+    fin = str(fin or "USD").upper()
+    eps = [e for e in (num(h.get("epsActual")) for h in history or []) if e is not None][-4:]
+    if fin == "USD" or len(eps) < 3 or not sum(eps):
+        return None
+    s, price, ttm = sum(eps) * 4 / len(eps), num(price), num(ttm)
+    big = abs(s) / price if price else 0                              # an earnings (or loss) yield of the share price
+    if not rate:
+        return fin if big > 2 else None                               # no rate on file (ARS, CLP): only what can't be dollars
+    r, l = (log(s / ttm) if ttm and s / ttm > 0 else None), log(1 / rate)
+    if l < log(2.5):                                                  # CAD, AUD: only a close match
+        return fin if l > 0.25 and r is not None and abs(r - l) < 0.13 else None
+    if big > 1 > big * rate:
+        return fin
+    if r is None:
+        return fin if fin == "CNY" else None                          # Chinese ADRs: all but two of 40 are in yuan (measured 12-30)
+    if abs(r - l) >= abs(r) * (1 if fin == "CNY" else 0.6):
+        return None
+    return fin if fin == "CNY" or abs(r - l) < 0.3 or (s > 0 and price and price / s < 6.5) else None
+
+
 def today_ny():
     """z348: today in New York. The 2100 ET run is already tomorrow in UTC, the runner's clock."""
     from zoneinfo import ZoneInfo

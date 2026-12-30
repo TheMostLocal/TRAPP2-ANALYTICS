@@ -71,6 +71,19 @@ def test_clean():
     assert rows[2][1] == 353.4 and rows[2][6] is True and rows[2][5] == 162070000
 
 
+def test_z354_a_session_on_file_stays_on_file():
+    """The refresh of 2026-12-26 lost Jan 13-19, 1928: Yahoo's 'max' is the last 99 years."""
+    old = [["1928-01-20", 17.48, 17.48, 17.48, 17.48, None, False], ["2026-12-18", 1.0, 2.0, 1.0, 1.5, 5, True]]
+    new = [["1928-01-23", 17.64, 17.64, 17.64, 17.64, None, False], ["2026-12-18", 1.0, 2.0, 1.0, 1.6, 5, True], ["2026-12-24", 1.0, 2.0, 1.0, 1.7, 5, True]]
+    rows, kept = sl.keep(new, sl.LOST_1226 + old)
+    assert kept == ["1928-01-13", "1928-01-16", "1928-01-17", "1928-01-18", "1928-01-19", "1928-01-20"]
+    assert [r[0] for r in rows] == kept + ["1928-01-23", "2026-12-18", "2026-12-24"] and rows[-2][4] == 1.6        # the new pull's own rows win
+    again, kept = sl.keep(new, sl.LOST_1226 + rows)
+    assert again == rows and len(kept) == 6                  # the next Saturday: once each
+    rows, kept = sl.keep(new, [["2026-12-28", 1, 1, 1, 1, None, False], ["1927-12-30", 17.66, 17.66, 17.66, 17.66, None, False]])
+    assert kept == [] and len(rows) == 3                    # nothing past the pull's last session, nothing before the first S&P session
+
+
 def test_checks():
     rows = sl.clean(synth())
     t21 = {r[0]: r[4] for r in rows if r[0] >= "1970-01-01"}

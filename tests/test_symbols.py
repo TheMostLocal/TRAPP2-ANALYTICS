@@ -119,7 +119,7 @@ def test_z348_a_symbol_that_moved_twice():
     """LTHM -> ALTM -> bought by Rio Tinto: the card said 'nothing to change the line to' and 'change the line to ALTM'."""
     h = sy.by_symbol(sy.load_events(json.loads((ROOT / "config" / "symbol_events.json").read_text()))[0])
     r = sy.classify("LTHM", {}, h, {}, TODAY, {})
-    assert r["suggest"] == "remove the line" and "acquired by Rio Tinto (RIO) on 2025-03-06 - $5.85 in cash per share" in r["why"], r
+    assert r["suggest"] == "remove the line" and "acquired by Rio Tinto (RIO) on 2025-03-06 - $5.85 in cash a share" in r["why"], r
     ev = [{"symbol": "AA1", "type": "renamed", "date": "2024-01-01", "to": "BB1", "name": "A"}, {"symbol": "BB1", "type": "renamed", "date": "2025-01-01", "to": "CC1", "name": "B"}]
     r = sy.classify("AA1", {}, sy.by_symbol(ev), {}, TODAY, {"CC1": "TRAPP2-4"})
     assert r["suggest"] == "change the line to CC1 (CC1 is already in TRAPP2-4 - or remove the line)", r
@@ -182,7 +182,7 @@ def test_build_registry():
     masters = {"TRAPP2": master("AAPL", "^GSPC"), "TRAPP2-1": master("^VIX"), "TRAPP2-2": master(), "TRAPP2-3": master("GOLD", "B", "LAZR"),
                "TRAPP2-4": master("BNY")}
     reg = sy.build(lists, masters, evs, [], {}, TODAY, "2026-12-23T16:00:00Z")
-    assert reg["schema"] == "valuatio-symbols/v1" and reg["build"] == "z268" and reg["partial"] == []
+    assert reg["schema"] == "valuatio-symbols/v1" and reg["build"] == sy.BUILD and reg["partial"] == []
     L = reg["lists"]
     assert L["TRAPP2-1"] == {"error": "tickers.txt not read this run"}
     assert [(x["line"], x["symbol"], x["status"]) for x in L["TRAPP2"]["lines"]] == [(2, "BK", "renamed"), (3, "SPX", "form")]
@@ -206,6 +206,77 @@ def test_build_registry():
     reg2 = sy.build(dict(lists, **{"TRAPP2-4": "BNY\nKEEP\n"}), masters, evs, det, {}, TODAY, "x")
     k = reg2["lists"]["TRAPP2-4"]["lines"][0]
     assert k["symbol"] == "KEEP" and k["status"] == "delisted" and k["detected"] == "2026-12-21" and "not checked" not in k["why"]
+
+
+def det(symbol, kind, day, **k):
+    return dict({"symbol": symbol, "type": kind, "date": day, "name": f"{symbol} Corp", "cik": 1, "detected": day, "source": "https://www.sec.gov/x", "checked": None}, **k)
+
+
+def reg_of(curated=(), detected=(), today="2026-12-30", masters=None, **k):
+    evs, bad = sy.load_events({"events": list(curated)})
+    assert not bad, bad
+    return sy.build({b: "" for b in sy.BOOKS}, masters or {b: master() for b in sy.BOOKS}, evs, list(detected), {}, today, "x", **k)
+
+
+def test_z372_one_story_per_symbol():
+    """OGN: bought 12-11 (its filing), gone from the SEC's list 12-28."""
+    deal = {"cash": 14.0, "currency": "USD", "basis": "filing", "source": "https://www.sec.gov/x"}
+    r = reg_of(detected=[det("OGN", "acquired", "2026-12-11", by="Sun Pharmaceutical Industries Limited", deal=deal, size=3.6e9), det("OGN", "dropped", "2026-12-28")])["symbols"]["OGN"]
+    assert [e["type"] for e in r["events"]] == ["acquired"] and r["gone"]
+    x = r["expired"]
+    assert (x["on"], x["word"], x["terms"], x["size"]) == ("2026-12-11", "BOUGHT", "$14.00 in cash a share", 3.6e9)
+    assert x["headline"] == "It was bought by Sun Pharmaceutical Industries Limited. Each share became $14.00 in cash.", x["headline"]
+    assert "successor" not in x and x["sure"] and r["events"][0]["deal"]["cash"] == 14.0
+    # a curated line and the filing about one deal are one event: the curated words, the filing's terms
+    c = ev(symbol="ROKU", type="acquired", date="2026-11-06", name="Roku, Inc.", by="Fox Corporation", byTicker="FOXA")
+    d = det("ROKU", "acquired", "2026-11-06", by="Fox Corp", deal={"cash": 95.3, "ratio": 0.9799, "toTicker": "FOXA", "currency": "USD", "basis": "filing", "source": "https://www.sec.gov/r"})
+    r = reg_of([c], [d])["symbols"]["ROKU"]
+    assert len(r["events"]) == 1 and r["events"][0]["by"] == "Fox Corporation" and r["events"][0]["deal"]["ratio"] == 0.9799 and "detected" not in r["events"][0]
+    assert r["expired"]["successor"] == {"symbol": "FOXA", "name": "Fox Corporation", "book": None} and r["expired"]["terms"] == "0.9799 FOXA shares and $95.30 in cash a share"
+
+
+def test_z372_not_another_company_and_back_again():
+    r = reg_of(detected=[det("BEP", "reassigned", "2026-12-28", name="Brookfield Renewable Partners Inc.", was="Brookfield Renewable Partners L.P.")], masters=dict({b: master() for b in sy.BOOKS}, TRAPP2=master("BEP")))
+    s = r["symbols"]["BEP"]
+    assert s["nowType"] == "company-renamed" and not s.get("gone") and "expired" not in s and "sameCompanySince" not in s
+    h = {"BEP": sy.settle([det("BEP", "reassigned", "2026-12-28", name="Brookfield Renewable Partners Inc.", was="Brookfield Renewable Partners L.P.")])}
+    assert sy.classify("BEP", sy.priced_rows(master("BEP")), h, {}, "2026-12-30", {}) is None, "a line that is fine is not flagged"
+    r = reg_of(detected=[det("BACK", "dropped", "2026-12-01"), det("BACK", "returned", "2026-12-05")])["symbols"]["BACK"]
+    assert not r.get("gone") and "expired" not in r and [e["type"] for e in r["events"]] == ["returned"]
+    gone = [("BACK", 1)]
+    cur = {"BACK": (1, "Back Corp", "NYSE")}
+    s1, e1 = sy.sec_diff({"tickers": {}}, cur, set(), "2026-12-04", gone)
+    s2, e2 = sy.sec_diff(s1, cur, set(), "2026-12-05", gone)
+    assert e1 == [] and [(e["symbol"], e["type"], e["date"]) for e in e2] == [("BACK", "returned", "2026-12-04")]
+    assert sy.sec_diff(s1, {"BACK": (2, "Other", "NYSE")}, set(), "2026-12-05", gone)[1] == [], "another company with that ticker is not its return"
+
+
+def test_z372_bankrupt_delisted_and_reassigned_pages():
+    r = reg_of(detected=[det("PLCE", "bankruptcy", "2026-11-08", chapter="11")])["symbols"]["PLCE"]
+    assert r["bankrupt"] == {"date": "2026-11-08", "chapter": "11", "source": "https://www.sec.gov/x"} and "expired" not in r and not r.get("gone")
+    r = reg_of(detected=[det("PLCE", "bankruptcy", "2026-11-08", chapter="11"), det("PLCE", "delisted", "2026-11-16", exchange="Nasdaq")])["symbols"]["PLCE"]
+    assert r["expired"]["word"] == "DELISTED" and r["expired"]["headline"] == "Nasdaq stopped trading it. It had filed for bankruptcy on 2026-11-08.", r["expired"]
+    evs = [e for e in EVENTS if e["symbol"] in ("GOLD", "AMRK", "LAZR", "PARA", "PSKY")]
+    S = reg_of(evs)["symbols"]
+    assert "expired" not in S["GOLD"] and [(w["name"], w["word"], w["successor"]["symbol"]) for w in S["GOLD"]["was"]] == [("Barrick Gold Corporation", "NEW TICKER", "B")]
+    assert S["LAZR"]["was"][0]["headline"] == "Nasdaq stopped trading it. It went on over the counter as LAZRQ."
+    assert S["PARA"]["was"][0]["successor"]["symbol"] == "SKYD", "followed to today's ticker (PARA -> PSKY -> SKYD)"
+    assert S["PSKY"]["expired"]["headline"] == "Skydance Corporation trades as SKYD now." and S["AMRK"]["expired"]["successor"]["symbol"] == "GOLD"
+
+
+def test_z372_funds_private_deals_pending_and_looked_for():
+    fund = ev(symbol="PBRG", type="delisted", date="2026-10-19", name="Leverage Shares 2X Long PBR ETF", fund=True, lastTrade="2026-10-19", paid="2026-10-22")
+    prv = ev(symbol="EA", type="acquired", date="2026-08-04", name="Electronic Arts Inc.", by="PIF, Silver Lake and Affinity Partners", private=True, terms="$210 in cash per share")
+    deals = {"pending": [{"symbol": "HELD", "by": "Buyer"}], "look": [{"ticker": "SUBS", "kind": "bankruptcy-part"}], "leads": [{"ticker": "AAA", "kind": "bought"}]}
+    r = reg_of([fund, prv], deals=deals, sizes={"EA": 5.2e10})
+    assert r["symbols"]["PBRG"]["expired"]["word"] == "FUND CLOSED" and "paid out" in r["symbols"]["PBRG"]["expired"]["headline"]
+    x = r["symbols"]["EA"]["expired"]
+    assert x["word"] == "WENT PRIVATE" and x["headline"] == "It was taken private by PIF, Silver Lake and Affinity Partners. Terms: $210 in cash per share." and x["size"] == 5.2e10
+    assert r["pending"] == deals["pending"] and [x["ticker"] for x in r["leads"]] == ["SUBS", "AAA"]
+    r = sy.classify("AACTLT", {}, sy.by_symbol([ev(symbol="AACTLT", type="form", date="2026-12-01", name="Catalent", to="CTLT", guess=True, checked=None), ev(symbol="CTLT", type="acquired", date="2024-12-18", name="Catalent, Inc.", by="Novo Holdings")]), {}, TODAY, {})
+    assert r["suggest"] == "remove the line" and "probably meant to be CTLT (Catalent)" in r["why"] and "acquired by Novo Holdings on 2024-12-18" in r["why"], r
+    k = sy.classify("GDXG", {}, {}, {}, TODAY, {}, looked={"GDXG": {"on": "2026-12-30", "where": "the SEC's list and Nasdaq's directory"}})
+    assert k["status"] == "unknown" and "looked in the SEC's list and Nasdaq's directory on 2026-12-30" in k["why"] and k["checked"] == "2026-12-30"
 
 
 def test_write_if_changed_and_watch_set():

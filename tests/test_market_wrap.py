@@ -700,6 +700,24 @@ def test_z268_symbol_registry_cards_in_review():
     assert "lists.symbols" in _ids(doc)
 
 
+def test_z375_companies_that_ended_are_in_the_recap():
+    fx = fixture_set()
+    reg = {"schema": "valuatio-symbols/v1", "asOf": "2026-12-11T23:10:00Z", "partial": [], "counts": {"flagged": 0, "symbols": 1}, "lists": {}, "held": ["HELD"],
+           "symbols": {"OGN": {"size": 3.7e9, "events": [{"type": "acquired", "date": "2026-12-10", "name": "Organon & Co.", "by": "Sun Pharmaceutical Industries", "deal": {"cash": 14.0}}]}},
+           "pending": [{"symbol": "HELD", "name": "Held Corp", "by": "Buyer Inc.", "cash": 40.0, "announced": "2026-12-10", "text": "Buyer Inc. agreed to buy Held Corp for $40 in cash a share"}], "leads": []}
+    base = mw.build(_src(fx), datetime(2026, 12, 11, 21, 30, tzinfo=timezone.utc))
+    fx[("TRAPP2-ANALYTICS", "data/symbols/registry.json")] = reg
+    doc = mw.build(_src(fx), datetime(2026, 12, 11, 21, 30, tzinfo=timezone.utc))
+    day = doc["periods"]["daily"]
+    assert day["through"] == "2026-12-10", day["through"]
+    got = [b for b in day["bullets"] if b.startswith(("Companies:", "Deals announced:"))]
+    assert got == ["Companies: Organon (OGN) was bought by Sun Pharmaceutical Industries for $14.00 in cash a share on Dec 10",
+                   "Deals announced: Buyer is buying Held (HELD) for $40.00 in cash a share"], got
+    assert [b for b in day["bullets"] if b not in got] == base["periods"]["daily"]["bullets"], "no other line changes"
+    assert "company:HELD:deal:2026-12-10" in [x["id"] for x in doc["_feed"]["items"]]
+    assert "companies" not in base["periods"]["daily"]
+
+
 # ------------------------------------------------------------------------------------------------ z317: the year ---
 def _year_fx(last="2026-12-24", drop=(), derived=True):
     fx = {}

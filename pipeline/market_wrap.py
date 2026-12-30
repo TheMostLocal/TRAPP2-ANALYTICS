@@ -93,6 +93,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ontime  # noqa: E402  - the repo's NYSE calendar (holidays / trading_day): one calendar for ANALYTICS
 import context_facts  # noqa: E402  - z223: the "In context" sentences (S&P 500 year rank, drawdown, streak ...)
 import credit_context  # noqa: E402  - z247: credit spreads as context - one more "In context" sentence
+import company_recap  # noqa: E402  - z375: which companies were bought, went bankrupt or left their exchange
 import private_read  # noqa: E402  - z239: XTRAPP / TRAPP2-PORT are key-only (PRIVATE_READ_TOKEN) + the privacy guard
 
 if os.environ.get("WRAP_OFFLINE") != "1":
@@ -1808,7 +1809,7 @@ def review_feed(checks, audit, S, resolved, now, ledger=None, people=None, symbo
     items = items[:REVIEW_MAX]
     cnt = Counter(x["sev"] for x in items)
     area = Counter(x.get("area") for x in items)
-    seen = sum(1 for c in checks if c.get("reviewed")) + sum(1 for k in resolved if str(k).startswith(("fin:", "ledger:", "person:", "symbols:", "holder:"))
+    seen = sum(1 for c in checks if c.get("reviewed")) + sum(1 for k in resolved if str(k).startswith(("fin:", "ledger:", "person:", "symbols:", "holder:", "company:"))
                                                              and "#" not in str(k))
     return {"_schema": REVIEW_SCHEMA, "build": BUILD, "generatedAt": now.isoformat(timespec="seconds"), "session": S.isoformat(),
             "counts": {"open": len(items), "bySev": dict(cnt), "byArea": dict(area), "reviewed": seen},
@@ -1918,6 +1919,15 @@ def build(src, now=None):
         periods["prevYear"] = compact_year(yearly(year_base(S), mk, derived))
     except Exception as e:                        # noqa: BLE001 - never stops the wrap; the tab says it is missing
         log(f"::warning::the year block was not built: {type(e).__name__}: {e}")
+    sym_reg = src.get(ANALYTICS, "data/symbols/registry.json")                  # z268: the symbol registry (symbols.py)
+    held = set((sym_reg or {}).get("held") or []) if isinstance(sym_reg, dict) else set()
+    held |= {str(t.get("ticker")).upper() for t in ((got["bot"] or {}).get("trades") or [] if isinstance(got["bot"], dict) else []) if t.get("status") == "open" and t.get("ticker")}
+    try:                                          # z375: the companies that ended, and the deals announced
+        company_recap.add(periods, sym_reg, held)
+        co_cards = company_recap.cards(sym_reg, held)
+    except Exception as e:                        # noqa: BLE001 - never stops the wrap
+        co_cards = []
+        log(f"::warning::the company lines were not built: {type(e).__name__}: {e}")
     checks = build_checks(now, S, state, tl, th, health, mk, periods, macro, got["quad"], got["cert"], got["opt"], got["eq"],
                           got["bot"], got["summ"], got["gate"], src, cpi_doc=got["CPIAUCSL"])
     # z220: the financial statements audit + what a human already decided in Review (XTRAPP)
@@ -1958,13 +1968,12 @@ def build(src, now=None):
         cf, cwhy = None, f"{type(e).__name__}: {e}"
     (context.setdefault("facts", []).append(cf) if cf else context.setdefault("skipped", []).append({"kind": "credit", "why": cwhy}))
     checks += [chk(c["id"], c["sev"], "Context", c["title"], c.get("detail", ""), c.get("fix")) for c in context.pop("checks", [])]
-    sym_reg = src.get(ANALYTICS, "data/symbols/registry.json")                  # z268: the symbol registry (symbols.py)
     checks += symbol_checks(sym_reg)
     checks.sort(key=lambda c: SEV_ORDER.get(c["sev"], 9))
     feed = review_feed(checks, audit, S, resolved, now, ledger=led_cards,
                        people=people_cards(src.get(ANALYTICS, "data/sec/same_person/open.json")),   # z265
                        holders=holder_cards(src.get(ANALYTICS, "data/sec/holders/open.json")),      # z276
-                       symbols=symbol_cards(sym_reg))                                              # z268
+                       symbols=co_cards + symbol_cards(sym_reg))                                              # z268
     summary = {k: sum(1 for c in checks if c["sev"] == k) for k in SEV_ORDER}
     eqp = sorted((p for p in (got["eq"] or []) if isinstance(p, dict) and p.get("t")), key=lambda p: p["t"])
     q = got["quad"] or {}

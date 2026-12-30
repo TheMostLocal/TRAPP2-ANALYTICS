@@ -179,6 +179,13 @@ jobs:
           if python tests/test_nport.py > /tmp/nport_tests.txt 2>&1; then python pipeline/fetch_nport.py || echo "::warning::fetch_nport.py failed - data/funds/ kept as it was"
           else tail -20 /tmp/nport_tests.txt; echo "::warning::N-PORT self-test failed - data/funds/ kept as it was"; fi
         continue-on-error: true
+      - name: Company changes - who is bought, merges, goes bankrupt or is delisted, from the filings (z372; self-test first)
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || vars.SEC_USER_AGENT }}
+        run: |
+          if python tests/test_company_changes.py > /tmp/changes_tests.txt 2>&1; then python pipeline/company_changes.py || echo "::warning::company_changes.py failed - data/symbols/ kept as it was"
+          else tail -20 /tmp/changes_tests.txt; echo "::warning::company changes self-test failed - data/symbols/ kept as it was"; fi
+        continue-on-error: true
       - name: Symbols - the dated symbol registry, the SEC's ticker map run to run, every book's tickers.txt (z268; self-test first)
         env:
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || vars.SEC_USER_AGENT }}

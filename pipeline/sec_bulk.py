@@ -12,8 +12,14 @@
 #  (pipeline/sec_statements.py, detect_basis) -> data/fin/<T>.json for every ticker in data/sec (cik + fiscal year end).
 #  Skips the whole run when the SEC hasn't republished since the last one (Last-Modified). Keeps a data/fin file that
 #  holds a NEWER filing than the bulk (fetch_sec read a filing after the SEC compiled the zip). Never fails the job.
+#  z389 (Collin's 3:56 PM ET report, 12-30: 32 companies missing a core figure): the zip leaves out whole reports - 215 of
+#  2,111 companies lacked one filed since November 2025, and this nightly build put the older statements back over what
+#  fetch_sec.py had read from the filing. Now every report of the last 400 days the zip doesn't name (the SEC's quarterly form
+#  index says which exist) is read from its own XBRL (sec_reports.py), 10-Q, 10-K, 20-F and 40-F alike, and a report that can't
+#  be read tonight never costs the statements on file (sec_statements.lost). A balance sheet that doesn't add up is looked up
+#  in its own filing for the redeemable shares it gives by class.
 #  Env: SEC_USER_AGENT (required by the SEC: "Name email"), SEC_BULK_ZIP (a local copy - tests, or a re-run),
-#       SEC_BULK_FORCE=1 (build even if the SEC hasn't republished).
+#       SEC_BULK_FORCE=1 (build even if the SEC hasn't republished), SEC_PLUS_PER_RUN (files read a night, 1500).
 #  Run: python pipeline/sec_bulk.py   (.github/workflows/sec-bulk.yml, nightly after the SEC's rebuild)
 # ============================================================
 import json
@@ -26,14 +32,16 @@ import urllib.error
 import urllib.request
 import zipfile
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fetch_sec as fs  # noqa: E402 - facts_from (the one reader of company facts)
+import sec_reports as rep  # noqa: E402 - z389: the reports the zip leaves out
 import sec_statements as sst  # noqa: E402
 
-BUILD = "z221"
+BUILD = "z389"
+PLUS_PER_RUN = int(os.environ.get("SEC_PLUS_PER_RUN") or 1500)        # files read a night: about 1,000 the first time, then only new reports
 ROOT = Path(__file__).resolve().parent.parent
 SEC_DIR = ROOT / "data" / "sec"
 FIN_DIR = ROOT / "data" / "fin"
@@ -73,11 +81,13 @@ def universe(sec_dir=SEC_DIR):
     return out
 
 
-def write_fin(fin_dir, t, st):
+def write_fin(fin_dir, t, st, named=()):
     """data/fin/<T>.json when its content changed (the stamp alone doesn't count) and it isn't holding a newer filing
-    than this build. -> 'written' | 'same' | 'newer'."""
+    than this build. -> 'written' | 'same' | 'newer' | 'kept' (z389: it holds a report this build lacks)."""
     p = Path(fin_dir) / f"{t}.json"
     old = _read(p) or {}
+    if old and sst.lost(old, st, named):
+        return "kept"
     if ((old.get("latest") or {}).get("filed") or "") > ((st.get("latest") or {}).get("filed") or ""):
         return "newer"                                   # fetch_sec read a filing the zip doesn't have yet
     body = {k: v for k, v in st.items() if k not in ("updated", "via")}
@@ -90,11 +100,51 @@ def write_fin(fin_dir, t, st):
     return "written"
 
 
-def build_all(zip_path, uni, fin_dir=FIN_DIR):
-    """Every company of `uni` found in the zip -> its statements, written. -> counts."""
+class Reader:
+    """sec.gov, at most `budget` filings a run and never more than ~8 a second (the SEC allows 10)."""
+
+    def __init__(self, ua, budget=PLUS_PER_RUN, pause=0.12):
+        self.ua, self.left, self.pause, self.read = ua, budget, pause, 0
+
+    def __call__(self, url):
+        if self.left <= 0:
+            raise RuntimeError("tonight's reads are used up")
+        self.left -= 1
+        for k in range(2):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": self.ua, "Accept-Encoding": "identity"}), timeout=60) as r:
+                    b = r.read()
+                time.sleep(self.pause)
+                self.read += 1
+                return b
+            except urllib.error.HTTPError as e:
+                if e.code == 404 or k:
+                    raise
+            except OSError:
+                if k:
+                    raise
+            time.sleep(2)
+
+
+def asked(audit):
+    """z389: {ticker: the lines the last audit found more than 5 % from Yahoo's}: their filing is looked into for a cause the
+    filing itself proves (sec_statements.from_filings, sec_reports.gross_revenue); with none, nothing changes."""
+    out = {}
+    for x in (audit or {}).get("items") or []:
+        if x.get("kind") == "disagree" and x.get("ticker") and x.get("field"):
+            out.setdefault(x["ticker"], set()).add(x["field"])
+    return out
+
+
+def build_all(zip_path, uni, fin_dir=FIN_DIR, fetch=None, reports=None, held=None):
+    """Every company of `uni` found in the zip -> its statements, written. -> counts.
+    z389: reports = {cik: [(filed, accession, form, document)]} filed in the last year (sec_reports.known), fetch = bytes of a
+    sec.gov address; held = accession numbers known to be a parent's combined report (added to)."""
     c = Counter()
     c["universe"] = len(uni)
+    asks = asked(_read(Path(fin_dir) / "audit.json"))
     basis = Counter()
+    reports, held, unread = reports or {}, held if held is not None else {}, {}
     with zipfile.ZipFile(zip_path) as z:
         names = set(z.namelist())
         for cik in sorted(uni):
@@ -108,12 +158,25 @@ def build_all(zip_path, uni, fin_dir=FIN_DIR):
                 c["unreadable"] += 1
                 continue
             tickers = uni[cik]
+            in_zip, added = rep.named(cf), {}
+            if fetch and reports.get(cik):               # z389: the reports the zip leaves out
+                added, left = rep.complete(cf, cik, reports[cik], fetch, held=held)
+                c["plusCompanies"] += bool(added)
+                c["plusReports"] += len(added)
+                for acc, why in left.items():
+                    if why.startswith("a combined report"):
+                        held[acc] = why
+                    else:
+                        unread[f"{tickers[0][0]} {acc}"] = why
             try:
-                st = sst.build(cf, fye=tickers[0][1], ticker=tickers[0][0], facts_from=fs.facts_from)
+                st = sst.build(cf, fye=tickers[0][1], ticker=tickers[0][0], facts_from=fs.facts_from, cik=cik, fetch=fetch,
+                               old=_read(Path(fin_dir) / f"{tickers[0][0]}.json"), ask=asks.get(tickers[0][0]) or ())
             except Exception as e:                       # noqa: BLE001 - one company never stops the run
                 c["failed"] += 1
                 log(f"{tickers[0][0]}: statements {type(e).__name__}: {e}")
                 continue
+            if st and added:
+                st["plus"] = sorted(added)
             if not st:
                 c["noStatements"] += 1                   # no revenue / assets / net income in a 10-K, 10-Q, 20-F or 40-F
                 continue
@@ -130,10 +193,13 @@ def build_all(zip_path, uni, fin_dir=FIN_DIR):
                 if isinstance(ex, dict) and len(ex) < 40:
                     ex[tickers[0][0]] = rt
             for i, (t, fye) in enumerate(tickers):
-                doc = st if i == 0 or fye == tickers[0][1] else sst.build(cf, fye=fye, ticker=t, facts_from=fs.facts_from)
+                doc = st if i == 0 or fye == tickers[0][1] else dict(sst.build(cf, fye=fye, ticker=t, facts_from=fs.facts_from, cik=cik, old=st),
+                                                                     **({"plus": st["plus"]} if st.get("plus") else {}))
                 doc = dict(doc, ticker=t, cik=cik, via="sec-bulk")
-                c[write_fin(fin_dir, t, doc)] += 1
+                c[write_fin(fin_dir, t, doc, in_zip)] += 1
     c["basis"] = dict(basis)
+    if unread:
+        c["plusUnread"] = dict(list(unread.items())[:200])
     return c
 
 
@@ -182,18 +248,31 @@ def run(zip_path=None, sec_dir=SEC_DIR, fin_dir=FIN_DIR, ua=None, force=False):
         log(f"companyfacts.zip {mb:,.0f} MB (Last-Modified {lm}) in {time.time() - t0:.0f}s")
     else:
         lm = state.get("lastModified")
+    held = dict(state.get("combined") or {})             # z389: reports that turned out to be a parent's: not asked for again
+    fetch, reports, quarters = None, {}, 0
+    if ua:
+        fetch = Reader(ua)
+        reports, quarters = rep.known(set(uni), date.today(), fetch)
+        log(f"z389: {sum(map(len, reports.values())):,} periodic reports of {len(reports):,} companies in the last {rep.DAYS} days ({quarters} index files)")
     try:
-        c = build_all(zip_path, uni, fin_dir)
+        c = build_all(zip_path, uni, fin_dir, fetch, reports, held)
     finally:
         if tmp:
             shutil.rmtree(tmp.parent, ignore_errors=True)
     c = dict(c, seconds=round(time.time() - t0, 1))
     if c.get("companies"):
         Path(fin_dir).mkdir(parents=True, exist_ok=True)
-        state_p.write_text(json.dumps({"build": BUILD, "lastModified": lm, "at": now_iso(), "counts": c}, separators=(",", ":")))
+        state_p.write_text(json.dumps({"build": BUILD, "lastModified": lm, "at": now_iso(), "counts": c, "combined": held}, separators=(",", ":")))
     log(f"sec bulk {BUILD}: {c.get('companies', 0)} of {c.get('universe', 0)} companies' statements · written {c.get('written', 0)} · "
-        f"unchanged {c.get('same', 0)} · kept newer {c.get('newer', 0)} · not in the zip {c.get('notInZip', 0)} · no statements "
+        f"unchanged {c.get('same', 0)} · kept newer {c.get('newer', 0)} · kept with a report not read tonight {c.get('kept', 0)} · not in the zip {c.get('notInZip', 0)} · no statements "
         f"{c.get('noStatements', 0)} · failed {c.get('failed', 0)} · {c.get('basis')} · {c['seconds']}s")
+    if fetch:
+        log(f"z389: reports the SEC's file leaves out, read from their own XBRL: {c.get('plusReports', 0)} of {c.get('plusCompanies', 0)} companies; "
+            f"not read {len(c.get('plusUnread') or {})}; a parent's combined report {len(held)}; {fetch.read} filings read")
+        for k, why in list((c.get("plusUnread") or {}).items())[:15]:
+            log(f"  not read: {k}: {why}")
+        if fetch.left <= 0:
+            log(f"::warning::the night's {PLUS_PER_RUN} filing reads were used up - the rest are read on the next run (SEC_PLUS_PER_RUN)")
     if c.get("readBehind"):                             # z229: a newer annual / quarterly report in the facts that isn't read
         ex = c.get("readBehindExamples") or {}
         log(f"::warning::{c['readBehind']} companies' facts hold a periodic filing 30+ days newer than the one read: "

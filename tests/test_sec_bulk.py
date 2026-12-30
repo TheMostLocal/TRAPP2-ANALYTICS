@@ -51,7 +51,7 @@ def test_universe_and_build():
         g, gl = json.loads((fin / "GOOG.json").read_text()), json.loads((fin / "GOOGL.json").read_text())
         assert g["ticker"] == "GOOG" and gl["ticker"] == "GOOGL" and g["income"] == gl["income"]
         st = json.loads((fin / "_bulk.json").read_text())
-        assert st["build"] == "z221" and st["counts"]["companies"] == 3
+        assert st["build"] == "z389" and st["counts"]["companies"] == 3
         c = sb.run(zp, sec, fin)                                                  # nothing new: nothing rewritten
         assert c.get("written", 0) == 0 and c["same"] == 4
 

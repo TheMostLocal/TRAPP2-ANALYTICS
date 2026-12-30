@@ -62,7 +62,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import review_state  # noqa: E402  - z385: Review's decisions without the ones that were put back
 
-BUILD = "z266"                   # z266: manual values - a history never deleted, expiry, the SEC-first recheck (§1r entry 45)
+BUILD = "z389"                   # z389: see the header; z266: manual values - a history never deleted, expiry, the SEC-first recheck (§1r entry 45)
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 BOOKS = ("TRAPP2", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4", "TRAPP2-5", "TRAPP2-6")
@@ -99,7 +99,8 @@ LABEL = {"totalAssets": "total assets", "totalLiabilities": "total liabilities",
          "totalCurrentLiabilities": "current liabilities", "revenue": "revenue", "netIncome": "net income", "epsdiluted": "diluted EPS",
          "operatingIncome": "operating income", "costOfRevenue": "cost of revenue", "operatingCashFlow": "operating cash flow",
          "capitalExpenditure": "capital expenditure", "totalDebt": "total debt", "interestExpense": "interest expense"}
-MAX_ITEMS = 300
+# z389: every finding is in the file - the admin page lists all of them by name; market_wrap.py keeps the Review feed's size
+HEADLINE = 120                   # z389: days a foreign quarter may stand on Yahoo's headline (revenue, EPS) before its gaps go to Review
 # z266 (§1r entry 45, owner 12-22 1511 ET): A VALUE YOU ENTERED BY HAND. "make sure it's set to expire whenever the next
 # filing comes out and pull the next value but also it must stay in history and be checked to see if we can eventually pull
 # that value accurately ... manually will tend to be pretty accurate. Yahoo seems to not be very accurate sometimes".
@@ -186,6 +187,14 @@ def has_fix(fixes, stmt, suf, date, field):
     return False
 
 
+def impossible(r):
+    """z389: a Yahoo balance row whose total liabilities ARE its total assets, with shareholders' equity beside them (POSCO's
+    September quarter 106.1 trillion won each, equity 56.2; First American, California Resources): it filled the line with
+    'liabilities and equity'. That figure fills nothing and is compared with nothing (finmerge.js is the same)."""
+    a, l, e = r.get("totalAssets"), r.get("totalLiabilities"), r.get("totalStockholdersEquity")
+    return _num(a) and _num(l) and _num(e) and a > 0 and abs(a - l) <= 0.0005 * a and abs(e) > 0.02 * a
+
+
 def merge(yahoo, sec, fixes=None):
     """What the Financials page shows (finmerge.js is the same): SEC rows first, Yahoo filling the fields they lack (and
     the periods they don't have), XTRAPP fixes on top. Yahoo in another currency than the SEC's USD fills nothing.
@@ -209,6 +218,8 @@ def merge(yahoo, sec, fixes=None):
         # one currency per company: Yahoo in another currency than the SEC's fills nothing - not even a table the SEC
         # lacks (z221; a TWD quarterly table under a USD annual one read as dollars)
         Y = sorted((yahoo or {}).get(key) or [], key=lambda r: r.get("date") or "", reverse=True) if usd_ok else []
+        if stmt == "balance":                              # z389
+            Y = [{k: v for k, v in y.items() if k != "totalLiabilities"} if impossible(y) else y for y in Y]
         rows, used = [], set()
         for s in S:
             r = copy.deepcopy(s)
@@ -354,6 +365,86 @@ def _not_reported(merged, sec, stmt, f):
     return _never(merged, stmt, f)
 
 
+def headline(merged, today):
+    """z389: the newest quarter is Yahoo's headline only - revenue, net income or EPS from the press release, no balance sheet, no
+    cash flow - while the quarter before it is whole (Lenovo, Cadeler, three Korean listings, every foreign filer after its
+    6-K). Those figures exist in no source yet: the quarter before is checked, and this one waits. -> its date | None"""
+    q = merged.get("incomeQuarterly") or []
+    if len(q) < 2 or not today:
+        return None
+    r, dt = q[0], _d(q[0].get("date"))
+    if not dt or (today - dt).days > HEADLINE or set((r.get("_src") or {}).values()) - {"yahoo"}:
+        return None
+    core = lambda x: sum(1 for f in ("revenue", "netIncome", "epsdiluted", "operatingIncome", "costOfRevenue", "grossProfit", "incomeBeforeTax") if _num(x.get(f)))      # noqa: E731
+    near = lambda st: any(x.get("date") == r.get("date") for x in merged.get(st + "Quarterly") or [])      # noqa: E731
+    return r["date"] if core(r) <= 3 and core(q[1]) > 3 and not near("balance") and not near("cashflow") else None
+
+
+def _na_reason(merged, sec, prof, stmt, r, f):
+    """z389: why a missing line isn't on this company's statement at all, from its own figures - or None (then it's a gap)."""
+    if f == "costOfRevenue" and r.get("revenue") == 0:
+        return "no sales in the period, so no cost of sales"
+    rows = lambda st: (merged.get(st) or []) + (merged.get(st + "Quarterly") or [])      # noqa: E731
+    if f == "epsdiluted":
+        inc = rows("income")
+        if len(inc) >= 3 and not any(_num(x.get(k)) for x in inc for k in ("epsdiluted", "eps", "weightedAverageShsOutDil", "weightedAverageShsOut")):
+            return "no period reports earnings per share or a share count: the issuer has no common shares (a cooperative, a federal corporation, a fund)"
+    if f == "cashAndCashEquivalents" and str(prof.get("sic") or "") == "6770" and _num(r.get("totalAssets")):
+        later = [x for x in rows("balance") if (x.get("date") or "") > (r.get("date") or "") and _num(x.get(f))]
+        if later or r["totalAssets"] < 5e6:
+            return "a blank-check company before it raised its money: the filed balance sheet lists no cash"
+    if stmt.startswith(("cashflow", "income")) and any("NetAssetsInLiquidation" in str((x.get("_src") or {}).get("totalStockholdersEquity"))
+                                                       and (x.get("date") or "") >= (r.get("date") or "9") for x in rows("balance")):
+        return "the company is being wound up: its filing gives net assets in liquidation, and no income or cash flow statement"
+    if f == "cashAndCashEquivalents" and r.get("totalAssets") == 0:
+        return "the filed balance sheet has no assets"
+    if not sec and f in NEVER_NA and len(rows(stmt)) >= 4 and _never(merged, stmt, f):
+        return "the only source (Yahoo) gives it in none of the periods it has, and the SEC has no tagged statements to read it from"
+    return None
+
+
+def _why(merged, sec, stmt, r, f, fpi):
+    """z389: one sentence for the person who fixes it: why the figure is missing."""
+    lab, src = LABEL.get(f, f), set((r.get("_src") or {}).values())
+    rows = (merged.get(stmt) or []) + (merged.get(stmt + "Quarterly") or [])
+    if src <= {"yahoo"}:
+        return (f"The SEC has no quarterly statements of a foreign filer (6-K, not tagged), and Yahoo gives no {lab} for this period." if fpi else
+                f"Yahoo is the only source of this period and gives no {lab}." if not sec else
+                f"The SEC's data has no report for this period, and Yahoo gives no {lab}.")
+    if any((x.get("_src") or {}).get(f) not in (None, "yahoo") for x in rows):
+        return f"The filing for this period gives no {lab} under a standard name, though the company's other filings do."
+    return f"The company's filings give no {lab} under a standard name in any period" + (
+        "; the older ones shown are Yahoo's." if any(_num(x.get(f)) for x in rows) else ".")
+
+
+def explained(merged, stmt, suf, r, f, v, y):
+    """z389: a SEC / Yahoo difference that isn't a wrong reading, proved from the figures on the page - what each of the two
+    counts. -> the reason, or None (then it goes to Review)."""
+    near = lambda a, b: abs(a - b) <= 0.01 * max(abs(a), abs(b), 1)      # noqa: E731
+    tq = r.get("temporaryEquity") if _num(r.get("temporaryEquity")) else 0
+    if f == "totalStockholdersEquity":
+        if y == 0:
+            return "Yahoo has 0"
+        te = r.get("totalEquity") if _num(r.get("totalEquity")) else None
+        if tq and (near(v + tq, y) or te is not None and near(te + tq, y)):
+            return f"Yahoo counts the {fmtv(tq)} of redeemable shares as shareholders' equity; the filing puts them between liabilities and equity"
+        if te is not None and not near(te, v) and near(te, y):
+            return "Yahoo's figure includes the noncontrolling owners' part"
+    if f == "totalLiabilities" and tq and near(v + tq, y):
+        return f"Yahoo counts the {fmtv(tq)} of redeemable shares as a liability; the filing puts them between liabilities and equity"
+    if suf and stmt in ("income", "cashflow"):
+        run = 0.0
+        for i, x in enumerate((merged.get(stmt + suf) or [])[:4]):
+            if x.get("calendarYear") != r.get("calendarYear") or not _num(x.get(f)):
+                break
+            run += x[f]
+            if i and near(run, y):
+                return f"Yahoo's quarter is the year to date ({i + 1} quarters added up)"
+        if near(-v, y):
+            return "Yahoo has it with the opposite sign"
+    return None
+
+
 def _hold(merged, sec, stmt, suf, r, f, today):
     """z229: -> 'sec' / 'books' when a pipeline will fill this gap by itself, else None."""
     if not sec or not today:
@@ -392,7 +483,7 @@ def audit_ticker(t, merged, sec, secdoc, master_row, fixes, resolved, ymap_old=F
     fin = is_financial(prof.get("sic"), mrow.get("sector"), mrow.get("industry"), merged.get("unclassified"))
     mcap = usd_mcap(mrow, fx if fx is not None else {"USD": 1.0})
     items, line = [], {"src": merged.get("source"), "l": merged.get("latestBalance")}
-    name = (mrow.get("name") or t)[:40]
+    name = str(mrow.get("name") or (secdoc or {}).get("secName") or t)      # z389: in full
     if not merged.get("source"):
         line["s"] = "none"
         items.append(item(t, "missing", "error", f"{t}: no financial statements at all",
@@ -400,9 +491,15 @@ def audit_ticker(t, merged, sec, secdoc, master_row, fixes, resolved, ymap_old=F
                           "none", mcap))
         return line, items
     missing, na = [], set()
+    naw = {}                                              # z389: a line that isn't on the statement -> why
+    hl = headline(merged, today)
+    if hl:
+        line["hl"] = hl
     for stmt, fields in NEED.items():
         for suf in ("", "Quarterly"):
             rows = merged.get(stmt + suf) or []
+            if suf and hl and rows and rows[0].get("date") == hl:
+                rows = rows[1:]                           # z389: the newest whole quarter; the headline one waits (held)
             if not rows:
                 continue
             r = rows[0]
@@ -417,6 +514,12 @@ def audit_ticker(t, merged, sec, secdoc, master_row, fixes, resolved, ymap_old=F
                     continue                              # gross profit carries the same information
                 if _not_reported(merged, sec, stmt, f):
                     na.add(f)                             # z229: the company doesn't present this line
+                    naw.setdefault(f, "neither the filings nor Yahoo give it in any period: not a line of this company's statements")
+                    continue
+                why = _na_reason(merged, sec, prof, stmt, r, f)
+                if why:
+                    na.add(f)
+                    naw.setdefault(f, why)
                     continue
                 missing.append((stmt, suf, r.get("date"), f, r))
     seen = set()
@@ -428,21 +531,22 @@ def audit_ticker(t, merged, sec, secdoc, master_row, fixes, resolved, ymap_old=F
         seen.add((key, dt, f))
         sug = suggest(f, r)
         sev = "error" if f in ("totalAssets", "totalStockholdersEquity", "revenue", "netIncome", "totalCurrentLiabilities", "totalLiabilities") else "watch"
-        why = ""
+        why = ""                                          # z389: _why() below says it in every other case
         if suf and fpi:
             sev = "watch"                                 # z229: a foreign filer's quarter - Yahoo's only (6-K, no XBRL)
             why = " A foreign filer: the SEC has no quarterly statements (6-K), so the quarter is Yahoo's" + (
                 " - its newest quarter is incomplete." if any(_num(x.get(f)) for x in (merged.get(stmt + suf) or [])[1:]) else ".")
         wait = "books" if ymap_old and (f in Z220_FIELDS or f == "epsdiluted") else _hold(merged, sec, stmt, suf, r, f, today)
+        why = why or " " + _why(merged, sec, stmt, r, f, fpi)
         items.append(item(t, "missing", sev, f"{t}: {LABEL.get(f, f)} missing ({'quarter' if suf else 'year'} ending {dt})",
                           f"{name}: no source has {LABEL.get(f, f)} for the {stmt} {'quarter' if suf else 'year'} ending {dt} "
                           f"(shown from {merged.get('source')}).{why} " + (f"Suggested {fmtv(sug[0])} = {sug[1]}." if sug else
                           "Enter it from the filing, or mark it not applicable."),
                           f"missing:{stmt + suf}:{dt}:{f}", mcap, stmt=stmt + suf, period=dt, field=f,
-                          wait=wait, suggested={"value": sug[0], "how": sug[1]} if sug else None))
+                          wait=wait, why=why.strip(), suggested={"value": sug[0], "how": sug[1]} if sug else None))
     line["m"] = sorted({f for _, _, _, f, _ in missing})
     if na:
-        line["na"] = sorted(na)
+        line["na"], line["naw"] = sorted(na), {f: naw[f] for f in sorted(naw)}
     # stale: the SEC has a newer period than the page shows
     sec_latest = ((sec or {}).get("latest") or {}).get("balance") or ((secdoc or {}).get("periodic") or {}).get("period") or facts_latest(secdoc)
     shown = merged.get("latestBalance")
@@ -466,6 +570,10 @@ def audit_ticker(t, merged, sec, secdoc, master_row, fixes, resolved, ymap_old=F
                 continue
             if fin and f in ("revenue", "totalCurrentAssets", "cashAndCashEquivalents"):
                 continue                                   # banks' revenue / cash definitions differ (net vs gross; due from banks vs central-bank deposits)
+            why = explained(merged, stmt, suf, r, f, r.get(f), c["yahoo"])      # z389: proved from the figures: no wrong reading
+            if why:
+                line.setdefault("x", []).append({"stmt": stmt + suf, "period": r.get("date"), "field": f, "sec": r.get(f), "yahoo": c["yahoo"], "why": why})
+                continue
             dis.append((stmt, suf, r.get("date"), f, r.get(f), c))
     dseen = set()
     for stmt, suf, dt, f, v, c in dis:
@@ -519,6 +627,11 @@ def audit_ticker(t, merged, sec, secdoc, master_row, fixes, resolved, ymap_old=F
             items.append(item(t, "ratio", "watch", f"{t}: current ratio {ours:.2f} (statements, {bal.get('date')}) vs Yahoo's {yr:.2f}",
                               f"{name}: a difference this size usually means different periods or a field picked differently.",
                               f"ratio:{bal.get('date')}", mcap, values={"ours": round(ours, 3), "yahoo": yr}))
+    where = report_link(sec, secdoc)
+    for x in items:                                       # z389: the company in full, and the filing to enter a figure from
+        x["name"] = name
+        if where:
+            x["filing"] = where
     open_items = [x for x in items if x["id"] not in resolved]
     for x in open_items:
         if x.get("suf") == "annual":
@@ -526,6 +639,15 @@ def audit_ticker(t, merged, sec, secdoc, master_row, fixes, resolved, ymap_old=F
     line["s"] = ("stale" if line.get("st") else "gaps" if line.get("m") else "check" if open_items else "ok")
     line["n"] = len(open_items)
     return line, open_items
+
+
+def report_link(sec, secdoc):
+    """z389: {form, filed, period, url} of the newest 10-Q / 10-K on file, or the company's list of filings at the SEC."""
+    p = (secdoc or {}).get("periodic") or {}
+    if p.get("url"):
+        return {"form": p.get("formFiled") or p.get("form"), "filed": p.get("filed"), "period": p.get("period"), "url": p["url"]}
+    cik = (secdoc or {}).get("cik") or (sec or {}).get("cik")
+    return {"url": f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={int(cik):010d}"} if cik else None
 
 
 def facts_latest(secdoc):
@@ -620,10 +742,14 @@ def load_xtrapp(offline=False):
         return {}
     try:
         import human_corrections as hc
-        return hc.load_xtrapp() or {}
+        xt = hc.load_xtrapp()
     except Exception as e:                                # noqa: BLE001
-        log(f"::warning::XTRAPP not read ({type(e).__name__}) - fixes and review decisions not applied this run")
-        return {}
+        xt = None
+        log(f"{type(e).__name__}: {e}")
+    if xt is None:                                        # z389: not read is not empty: his values stay as they stand
+        log("::warning::XTRAPP not read - fixes and review decisions not applied this run, the manual values' history not touched")
+        return {"_unread": True}
+    return xt
 
 
 SEVR = {"error": 0, "stale": 1, "watch": 2}
@@ -646,12 +772,15 @@ def cards(t, its, mcap, resolved):
                 names.append(n)
         sev = min((x["sev"] for x in miss), key=lambda v: SEVR.get(v, 3))
         out.append({"id": f"fin:{t}:missing:" + hashlib.sha1(",".join(keys).encode()).hexdigest()[:12], "type": "dataCheck",
-                    "area": "Financials", "kind": "missing", "sev": sev, "ticker": t, "mcap": mcap,
+                    "area": "Financials", "kind": "missing", "sev": sev, "ticker": t, "mcap": mcap, "name": miss[0].get("name") or t,
+                    **({"filing": miss[0]["filing"]} if miss[0].get("filing") else {}),
                     "label": f"{t}: {len(keys)} financial field{'s' if len(keys) != 1 else ''} missing - {', '.join(names)}",
                     "detail": " · ".join(f"{LABEL.get(x['field'], x['field'])} ({x['stmt'].replace('Quarterly', '')} "
                                          f"{'quarter' if x['stmt'].endswith('Quarterly') else 'year'} ending {x['period']})" + (f" - suggested {fmtv(x['suggested']['value'])} = {x['suggested']['how']}" if x.get("suggested") else "")
-                                         for x in miss) + ". No source has these; enter them from the filing, or mark them not applicable.",
+                                         for x in miss) + ". " + " ".join(dict.fromkeys(x["why"] for x in miss if x.get("why")))
+                              + " Enter them from the filing, or mark them not applicable.",
                     "fields": [{"stmt": x["stmt"], "period": x["period"], "field": x["field"], "label": LABEL.get(x["field"], x["field"]),
+                                **({"why": x["why"]} if x.get("why") else {}),
                                 **({"suggested": x["suggested"]} if x.get("suggested") else {})} for x in miss]})
     return [c for c in out if c["id"] not in resolved]
 
@@ -776,10 +905,11 @@ def run(books_dir, data_dir=DATA, xt=None, now=None):
     rows, where = universe(books_dir)
     fx = fx_rates(books_dir)                                # z233: dollars per unit, from the books' FX pairs
     lines, items = {}, []
+    held_out, explain = [], []                              # z389: what waits for a source, and the differences that are no fault
     bulk = _read(Path(data_dir) / "fin" / "_bulk.json")      # z221: the nightly bulk build has run (sec_bulk.py)
     counts = {"equities": len(rows), "withSec": 0, "withYahoo": 0, "none": 0, "ok": 0, "gaps": 0, "stale": 0, "check": 0,
               "items": 0, "resolved": 0, "fixed": sum(1 for v in fixes_all.values() if isinstance(v, dict) for fx in v.values() if live_fix(fx)), "listedDebt": 0, "heldBack": 0, "pendingBooks": 0,
-              "pendingFiling": 0, "notReported": 0, "notReportedCompanies": 0, "noFx": {}}
+              "pendingFiling": 0, "headline": 0, "explained": 0, "notReported": 0, "notReportedCompanies": 0, "noFx": {}}
     today = _d(now) if now else datetime.now(timezone.utc).date()
     pending = 0
     manual, audited = {}, set()                            # z266
@@ -813,6 +943,13 @@ def run(books_dir, data_dir=DATA, xt=None, now=None):
         counts["withYahoo"] += bool(y)
         m = merge(y, sec, fixes_all.get(t))
         line, its = audit_ticker(t, m, sec, secdoc, rows[t], fixes_all.get(t), resolved, ymap_old=old_mapping(y), today=today, fx=fx)
+        nm = str(rows[t].get("name") or (secdoc or {}).get("secName") or t)
+        is_fin = is_financial(((secdoc or {}).get("profile") or {}).get("sic"), rows[t].get("sector"), rows[t].get("industry"), m.get("unclassified"))
+
+        def hold(why, xs, t=t, nm=nm):
+            held_out.append({"ticker": t, "name": nm, "wait": why, "fields": [
+                {"stmt": x.get("stmt"), "period": x.get("period") or x.get("filedPeriod"), "field": x.get("field") or x["kind"],
+                 "label": LABEL.get(x.get("field"), x.get("field") or x["label"])} for x in xs]})
         if fixes_all.get(t):                               # z266: your manual values, rechecked (SEC first)
             try:
                 mrec, mcards = manual_check(t, fixes_all.get(t), sec, y, m, today, usd_mcap(rows[t], fx))
@@ -831,6 +968,15 @@ def run(books_dir, data_dir=DATA, xt=None, now=None):
                 counts["heldBack"] += len(held)
                 line["w"] = why
                 its = [x for x in its if x.get("wait") != why]
+                hold(why, held)
+        if line.get("hl"):                                 # z389: the newest quarter is a headline - its other lines exist nowhere yet
+            counts["headline"] += 1
+            held_out.append({"ticker": t, "name": nm, "wait": "headline", "period": line["hl"], "fields": [
+                {"stmt": st + "Quarterly", "period": line["hl"], "field": f, "label": LABEL.get(f, f)} for st, fs in NEED.items() for f in fs
+                if not (is_fin and f in FIN_NA) and not any(x.get("date") == line["hl"] and _num(x.get(f)) for x in m.get(st + "Quarterly") or [])]})
+        for x in line.pop("x", None) or []:
+            counts["explained"] += 1
+            explain.append(dict(x, ticker=t, name=nm))
         # a company the SEC has statements for that aren't built yet: facts / a 10-Q read, or (z221) any filer with a CIK
         # until the nightly bulk build has run once - after that, no data/fin means the SEC has none (its gaps are real)
         waiting = not sec and bool(secdoc and (secdoc.get("facts") or secdoc.get("periodic") or (secdoc.get("cik") and not bulk)))
@@ -839,6 +985,8 @@ def run(books_dir, data_dir=DATA, xt=None, now=None):
             line["p"] = 1
             held = [x for x in its if x["kind"] in ("missing", "stale")]
             counts["heldBack"] += len(held)                # the SEC run fills these itself - not a human's job
+            if held:
+                hold("secRun", held)
             its = [x for x in its if x not in held]
         counts[line["s"]] = counts.get(line["s"], 0) + 1
         lines[t] = line
@@ -851,13 +999,17 @@ def run(books_dir, data_dir=DATA, xt=None, now=None):
     counts["pendingSec"] = pending
     items.sort(key=lambda x: (SEVR.get(x["sev"], 3), -(x.get("mcap") or 0), x["id"]))
     counts["items"] = len(items)
-    hist = manual_history(_read(Path(data_dir) / "fin" / MANUAL_FILE), manual, fixes_all, audited, today)   # z266
-    counts["manual"] = hist["counts"]
+    was = _read(Path(data_dir) / "fin" / MANUAL_FILE)
+    if xt.get("_unread"):                                   # z389: the nightly build had no key on 12-30 and marked all 9 of his values removed
+        hist, counts["xtrappUnread"], counts["manual"] = None, True, (was or {}).get("counts") or {}
+    else:
+        hist = manual_history(was, manual, fixes_all, audited, today)   # z266
+        counts["manual"] = hist["counts"]
     by_kind = {}
     for x in items:
         by_kind[x["kind"]] = by_kind.get(x["kind"], 0) + 1
     return {"build": BUILD, "asOf": (now or now_iso()), "counts": counts, "byKind": by_kind, "tickers": lines,
-            "items": items[:MAX_ITEMS], "_manual": hist,
+            "items": items, "held": held_out, "explained": explain, "_manual": hist,
             "note": "The Financials page shows the SEC statements as filed (data/fin) first, the books' Yahoo files in the gaps, "
                     "your XTRAPP fixes on top. Review cards: missing (fields no source has, grouped per company) / stale / disagree / "
                     "identity / ratio. Gaps a pipeline fills by itself are counted in heldBack, not sent to Review: a US filer whose "
@@ -865,6 +1017,9 @@ def run(books_dir, data_dir=DATA, xt=None, now=None):
                     "current liabilities, total equity ... or a newest SEC quarter Yahoo hasn't taken yet (pendingBooks - the weekly "
                     "financials refresh), a period whose 10-Q / 10-K / 20-F isn't due yet (pendingFiling - z229). Lines a company "
                     "doesn't present (never in any period, either source) are not gaps: each ticker line's 'na', counts.notReported (z229). "
+                    "held (z389): what waits, by company - sec: the filing isn't due; books: Yahoo's weekly refresh; secRun: the next SEC run; "
+                    "headline: Yahoo has only the press release's figures of that quarter, and the quarter before it is checked meanwhile. explained: "
+                    "SEC / Yahoo differences that are no wrong reading, each with its reason. Every finding is in items. "
                     "Cards rank by market cap in dollars (the books' FX pairs); a listing whose currency has no pair - counts.noFx - "
                     "has mcap null and ranks last in its severity (z233)."}
 

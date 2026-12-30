@@ -470,11 +470,117 @@ def test_z266_run_writes_the_history_and_raises_a_mismatch():
         (data / "sec").mkdir(parents=True)
         (data / "fin" / "AVGO.json").write_text(json.dumps(_avgo(se=110000000000)))
         doc = fa.run(books, data, {"finFixes": {"AVGO": FIX}}, now="2026-12-23T12:00:00Z")
-        assert doc["counts"]["manual"]["differsSec"] == 1 and doc["build"] == "z266"
+        assert doc["counts"]["manual"]["differsSec"] == 1 and doc["build"] == "z389"
         card = [x for x in doc["items"] if x["kind"] == "manual"][0]
         assert doc["_manual"]["values"]["AVGO|balance|2026-11-01|totalStockholdersEquity"]["status"] == "differs from SEC"
         doc = fa.run(books, data, {"finFixes": {"AVGO": FIX}, "reviewResolved": {card["id"]: "2026-12-23T13:00:00Z"}}, now="2026-12-23T14:00:00Z")
         assert not [x for x in doc["items"] if x["kind"] == "manual"]                             # 'Keep mine': stays down
+
+def z389_books(tmp, ticker, yahoo, row=None, sec=None, secdoc=None):
+    """A small market: one company in TRAPP2, its Yahoo file, its SEC statements and SEC doc when it has them."""
+    books, data = Path(tmp) / "books", Path(tmp) / "data"
+    (books / "TRAPP2" / "data" / "financials").mkdir(parents=True)
+    (data / "fin").mkdir(parents=True)
+    (data / "sec").mkdir()
+    (books / "TRAPP2" / "data" / "financials" / f"{ticker}.json").write_text(json.dumps(dict(yahoo, mapping="z221")))
+    (books / "TRAPP2" / "data" / "master.json").write_text(json.dumps([dict({"ticker": ticker, "asset_class": "Equity", "marketcap": 1e10, "currency": "USD"}, **(row or {}))]))
+    (data / "fin" / "_bulk.json").write_text("{}")
+    if sec:
+        (data / "fin" / f"{ticker}.json").write_text(json.dumps(sec))
+    if secdoc:
+        (data / "sec" / f"{ticker}.json").write_text(json.dumps(secdoc))
+    return books, data
+
+
+def lenovo():
+    full = lambda d, y, q: {"date": d, "calendarYear": y, "period": q, "revenue": 20000, "netIncome": 300, "epsdiluted": 0.5, "operatingIncome": 500, "costOfRevenue": 16000, "grossProfit": 4000}      # noqa: E731
+    bal = lambda d: {"date": d, "totalAssets": 50000, "totalLiabilities": 40000, "totalStockholdersEquity": 9000, "totalEquity": 10000, "cashAndCashEquivalents": 4000,      # noqa: E731
+                     "totalCurrentAssets": 30000, "totalCurrentLiabilities": 29000}
+    cf = lambda d: {"date": d, "operatingCashFlow": 400, "capitalExpenditure": -100}      # noqa: E731
+    ds = [("2026-06-30", "2026", "Q1"), ("2026-03-31", "2026", "Q4"), ("2025-12-31", "2025", "Q3")]
+    return {"currency": "USD", "financialCurrency": "USD", "incomeQuarterly": [{"date": "2026-09-30", "calendarYear": "2026", "period": "Q2", "revenue": 21000, "epsdiluted": 0.6}] + [full(*d) for d in ds],
+            "balanceQuarterly": [bal(d[0]) for d in ds], "cashflowQuarterly": [cf(d[0]) for d in ds], "income": [full("2026-03-31", "2026", "FY")],
+            "balance": [bal("2026-03-31")], "cashflow": [cf("2026-03-31")]}
+
+
+def test_z389_a_quarter_that_is_only_a_headline_waits_and_the_one_before_is_checked():
+    """Lenovo (no SEC filer): Yahoo has September's revenue and EPS, no balance sheet, no cash flow. The other lines are in no
+    source yet: no error for a person, but named in "held"; after 120 days they are gaps like any other."""
+    with tempfile.TemporaryDirectory() as tmp:
+        books, data = z389_books(tmp, "LNVGY", lenovo(), {"name": "Lenovo Group Limited"})
+        doc = fa.run(books, data, {}, now="2026-12-30T21:00:00Z")
+        h = doc["held"][0]
+        assert not doc["items"] and doc["counts"]["headline"] == 1 and doc["tickers"]["LNVGY"]["hl"] == "2026-09-30", doc["items"]
+        assert (h["ticker"], h["name"], h["wait"], h["period"]) == ("LNVGY", "Lenovo Group Limited", "headline", "2026-09-30")
+        assert {f["field"] for f in h["fields"]} >= {"netIncome", "totalAssets", "operatingCashFlow"} and not {"revenue", "epsdiluted"} & {f["field"] for f in h["fields"]}
+        late = fa.run(books, data, {}, now="2027-02-15T21:00:00Z")
+        assert late["items"][0]["kind"] == "missing" and late["items"][0]["name"] == "Lenovo Group Limited" and not late["held"], late["items"]
+        y = lenovo()
+        del y["incomeQuarterly"][1]["revenue"], y["balanceQuarterly"][0]["totalAssets"]             # a hole in the whole quarter is still raised
+    with tempfile.TemporaryDirectory() as tmp:
+        books, data = z389_books(tmp, "LNVGY", y)
+        got = fa.run(books, data, {}, now="2026-12-30T21:00:00Z")["items"]
+        assert got and {f["field"] for f in got[0]["fields"]} == {"revenue", "totalAssets"} and got[0]["sev"] == "error" and "Yahoo is the only source" in got[0]["detail"], got
+
+
+def test_z389_an_impossible_yahoo_total_fills_nothing():
+    q = {"date": "2026-09-30", "totalAssets": 106093, "totalLiabilities": 106093, "totalStockholdersEquity": 56158}
+    r = fa.merge({"balanceQuarterly": [q], "currency": "USD"}, None, {})["balanceQuarterly"][0]
+    assert "totalLiabilities" not in r and "totalLiabilities" not in r["_src"] and r["totalStockholdersEquity"] == 56158          # POSCO
+    s = {"currency": "USD", "balanceQuarterly": [{"date": "2026-09-30", "totalAssets": 106093, "totalLiabilities": 45000}]}
+    r = fa.merge({"balanceQuarterly": [q], "currency": "USD"}, s, {})["balanceQuarterly"][0]
+    assert r["totalLiabilities"] == 45000 and "totalLiabilities" not in (r.get("_chk") or {})                                     # nor is the filing held against it
+    ok = dict(q, totalLiabilities=106093, totalStockholdersEquity=0)
+    assert fa.merge({"balanceQuarterly": [ok], "currency": "USD"}, None, {})["balanceQuarterly"][0]["totalLiabilities"] == 106093
+
+
+def test_z389_a_difference_the_figures_explain_is_listed_with_its_reason_not_sent_to_review():
+    sec = {"currency": "USD", "financialCurrency": "USD", "latest": {"balance": "2026-09-30"}, "incomeQuarterly": [
+        {"date": "2026-09-30", "calendarYear": "2026", "period": "Q3", "revenue": 100, "netIncome": 9, "operatingIncome": 10, "costOfRevenue": 50, "epsdiluted": 1.0}],
+        "balanceQuarterly": [{"date": "2026-09-30", "totalAssets": 5000, "totalLiabilities": 1000, "totalStockholdersEquity": 2189, "totalEquity": 2189, "temporaryEquity": 600,
+                              "cashAndCashEquivalents": 90, "totalCurrentAssets": 300, "totalCurrentLiabilities": 200}],
+        "cashflowQuarterly": [{"date": d, "calendarYear": "2026", "period": p, "operatingCashFlow": v, "capitalExpenditure": -5}
+                              for d, p, v in (("2026-09-30", "Q3", 93), ("2026-06-30", "Q2", 70), ("2026-03-31", "Q1", 63))]}
+    yahoo = {"currency": "USD", "balanceQuarterly": [{"date": "2026-09-30", "totalStockholdersEquity": 2789, "cashAndCashEquivalents": 45}],
+             "cashflowQuarterly": [{"date": "2026-09-30", "operatingCashFlow": 226}]}
+    m = fa.merge(yahoo, sec, {})
+    line, items = fa.audit_ticker("GTN", m, sec, {"profile": {"sic": "4833"}}, {"name": "Gray Media, Inc."}, {}, {}, today=date(2026, 12, 30))
+    why = {x["field"]: x["why"] for x in line["x"]}
+    assert "redeemable shares as shareholders' equity" in why["totalStockholdersEquity"] and why["operatingCashFlow"] == "Yahoo's quarter is the year to date (3 quarters added up)", why
+    assert [x["field"] for x in items if x["kind"] == "disagree"] == ["cashAndCashEquivalents"] and items[0]["name"] == "Gray Media, Inc.", items      # that one it can't explain
+
+
+def test_z389_a_line_that_isnt_on_the_statement_says_why():
+    row = lambda d, p, **k: dict({"date": d, "calendarYear": d[:4], "period": p, "revenue": 0, "netIncome": -5, "operatingIncome": -6, "_src": {}}, **k)      # noqa: E731
+    sec = {"currency": "USD", "income": [row("2025-12-31", "FY"), row("2024-12-31", "FY", costOfRevenue=3, revenue=2), row("2023-12-31", "FY")],
+           "incomeQuarterly": [row("2026-09-30", "Q3")], "balance": [], "cashflow": []}
+    line, items = fa.audit_ticker("NPWR", fa.merge(None, sec, {}), sec, {"profile": {"sic": "3620"}}, {}, {}, {}, today=date(2026, 12, 30))
+    assert line["naw"]["costOfRevenue"] == "no sales in the period, so no cost of sales" and "no common shares" in line["naw"]["epsdiluted"] and not items, (line, items)
+    sec["income"][0]["epsdiluted"] = None
+    sec["income"][1]["epsdiluted"] = -0.4                                   # an older year has it: then it is a gap, and the card says so
+    line, items = fa.audit_ticker("NPWR", fa.merge(None, sec, {}), sec, {"profile": {"sic": "3620"}, "cik": 1845437}, {"name": "Net Power Inc."}, {}, {}, today=date(2026, 12, 30))
+    assert {x["field"] for x in items} == {"epsdiluted"} and "though the company's other filings do" in items[0]["why"] and "CIK=0001845437" in items[0]["filing"]["url"], items
+
+
+def test_z389_when_his_answers_cant_be_read_his_values_stay():
+    """The nightly build had no key for XTRAPP: "not read" passed for "empty", and all nine values entered by hand were marked
+    removed on 12-30."""
+    import human_corrections as hc
+    keep, hc.load_xtrapp = hc.load_xtrapp, lambda: None
+    try:
+        xt = fa.load_xtrapp()
+    finally:
+        hc.load_xtrapp = keep
+    assert xt == {"_unread": True}
+    with tempfile.TemporaryDirectory() as tmp:
+        books, data = z389_books(tmp, "LNVGY", lenovo())
+        was = {"counts": {"values": 1, "inForce": 1, "removed": 0}, "values": {"LNVGY|balance|2026-03-31|totalEquity": {"value": 1}}}
+        (data / "fin" / fa.MANUAL_FILE).write_text(json.dumps(was))
+        doc = fa.run(books, data, xt, now="2026-12-30T21:00:00Z")
+        assert doc["_manual"] is None and doc["counts"]["xtrappUnread"] and doc["counts"]["manual"] == was["counts"]
+        doc = fa.run(books, data, {}, now="2026-12-30T21:00:00Z")           # read and empty: he took it out
+        assert doc["_manual"]["values"]["LNVGY|balance|2026-03-31|totalEquity"]["removedAt"] == "2026-12-30"
+
 
 if __name__ == "__main__":
     fails = 0

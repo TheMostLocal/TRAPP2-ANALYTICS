@@ -117,6 +117,7 @@ try:
     import company_changes as cch  # noqa: E402  (z372: the deal forms, 25 / 15 / 13E3 / tender / merger proxy)
 except Exception:                  # noqa: BLE001 - this job runs without it
     cch = None
+import sec_reports as rep  # noqa: E402  (z389)
 import sec_statements as sst  # noqa: E402  (z220)
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -877,12 +878,24 @@ def _day_before(d):
     return (date.fromisoformat(d) - timedelta(days=1)).isoformat()
 
 
-def solve_quarters(pts):
+def _vintages(us, n, unit="USD"):
+    """z389: {(start, end): [(filed, val)]} - every report's own figure for a period, first to last."""
+    units, out = (us.get(n) or {}).get("units") or {}, {}
+    for v in units.get(unit) or units.get(unit + "/shares") or units.get("shares") or []:
+        if v.get("start") and v.get("end") and v.get("val") is not None and (v.get("form") or "").startswith(PERIODIC_FORMS):
+            out.setdefault((v["start"], v["end"]), []).append((v.get("filed") or "", v["val"]))
+    return {k: sorted(x) for k, x in out.items()}
+
+
+def solve_quarters(pts, vintages=None):
     """z354: one concept's quarters from what its filings give - three-month figures and year-to-date ones, both ways:
     Q2 = H1 - Q1, and Q1 = H1 - Q2 where the first quarter's own 10-Q isn't in the SEC's company facts (Molson Coors, NNN,
     Kroger, CAVA, United Rentals, Dow: 16 companies stood at a year-old total for it). pts = [(start, end, value, filed)]
     of 80 to 400 days -> {end: (value, filed, how)} of the quarters no filing gives by themselves (how: None = one
-    year-to-date figure less another)."""
+    year-to-date figure less another).
+    z389: `vintages` (_vintages): of two year-to-date figures the shorter one is taken as it stood when the longer one was
+    filed: Digital Realty's nine months of 2025, restated in 2026 to hold a gain of 932 million, less the 10-K's year without
+    it made a fourth quarter of -840 million."""
     span = {}
     for s, e, v, filed in pts:
         try:
@@ -909,7 +922,10 @@ def solve_quarters(pts):
         for a, b in zip(ends, ends[1:]):
             if 80 <= _days(a, b) <= 100 and b not in given:
                 how = None if {a, b} <= filed_as else "FY - Q1..Q3" if _days(start, b) >= 330 else "the year to date less the other quarters"
-                out.setdefault(b, (cum[b][0] - cum[a][0], max(cum[a][1], cum[b][1]), how))
+                less = cum[a][0]
+                if how is None and cum[a][1] > cum[b][1]:
+                    less = next((v for f, v in reversed((vintages or {}).get((start, a)) or []) if f <= cum[b][1]), less)
+                out.setdefault(b, (cum[b][0] - less, max(cum[a][1], cum[b][1]), how))
     return out
 
 
@@ -951,6 +967,155 @@ def followed(us, key, have, at, unit="USD"):
     return n, {e: x for e, x in p.items() if e > last}
 
 
+def flows(us, names, unit="USD"):
+    """z389: {'annual': {end: value}, 'quarterly': {end: value}} of a flow line, the first of `names` a company gives for each;
+    'filed': the same shape, the day of the newest report that gives it."""
+    out = {"annual": {}, "quarterly": {}, "filed": {"annual": {}, "quarterly": {}}}
+    for n in names:
+        pts = _concept_points(us, n, unit)
+        mine = {"annual": {}, "quarterly": {}}
+        for start, end, val, form, fy, fp, filed in pts:
+            try:
+                days = _days(start, end) if start else 0
+            except ValueError:
+                continue
+            if 330 <= days <= 400 and is_annual(form):
+                mine["annual"][end] = (val, filed)
+            elif 80 <= days <= 100:
+                mine["quarterly"][end] = (val, filed)
+        for e, (v, filed, _) in solve_quarters([(p[0], p[1], p[2], p[6]) for p in pts if p[0]], _vintages(us, n, unit)).items():
+            mine["quarterly"].setdefault(e, (v, filed))
+        for b in mine:
+            for e, (v, filed) in mine[b].items():
+                if e not in out[b]:
+                    out[b][e], out["filed"][b][e] = v, filed
+    return out
+
+
+NCI_NAMES = ["NetIncomeLossAttributableToNoncontrollingInterest", "ProfitLossAttributableToNoncontrollingInterests",
+             "ProfitLossFromContinuingOperationsAttributableToNoncontrollingInterests"]      # the last: Femsa
+NCI_RED = ["NetIncomeLossAttributableToRedeemableNoncontrollingInterest"]
+NCI_HELD = ["MinorityInterest", "MinorityInterestInOperatingPartnerships", "NoncontrollingInterests", "PartnersCapitalAttributableToNoncontrollingInterest",
+            "RedeemableNoncontrollingInterestEquityCarryingAmount", "RedeemableNoncontrollingInterestEquityCommonCarryingAmount"]
+PARENT = ["NetIncomeLoss", "ProfitLossAttributableToOwnersOfParent"]      # the company's own share, as filed
+COMMON = ["NetIncomeLossAvailableToCommonStockholdersBasic", "ProfitLossAttributableToOrdinaryEquityHoldersOfParentEntity"]
+PREFERRED = ["PreferredStockDividendsAndOtherAdjustments", "PreferredStockDividendsIncomeStatementImpact", "DividendsPreferredStock", "DividendsPreferredStockCash"]
+CONTRACT = ["RevenueFromContractWithCustomerExcludingAssessedTax", "RevenueFromContractWithCustomerIncludingAssessedTax"]
+
+
+def own_income(p, n, r, c, pref, held, eps):
+    """z389: the company's own share of net income where the filing doesn't tag it. p = consolidated, n / r = the noncontrolling
+    owners' and the redeemable noncontrolling owners' share, c = what is left for the common shares, pref = preferred dividends,
+    held = other owners on the balance sheet, eps = EPS x average shares. -> (value, how, the name it is filed under | None)"""
+    less = [p - (n or 0) - (r or 0)] + ([p - n] if n is not None and r else []) if n is not None or r is not None else []
+    HOW = "consolidated net income - the noncontrolling owners' share"
+    if c is None:
+        if not less or eps and abs(p - eps) <= 0.002 * abs(p) < abs(less[0] - eps) * 2:      # Mastercard: its shares earn the whole
+            return p, "consolidated net income", "ProfitLoss"
+        return less[0], HOW, None
+    t = c + (pref or 0)
+    whole = [p] if pref and abs(p - t) <= 0.005 * abs(t) else []         # other owners and no share of theirs: the common figure stands (Ameren)
+    near = [x for x in less if abs(x - t) <= 0.03 * abs(t)] + whole
+    if near:
+        v = min(near, key=lambda x: abs(x - t))
+        return (v, HOW, None) if v in less else (v, "consolidated net income", "ProfitLoss")
+    if pref:                                                # a share of the other owners the filing gives only in parts (Highwoods, Empire State Realty)
+        return t, "net income for the common shares + preferred dividends", None
+    if less and abs(min(less, key=lambda x: abs(x - c)) - c) > 0.05 * abs(c):
+        return min(less, key=lambda x: abs(x - c)), HOW, None
+    if not less and not held:
+        return p, "consolidated net income (no other owners)", "ProfitLoss"
+    return c, "net income for the common shares", None
+
+
+def _held_any(us, names):
+    return any(v.get("val") for n in names for vals in ((us.get(n) or {}).get("units") or {}).values() for v in vals)
+
+
+def fix_line(us, key, unit, buckets, tag=False):
+    """z389: the periods where the first name a filing uses is not the line it stands for, put right from the filing's own
+    other figures (`buckets` = {'annual': {end: record}, 'quarterly': ...}, changed in place):
+      netIncome   a filing without NetIncomeLoss: own_income() (PNC, Oxy, Invesco stood at what is left after preferred
+                  dividends; Hagerty at 149 million, 100 of them other owners')
+      cash flow   "continuing operations" only: plus the discontinued ones where the statement's own change in cash proves that
+                  the first leaves them out (Dollar Tree, Teleflex, Fidelity National Information Services)
+      revenue     a "Revenues" that is one small part of it (Xponential 11.1 of 314.9 million, Autohome), and of two contract
+                  figures the one its cost and gross profit come from (Molson Coors: 13.0 billion before excise taxes, 11.1 after)"""
+    def put(rec, val, how, c=None):
+        rec["val"] = val
+        if tag:
+            rec["how"], rec["derived"] = how, True
+            rec.pop("of", None)
+            if c:
+                rec["c"] = c
+            else:
+                rec.pop("c", None)
+    F = lambda *names: flows(us, list(names), unit)      # noqa: E731
+    if key == "netIncome":
+        own, cons = F(*PARENT), F("ProfitLoss")
+        if not any(e in cons[b] and e not in own[b] for b, recs in buckets.items() for e in recs):
+            return
+        com, nci, red, pref = F(*COMMON), F(*NCI_NAMES), F(*NCI_RED), F(*PREFERRED)
+        eps, sh = F("EarningsPerShareBasic", "BasicEarningsLossPerShare"), F("WeightedAverageNumberOfSharesOutstandingBasic", "WeightedAverageShares")
+        held = {e for n in NCI_HELD for _, e, v, *_ in _concept_points(us, n, unit) if v}
+        for b, recs in buckets.items():
+            for e, rec in recs.items():
+                if e in own[b] or e not in cons[b]:
+                    continue
+                x = eps[b][e] * sh[b][e] if eps[b].get(e) and sh[b].get(e) else None
+                v, how, c = own_income(cons[b][e], nci[b].get(e), red[b].get(e), com[b].get(e), pref[b].get(e), any(abs(_days(h, e)) <= 5 for h in held), x)
+                if rec["val"] != v:
+                    put(rec, v, how, c)
+    elif key in ("ocf", "operatingCashFlow"):
+        disc = F("CashProvidedByUsedInOperatingActivitiesDiscontinuedOperations")
+        if not disc["annual"] and not disc["quarterly"]:
+            return
+        total, cont = F("NetCashProvidedByUsedInOperatingActivities"), F("NetCashProvidedByUsedInOperatingActivitiesContinuingOperations")
+        I = [F(f"NetCashProvidedByUsedIn{k}Activities{s}") for k in ("Investing", "Financing") for s in ("", "ContinuingOperations")]      # noqa: E741
+        D = [F(f"CashProvidedByUsedIn{k}ActivitiesDiscontinuedOperations") for k in ("Investing", "Financing")]
+        fx = F("EffectOfExchangeRateOnCashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+               "EffectOfExchangeRateOnCashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsIncludingDisposalGroupAndDiscontinuedOperations",
+               "EffectOfExchangeRateOnCashAndCashEquivalents")
+        moved = [F(n) for n in ("CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsPeriodIncreaseDecreaseIncludingExchangeRateEffect",
+                                "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsPeriodIncreaseDecreaseExcludingExchangeRateEffect",
+                                "CashAndCashEquivalentsPeriodIncreaseDecrease")]
+        for b, recs in buckets.items():
+            for e, rec in recs.items():
+                d = disc[b].get(e)
+                if e in total[b] or not d or cont[b].get(e) != rec["val"]:
+                    continue
+                inv, fin = (next((x[b][e] for x in I[i:i + 2] if e in x[b]), None) for i in (0, 2))
+                delta = [x[b][e] for x in moved if e in x[b]]
+                if inv is None or fin is None or not delta:
+                    continue
+                rest = [inv + fin + a + c for a in {0, fx[b].get(e, 0)} for c in {0, sum(x[b].get(e, 0) for x in D), D[0][b].get(e, 0), D[1][b].get(e, 0)}]
+                proves = lambda v: any(abs(v + r - m) <= max(0.002 * abs(v), 1) for r in rest for m in delta)      # noqa: E731, B023
+                if proves(rec["val"] + d) and not proves(rec["val"]):
+                    put(rec, rec["val"] + d, "continuing + discontinued operations")
+    elif key == "revenue":
+        part = {n: F(n) for n in ["Revenues"] + CONTRACT}
+        gp, cost = F("GrossProfit"), F("CostOfRevenue", "CostOfGoodsAndServicesSold")
+        oi, costs = F("OperatingIncomeLoss"), F("CostsAndExpenses")
+        hedged = _held_any(us, ("GainLossOnDerivativeInstrumentsNetPretax", "DerivativeGainLossOnDerivativeNet", "UnrealizedGainLossOnDerivativesAndCommodityContracts",
+                                "DerivativeInstrumentsNotDesignatedAsHedgingInstrumentsGainLossNet"))
+        for b, recs in buckets.items():
+            for e, rec in recs.items():
+                now, alt = rec["val"], {n: part[n][b][e] for n in part if part[n][b].get(e)}
+                mine = next((n for n, v in alt.items() if v == now), None)
+                if not now or not mine or len(set(alt.values())) < 2:
+                    continue
+                fits = lambda v: any(e in x[b] and e in y[b] and abs(v - x[b][e] - y[b][e]) <= 0.002 * abs(v) for x, y in ((gp, cost), (oi, costs)))      # noqa: E731, B023
+                for n, v in alt.items():
+                    if n == mine or v == now or part[n]["filed"][b].get(e, "") < part[mine]["filed"][b].get(e, ""):
+                        continue                              # an older report's figure, before a restatement (Array Digital)
+                    if mine in CONTRACT and n in CONTRACT and fits(v) and not fits(now):
+                        put(rec, v, "the figure its costs and profit come from", n)
+                        break
+                    if v >= 5 * now > 0 and not fits(now) and (fits(v) or not hedged):      # California Resources: 119 is the total, a hedging loss in it
+                        put(rec, v, 'the filing\'s "Revenues" is one part of it', n)
+                        break
+
+
 def facts_from(cf, concepts=None, flow=None, instant=None, keep=None, with_concept=False, taxonomy="us-gaap", unit="USD"):
     """Compact as-filed series per line item: annual (10-K, ~1-year periods) and quarterly (~3-month). z187: all the
     item's concept names merged by period (priority order breaks ties), quarters a 10-Q reports only year-to-date
@@ -975,8 +1140,9 @@ def facts_from(cf, concepts=None, flow=None, instant=None, keep=None, with_conce
         for rank, n in enumerate(names):
             pts = _concept_points(us, n, unit)
             if key in FLOW_USD:
-                for e, vf in solve_quarters([(p[0], p[1], p[2], p[6]) for p in pts if p[0]]).items():
-                    solved.setdefault(e, vf)
+                for e, vf in solve_quarters([(p[0], p[1], p[2], p[6]) for p in pts if p[0]], _vintages(us, n, unit)).items():
+                    if e not in solved or not solved[e][0] and vf[0]:
+                        solved[e] = (*vf, n)
             if key in FLOW_USD or key in PER_SHARE:
                 dated += [[p[0], p[1], p[2], p[6]] for p in pts if p[0] and p[3].startswith("10-Q")] if not dated else []
             for start, end, val, form, fy, fp, filed in pts:
@@ -1005,13 +1171,17 @@ def facts_from(cf, concepts=None, flow=None, instant=None, keep=None, with_conce
                     bucket = ann if is_annual(form) else qtr
                 prev = bucket.get(end)
                 # higher-priority concept wins a period it covers; within one concept the latest filing wins
-                if prev is None or used.get((id(bucket), end), 99) > rank or (used.get((id(bucket), end)) == rank and filed >= prev["filed"]):
+                # z389: a zero under one name never hides a figure under another (Flowserve tags "Revenues" 0 beside its 4.7 billion)
+                if (prev is None or used.get((id(bucket), end), 99) > rank or (used.get((id(bucket), end)) == rank and filed >= prev["filed"])
+                        or (not prev["val"] and val)):
                     bucket[end] = rec
                     used[(id(bucket), end)] = rank
                     used.setdefault(("concept", end), n)
-        for e, (val, filed, how) in solved.items():                             # z354: within one concept, forwards and backwards
+        for e, (val, filed, how, n) in solved.items():                          # z354: within one concept, forwards and backwards
             if e not in qtr:
                 qtr[e] = {"end": e, "val": val, "fy": None, "fp": None, "form": "derived (YTD)", "filed": filed, "derived": True}
+                if with_concept:
+                    qtr[e]["of"] = n                      # z389: the line it was worked out from
                 if how and with_concept:
                     qtr[e]["how"] = how
         if key in PARTS:                                                       # z354: the total from its two parts
@@ -1058,6 +1228,7 @@ def facts_from(cf, concepts=None, flow=None, instant=None, keep=None, with_conce
                         break
         if not (ann or qtr):
             continue
+        fix_line(us, key, unit, {"annual": ann, "quarterly": qtr}, with_concept)
         ka, kq = KEEP.get(key, (10, 12))
         a = sorted(ann.values(), key=lambda x: x["end"])[-ka:]
         q = sorted(qtr.values(), key=lambda x: x["end"])[-kq:]
@@ -1088,32 +1259,18 @@ def facts_from(cf, concepts=None, flow=None, instant=None, keep=None, with_conce
     return out
 
 
-def complete_facts(cf, sub, arch, today, fetch, most=4):
+def complete_facts(cf, sub, arch, today, fetch, most=6, why=None):
     """z354: the SEC's company facts lack whole reports. Since mid-2026 the combined ones of a parent and its subsidiaries are
     missing (NextEra, Prologis, Southern, Duke, Constellation, Digital Realty ... 58 companies on 12-30, Citigroup from its
     first quarter), and here and there a single 10-Q (Molson Coors, Kroger, Dow): the figures stop at an older quarter, or a
     year's chain breaks, with the report out for weeks. A 10-Q / 10-K of the last 400 days that company facts doesn't name
-    is read from its own XBRL and its plain numbers added under its form and dates. -> the accession numbers added"""
-    us = ((cf or {}).get("facts") or {}).get("us-gaap")
-    if not us:
-        return []
-    named = {v.get("accn") for c in us.values() for rows in (c.get("units") or {}).values() for v in rows}
-    if not named - {None}:
-        return []
-    added = []
-    for fd, acc, pdoc, form, _rd in sm.periodic_list(sub, today):
-        if acc in named or len(added) >= most:
-            continue
-        inst = sm.instance_name(pdoc)
-        if not inst:
-            continue
-        rows = sm.instance_facts(fetch(f"{arch}/{acc.replace('-', '')}/{inst}"))
-        for n, unit, start, end, val in rows:
-            us.setdefault(n, {}).setdefault("units", {}).setdefault(unit, []).append(
-                dict({"start": start} if start else {}, end=end, val=val, accn=acc, fy=None, fp=None, form=form, filed=fd))
-        if rows:
-            added.append(acc)
-    return added
+    is read from its own XBRL and its plain numbers added under its form and dates. -> the accession numbers added
+    z389: the step is pipeline/sec_reports.py's, shared with the nightly build: 20-F and 40-F too, in US GAAP or IFRS, and a
+    combined report counts only for the parent it is about. why: a dict that takes the reports not added, with the reason."""
+    added, left = rep.complete(cf, str(arch).rstrip("/").split("/")[-1], rep.recent(sub, today), fetch, most)
+    if why is not None:
+        why.update(left)
+    return list(added)
 
 
 def read_sched13(pend, docs, cik, today, prio, budget, fetch=None):
@@ -1368,6 +1525,18 @@ def run_order(tick, cik, hot, old, prio):
     return first, rest
 
 
+def behind(d):
+    """z389: the newest 10-Q / 10-K filed reaches a later period than the facts on file (67 companies on 12-30, Ross Stores
+    and Thor among them: company facts leaves the report out and z354's step waited for the company's turn)."""
+    per = ((d or {}).get("periodic") or {}).get("period")
+    ends = [r.get("end") for k in ("equity", "cash", "netIncome", "revenue") for b in ("annual", "quarterly")
+            for r in (((d or {}).get("facts") or {}).get(k) or {}).get(b) or [] if r.get("end")]
+    try:
+        return bool(per and ends) and _days(max(ends), per) > 20
+    except (TypeError, ValueError):
+        return False
+
+
 def facts_queue(tick, old, prio, n):
     """z197: which companies re-read XBRL facts this run. Pre-z187 docs first (Business Web names first among them), then
     the oldest read. A company whose facts can't be read (an ETF / trust with no XBRL facts -> 404) is stamped when it
@@ -1376,7 +1545,7 @@ def facts_queue(tick, old, prio, n):
     def key(t):
         d = old.get(t) or {}
         done = (d.get("factsV") or 0) >= FACTS_VERSION
-        return (done, done or t not in prio, d.get("factsAt") or "", t)
+        return (done, done or t not in prio, not behind(d), d.get("factsAt") or "", t)
     return set(sorted(tick, key=key)[:n])
 
 
@@ -1835,10 +2004,12 @@ def write_names(docs, path=None, ask_path=None, now=None):
     return len(q), n
 
 
-def write_fin(t, st):
+def write_fin(t, st, named=()):
     """z220: data/fin/<T>.json when its content changed (the 'updated' stamp alone doesn't count). -> True if written."""
     p = FIN_OUT / f"{t}.json"
     old = read(p)
+    if old and sst.lost(old, st, named):                            # z389: a report this read couldn't get stays, with its figures
+        return False
     body = {k: v for k, v in st.items() if k != "updated"}
     if old and {k: v for k, v in old.items() if k != "updated"} == json.loads(json.dumps(body)):
         return False
@@ -1973,11 +2144,18 @@ def main():
             log(f"{t}: z219 read failed: {type(e).__name__}: {e}")
         # z220: + a company whose newest 10-Q / 10-K (read_more) is newer than its facts - read in the run it's seen
         newer = bool(doc.get("periodicAcc")) and doc.get("periodicAcc") != doc.get("factsAcc")
+        reports = [a for _, a, _, _ in rep.recent(sub, today)]       # z389: + a 20-F / 40-F, or any report of the year the last read didn't know
+        newer = newer or bool(doc.get("factsReports") is not None and set(reports) - set(doc["factsReports"]))
         if (t in facts_order or newer) and facts_budget > 0:
             try:
                 cf = get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{c:010d}.json")
+                raw = lambda u: get(u, raw=True)                      # noqa: E731
                 try:                                                  # z354: the reports company facts doesn't have
-                    more_acc = complete_facts(cf, sub, f"https://www.sec.gov/Archives/edgar/data/{c}", today, lambda u: get(u, raw=True))
+                    unread = {}
+                    more_acc = complete_facts(cf, sub, f"https://www.sec.gov/Archives/edgar/data/{c}", today, raw, why=unread)
+                    if unread:                                        # z389: said, not swallowed
+                        log(f"{t}: report(s) company facts lacks, not read: " + "; ".join(f"{a} {w}" for a, w in unread.items()))
+                    doc["factsReports"] = [a for a in reports if a not in unread or "combined" in unread[a] or "no figures" in unread[a]]
                     if more_acc:
                         filled += 1
                         doc["factsPlus"] = more_acc
@@ -1985,16 +2163,20 @@ def main():
                         doc.pop("factsPlus", None)
                 except Exception as e:
                     log(f"{t}: a report company facts lacks: {type(e).__name__}: {e}")
-                doc["facts"] = facts_from(cf)
+                was = (read(FIN_OUT / f"{t}.json") if FIN_ON else None) or {}
+                doc["facts"] = facts_from(rep.net_revenue(cf) if was.get("gross") else cf)      # z389: Republic Services
                 doc["factsAt"] = now_iso()
                 doc["factsV"] = FACTS_VERSION
                 doc["factsAcc"] = doc.get("periodicAcc")
                 doc.pop("factsErr", None)
                 try:                                                  # z220: the statements as filed -> data/fin/<T>.json
-                    st = sst.build(cf, fye=(doc.get("profile") or {}).get("fiscalYearEnd"), ticker=t, facts_from=facts_from) if FIN_ON else None
+                    st = sst.build(cf, fye=(doc.get("profile") or {}).get("fiscalYearEnd"), ticker=t, facts_from=facts_from,
+                                   cik=c, fetch=raw, old=was) if FIN_ON else None
                     if st:
                         st["cik"] = c
-                        fin_written += write_fin(t, st)
+                        if doc.get("factsPlus"):
+                            st["plus"] = doc["factsPlus"]             # z389: the reports read past company facts: the nightly build keeps them
+                        fin_written += write_fin(t, st, rep.named(cf) - set(st.get("plus") or []))
                         doc["fin"] = {"latest": st.get("latest"), "at": now_iso()}
                 except Exception as e:
                     log(f"{t}: statements {type(e).__name__}: {e}")

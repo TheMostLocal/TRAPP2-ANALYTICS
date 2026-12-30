@@ -43,6 +43,7 @@
 from datetime import date, timedelta
 
 import eps_history                                 # noqa: E402 (z222: the P/E history's EPS)
+import sec_reports as rep                          # noqa: E402 (z389: redeemable shares from the filing itself)
 
 VERSION = 4                                        # z221: IFRS / any currency, every line; z222: "eps" (P/E history); z229: temporary equity
 
@@ -60,7 +61,7 @@ STI_ALSO = ["DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent", "De
 # us-gaap concepts per line item, in priority order (the first a company reports for a period wins it)
 CONCEPTS = {
     # income statement (flows)
-    "revenue": ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "RevenueFromContractWithCustomerIncludingAssessedTax",
+    "revenue": ["Revenues", "RegulatedAndUnregulatedOperatingRevenue", "RevenueFromContractWithCustomerExcludingAssessedTax", "RevenueFromContractWithCustomerIncludingAssessedTax",
                 "SalesRevenueNet", "RevenuesNetOfInterestExpense", "SalesRevenueGoodsNet", "SalesRevenueServicesNet"],
     "costOfRevenue": ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold", "CostOfServices",
                       "CostOfGoodsAndServiceExcludingDepreciationDepletionAndAmortization"],
@@ -90,7 +91,15 @@ CONCEPTS = {
     "dividendsPaid": ["PaymentsOfDividends", "PaymentsOfDividendsCommonStock"],
     "buybacks": ["PaymentsForRepurchaseOfCommonStock"],
     # balance sheet (instants)
-    "cash": ["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents", "Cash"],
+    # z389: the balance sheet's own line; the cash-flow statement's total (with restricted cash) and "Cash" apart - see _cash()
+    "cash": ["CashAndCashEquivalentsAtCarryingValue"],
+    "cashAll": ["CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"],
+    "cashOnly": ["Cash"],
+    "cashFair": ["CashAndCashEquivalentsFairValueDisclosure"],
+    "cashWithSold": ["CashAndCashEquivalentsAtCarryingValueIncludingDiscontinuedOperations"],
+    "restricted": ["RestrictedCash", "RestrictedCashAndCashEquivalents"],
+    "restrictedCurrent": ["RestrictedCashCurrent", "RestrictedCashAndCashEquivalentsAtCarryingValue"],
+    "restrictedNoncurrent": ["RestrictedCashNoncurrent", "RestrictedCashAndCashEquivalentsNoncurrent"],
     "stInvest": ["ShortTermInvestments", "MarketableSecuritiesCurrent", "AvailableForSaleSecuritiesDebtSecuritiesCurrent"] + STI_ALSO,
     "receivables": ["AccountsReceivableNetCurrent", "ReceivablesNetCurrent"],
     "inventory": ["InventoryNet"],
@@ -111,11 +120,18 @@ CONCEPTS = {
     # z229: temporary (mezzanine) equity - the total, else redeemable preferred / common of the parent + redeemable NCI
     "temporaryEquity": ["TemporaryEquityCarryingAmountIncludingPortionAttributableToNoncontrollingInterests"],
     "tempEquityParent": ["TemporaryEquityCarryingAmountAttributableToParent"],
-    "redeemableNci": ["RedeemableNoncontrollingInterestEquityCarryingAmount", "RedeemableNoncontrollingInterestEquityFairValue",
-                      "RedeemableNoncontrollingInterestEquityCommonCarryingAmount", "RedeemableNoncontrollingInterestEquityOtherCarryingAmount"],
-    "equity": ["StockholdersEquity"],
-    "equityTotal": ["StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],
-    "nci": ["MinorityInterest"],                     # z266: the noncontrolling interest the filing reports (equity)
+    "redeemableNci": ["RedeemableNoncontrollingInterestEquityCarryingAmount", "RedeemableNoncontrollingInterestEquityFairValue"],
+    "redeemableNciCommon": ["RedeemableNoncontrollingInterestEquityCommonCarryingAmount"],       # z389: parts, added up when there is no total (BAM)
+    "redeemableNciPreferred": ["RedeemableNoncontrollingInterestEquityPreferredCarryingAmount"],
+    "redeemableNciOther": ["RedeemableNoncontrollingInterestEquityOtherCarryingAmount"],
+    # z389: a partnership's or an LLC's owners (Suburban Propane, Kimbell, Greystone, Star Group, Energy Transfer, Five Point)
+    "equity": ["StockholdersEquity", "PartnersCapital", "MembersEquity"],
+    "equityTotal": ["StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+                    "PartnersCapitalIncludingPortionAttributableToNoncontrollingInterest",
+                    "LimitedLiabilityCompanyLlcMembersEquityIncludingPortionAttributableToNoncontrollingInterest"],
+    # z266: the noncontrolling interest the filing reports (equity)
+    "nci": ["MinorityInterest", "PartnersCapitalAttributableToNoncontrollingInterest", "MembersEquityAttributableToNoncontrollingInterest",
+            "MinorityInterestInOperatingPartnerships"],
     "retainedEarnings": ["RetainedEarningsAccumulatedDeficit"],
     # z221 - the rest of the page's lines
     "noncurrentAssets": ["AssetsNoncurrent", "NoncurrentAssets"],
@@ -137,12 +153,19 @@ CONCEPTS = {
                       "CashAndCashEquivalentsPeriodIncreaseDecrease",
                       "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsPeriodIncreaseDecreaseExcludingExchangeRateEffect"],
     "workingCapital": ["IncreaseDecreaseInOperatingCapital"],
+    # z389: a bank's or a mortgage REIT's two parts of revenue, where it tags no total (Bank of Hawaii)
+    "netInterestIncome": ["InterestIncomeExpenseNet"],
+    "noninterestIncome": ["NoninterestIncome"],
+    "nonintExpense": ["NoninterestExpense"],
+    "otherNonop": ["OtherNonoperatingIncomeExpense"],
+    "provision": ["ProvisionForLoanLeaseAndOtherLosses", "ProvisionForLoanAndLeaseLosses", "ProvisionForLoanLossesExpensed"],
 }
 
 # z221: the same line items in IFRS (ifrs-full; names checked on TSM's company facts 12-18) - a foreign private issuer's
 # 20-F / 40-F, in the currency it reports in
 IFRS_CONCEPTS = {
-    "revenue": ["Revenue", "RevenueFromContractsWithCustomers"],
+    # z389: a bank's total (Banco de Chile's operating income) and an insurer's first line (Aegon), where there is no "Revenue"
+    "revenue": ["Revenue", "RevenueFromContractsWithCustomers", "RevenueAndOperatingIncome", "InsuranceRevenue"],
     "costOfRevenue": ["CostOfSales"],
     "grossProfit": ["GrossProfit"],
     "rnd": ["ResearchAndDevelopmentExpense"],
@@ -189,6 +212,7 @@ IFRS_CONCEPTS = {
     "liabilitiesAndEquity": ["EquityAndLiabilities"],
     "equity": ["EquityAttributableToOwnersOfParent"],
     "equityTotal": ["Equity"],
+    "nci": ["NoncontrollingInterests"],              # z389: Santander, BBVA: the minority was counted as the shareholders'
     "retainedEarnings": ["RetainedEarnings"],
     "noncurrentAssets": ["NoncurrentAssets"],
     "noncurrentLiabilities": ["NoncurrentLiabilities"],
@@ -207,11 +231,13 @@ TOTAL_CURRENT_DEBT = {"CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings"
 FLOW = {"revenue", "costOfRevenue", "grossProfit", "rnd", "sga", "opex", "costsAndExpenses", "operatingIncome", "interestExpense",
         "pretax", "incomeTax", "netIncome", "da", "ocf", "capex", "sbc", "dividendsPaid", "buybacks",
         "depr", "amort", "investingCF", "financingCF", "acquisitions", "investPurchases", "investSales", "debtRepay", "stockIssued",
-        "netChangeCash", "workingCapital"}
+        "netChangeCash", "workingCapital", "netInterestIncome", "noninterestIncome", "nonintExpense", "provision", "otherNonop"}
 INSTANT = {"cash", "stInvest", "receivables", "inventory", "assetsCurrent", "ppe", "goodwill", "intangibles", "assets", "payables",
            "debtCurrent", "shortBorrow", "deferredRevenue", "liabilitiesCurrent", "longTermDebt", "liabilities",
            "liabilitiesAndEquity", "equity", "equityTotal", "nci", "retainedEarnings", "temporaryEquity", "tempEquityParent", "redeemableNci",
-           "noncurrentAssets", "noncurrentLiabilities", "commonStock", "ltInvest", "cashEnd", "ltBonds", "ltLoans"}
+           "noncurrentAssets", "noncurrentLiabilities", "commonStock", "ltInvest", "cashEnd", "ltBonds", "ltLoans",
+           "cashAll", "cashOnly", "cashFair", "cashWithSold", "restricted", "restrictedCurrent", "restrictedNoncurrent", "redeemableNciCommon", "redeemableNciPreferred",
+           "redeemableNciOther"}
 KEEP = {k: (7, 14) for k in set(CONCEPTS) | set(IFRS_CONCEPTS)}   # records kept per item before assembly: 5 years / 8 quarters + room
 N_ANNUAL, N_QUARTER = 5, 8
 
@@ -275,14 +301,67 @@ def fiscal_label(end, fye):
     return y, f"Q{min(4, max(1, q))}"
 
 
+def _rank(key, rec):
+    """Where the record's name stands in the line's list (0 = the line itself)."""
+    for names in (CONCEPTS.get(key) or [], IFRS_CONCEPTS.get(key) or []):
+        if (rec.get("c") or rec.get("of")) in names:
+            return names.index(rec.get("c") or rec.get("of"))
+    return 99
+
+
 def _pick(series, key, end, bucket):
-    """The record of series[key] for period `end` in 'annual' / 'quarterly' (balance: either, the 10-K's year-end
-    balance sits in the annual list)."""
+    """The record of series[key] for period `end` in 'annual' / 'quarterly'. A balance is one instant: the year-end one sits
+    in the 10-K and again, as the comparison, in the next 10-Q - z389: the better name of the two counts (AT&T's 10-K tags
+    only "Cash", 3.5 billion, in a note; its 10-Q gives the balance sheet's 18.2 for the same day), else the period's own report."""
     s = series.get(key) or {}
+    got = []
     for b in ([bucket] if key not in INSTANT else [bucket, "annual" if bucket == "quarterly" else "quarterly"]):
-        for r in s.get(b) or []:
-            if r.get("end") == end:
-                return r
+        r = next((r for r in s.get(b) or [] if r.get("end") == end), None)
+        if r:
+            got.append(r)
+    return min(got, key=lambda r: (not r.get("val"), _rank(key, r))) if got else None
+
+
+def _cash(series, end, bucket):
+    """z389: cash as the balance sheet has it -> (value, source) | None. Where the filing doesn't tag that line: the total the
+    cash-flow statement ends on, less the restricted cash in it when another figure of the filing confirms the rest (Chevron
+    13,919M - 1,115M = the 12.8 billion of its fair-value note; American Airlines' and Sunrun's "Cash"). Not without: General
+    Electric's and JPMorgan's balance sheets carry the total itself."""
+    g = lambda k: _pick(series, k, end, bucket)                      # noqa: E731
+    line, tot, only = g("cash"), g("cashAll"), g("cashOnly")
+    if line and line.get("val"):
+        return line["val"], _src(line)
+    if tot and tot.get("val"):
+        whole, parts = g("restricted"), [x for x in (g("restrictedCurrent"), g("restrictedNoncurrent")) if x and x.get("val")]
+        for held in ([whole] if whole and whole.get("val") else []), parts, parts[:1], parts[1:]:
+            rest = tot["val"] - sum(x["val"] for x in held)
+            if held and rest > 0:
+                for k, x in (("cashOnly", only), ("cashWithSold", g("cashWithSold")), ("cashFair", g("cashFair"))):
+                    if x and x.get("val") and abs(x["val"] - rest) <= 0.01 * rest and x["val"] < tot["val"]:
+                        return (rest, "derived: " + tot["c"] + "".join(f" - {h['c']}" for h in held)) if k == "cashFair" else (x["val"], _src(x))
+        if only and only.get("val") and 0.95 * tot["val"] <= only["val"] < tot["val"]:
+            return only["val"], _src(only)
+        return tot["val"], _src(tot)
+    if only and only.get("val"):
+        return only["val"], _src(only)
+    if tot and not line and not any(_pick(series, "ocf", end, b) for b in ("annual", "quarterly")):
+        tot = None                                    # the parent alone's 0 in a note: this filing's cash flow statement isn't tagged for the group (Cinemark)
+    zero = line or tot or only
+    return (0, _src(zero)) if zero else None
+
+
+def _lender_costs(series, end, bucket):
+    """z389: a lender's expenses other than interest, where they are the whole of them -> value | None: "noninterest expense" of
+    a filer that tags neither noninterest income nor a provision (Angel Oak Mortgage), or "operating expenses" where the
+    filing's own other income closes the sum (Rithm Property Trust). Ladder's are one line of its costs: none."""
+    if any((series.get(k) or {}).get(b) for k in ("noninterestIncome", "provision") for b in ("annual", "quarterly")):
+        return None
+    x = _pick(series, "nonintExpense", end, bucket)
+    if x:
+        return x.get("val")
+    p, o, nii, other = ((_pick(series, k, end, bucket) or {}).get("val") for k in ("pretax", "opex", "netInterestIncome", "otherNonop"))
+    if None not in (p, o, nii, other) and abs(p + o - nii - other) <= 0.02 * abs(p + o):
+        return o
     return None
 
 
@@ -320,10 +399,45 @@ def _row(series, end, bucket, fye):
         if r.get(field) is None and val is not None:
             r[field] = val
             r["_src"][field] = "derived: " + how
+    val_of = lambda k: (_pick(series, k, end, bucket) or {}).get("val")      # noqa: E731
+    bal.pop("cashAndCashEquivalents", None)
+    bal["_src"].pop("cashAndCashEquivalents", None)
+    if v(bal, "totalStockholdersEquity") == 0 and bal["_src"].get("totalStockholdersEquity") != "StockholdersEquity" and val_of("equityTotal"):
+        bal.pop("totalStockholdersEquity")            # z389: an emptied partners' account beside the company's equity (Pershing Square)
+        bal["_src"].pop("totalStockholdersEquity")
+    c = _cash(series, end, bucket)                    # z389
+    if c:
+        bal["cashAndCashEquivalents"], bal["_src"]["cashAndCashEquivalents"] = c
+    # z389: a bank that tags no total revenue: net interest income + noninterest income; never one part of it (fees under
+    # contracts with customers) for the whole
+    nii, noni, rr = val_of("netInterestIncome"), val_of("noninterestIncome"), _pick(series, "revenue", end, bucket)
+    if nii is not None and noni is not None and (not rr or str(rr.get("c") or "").startswith("RevenueFromContract")) and nii + noni > (v(inc, "revenue") or 0):
+        inc["revenue"] = nii + noni
+        inc["_src"]["revenue"] = "derived: net interest income + noninterest income"
+    elif nii is not None and not rr:                  # z389: a lender that tags neither: the same sum, from the bottom up (Angel Oak Mortgage)
+        pre, exp, prov = val_of("pretax"), _lender_costs(series, end, bucket), val_of("provision") or 0
+        if pre is not None and exp:
+            inc["revenue"] = pre + exp + prov
+            inc["_src"]["revenue"] = "derived: pre-tax income + expenses other than interest" + (" + the provision for credit losses" if prov else "")
     # income
     rev, cogs, gp = v(inc, "revenue"), v(inc, "costOfRevenue"), v(inc, "grossProfit")
+    if cogs is not None and cogs < 0 and rev and (gp is None or abs(rev + cogs - gp) <= 0.01 * abs(rev)):      # z389: tagged as a deduction (IRSA)
+        cogs = inc["costOfRevenue"] = -cogs
     derive(inc, "grossProfit", rev - cogs if rev is not None and cogs is not None else None, "revenue - cost of revenue")
     derive(inc, "costOfRevenue", rev - gp if rev is not None and gp is not None and cogs is None else None, "revenue - gross profit")
+    if rev is None and cogs is None and gp is None:
+        # z389: no line for sales at all. The operating result plus the operating expenses is what came in: TVA's 14.2 billion;
+        # nothing at a company with no sales yet (Net Power, Alto Neuroscience, USBC: the loss IS the expenses)
+        oi0 = v(inc, "operatingIncome")
+        ox = val_of("costsAndExpenses") if val_of("costsAndExpenses") is not None else v(inc, "operatingExpenses")
+        for x in (v(inc, "operatingExpenses"), val_of("costsAndExpenses")):
+            if oi0 is not None and x is not None and abs(oi0 + x) <= 0.0005 * abs(x):
+                ox = x
+        if oi0 is not None and ox is not None and oi0 + ox >= -0.0005 * abs(ox):
+            none_yet = abs(oi0 + ox) <= 0.0005 * abs(ox)
+            derive(inc, "revenue", 0 if none_yet else oi0 + ox, "no sales: the operating loss equals the operating expenses" if none_yet
+                   else "operating income + operating expenses")
+            rev = v(inc, "revenue")
     ce = _pick(series, "costsAndExpenses", end, bucket)
     cogs = v(inc, "costOfRevenue")
     if ce and ce.get("val") is not None and cogs is not None:
@@ -389,36 +503,48 @@ def _row(series, end, bucket, fye):
             bal["netDebt"] = bal["totalDebt"] - cash
             bal["_src"]["netDebt"] = "derived: total debt - cash"
     le, eqt, eq = _pick(series, "liabilitiesAndEquity", end, bucket), _pick(series, "equityTotal", end, bucket), v(bal, "totalStockholdersEquity")
+    tq = _pick(series, "temporaryEquity", end, bucket)
+    if tq and tq.get("val") is not None:             # z229: mezzanine equity - between liabilities and equity
+        bal["temporaryEquity"] = tq["val"]
+        bal["_src"]["temporaryEquity"] = _src(tq)
+    else:
+        nci_red = [_pick(series, "redeemableNci", end, bucket)]
+        if not (nci_red[0] and nci_red[0].get("val") is not None):     # z389: no total: its parts (Brookfield 1,529M + 1,390M)
+            nci_red = [_pick(series, "redeemableNci" + x, end, bucket) for x in ("Common", "Preferred", "Other")]
+        parts = [x for x in [_pick(series, "tempEquityParent", end, bucket)] + nci_red if x and x.get("val") is not None]
+        if parts:
+            bal["temporaryEquity"] = sum(x["val"] for x in parts)
+            bal["_src"]["temporaryEquity"] = (_src(parts[0]) if len(parts) == 1 else
+                                              "derived: " + " + ".join(x.get("c") or "sec" for x in parts))
     if bal.get("totalLiabilities") is None and le and le.get("val") is not None:
         base = (eqt or {}).get("val") if eqt and eqt.get("val") is not None else eq
         if base is not None:
-            derive(bal, "totalLiabilities", le["val"] - base, "liabilities and equity - total equity")
+            # z389: less the redeemable shares and interests too (McKesson 2,563M, AES 3,100M stood in both)
+            red = bal.get("temporaryEquity") or 0
+            derive(bal, "totalLiabilities", le["val"] - base - red, "liabilities and equity - total equity" + (" - temporary equity" if red else ""))
     ta = v(bal, "totalAssets")
     if ta is None and le and le.get("val") is not None:
         derive(bal, "totalAssets", le["val"], "liabilities and equity (= total assets)")
     if le and le.get("val") is not None:              # z229: the filing's own total - the audit checks assets against it
         bal["totalLiabilitiesAndStockholdersEquity"] = le["val"]
         bal["_src"]["totalLiabilitiesAndStockholdersEquity"] = _src(le)
-    tq = _pick(series, "temporaryEquity", end, bucket)
-    if tq and tq.get("val") is not None:             # z229: mezzanine equity - between liabilities and equity
-        bal["temporaryEquity"] = tq["val"]
-        bal["_src"]["temporaryEquity"] = _src(tq)
-    else:
-        parts = [x for x in (_pick(series, "tempEquityParent", end, bucket), _pick(series, "redeemableNci", end, bucket))
-                 if x and x.get("val") is not None]
-        if parts:
-            bal["temporaryEquity"] = sum(x["val"] for x in parts)
-            bal["_src"]["temporaryEquity"] = (_src(parts[0]) if len(parts) == 1 else
-                                              "derived: " + " + ".join(x.get("c") or "sec" for x in parts))
+    if ta is None and not le and v(bal, "totalLiabilities") is not None and (eqt or eq is not None):      # z389: neither total tagged (a new shell: 0)
+        derive(bal, "totalAssets", bal["totalLiabilities"] + (bal.get("temporaryEquity") or 0) + ((eqt or {}).get("val") if eqt else eq),
+               "total liabilities + total equity")
     # z229: a total-equity tag that can't be right - shareholders' equity balances the sheet, the tag misses by > 2 %
     ta, tl, te = v(bal, "totalAssets"), v(bal, "totalLiabilities"), v(bal, "totalEquity")
     tqv = v(bal, "temporaryEquity") or 0
-    if None not in (ta, tl, te, eq) and ta > 0:
+    if None not in (ta, tl, te) and ta > 0:
         target = ta - tl - tqv
-        if abs(te - target) > 0.02 * ta and abs(eq - target) <= 0.005 * ta:
+        if eq is not None and abs(te - target) > 0.02 * ta and abs(eq - target) <= 0.005 * ta:
             bal["_src"]["totalEquity"] = (f"derived: shareholders' equity - the filing's {bal['_src'].get('totalEquity') or 'total-equity tag'} "
                                           f"({te:,.0f}) doesn't balance the sheet")
             bal["totalEquity"] = eq
+        else:                                        # z389: "total equity" that leaves out the other owners' part beside it (CrossAmerica)
+            nv = val_of("nci")
+            if nv and abs(te - target) > 0.005 * ta and abs(te + nv - target) <= 0.0005 * ta:
+                bal["_src"]["totalEquity"] = f"derived: {bal['_src'].get('totalEquity') or 'total equity'} + the noncontrolling interest beside it"
+                bal["totalEquity"] = te + nv
     te = v(bal, "totalEquity")
     if te is not None and eq is None:
         # z266 (§1r entry 45): the filing tags only total equity - 184 companies' newest balance sheet on 12-23 (AVGO,
@@ -498,6 +624,8 @@ def assemble(series, fye=None, ticker=None):
     has = lambda r: any(isinstance(v, (int, float)) and k not in ("date", "calendarYear", "period") for k, v in r.items())  # noqa: E731
     for k in ("income", "balance", "cashflow", "incomeQuarterly", "balanceQuarterly", "cashflowQuarterly"):
         doc[k] = [r for r in doc.get(k) or [] if has(r)]
+    for k in ("cashflow", "cashflowQuarterly"):       # z389: cash at the end alone is no cash flow statement (Ellington Credit's three-month 10-K)
+        doc[k] = [r for r in doc[k] if has({a: b for a, b in r.items() if a != "cashAtEndOfPeriod"})]
     doc["ttm"] = ttm_block(doc)
     # a bank's / insurer's balance sheet has no current assets / liabilities: say so (the app shows 'n/a', the audit
     # doesn't ask for them)
@@ -616,15 +744,193 @@ def newest_periodic(cf):
     return best
 
 
-def build(cf, fye=None, ticker=None, facts_from=None):
+TRUST = ("AssetsHeldInTrustNoncurrent", "AssetsHeldInTrust", "AssetsHeldInTrustCurrent")      # a SPAC: the money its redeemable shares can claim
+
+
+def _held(cf, names, since):
+    """The company's facts give any of these a figure on or after `since`."""
+    us = ((cf or {}).get("facts") or {}).get("us-gaap") or {}
+    return any(v.get("val") and (v.get("end") or "") >= since for n in names for vals in ((us.get(n) or {}).get("units") or {}).values() for v in vals)
+
+
+OTHER_OWNERS = ("NetIncomeLossAttributableToNoncontrollingInterest", "ComprehensiveIncomeNetOfTaxAttributableToNoncontrollingInterest", "MinorityInterest",
+                "PaymentsToMinorityShareholders", "MinorityInterestDecreaseFromDistributionsToNoncontrollingInterestHolders",
+                "RedeemableNoncontrollingInterestEquityPreferredCarryingAmount", "RedeemableNoncontrollingInterestEquityCommonCarryingAmount")
+
+
+def from_filings(doc, cf, F, old=None, ask=()):
+    """z389: what company facts drop because the filing gives it by class or by owner, or under a name of its own, looked up in
+    the filing itself (`F`, at most three filings a company; what a former build found or didn't find for the same sheet is
+    kept, `old`; `ask` = lines the last audit found more than 5 % from Yahoo's, looked up too):
+      redeemable shares  a sheet that doesn't add up, or a SPAC's: the filing's figures that make up the gap (sec_reports.between)
+      shareholders' equity  where only total equity is tagged and there are other owners (Southern Company, Brookfield)
+      a line with a name of the company's own  (sec_reports.OWN_NAMES), in the newest periods
+    Nothing is worked out from the gap: with no figures that add up to it, the sheet stays as it is and the audit raises it."""
+    seen = {}
+    redeemable(doc, cf, F, old, seen, ask)
+    owners(doc, cf, F, old, seen)
+    own_lines(doc, F, old, seen)
+    if seen:
+        doc["looked"] = seen
+    return doc
+
+
+def _was(old, *keys):
+    return {r.get("date"): r for k in keys for r in (old or {}).get(k) or []}
+
+
+def redeemable(doc, cf, F, old=None, seen=None, ask=()):
+    was, looked, seen = _was(old, "balance", "balanceQuarterly"), dict((old or {}).get("looked") or {}), {} if seen is None else seen
+    done, us = {}, ((cf or {}).get("facts") or {}).get("us-gaap") or {}
+    held = any(v.get("val") for c in TRUST for vals in ((us.get(c) or {}).get("units") or {}).values() for v in vals)
+    # liabilities worked out as "what isn't equity" hold any class of redeemable shares only the filing names (NGL's class D)
+    mixed = "totalLiabilities" in ask or any(str((b.get("_src") or {}).get("temporaryEquity") or "").startswith("the filing") for b in was.values())
+    for bucket in ("balanceQuarterly", "balance"):
+        for r in doc.get(bucket) or []:
+            g = lambda k: r.get(k) if isinstance(r.get(k), (int, float)) else None      # noqa: E731, B023
+            at, ta, tl, te, tq = r.get("date"), g("totalAssets"), g("totalLiabilities"), g("totalEquity"), g("temporaryEquity") or 0
+            te = te if te is not None else g("totalStockholdersEquity")
+            if None in (ta, tl, te) or ta <= 0:
+                continue
+            derived = str(r["_src"].get("totalLiabilities") or "").startswith("derived: liabilities and equity")
+            gap = ta - tl - te
+            inside = derived and (held and not tq or mixed)                    # the liabilities may hold the shares: take them out
+            if abs(gap - tq) <= 0.001 * ta and not inside:
+                continue
+            hit = done.get(at)
+            if inside:
+                gap = None
+            if hit is None:
+                hit = rep.between(gap, rep.fact_rows(cf, at), at) if gap else None
+            b = was.get(at) or {}
+            if hit is None and str((b.get("_src") or {}).get("temporaryEquity") or "").startswith("the filing") and b.get("totalAssets") == ta:
+                hit = (b["temporaryEquity"], b["_src"]["temporaryEquity"][len("the filing: "):])
+            if hit is None and looked.get(at) == ta:
+                seen[at] = ta
+            elif hit is None and (gap is None or gap > 0.005 * ta):
+                for rows in F.rows(at):
+                    seen[at] = ta
+                    if gap:
+                        hit = rep.between(gap, rows, at)
+                    else:                                                      # every class of them, one figure each, that leaves room for the current liabilities
+                        c = {}
+                        for x, n, u, s, e, v, d in rows:
+                            if x == "us-gaap" and not s and e == at and v and v > 0 and v != tq and len(d) <= 1 and not set(d) - rep.CLASS_AXES \
+                                    and "ConsolidatedEntitiesAxis" not in d and "LegalEntityAxis" not in d and rep.MEZZANINE.match(n):
+                                c.setdefault(v, n + (f" ({next(iter(d.values()))})" if d else ""))
+                        room, hit = tl - (g("totalCurrentLiabilities") or 0) + 1, None
+                        if held:                                               # a SPAC has one class of them, sometimes under two names
+                            c = {v: c[v] for v in sorted((v for v in c if v <= room), reverse=True)[:1]}
+                        if c and sum(c) <= room:
+                            hit = (tq + sum(c), " + ".join(([str(r["_src"].get("temporaryEquity"))] if tq else []) + [c[v] for v in sorted(c, reverse=True)]))
+                    if hit:
+                        break
+            if not hit:
+                continue
+            seen.pop(at, None)
+            done[at] = hit
+            r["temporaryEquity"], r["_src"]["temporaryEquity"] = hit[0], "the filing: " + hit[1]
+            if gap is None:
+                r["totalLiabilities"] = tl - (hit[0] - tq)
+                r["_src"]["totalLiabilities"] += "" if tq else " - temporary equity"
+                if g("totalCurrentLiabilities") is not None and str(r["_src"].get("totalNonCurrentLiabilities") or "").startswith("derived"):
+                    r["totalNonCurrentLiabilities"] = r["totalLiabilities"] - r["totalCurrentLiabilities"]
+
+
+def owners(doc, cf, F, old=None, seen=None):
+    """Shareholders' equity apart from the other owners' part, for the newest sheets that tag only the total of both."""
+    was, looked, done, seen = _was(old, "balance", "balanceQuarterly"), dict((old or {}).get("looked") or {}), {}, {} if seen is None else seen
+    for bucket in ("balanceQuarterly", "balance"):
+        for r in (doc.get(bucket) or [])[:3 if bucket == "balanceQuarterly" else 1]:
+            at, te = r.get("date"), r.get("totalEquity")
+            if not te or not str(r["_src"].get("totalStockholdersEquity") or "").startswith("derived: total equity (the filing reports no noncontrolling"):
+                continue
+            if not _held(cf, OTHER_OWNERS, f"{int(at[:4]) - 1}{at[4:]}"):
+                continue
+            b, hit = was.get(at) or {}, done.get(at)
+            if hit is None and str((b.get("_src") or {}).get("totalStockholdersEquity") or "").startswith("the filing") and b.get("totalEquity") == te:
+                hit = (b["totalStockholdersEquity"], b["_src"]["totalStockholdersEquity"][len("the filing: "):])
+            if hit is None and looked.get("owners " + at) == te:
+                seen["owners " + at] = te
+            elif hit is None:
+                for rows in F.rows(at):
+                    seen["owners " + at] = te
+                    hit = rep.parents(rows, at, te)
+                    if hit:
+                        break
+            if hit:
+                seen.pop("owners " + at, None)
+                done[at] = hit
+                r["totalStockholdersEquity"], r["_src"]["totalStockholdersEquity"] = hit[0], "the filing: " + hit[1]
+                r["minorityInterest"], r["_src"]["minorityInterest"] = te - hit[0], "derived: total equity - shareholders' equity"
+
+
+def own_lines(doc, F, old=None, seen=None):
+    """A core line of the newest periods that the filing tags only under a name of the company's own."""
+    looked, seen = dict((old or {}).get("looked") or {}), {} if seen is None else seen
+    for bucket, fields, days in (("incomeQuarterly", ("revenue",), (80, 100)), ("income", ("revenue",), (330, 400)),
+                                 ("balanceQuarterly", ("totalLiabilities", "totalEquity", "totalStockholdersEquity"), None),
+                                 ("balance", ("totalLiabilities", "totalEquity", "totalStockholdersEquity"), None)):
+        was, core = _was(old, bucket), "revenue" if days else "totalLiabilities"
+        for r in (doc.get(bucket) or [])[:2]:
+            at = r.get("date")
+            if all(r.get(f) is not None for f in fields if f != "totalEquity") or r.get("netIncome" if days else "totalAssets") is None:
+                continue
+            key, mark, got = f"own {core} {at}", r.get("netIncome" if days else "totalAssets"), {}
+            b = was.get(at) or {}
+            for f in fields:
+                if str((b.get("_src") or {}).get(f) or "").startswith("the filing's own name") and b.get("netIncome" if days else "totalAssets") == mark:
+                    got[f] = (b[f], b["_src"][f].split(": ", 1)[1])
+            if not got and looked.get(key) == mark:
+                seen[key] = mark
+            elif not got:
+                for rows in F.rows(at):
+                    seen[key] = mark
+                    got = {f: h for f in fields for h in [rep.own_name(rows, f, at, days)] if h}
+                    if got:
+                        break
+            if not days and got:                                              # a sheet's own totals count only where it adds up with them
+                L, E = (got.get(f, (r.get(f),))[0] for f in ("totalLiabilities", "totalEquity"))
+                off = mark - L - E if None not in (L, E) else None
+                if off is None or min(abs(off), abs(off - (r.get("temporaryEquity") or 0))) > 0.002 * mark:
+                    continue
+                if abs(off) <= 0.002 * mark and r.get("temporaryEquity"):      # the sheet adds up without it: a figure from a note (Aimco)
+                    r.pop("temporaryEquity")
+                    r["_src"].pop("temporaryEquity", None)
+            for f, (v, n) in got.items():
+                seen.pop(key, None)
+                if r.get(f) is None:
+                    r[f], r["_src"][f] = v, f"the filing's own name: {n}"
+
+
+def lost(old, new, named=()):
+    """z389: the statements on file show a period from a report read past company facts (`plus`), and a new build doesn't: the
+    SEC's facts still leave the report out (`named` = the reports they hold) and this run couldn't read it. -> True: keep them."""
+    dates = lambda d: {r.get("date") for k in ("incomeQuarterly", "balanceQuarterly", "income", "balance") for r in (d or {}).get(k) or []}      # noqa: E731
+    gone = set((old or {}).get("plus") or []) - set((new or {}).get("plus") or []) - set(named or ())
+    a, b = dates(old), dates(new)
+    return bool(gone) and bool(a - b) and max(a) >= max(b or {""})
+
+
+def build(cf, fye=None, ticker=None, facts_from=None, cik=None, fetch=None, old=None, ask=()):
     """The whole step from a companyfacts JSON. facts_from = pipeline/fetch_sec.py's (passed in: no import cycle).
-    z221: in the company's own taxonomy and currency (detect_basis)."""
+    z221: in the company's own taxonomy and currency (detect_basis).
+    z389: cik + fetch (bytes of a sec.gov address): a sheet that doesn't add up is looked up in its own filing; old = the
+    statements on file; ask = the lines the last audit found more than 5 % from Yahoo's."""
     tax, unit = detect_basis(cf)
+    F = rep.Filings(cf, cik, fetch)
+    gross = (old or {}).get("gross") or (rep.gross_revenue(cf, F) if "revenue" in ask and tax == "us-gaap" else None)
+    if gross:                                         # z389: its "Revenues" counts sales between its own segments
+        cf = rep.net_revenue(cf)
     concepts = CONCEPTS if tax == "us-gaap" else IFRS_CONCEPTS
     series = facts_from(cf, concepts, FLOW, INSTANT, KEEP, with_concept=True, taxonomy=tax, unit=unit)
     if not series.get("revenue") and not series.get("assets") and not series.get("netIncome"):
         return None
     doc = assemble(series, fye, ticker)
+    if tax == "us-gaap":
+        from_filings(doc, cf, F, old, ask)
+    if gross:
+        doc["gross"] = gross
     doc["currency"] = doc["financialCurrency"] = unit
     doc["taxonomy"] = tax
     nb = newest_periodic(cf)                          # z229: the facts hold a newer filing than was read?

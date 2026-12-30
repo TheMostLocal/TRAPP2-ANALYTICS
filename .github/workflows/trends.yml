@@ -84,7 +84,7 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         continue-on-error: true
         run: |
-          { python tests/test_market_wrap.py && python tests/test_context_facts.py; } > /tmp/wrap_tests.txt 2>&1 || { tail -30 /tmp/wrap_tests.txt; echo "::warning::market wrap self-test failed - wrap not rebuilt"; exit 0; }
+          { python tests/test_market_wrap.py && python tests/test_context_facts.py && python tests/test_company_recap.py; } > /tmp/wrap_tests.txt 2>&1 || { tail -30 /tmp/wrap_tests.txt; echo "::warning::market wrap self-test failed - wrap not rebuilt"; exit 0; }
           python pipeline/market_wrap.py
       - name: Transitions + the prediction table (z245 - never fails the job)
         if: steps.gate.outputs.run == 'true'

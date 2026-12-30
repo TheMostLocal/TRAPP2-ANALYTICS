@@ -93,6 +93,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ontime  # noqa: E402  - the repo's NYSE calendar (holidays / trading_day): one calendar for ANALYTICS
 import context_facts  # noqa: E402  - z223: the "In context" sentences (S&P 500 year rank, drawdown, streak ...)
 import credit_context  # noqa: E402  - z247: credit spreads as context - one more "In context" sentence
+import company_recap  # noqa: E402  - z375: which companies were bought, went bankrupt or left their exchange
 import news_tickers  # noqa: E402  - z376: Review's cards for tickers the news names that no book has
 import private_read  # noqa: E402  - z239: XTRAPP / TRAPP2-PORT are key-only (PRIVATE_READ_TOKEN) + the privacy guard
 
@@ -1666,6 +1667,14 @@ SYMBOL_WORDS = (("renamed", "renamed"), ("merged", "merged"), ("acquired", "acqu
                 ("expired", "expired"), ("data-miss", "listed by the SEC, no price"), ("unknown", "no record"))
 
 
+# z373: what taking a line out does to the company's saved prices - said on the card, because it can't be undone where a book still deletes
+LINES_SAFE = "Safe to edit now: this book sets a dropped ticker's files aside in data/archive/ and deletes nothing."
+LINES_WAIT = ("Please wait with these: until this book's z373 pull request is merged, its nightly run deletes the price history of any line "
+              "you take out.")
+LINES_LAPTOP = ("This one is on your laptop: take the update there first (valuatio core-update, then t21/update.py --apply), because an older script "
+                "there deletes the price history of any line you take out.")
+
+
 def symbol_cards(reg):
     """z268: one Review card per book whose tickers.txt has lines to change (pipeline/symbols.py -> data/symbols/
     registry.json): each line with why, its source and the line to write. The file is Collin's to edit - nothing here
@@ -1688,7 +1697,9 @@ def symbol_cards(reg):
                     "detail": ("Lines no book prices, or whose symbol now belongs to another company - each with why, its source "
                                "and the line to write. The file is yours to edit; nothing here changes it."
                                + (f" {unchecked} come from general knowledge and say 'not checked'." if unchecked else "")
+                               + " " + (LINES_LAPTOP if book == "TRAPP2-1" else LINES_SAFE if v.get("keeps") else LINES_WAIT)      # z373
                                + " Mark it reviewed once the file is fixed: a new or changed line raises a new card."),
+                    **({"keeps": True} if v.get("keeps") else {}),
                     "lines": [{k: x.get(k) for k in ("line", "listed", "symbol", "status", "why", "suggest", "source", "checked", "detected")
                                if x.get(k) is not None} for x in lines],
                     "asOf": reg.get("asOf")})
@@ -1783,7 +1794,7 @@ def privacy_checks(probes):
                 "Checked each run with no token (SR-TOP's done test).", **vals)]
 
 
-def review_feed(checks, audit, S, resolved, now, ledger=None, people=None, symbols=None, holders=None, news=None):
+def review_feed(checks, audit, S, resolved, now, ledger=None, people=None, symbols=None, holders=None, news=None, companies=None):
     """Every check a human must look at + every open Financials card -> one feed for the app's Review hub. A check or card
     decided in Review (XTRAPP reviewResolved) is not sent again; its check stays in the report marked reviewed."""
     resolved = resolved or {}
@@ -1812,12 +1823,14 @@ def review_feed(checks, audit, S, resolved, now, ledger=None, people=None, symbo
     ppl = [x for x in (people or []) if x["id"] not in resolved]               # z265: same-person questions
     ppl += [x for x in (holders or []) if x["id"] not in resolved]             # z276: is this 5 %+ holder management?
     sym = [x for x in (symbols or []) if x["id"] not in resolved]              # z268: one card per book's tickers.txt
-    items = sorted(items, key=lambda x: order.get(x["sev"], 9)) + led + ppl + sym + fin
+    ready = [x for x in sym if x.get("keeps")]                                 # z373: a list that is safe to edit is seen (five at most); the others wait
+    items = (sorted(items, key=lambda x: order.get(x["sev"], 9)) + [x for x in (companies or []) if x["id"] not in resolved] + ready      # z375: a held name's deal, ahead of the cap
+             + led + ppl + [x for x in sym if not x.get("keeps")] + fin)
     items = items[:REVIEW_MAX]
     items += [x for x in (news or []) if x["id"] not in resolved]              # z376: on top of the cap (its own is config atOnce): 394 people questions fill it
     cnt = Counter(x["sev"] for x in items)
     area = Counter(x.get("area") for x in items)
-    seen = sum(1 for c in checks if c.get("reviewed")) + sum(1 for k in resolved if str(k).startswith(("fin:", "ledger:", "person:", "symbols:", "holder:", "newticker:"))
+    seen = sum(1 for c in checks if c.get("reviewed")) + sum(1 for k in resolved if str(k).startswith(("fin:", "ledger:", "person:", "symbols:", "holder:", "newticker:", "company:"))
                                                              and "#" not in str(k))
     return {"_schema": REVIEW_SCHEMA, "build": BUILD, "generatedAt": now.isoformat(timespec="seconds"), "session": S.isoformat(),
             "counts": {"open": len(items), "bySev": dict(cnt), "byArea": dict(area), "reviewed": seen},
@@ -1927,6 +1940,15 @@ def build(src, now=None):
         periods["prevYear"] = compact_year(yearly(year_base(S), mk, derived))
     except Exception as e:                        # noqa: BLE001 - never stops the wrap; the tab says it is missing
         log(f"::warning::the year block was not built: {type(e).__name__}: {e}")
+    sym_reg = src.get(ANALYTICS, "data/symbols/registry.json")                  # z268: the symbol registry (symbols.py)
+    held = set((sym_reg or {}).get("held") or []) if isinstance(sym_reg, dict) else set()
+    held |= {str(t.get("ticker")).upper() for t in ((got["bot"] or {}).get("trades") or [] if isinstance(got["bot"], dict) else []) if t.get("status") == "open" and t.get("ticker")}
+    try:                                          # z375: the companies that ended, and the deals announced
+        company_recap.add(periods, sym_reg, held)
+        co_cards = company_recap.cards(sym_reg, held)
+    except Exception as e:                        # noqa: BLE001 - never stops the wrap
+        co_cards = []
+        log(f"::warning::the company lines were not built: {type(e).__name__}: {e}")
     checks = build_checks(now, S, state, tl, th, health, mk, periods, macro, got["quad"], got["cert"], got["opt"], got["eq"],
                           got["bot"], got["summ"], got["gate"], src, cpi_doc=got["CPIAUCSL"])
     # z220: the financial statements audit + what a human already decided in Review (XTRAPP)
@@ -1967,12 +1989,12 @@ def build(src, now=None):
         cf, cwhy = None, f"{type(e).__name__}: {e}"
     (context.setdefault("facts", []).append(cf) if cf else context.setdefault("skipped", []).append({"kind": "credit", "why": cwhy}))
     checks += [chk(c["id"], c["sev"], "Context", c["title"], c.get("detail", ""), c.get("fix")) for c in context.pop("checks", [])]
-    sym_reg = src.get(ANALYTICS, "data/symbols/registry.json")                  # z268: the symbol registry (symbols.py)
     checks += symbol_checks(sym_reg)
     checks.sort(key=lambda c: SEV_ORDER.get(c["sev"], 9))
     feed = review_feed(checks, audit, S, resolved, now, ledger=led_cards,
                        people=people_cards(src.get(ANALYTICS, "data/sec/same_person/open.json")),   # z265
                        holders=holder_cards(src.get(ANALYTICS, "data/sec/holders/open.json")),      # z276
+                       companies=co_cards,                                                         # z375
                        symbols=symbol_cards(sym_reg),                                              # z268
                        news=news_tickers.cards(src.get(ANALYTICS, "data/intake/news_candidates.json")))   # z376
     summary = {k: sum(1 for c in checks if c["sev"] == k) for k in SEV_ORDER}

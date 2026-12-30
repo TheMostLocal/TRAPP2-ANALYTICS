@@ -112,6 +112,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sec_more as sm  # noqa: E402  (z219)
+try:
+    import company_changes as cch  # noqa: E402  (z372: the deal forms, 25 / 15 / 13E3 / tender / merger proxy)
+except Exception:                  # noqa: BLE001 - this job runs without it
+    cch = None
 import sec_statements as sst  # noqa: E402  (z220)
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -1776,7 +1780,12 @@ def main():
     for t in tick:                                               # z265: one filer's tickers share Review's answers
         SIB.setdefault(cik[t], []).append(t)
     prio = web_priority()
+    deals = set()                                                     # z372: a company being bought, going private or leaving its exchange
+    for f in ("25", "15-12", "SC%2013E3", "SC%20TO-T", "SC%2014D9", "DEFM14A") if cch else ():
+        deals |= current_ciks(f)
+    hot |= deals
     first, rest = run_order(tick, cik, hot, old, prio)                # z289: a fair order for the hot companies
+    first = sorted(first, key=lambda t: cik.get(t) not in deals)      # z372: ... those before the rest
     tick_set = set(tick)                                              # z293: what the 10-K customer reader may name
     known_names = {sm.name_core(n) for n in sec_name.values() if n}
     try:
@@ -1813,6 +1822,8 @@ def main():
             log(f"{t}: submissions {e}")
             continue
         doc["events"] = events_from(sub, today)
+        if cch:
+            doc["dealForms"] = cch.forms_from(sub, today)                     # z372: company_changes.py reads them
         apply_301(doc)
         try:
             doc["profile"] = profile_from(sub)                                # z199

@@ -686,6 +686,16 @@ def test_z268_symbol_registry_cards_in_review():
     reg2["lists"]["TRAPP2-2"]["lines"][0]["suggest"] = "change the line to BNY (BNY is already in TRAPP2-4 - or remove the line)"
     assert mw.symbol_cards(reg2)[0]["id"] != a["id"], "a changed line raises a new card"
     assert mw.symbol_cards({"schema": "other"}) == [] and mw.symbol_cards(None) == []
+    # z373: the card says whether a line can be taken out without losing that company's prices, and a list that is safe is not hidden by the cap
+    assert mw.LINES_WAIT in a["detail"] and mw.LINES_SAFE not in a["detail"] and "keeps" not in a
+    reg3 = json.loads(json.dumps(reg))
+    reg3["lists"]["TRAPP2-2"]["keeps"] = True
+    reg3["lists"]["TRAPP2-1"] = {"keeps": True, "lines": [line(7, "SPX", "form", "change the line to ^GSPC")]}
+    lap, safe, wait = mw.symbol_cards(reg3)
+    assert mw.LINES_LAPTOP in lap["detail"] and mw.LINES_SAFE in safe["detail"] and mw.LINES_WAIT in wait["detail"] and safe["id"] == a["id"]
+    many = [{"id": f"person:{i}", "sev": "divergence", "kind": "person"} for i in range(mw.REVIEW_MAX)]
+    seen = [x["id"] for x in mw.review_feed([], {}, D("2026-12-23"), {}, datetime(2026, 12, 23, 23, 30, tzinfo=timezone.utc), people=many, symbols=[lap, safe, wait])["items"]]
+    assert seen[:2] == [lap["id"], safe["id"]] and wait["id"] not in seen and len(seen) == mw.REVIEW_MAX
     ck = mw.symbol_checks(reg)[0]
     assert ck["id"] == "lists.symbols" and ck["sev"] == "divergence" and ck["title"] == "4 tickers.txt lines to change (TRAPP2-2 2, TRAPP2-3 2)"
     assert mw.symbol_checks(None)[0]["title"].startswith("No symbol registry yet")

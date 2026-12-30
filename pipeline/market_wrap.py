@@ -1667,6 +1667,14 @@ SYMBOL_WORDS = (("renamed", "renamed"), ("merged", "merged"), ("acquired", "acqu
                 ("expired", "expired"), ("data-miss", "listed by the SEC, no price"), ("unknown", "no record"))
 
 
+# z373: what taking a line out does to the company's saved prices - said on the card, because it can't be undone where a book still deletes
+LINES_SAFE = "Safe to edit now: this book sets a dropped ticker's files aside in data/archive/ and deletes nothing."
+LINES_WAIT = ("Please wait with these: until this book's z373 pull request is merged, its nightly run deletes the price history of any line "
+              "you take out.")
+LINES_LAPTOP = ("This one is on your laptop: run python3 t21/update.py --apply in the TRAPP2-1 folder first, because an older script there "
+                "deletes the price history of any line you take out.")
+
+
 def symbol_cards(reg):
     """z268: one Review card per book whose tickers.txt has lines to change (pipeline/symbols.py -> data/symbols/
     registry.json): each line with why, its source and the line to write. The file is Collin's to edit - nothing here
@@ -1689,7 +1697,9 @@ def symbol_cards(reg):
                     "detail": ("Lines no book prices, or whose symbol now belongs to another company - each with why, its source "
                                "and the line to write. The file is yours to edit; nothing here changes it."
                                + (f" {unchecked} come from general knowledge and say 'not checked'." if unchecked else "")
+                               + " " + (LINES_LAPTOP if book == "TRAPP2-1" else LINES_SAFE if v.get("keeps") else LINES_WAIT)      # z373
                                + " Mark it reviewed once the file is fixed: a new or changed line raises a new card."),
+                    **({"keeps": True} if v.get("keeps") else {}),
                     "lines": [{k: x.get(k) for k in ("line", "listed", "symbol", "status", "why", "suggest", "source", "checked", "detected")
                                if x.get(k) is not None} for x in lines],
                     "asOf": reg.get("asOf")})
@@ -1813,7 +1823,9 @@ def review_feed(checks, audit, S, resolved, now, ledger=None, people=None, symbo
     ppl = [x for x in (people or []) if x["id"] not in resolved]               # z265: same-person questions
     ppl += [x for x in (holders or []) if x["id"] not in resolved]             # z276: is this 5 %+ holder management?
     sym = [x for x in (symbols or []) if x["id"] not in resolved]              # z268: one card per book's tickers.txt
-    items = sorted(items, key=lambda x: order.get(x["sev"], 9)) + [x for x in (companies or []) if x["id"] not in resolved] + led + ppl + sym + fin      # z375: a held name's deal, ahead of the cap
+    ready = [x for x in sym if x.get("keeps")]                                 # z373: a list that is safe to edit is seen (five at most); the others wait
+    items = (sorted(items, key=lambda x: order.get(x["sev"], 9)) + [x for x in (companies or []) if x["id"] not in resolved] + ready      # z375: a held name's deal, ahead of the cap
+             + led + ppl + [x for x in sym if not x.get("keeps")] + fin)
     items = items[:REVIEW_MAX]
     items += [x for x in (news or []) if x["id"] not in resolved]              # z376: on top of the cap (its own is config atOnce): 394 people questions fill it
     cnt = Counter(x["sev"] for x in items)

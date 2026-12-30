@@ -279,6 +279,23 @@ def test_z372_funds_private_deals_pending_and_looked_for():
     assert k["status"] == "unknown" and "looked in the SEC's list and Nasdaq's directory on 2026-12-30" in k["why"] and k["checked"] == "2026-12-30"
 
 
+def test_z373_which_books_keep_a_dropped_tickers_files():
+    """Taking a line out is safe only in a book whose archive is there (its z373 pull request is merged); the laptop's book takes
+    the change from TRAPP2-CORE."""
+    import urllib.error
+    asked = []
+
+    def fetch(url, text=False):
+        asked.append(url)
+        if "/TRAPP2-3/" in url:
+            raise urllib.error.HTTPError(url, 404, "Not Found", None, None)
+        if "/TRAPP2-4/" in url:
+            raise OSError("no answer")
+        return "# data/archive"
+    assert [sy.keeps_files(b, fetch) for b in ("TRAPP2", "TRAPP2-1", "TRAPP2-3", "TRAPP2-4")] == [True, True, False, None]
+    assert asked[0].endswith("/TRAPP2/main/data/archive/README.md") and asked[1].endswith("/TRAPP2-CORE/main/pipeline/archive_gone.py")
+
+
 def test_write_if_changed_and_watch_set():
     with tempfile.TemporaryDirectory() as d:
         p = Path(d) / "x" / "r.json"

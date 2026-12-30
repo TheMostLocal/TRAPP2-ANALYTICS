@@ -44,6 +44,7 @@ import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.request
 from collections import Counter
 from datetime import date, datetime, timezone
@@ -612,6 +613,20 @@ def get(url, timeout=60, headers=None, text=False):
     return body.decode("utf-8", "replace") if text else json.loads(body)
 
 
+def keeps_files(book, fetch=None):
+    """z373: does this book set a dropped ticker's files aside in data/archive/ (True), or does it still delete them (False)?
+    None: no answer this run. The laptop's TRAPP2-1 takes the change from TRAPP2-CORE (t21/update.py), so for it True means
+    the update is there to take."""
+    repo, path = ("TRAPP2-CORE", "pipeline/archive_gone.py") if book == "TRAPP2-1" else (book, "data/archive/README.md")
+    try:
+        (fetch or get)(f"{RAW}/{repo}/main/{path}", text=True)
+        return True
+    except urllib.error.HTTPError as e:
+        return False if e.code == 404 else None
+    except Exception:                                  # noqa: BLE001
+        return None
+
+
 def main():
     today = date.today().isoformat()
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -623,6 +638,7 @@ def main():
             except Exception as e:                     # noqa: BLE001 - one unread file makes the run partial, not failed
                 dst[b] = None
                 errors.append(f"{b} {path}: {type(e).__name__}: {e}"[:200])
+    keeps = {b: keeps_files(b) for b in BOOKS}
     events, bad = load_events(read(CONFIG, {}) or {})
     for x in bad:
         log(f"skipped a config/symbol_events.json line: {json.dumps(x)[:160]}")
@@ -654,6 +670,9 @@ def main():
     sizes = {t: v.get("mc") for t, v in ((read(SHARES) or {}).get("tickers") or {}).items() if isinstance(v, dict) and v.get("mc")}
     looked = {norm(x["symbol"]): x for x in ((read(CONFIG, {}) or {}).get("looked") or []) if isinstance(x, dict) and x.get("symbol")}
     reg = build(lists, masters, events, detected, sec, today, now, errors, read(DEALS), sizes, looked)
+    for b, v in reg["lists"].items():                   # z373: are this book's lines safe to take out?
+        if keeps.get(b) is not None:
+            v["keeps"] = keeps[b]
     changed = write_if_changed(REGISTRY, reg)
     c = reg["counts"]
     per = ", ".join(f"{b} {v.get('flagged')}" for b, v in reg["lists"].items() if "flagged" in v)

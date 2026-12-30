@@ -166,9 +166,20 @@ def sm_same(a, b):
     return bool(x and y and x == y)
 
 
+def own_company(t, own=None):
+    """Does the filing's 'the Company' mean the filer? A buyer's own 8-K can call its target 'the Company'."""
+    first = re.match(r"(?:the\s+)?([\w&\-]{3,})", flat(own), re.I) if own else None
+    d = [m for m in re.finditer(r"([^.;“”\"]{0,140}(?:[^;“”\"]{0,40}))\((?:[^()“”\"]{0,60}|[^()]{0,60},?\s+)?(?:the\s+|our\s+)?[“\"](?:the\s+)?Company[”\"]", t)]
+    if not first or not d:
+        return True
+    return any(re.search(rf"\b{re.escape(first.group(1))}\b", m.group(0), re.I) or re.search(r"\bregistrant\b", m.group(0), re.I) for m in d[:3])
+
+
 def is_target(text, own=None):
     """Is THIS company the one being bought? (a buyer's own 8-K describes the same merger)"""
     t = flat(text)
+    if not own_company(t, own):
+        t = re.sub(r"\bthe\s+Company\b", "the Other", t, flags=re.I)
     first = re.match(r"(?:the\s+)?([\w&\-]{3,})", flat(own), re.I) if own else None
     first = re.escape(first.group(1)) if first and core(own) else None
     name = r"(?:the\s+Company" + (rf"|(?:the\s+)?{first}[\w.,& ]{{0,40}}?" if first else "") + r")"
@@ -183,7 +194,10 @@ def its_own_share(said, text, own=None):
     subject = re.sub(r"\(.*?\)|[“\"][^”\"]*[”\"]", " ", subject)
     who = {w for w in re.findall(r"\b[A-Z][\w&\-]+", re.sub(r"^\s*\w+", "", subject))
            if w not in ("Class", "Common", "Stock", "Share", "Shares", "Ordinary", "Company", "Effective", "Time", "Merger", "Agreement", "Dissenting", "Excluded", "Sub", "Closing", "Parent", "Series")}
-    if re.search(r"\bthe\s+Company\b|\bCompany\s+(?:Common|Ordinary|Share)", subject) or not who:
+    named = re.search(r"\bthe\s+Company\b|\bCompany\s+(?:Common|Ordinary|Share)", subject)
+    if named and not own_company(flat(text), own):
+        return False
+    if named or not who:
         return True
     t, first = flat(text), re.match(r"(?:the\s+)?([\w&\-]{3,})", flat(own), re.I) if own else None
     mine = {first.group(1).lower()} if first else set()

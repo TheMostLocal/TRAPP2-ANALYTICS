@@ -73,6 +73,17 @@ def test_whose_share_it_was():
     assert cc.read_8k(t, ["2.01", "3.01"], "Fifth Third Bancorp", "2026-02-02")["kind"] == "completed-unsure"
 
 
+def test_the_company_can_be_the_other_one():
+    """A buyer's 8-K that calls its target 'the Company' must not say that the buyer is being bought."""
+    t = ("On December 19, 2026, Amgen Inc. (“Amgen”) entered into an Agreement and Plan of Merger with Target Bio, Inc., a Delaware corporation (the “Company”), and Merger Sub. Merger Sub will merge with and into the Company, with the Company "
+         "surviving as a wholly owned subsidiary of Amgen. each share of common stock of the Company will be converted into the right to receive $30.00 in cash.")
+    assert not cc.is_target(t, "AMGEN INC") and cc.read_8k(HEAD.format("December 19, 2026") + t, ["1.01"], "AMGEN INC", "2026-12-21")["kind"] == "none"
+    assert not cc.its_own_share("each share of common stock of the Company was converted into the right to receive", t, "AMGEN INC")
+    own = t.replace("Amgen Inc. (“Amgen”)", "Target Bio, Inc. (the “Company”)").replace("Target Bio, Inc., a Delaware corporation (the “Company”), and", "Amgen Inc., a Delaware corporation (“Parent”), and")
+    r = cc.read_8k(HEAD.format("December 19, 2026") + own, ["1.01"], "Target Bio, Inc.", "2026-12-21")
+    assert (r["kind"], r.get("by")) == ("announced", "Amgen Inc."), r
+
+
 def test_a_buyers_share_classes():
     names = {"fox": ["FOXA", "FOX"], "intercontinentalexchange": ["ICE"], "transocean": ["RIG"], "agmortgage": ["MITT", "MITT-PA", "MITTW"]}
     assert cc.tickers_of("Intercontinental Exchange, Inc.", names) == ["ICE"] and cc.tickers_of("AG Mortgage Inc", names) == ["MITT"]

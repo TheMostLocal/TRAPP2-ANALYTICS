@@ -213,7 +213,7 @@ STAYS_RX = re.compile(r"\b(?:continu|remain|transition)\w*\b.{0,120}?\b(?:direct
 def _office_now(title):
     """z401: does this title name an office held now?"""
     parts = [x.strip() for x in str(title or "").split(",") if x.strip()]
-    left = any(LEFT_RX.search(x) for x in parts)                  # 'Retired CEO, Consumer Banking': the rest is her old title
+    left = any(LEFT_RX.search(x) for x in parts)                  # 'Retired CEO, Consumer Banking': the rest is the old title
     return any(not LEFT_RX.search(x) and not HOLDER_RX.search(x) and (not left or OFFICE_RX.search(x)) for x in parts)
 
 

@@ -109,7 +109,7 @@ if os.environ.get("WRAP_OFFLINE") != "1":
     except Exception:                             # noqa: BLE001 - GitHub only
         t21_mirror = None
 
-BUILD = "z397"                    # z397: the holder question asks what role the person has; z392: the errors first in Review, no card dropped (data/review/rest.json), every name in the report; z276: Review asks about 5 %+ holders no officer on file matches (data/sec/holders/open.json, kind 'holder'); z273: a book's quote sources row flagged watch (the fallback carried its last pass) is a Market Wrap card; z268: the symbol registry's per-book tickers.txt cards (data/symbols/registry.json) in Review + the report line; z265: the SEC leadership's same-person questions (data/sec/same_person/open.json) in Review; z259: a whole book missing is one card (Data Health booksDown); z250: no negative zero ("-0 bp"); z239 before
+BUILD = "z397+z394"               # z394: people's names first name first, "Not specific enough", name cards, answers that come back (again); z397: the holder question asks what role the person has; z392: the errors first in Review, no card dropped (data/review/rest.json), every name in the report; z276: Review asks about 5 %+ holders no officer on file matches (data/sec/holders/open.json, kind 'holder'); z273: a book's quote sources row flagged watch (the fallback carried its last pass) is a Market Wrap card; z268: the symbol registry's per-book tickers.txt cards (data/symbols/registry.json) in Review + the report line; z265: the SEC leadership's same-person questions (data/sec/same_person/open.json) in Review; z259: a whole book missing is one card (Data Health booksDown); z250: no negative zero ("-0 bp"); z239 before
 SCHEMA = "valuatio-market-wrap/v1"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -1606,35 +1606,83 @@ def ledger_cards(led):
     return out
 
 
+SAID = {"same": "Same person", "different": "Different people", "vague": "Not specific enough"}
+
+
 def people_cards(doc):
     """z265: the SEC leadership's 'one person or two?' questions (fetch_sec.write_asks -> data/sec/same_person/open.json)
     -> one Review card each: 'J. E. Davis' and 'James E. Davis' at DGX. The hub answers Same person / Different people;
-    the answer rides in XTRAPP (reviewResolved 'person:...#same') and pipeline/people_review.py records it."""
+    the answer rides in XTRAPP (reviewResolved 'person:...#same') and pipeline/people_review.py records it.
+    z394: a card with a last name alone ("bare") says so ("notice") and can be answered 'Not specific enough'; one that was answered on
+    a card with a name the wrong way round comes back ("again": the answer it has and why)."""
     out = []
     for q in ((doc or {}).get("items") or []):
         if not isinstance(q, dict) or not str(q.get("id", "")).startswith("person:"):
             continue
-        a, b, both = q.get("a") or {}, q.get("b") or {}, q.get("both") or []
+        a, b, both, t = q.get("a") or {}, q.get("b") or {}, q.get("both") or [], q.get("ticker")
 
         def who(x):
             rs = [r for r in x.get("roles") or [] if r.get("status") != "former"] or (x.get("roles") or [])
             txt = ", ".join(f"{r.get('title')} ({r.get('source') or '?'}" + (f", {r['start']} on" if r.get("start") else "")
                             + (f", as of {r['asOf']}" if r.get("asOf") else "") + ")" for r in rs[:4])
             return f"'{x.get('name')}' - {txt or 'no role on file'}"
-        out.append({"id": q["id"], "type": "dataCheck", "source": "SEC filings", "area": "Leadership", "kind": "person",
-                    "sev": "divergence" if both else "watch", "ticker": q.get("ticker"),
-                    "label": f"{q.get('ticker')}: one person or two? '{a.get('name')}' and '{b.get('name')}'",
-                    "detail": (f"{who(a)} · {who(b)}. The SEC leadership lists them as two people ({q.get('why')})"
-                               + (f" - both as the current {', '.join(both)}" if both else "")
-                               + ". Same person merges them (one row, both spellings kept); Different people keeps them apart. "
-                                 "Neither is asked again.")[:2000],
-                    "names": [a.get("name"), b.get("name")], "why": q.get("why"), "both": both})
-    out.sort(key=lambda c: (0 if c["sev"] == "divergence" else 1, str(c.get("ticker") or ""), c["id"]))
+        card = {"id": q["id"], "type": "dataCheck", "source": "SEC filings", "area": "Leadership", "kind": "person",
+                "sev": "divergence" if both else "watch", "ticker": t,
+                "label": f"{t}: one person or two? '{a.get('name')}' and '{b.get('name')}'",
+                "detail": (f"{who(a)} · {who(b)}. The SEC leadership lists them as two people ({q.get('why')})"
+                           + (f" - both as the current {', '.join(both)}" if both else "")
+                           + ". Same person merges them (one row, both spellings kept); Different people keeps them apart. "
+                             "Neither is asked again.")[:2000],
+                "names": [a.get("name"), b.get("name")], "why": q.get("why"), "both": both}
+        if q.get("number"):
+            card["number"] = True
+            card["detail"] = (f"Both carry the same SEC person number ({a.get('cik')}). " + card["detail"])[:2000]
+        if q.get("bare"):
+            one, full = (a, b) if str(a.get("key")) == q["bare"] or "-" not in str(a.get("key")) else (b, a)
+            src = " and ".join(dict.fromkeys(str(r.get("source")) for r in one.get("roles") or [] if r.get("source"))) or "filing"
+            card["bare"] = True
+            card["notice"] = (f"Not specific enough to be sure: the {src} says only '{one.get('name')}'. "
+                              + (f"Counted as {full.get('name')} until you say otherwise: no one else on file at {t} fits." if q.get("assumed")
+                                 else f"Not counted as anyone yet: more than one person on file at {t} could be meant."))
+            card["detail"] = (f"{who(a)} · {who(b)}. Same person: that is settled. Different people: they are listed apart. Not specific enough: "
+                              + (f"it stays with {full.get('name')}, marked as assumed" if q.get("assumed") else "it stays listed by itself")
+                              + ". None of the three is asked again.")
+        g = q.get("again")
+        if g:
+            card["again"] = {k: g.get(k) for k in ("answer", "at", "why")}
+            card["detail"] = (f"You answered {SAID.get(g.get('answer'), g.get('answer'))} on {str(g.get('at') or '')[:10]}, and it keeps counting until you "
+                              f"answer again. Back because {g.get('why')}. " + card["detail"])[:2000]
+        out.append(card)
+    out.sort(key=lambda c: (0 if c.get("again") else 1, 0 if c["sev"] == "divergence" else 1, str(c.get("ticker") or ""), c["id"]))
     return out
 
 
+def name_cards(doc):
+    """z394: 'Which word is the last name?' - a person whose filings don't say ('Chen Yu'; fetch_sec.write_names ->
+    data/sec/names/open.json). The hub answers with one of the two readings, or 'Can't tell'; the answer rides in XTRAPP
+    (reviewResolved 'name:...#last-chen') and pipeline/people_review.py records it."""
+    out = []
+    for q in ((doc or {}).get("items") or []):
+        ch = [c for c in q.get("choices") or [] if c.get("last") and c.get("shows")] if isinstance(q, dict) else []
+        if not str((q or {}).get("id", "")).startswith("name:") or len(ch) != 2:
+            continue
+        t, h = q.get("ticker"), q.get("holder")
+        role = ", ".join(f"{r[0]} ({r[1]}" + (f", {r[2]}" if len(r) > 2 and r[2] else "") + ")" for r in q.get("roles") or [])
+        if h:
+            role = ", ".join(x for x in (role, f"holder, {h[1]}% ({h[0]}, {h[2]})" if h[1] is not None else f"holder ({h[0]}, {h[2]})") if x)
+        forms = "; ".join(f"'{n}' in {'an' if s == '8-K' else 'a'} {s}" for n, s in q.get("forms") or [])
+        out.append({"id": q["id"], "type": "dataCheck", "source": "SEC filings", "area": "Leadership", "kind": "name", "sev": "watch", "ticker": t,
+                    "label": f"{t}: which is the last name? '{q.get('name')}'", "name": q.get("name"), "cik": q.get("cik"), "choices": ch,
+                    **({"also": q["also"]} if q.get("also") else {}),
+                    "detail": (f"Written {forms}. " + ("That form comes in either order" if any(s != "Form 4" for _, s in q.get("forms") or []) else
+                               "A Form 4 should give the last name first, but this one reads the other way") + ", and both words are used as first and as last names. "
+                               + (f"On file at {t}: {role}. " if role else "") + (f"Also at {', '.join(q['also'])}. " if q.get("also") else "")
+                               + "Until you say, the name shows as filed. Your answer holds for every spelling of this person.")[:2000]})
+    out.sort(key=lambda c: (str(c.get("ticker") or ""), c["id"]))
+    return out
 
-HOLDER_KEEP = ("pct", "basis", "filed", "shares", "count", "cls", "counted", "date", "acc", "cik", "officers", "same", "others")
+
+HOLDER_KEEP = ("fits", "order", "asFiled", "pct", "basis", "filed", "shares", "count", "cls", "counted", "date", "acc", "cik", "officers", "same", "others")
 
 
 def holder_cards(doc):
@@ -1663,6 +1711,13 @@ def holder_cards(doc):
                            "role isn't known. Not asked again.")}
         card.update({k: q[k] for k in HOLDER_KEEP if q.get(k) not in (None, [], "")})
         card["pct"] = pct
+        if q.get("fits"):                                    # z394
+            f = q["fits"][0]
+            card["notice"] = f"Likely on file already: {f[0]}, {f[1]} ({f[2]}). The names fit ({f[4]})."
+            card["detail"] = card["detail"].replace("No officer or director on file has that name (no Form 4 in the window the records keep).",
+                                                    "No officer or director on file has exactly that name.")
+        elif q.get("order"):
+            card["notice"] = "The filing doesn't say which word is the last name, so the name shows as filed. That has its own card."
         out.append(card)
     out.sort(key=lambda c: (-(c.get("pct") or 0), c["id"]))
     return out
@@ -1893,7 +1948,7 @@ def split_feed(items):
         if x.get("area") == "Financials":
             fin_seen += 1
             return 3 if fin_seen <= FIN_FIRST else 6
-        return 4 if x.get("kind") in ("person", "holder") else 5
+        return 4 if x.get("kind") in ("person", "holder", "name") else 5
     news = [x for x in items if x.get("kind") == "newticker"]
     own = [x for _, _, x in sorted(((place(x), i, x) for i, x in enumerate(items) if x.get("kind") != "newticker"), key=lambda y: y[:2])]
     return own[:REVIEW_MAX] + news, own[REVIEW_MAX:]
@@ -1904,6 +1959,15 @@ def review_feed(checks, audit, S, resolved, now, ledger=None, people=None, symbo
     decided in Review (XTRAPP reviewResolved) is not sent again; its check stays in the report marked reviewed.
     z392: two files, "items" (the first REVIEW_MAX, split_feed) and "_rest" (every other card); counts say what is in each."""
     resolved = resolved or {}
+
+    def open_(x):                                            # z394: an answered card that is asked again is open until it is answered anew
+        if x["id"] not in resolved:
+            return True
+        try:                                                 # the decision is stamped a moment after its answer: 5 s apart is one press
+            was, now_ = (datetime.fromisoformat(str(v).replace("Z", "+00:00")) for v in ((x.get("again") or {})["at"], resolved[x["id"]]))
+            return now_ <= was + timedelta(seconds=5)
+        except (KeyError, ValueError, TypeError):
+            return False
     items = []
     for c in checks:
         if c.get("sev") not in TO_REVIEW or c.get("area") == "Financials" or c.get("client") or c.get("id") == "bot.ledger":
@@ -1926,7 +1990,7 @@ def review_feed(checks, audit, S, resolved, now, ledger=None, people=None, symbo
     order = {"error": 0, "stale": 1, "divergence": 2, "watch": 3}
     fin.sort(key=lambda x: (order.get(x.get("sev"), 9), -(x.get("mcap") or 0), x["id"]))
     led = [x for x in (ledger or []) if x["id"] not in resolved]
-    ppl = [x for x in (people or []) if x["id"] not in resolved]               # z265: same-person questions
+    ppl = [x for x in (people or []) if open_(x)]               # z265: same-person questions
     ppl += [x for x in (holders or []) if x["id"] not in resolved]             # z276: what role does this 5 %+ holder have?
     sym = [x for x in (symbols or []) if x["id"] not in resolved]              # z268: one card per book's tickers.txt
     items = (sorted(items, key=lambda x: order.get(x["sev"], 9)) + [x for x in (companies or []) if x["id"] not in resolved] + sym
@@ -1936,7 +2000,7 @@ def review_feed(checks, audit, S, resolved, now, ledger=None, people=None, symbo
     cnt = Counter(x["sev"] for x in every)
     area = Counter(x.get("area") for x in every)
     kinds = Counter(x.get("kind") for x in every)
-    seen = sum(1 for c in checks if c.get("reviewed")) + sum(1 for k in resolved if str(k).startswith(("fin:", "ledger:", "person:", "symbols:", "holder:", "newticker:", "company:"))
+    seen = sum(1 for c in checks if c.get("reviewed")) + sum(1 for k in resolved if str(k).startswith(("fin:", "ledger:", "person:", "symbols:", "holder:", "newticker:", "company:", "name:"))
                                                              and "#" not in str(k))
     head = {"_schema": REVIEW_SCHEMA, "build": BUILD, "generatedAt": now.isoformat(timespec="seconds"), "session": S.isoformat()}
     return {**head, "counts": {"open": len(items), "rest": len(rest), "total": len(every), "bySev": dict(cnt), "byArea": dict(area), "byKind": dict(kinds), "reviewed": seen},
@@ -2104,7 +2168,8 @@ def build(src, now=None):
     news_doc = src.get(ANALYTICS, "data/intake/news_candidates.json")
     news_cards = news_tickers.cards(news_doc)
     feed = review_feed(checks, audit, S, resolved, now, ledger=led_cards,
-                       people=people_cards(src.get(ANALYTICS, "data/sec/same_person/open.json")),   # z265
+                       people=people_cards(src.get(ANALYTICS, "data/sec/same_person/open.json"))    # z265
+                       + name_cards(src.get(ANALYTICS, "data/sec/names/open.json")),                # z394
                        holders=holder_cards(src.get(ANALYTICS, "data/sec/holders/open.json")),      # z276
                        companies=co_cards,                                                         # z375
                        symbols=symbol_cards(sym_reg),                                              # z268

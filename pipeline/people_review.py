@@ -36,6 +36,14 @@
 #  management_score.py stops counting the stake and asks again. A later answer that differs replaces the recorded one, and a
 #  role given later replaces the earlier role. "earlier" keeps one line per answer that no longer counts: which, from when
 #  until when, 'put back' or 'changed'. The app forgetting an answer after 120 days is neither: the recorded one stays.
+#  z394 - NAMES (person_names.py). Two more answers:
+#      person:<T>:<key>+<key>#vague  = 'Not specific enough' - one of the two is only a last name; it stays with the one person who
+#                                      has that last name at the company, marked as assumed, and isn't asked again
+#      name:<T>:<name key>#last-<word> | #unsure = which word is the last name ('Chen Yu'), or it can't be told: as filed, not asked
+#                                      again. Recorded in data/sec/names/decisions.json, read by fetch_sec.py for every spelling.
+#  A question asked since z394 carries "v": 2, and so does its answer here. An older 'same' / 'different' whose card had a name the
+#  wrong way round, or only a last name without saying so, is asked once more (sec_more.ask_again): it keeps counting until then, and
+#  the same answer given again only adds the "v".
 # ============================================================
 import ipaddress
 import json
@@ -56,7 +64,12 @@ DECIDED_FILE = SAME_DIR / "decisions.json"
 ASK_FILE = SAME_DIR / "open.json"
 XT_URL = "https://raw.githubusercontent.com/TheMostLocal/XTRAPP/main/data/xtrapp_data.json"
 SCHEMA = "valuatio-same-person-decisions/v1"
-ID = re.compile(r"^person:([A-Z0-9][A-Z0-9.\-]*):([a-z][a-z\-]*)\+([a-z][a-z\-]*)(?:#(same|different))?$")
+ID = re.compile(r"^person:([A-Z0-9][A-Z0-9.\-]*):([a-z][a-z\-]*)\+([a-z][a-z\-]*)(?:#(same|different|vague))?$")
+NAME_DIR = ROOT / "data" / "sec" / "names"                         # z394
+NAME_DECIDED = NAME_DIR / "decisions.json"
+NAME_ASK = NAME_DIR / "open.json"
+NAME_SCHEMA = "valuatio-name-order-decisions/v1"
+NAME_ID = re.compile(r"^name:([A-Z0-9][A-Z0-9.\-]*):([a-z][a-z\-]*)(?:#(last-[a-z][a-z\-]*|unsure))?$")
 HOLD_DIR = ROOT / "data" / "sec" / "holders"                       # z276
 HOLD_DECIDED = HOLD_DIR / "decisions.json"
 HOLD_ASK = HOLD_DIR / "open.json"
@@ -137,6 +150,11 @@ def pair_of(i):
     return (m.group(1), "+".join(sorted(m.group(2, 3)))) if m and not m.group(4) else None
 
 
+def name_of(i):
+    m = NAME_ID.match(str(i))
+    return m.group(1, 2) if m and not m.group(3) else None
+
+
 def holder_of(i):
     m = HOLD_ID.match(str(i))
     return m.group(1, 2) if m and not m.group(3) else None
@@ -151,12 +169,16 @@ def record(dec, resolved, open_items=None, now=None, undone=None):
     n = put_back(dec, undone, pair_of)
     for (t, pid), r in sorted(answers(resolved).items()):
         cur = dec["decisions"].setdefault(t, {}).get(pid)
-        if cur and not later(cur, r):
-            continue
-        if cur and cur.get("answer") != "dismissed":
-            dec.setdefault("earlier", []).append(review_state.ended(cur, r["at"], "changed", ticker=t, key=pid))
         q = asked.get(f"person:{t}:{pid}") or {}
+        again = bool(cur and q.get("v") and not cur.get("v") and r["answer"] == cur.get("answer") != "dismissed"
+                     and str(r["at"]) > str(cur.get("answeredAt") or ""))        # z394: the same answer, on the better card
+        if cur and not later(cur, r) and not again:
+            continue
+        if cur and cur.get("answer") != "dismissed" and not again:
+            dec.setdefault("earlier", []).append(review_state.ended(cur, r["at"], "changed", ticker=t, key=pid))
         row = {"answer": r["answer"], "answeredAt": r["at"], "recordedAt": now or now_iso()}
+        if q.get("v"):
+            row["v"] = q["v"]
         if isinstance(q.get("a"), dict) and isinstance(q.get("b"), dict):
             row["names"] = [q["a"].get("name"), q["b"].get("name")]       # the question as it was asked
         elif cur and cur.get("names"):
@@ -165,8 +187,37 @@ def record(dec, resolved, open_items=None, now=None, undone=None):
         n += 1
     dec["decisions"] = {t: v for t, v in sorted(dec["decisions"].items()) if v}
     dec.update({"_schema": SCHEMA, "note": "Review's answers to 'one person or two?' for the SEC leadership (z265): "
-                "'same' merges the two in data/sec/<T>.json's leadership, 'different' / 'dismissed' keep them apart. "
+                "'same' merges the two in data/sec/<T>.json's leadership, 'different' / 'dismissed' keep them apart, 'vague' (z394) leaves "
+                "a last name alone with the one person who has it, as assumed. "
                 "earlier: answers taken back or changed since (z385). "
+                "Written by pipeline/people_review.py from XTRAPP reviewResolved; read by pipeline/fetch_sec.py."})
+    return dec, n
+
+
+def record_names(dec, resolved, open_items=None, now=None, undone=None):
+    """z394: Review's answers on which word of a name is the last name -> data/sec/names/decisions.json's doc. -> (doc, how many changed)."""
+    dec = json.loads(json.dumps(dec or {}))
+    dec.setdefault("decisions", {})
+    asked = {it.get("id"): it for it in (open_items or []) if isinstance(it, dict)}
+    n = put_back(dec, undone, name_of)
+    given = {}
+    for k, at in (resolved or {}).items():
+        m = NAME_ID.match(str(k))
+        if m and m.group(3):
+            given[m.group(1, 2)] = {"answer": m.group(3).removeprefix("last-"), "at": at}
+    for (t, key), r in sorted(given.items()):
+        cur = dec["decisions"].setdefault(t, {}).get(key)
+        if cur and not later(cur, r):
+            continue
+        if cur:
+            dec.setdefault("earlier", []).append(review_state.ended(cur, r["at"], "changed", ticker=t, key=key))
+        q = asked.get(f"name:{t}:{key}") or cur or {}
+        dec["decisions"][t][key] = {"answer": r["answer"], "answeredAt": r["at"], "recordedAt": now or now_iso(),
+                                    **{k: q[k] for k in ("name", "cik") if q.get(k)}}
+        n += 1
+    dec["decisions"] = {t: v for t, v in sorted(dec["decisions"].items()) if v}
+    dec.update({"_schema": NAME_SCHEMA, "note": "Review's answers to 'which word is the last name?' (z394), by the company the question was asked "
+                "for; one with a cik holds for that SEC filer number everywhere. unsure: it can't be told, the name stays as filed. "
                 "Written by pipeline/people_review.py from XTRAPP reviewResolved; read by pipeline/fetch_sec.py."})
     return dec, n
 
@@ -306,7 +357,7 @@ def read_xtrapp(opener=None, timeout=30):
         return None
 
 
-def main(opener=None, decided_file=None, ask_file=None, hold_decided=None, hold_ask=None):
+def main(opener=None, decided_file=None, ask_file=None, hold_decided=None, hold_ask=None, name_decided=None, name_ask=None):
     decided_file, ask_file = Path(decided_file or DECIDED_FILE), Path(ask_file or ASK_FILE)
     hold_decided, hold_ask = Path(hold_decided or HOLD_DECIDED), Path(hold_ask or HOLD_ASK)
     xt = read_xtrapp(opener)
@@ -326,6 +377,12 @@ def main(opener=None, decided_file=None, ask_file=None, hold_decided=None, hold_
         hold_decided.write_text(json.dumps(hd, indent=1, sort_keys=True))
     log(f"z276: {hn} 'what role does this holder have?' answer(s) recorded, changed or taken back ({sum(len(v) for v in hd['decisions'].values())} in all, "
         f"{sum(1 for v in hd['decisions'].values() for r in v.values() if r.get('role'))} with a role)")
+    name_decided = Path(name_decided or (NAME_DECIDED if decided_file == DECIDED_FILE else decided_file.parent / "names.json"))      # z394
+    nd, nn = record_names(read(name_decided, {}), resolved, (read(name_ask or NAME_ASK, {}) or {}).get("items"), undone=undone)
+    if nn:
+        name_decided.parent.mkdir(parents=True, exist_ok=True)
+        name_decided.write_text(json.dumps(nd, indent=1, sort_keys=True))
+    log(f"z394: {nn} answer(s) on which word is the last name recorded, changed or taken back ({sum(len(v) for v in nd['decisions'].values())} in all)")
     return 0
 
 

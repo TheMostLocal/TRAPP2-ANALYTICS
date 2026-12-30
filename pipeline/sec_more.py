@@ -28,8 +28,12 @@ import html as _html
 import json
 import re
 import xml.etree.ElementTree as ET
+import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import person_names  # noqa: E402 - z394: which word is the last name
 
 # --------------------------------------------------------------------------------------------------- small helpers
 def _ln(tag):
@@ -111,7 +115,8 @@ def name_key(name):
 
 
 def flip_name(name):
-    """Form 4 / 144 order 'LAST FIRST M.' -> 'First M. Last' (the 8-K's order); one-word names and entities kept."""
+    """Form 4 order 'LAST FIRST M.' -> 'First M. Last' (the 8-K's order); one-word names and entities kept. For a key only:
+    z394 shows names through person_names.py, which knows that a Form 144 comes in either order."""
     n = display_name(name)
     toks = n.split()
     if len(toks) < 2 or re.search(r"\b(LLC|L\.?P|Inc|Corp|Trust|Fund|Partners|Holdings|Ltd|Co)\b\.?", n, re.I):
@@ -1329,17 +1334,25 @@ def _given_ok(a, b):
     return None
 
 
-def same_person_hint(n1, n2):
-    """Why two names of one company could be one person - or None. Never for a trust / company / fund."""
-    if not n1 or not n2 or _ENTITY_NAME.search(n1) or _ENTITY_NAME.search(n2):
+def same_person_hint(n1, n2, o1=None, o2=None):
+    """Why two names of one company could be one person - or None. Never for a trust / company / fund.
+    z394: o1 / o2 'unsure': which word is the last name isn't settled ('Chen Yu') - then both ways count."""
+    if not n1 or not n2 or _ENTITY_NAME.search(n1) or _ENTITY_NAME.search(n2) or person_names.is_entity(n1) or person_names.is_entity(n2):
         return None
-    g1, l1, s1 = _name_parts(n1)
-    g2, l2, s2 = _name_parts(n2)
-    if not l1 or l1 != l2 or len(l1) < 2:
-        return None
-    if s1 and s2 and set(s1) != set(s2):
-        return None                                   # 'II' and 'III': father and son
-    return _given_ok(g1, g2)
+
+    def ways(n, o):
+        g, l, s = _name_parts(n)
+        return [(g, l, s)] + ([(g[1:] + [l], g[0], s)] if o == "unsure" and g else [])
+    for g1, l1, s1 in ways(n1, o1):
+        for g2, l2, s2 in ways(n2, o2):
+            if not l1 or l1 != l2 or len(l1) < 2:
+                continue
+            if s1 and s2 and set(s1) != set(s2):
+                continue                              # 'II' and 'III': father and son
+            why = _given_ok(g1, g2)
+            if why:
+                return why
+    return None
 
 
 def _pair_id(a, b):
@@ -1368,19 +1381,140 @@ def _aliases(same):
     return {k: find(k) for k in list(parent) if find(k) != k}
 
 
-def leadership_timeline(events, f4, f144, plans=None, today=None, entity=None, same=None, apart=None):
-    """One company's leadership, built from its filings. 8-K 5.02 events lead; Form 4 titles, Form 144 relationships
-    and 10-Q plan titles fill in who holds what when no 8-K says so.
+LEX = None                 # z394: the name lexicon (data/sec/names/lexicon.json), read once
+
+
+def name_rows(events, f4, f144, plans=None, s13=None):
+    """z394: every person's name in one company's filings -> [(as filed, form, SEC filer number, name key)] for person_names.company."""
+    out = [(e.get("name"), "8-K", None, e.get("key") or name_key(e.get("name"))) for e in events or []]
+    out += [(t.get("owner"), "Form 4", t.get("ownerCik"), name_key(t.get("owner"))) for t in f4 or []]
+    out += [(x.get("seller"), "Form 144", x.get("sellerCik"), name_key(x.get("seller"))) for x in f144 or []]
+    out += [(pl.get("name"), "10-Q", None, pl.get("key") or name_key(pl.get("name"))) for pl in plans or []]
+    out += [(x.get("name"), "13D/G", x.get("cik"), name_key(x.get("name"))) for x in s13 or [] if "IN" in str(x.get("type") or "").split("/")]
+    return out
+
+
+def company_order(rows, same=None, said=None, lex=None):
+    """z394: person_names.company with the lexicon on file and the pairs Review merged."""
+    global LEX
+    if lex is None:
+        LEX = lex = LEX or person_names.load()
+    return person_names.company(rows, lex, said=said, same=_aliases(same))
+
+
+def assumed_people(people, order, apart=None):
+    """z394: a last name alone ('Stedke' in a 10-Q, 'Mr. Burgess') is the one person with that last name at the company - or, with the
+    same SEC filer number, the one whose name holds the word ('Katy', 'Katy Chen'). -> {its key: that person's key}. Not with two of
+    them, not with one whose last name isn't settled, not against a 'Different people'."""
+    last, done, out = order["last"], {_pair_id(a, b) for a, b in apart or [] if a and b}, {}
+    full = [(k, p) for k, p in people.items() if not person_names.bare(p.get("name")) and not person_names.is_entity(p.get("name")) and p.get("roles")]
+    for k, p in people.items():
+        w = person_names.bare(p.get("name"))
+        if not w or not p.get("roles"):
+            continue
+        hit = {k2 for k2, _p in full if str(last.get(k2) or "").split(" ")[-1:] == [w]}
+        if any(w in k2.split("-") for k2, _p in full if k2 not in last):
+            continue
+        if not hit and p.get("cik"):
+            hit = {k2 for k2, p2 in full if w in k2.split("-") and str(p2.get("cik")) == str(p["cik"])}
+        if len(hit) == 1:
+            k2 = hit.pop()
+            if _pair_id(k, k2) not in done and not (p.get("cik") and people[k2].get("cik") and str(p["cik"]) != str(people[k2]["cik"])):
+                out[k] = k2
+    return out
+
+
+def one_number(people, apart=None):
+    """z394: pairs with one SEC filer number whose names fit ('Dan Rogers' and 'Daniel Mark Rogers'). They help to tell which word is the
+    last name, and the question says so ("number"); z265's rule stays: nothing is merged without an answer (a joint filing gives a
+    trust, a fund and the people behind it one number)."""
+    done = {_pair_id(a, b) for a, b in apart or [] if a and b}
+    items, out = [(k, p) for k, p in sorted(people.items()) if p.get("cik")], []
+    for i, (ka, a) in enumerate(items):
+        for kb, b in items[i + 1:]:
+            if str(a["cik"]) == str(b["cik"]) and _pair_id(ka, kb) not in done and same_person_hint(
+                    a.get("name"), b.get("name"), a.get("order"), b.get("order")):
+                out.append([ka, kb])
+    return out
+
+
+def ask_again(asked, order):
+    """z394: which answered pairs go back to Review, and why. asked: {pair id: {answer, at, names}} - answered on a card from before
+    z394, which showed a name the wrong way round or didn't say that one was only a last name."""
+    out = {}
+    for pid, r in (asked or {}).items():
+        why = []
+        for k, n in zip(pid.split("+"), sorted_names(pid, r.get("names"))):
+            w = person_names.bare(n) if n else (k if "-" not in k else None)
+            low = [x for _r, x in person_names.split(n)["words"]] if n else []
+            last = str(order["last"].get(k) or "").split(" ")[-1]
+            if w:
+                why.append(f"'{n or w.title()}' alone is not specific enough")
+            elif last and len(low) > 1 and low[-1] != last and last in low:
+                why.append(f"the card said '{n}', the last name is {last.title()}")
+            elif not last and len(low) > 1 and not person_names.is_entity(n):
+                why.append(f"it isn't settled which word of '{n}' is the last name")
+        if why:
+            out[pid] = dict(r, why=" and ".join(why))
+    return out
+
+
+def sorted_names(pid, names):
+    """A pair's names in the order of its keys (the question's a and b are); [None, None] when they weren't kept."""
+    ks, ns = pid.split("+"), list(names or [None, None])[:2]
+    if len(ns) == 2 and all(ns) and name_key(ns[0]) != ks[0] and name_key(ns[0]) == ks[1]:
+        ns.reverse()
+    return ns
+
+
+def leadership_timeline(events, f4, f144, plans=None, today=None, entity=None, same=None, apart=None, vague=None, asked=None, said=None, s13=None):
+    """One company's leadership, built from its filings (_leadership). z265: same / apart - [key, key] pairs a human answered in
+    Review (one person / two); 'ask' - the pairs still open.
+    z394: every name first name first (company_order), an unsettled one as filed, with "order": 'unsure'. A last name alone counts as the one person who has it ("assumed" on that person)
+    and is still asked, with that said on the card, unless Review answered 'Not specific enough' (vague). asked - pairs answered before
+    z394: those whose card had a name the wrong way round or only a last name are asked once more ("again": the answer they have,
+    which keeps counting). "names": {"shown": {as filed: first name first}, "last": {...}, "unsure": {...}} for the caller."""
+    rows, args = name_rows(events, f4, f144, plans, s13), (events, f4, f144, plans, today, entity)
+    order = company_order(rows, same, said)
+    raw = _leadership(*args, None, order)["people"]
+    known, pairs = one_number(raw, apart), list(same or [])
+    if known:
+        order = company_order(rows, pairs + known, said)
+    out = _leadership(*args, pairs, order)
+    guess = assumed_people(out["people"], order, apart)
+    ask = same_person_questions(out["people"], pairs, list(apart or []) + list(vague or []), guess)
+    for q in ask:
+        if [q["a"]["key"], q["b"]["key"]] in known:
+            q["number"] = True
+    again = ask_again(asked, order)
+    if again:
+        for q in same_person_questions(raw, None, None, assumed_people(raw, order), only=set(again)):
+            ask.append(dict(q, again={k: again[q["id"]].get(k) for k in ("answer", "at", "why")}))
+    if guess:
+        was = {k: (out["people"][k].get("name"), sorted({r.get("source") for r in out["people"][k]["roles"] if r.get("source")})) for k in guess}
+        out = _leadership(*args, pairs + [[k, k2] for k, k2 in guess.items()], order)
+        for k, k2 in guess.items():
+            p = out["people"].get(_aliases(pairs + [[k, k2]]).get(k2, k2))
+            if p:
+                p.setdefault("assumed", []).append({"said": was[k][0], "in": was[k][1]})
+    if ask:
+        out["ask"] = sorted(ask, key=lambda q: q["id"])
+    out["names"] = order
+    return out
+
+
+def _leadership(events, f4, f144, plans, today, entity, same, order):
+    """8-K 5.02 events lead; Form 4 titles, Form 144 relationships and 10-Q plan titles fill in who holds what when no 8-K says so.
     events: [{name, key, action, titles[], interim, effective, acc, filed}] (8-K)
     f4:     [{owner, ownerCik?, role, date, acc}] (Form 4 rows)
     f144:   [{seller, sellerCik, relationship[], filed, acc}] (Form 144)
-    -> {people: {key: {name, cik, roles[{title, kind, status, start, end, source, acc, endInferred?}], events[...],
-                       sold144{n, shares, value, last}, form4{first, last, titles[]}, aka[]?}}, changes[...], ask[...]?}
-    z265: same / apart - [key, key] pairs a human answered in Review (one person / two); 'ask' - the pairs still open."""
+    -> {people: {key: {name, last?, order?, cik, roles[{title, kind, status, start, end, source, acc, endInferred?}], events[...],
+                       sold144{n, shares, value, last}, form4{first, last, titles[]}, aka[]?}}, changes[...]}"""
     people = {}
     alias = _aliases(same)
     K = lambda k: alias.get(k, k)                    # noqa: E731 - z265: a merged key -> the kept one
     merged = set(alias.values())
+    shown = lambda n: order["shown"].get(str(n)) or display_name(n)                  # noqa: E731 - z394: first name first
 
     spellings = {}                                   # z265: a merged person's names, as filed
 
@@ -1396,7 +1530,7 @@ def leadership_timeline(events, f4, f144, plans=None, today=None, entity=None, s
     open_roles = {}            # (title) -> [(key, role)] currently held
     changes = []
     for e in sorted(events or [], key=lambda e: (e.get("effective") or e.get("filed") or "", e.get("acc") or "")):
-        e = dict(e, key=K(e["key"]))
+        e = dict(e, key=K(e["key"]), name=shown(e["name"]))
         p = person(e["key"], e["name"])
         p["events"].append({k: e.get(k) for k in ("action", "titles", "effective", "filed", "acc", "interim")})
         eff = e.get("effective") or e.get("filed")
@@ -1433,8 +1567,8 @@ def leadership_timeline(events, f4, f144, plans=None, today=None, entity=None, s
             changes.append({"date": eff, "name": p["name"], "key": e["key"], "action": e["action"], "titles": titles, "acc": e.get("acc")})
     # Form 4: the title on each filing (officer title / director / 10 % owner)
     for t in sorted(f4 or [], key=lambda t: t.get("date") or ""):
-        nm = flip_name(t.get("owner"))
-        k = K(name_key(nm))
+        nm = shown(t.get("owner"))
+        k = K(name_key(t.get("owner")))
         if not k:
             continue
         p = person(k, nm, t.get("ownerCik"))
@@ -1446,8 +1580,8 @@ def leadership_timeline(events, f4, f144, plans=None, today=None, entity=None, s
         if "10% owner" in (t.get("role") or ""):
             f["tenPct"] = True
     for x in f144 or []:
-        nm = flip_name(x.get("seller"))
-        k = K(name_key(nm))
+        nm = shown(x.get("seller"))                                  # z394: a Form 144 comes in either order - it was turned round every time
+        k = K(name_key(x.get("seller")))
         if not k:
             continue
         p = person(k, nm, x.get("sellerCik"))
@@ -1463,7 +1597,7 @@ def leadership_timeline(events, f4, f144, plans=None, today=None, entity=None, s
         k = K(pl.get("key") or name_key(pl.get("name")))
         if not k:
             continue
-        p = person(k, display_name(pl.get("name")))
+        p = person(k, shown(pl.get("name")))
         p.setdefault("plans", []).append({kk: pl.get(kk) for kk in ("action", "adopted", "terminated", "expires", "shares", "rule", "title")})
     # who holds a role now, where no 8-K said: the latest Form 4 titles (as reported) / 10-Q plan titles
     for k, p in people.items():
@@ -1499,32 +1633,43 @@ def leadership_timeline(events, f4, f144, plans=None, today=None, entity=None, s
     for k, names in spellings.items():
         if k in people and len(names - {people[k]["name"]}):
             people[k]["aka"] = sorted(names - {people[k]["name"]})
-    out = {"people": people, "changes": sorted(changes, key=lambda c: c["date"] or "", reverse=True)}
-    ask = same_person_questions(people, same, apart)
-    if ask:
-        out["ask"] = ask
-    return out
+    for k, p in people.items():                      # z394
+        if order["last"].get(k):
+            p["last"] = order["last"][k]
+        elif len(person_names.split(p.get("name"))["words"]) > 1 and not person_names.is_entity(p.get("name")):
+            p["order"] = "unsure"
+    return {"people": people, "changes": sorted(changes, key=lambda c: c["date"] or "", reverse=True)}
 
 
-def same_person_questions(people, same=None, apart=None):
-    """z265: the pairs of this company's people that could be one person and no one has answered - for Review."""
+def same_person_questions(people, same=None, apart=None, guess=None, only=None):
+    """z265: the pairs of this company's people that could be one person and no one has answered - for Review.
+    z394: guess - {key of a last name alone: the person it is taken for}: said on the question ("assumed"). only - these pairs, whether
+    or not their names are alike (an answered pair that is asked again)."""
     done = {_pair_id(a, b) for a, b in list(same or []) + list(apart or []) if a and b}
     items = [(k, p) for k, p in sorted(people.items()) if p.get("roles")]
     out = []
     for i, (ka, a) in enumerate(items):
         for kb, b in items[i + 1:]:
-            if _pair_id(ka, kb) in done or (a.get("cik") and b.get("cik") and str(a["cik"]) != str(b["cik"])):
+            pid = _pair_id(ka, kb)
+            if pid in done or (only is not None and pid not in only) or (only is None and a.get("cik") and b.get("cik") and str(a["cik"]) != str(b["cik"])):
                 continue
-            why = same_person_hint(a.get("name"), b.get("name"))
-            if not why:
+            why = same_person_hint(a.get("name"), b.get("name"), a.get("order"), b.get("order"))
+            if (guess or {}).get(ka) == kb or (guess or {}).get(kb) == ka:
+                why = why or "one is written with one word only"
+            if not why and only is None:
                 continue
             live = lambda p: [r for r in p["roles"] if r.get("status") != "former"]      # noqa: E731
             both = {base_title(r["title"]) for r in live(a)} & {base_title(r["title"]) for r in live(b)} & UNIQUE
             desc = lambda p: [{"title": r["title"], "status": r.get("status"), "source": r.get("source"),   # noqa: E731
                                "start": r.get("start"), "asOf": r.get("asOf")} for r in p["roles"]][:6]
-            out.append({"id": _pair_id(ka, kb), "a": {"key": ka, "name": a.get("name"), "cik": a.get("cik"), "roles": desc(a)},
-                        "b": {"key": kb, "name": b.get("name"), "cik": b.get("cik"), "roles": desc(b)},
-                        "why": why, "both": sorted(both)})
+            one = person_names.bare(a.get("name")) or person_names.bare(b.get("name"))
+            q = {"id": pid, "a": {"key": ka, "name": a.get("name"), "cik": a.get("cik"), "roles": desc(a)},
+                 "b": {"key": kb, "name": b.get("name"), "cik": b.get("cik"), "roles": desc(b)},
+                 "why": "one is written with one word only" if one and why else why or "answered before", "both": sorted(both), "v": 2}
+            if one:                                      # z394: 'Not specific enough' is an answer too
+                q["bare"] = one
+                q["assumed"] = (guess or {}).get(ka) == kb or (guess or {}).get(kb) == ka
+            out.append(q)
     return out
 
 

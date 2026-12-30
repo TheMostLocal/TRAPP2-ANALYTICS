@@ -111,6 +111,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import person_names  # noqa: E402  (z394)
 import sec_more as sm  # noqa: E402  (z219)
 try:
     import company_changes as cch  # noqa: E402  (z372: the deal forms, 25 / 15 / 13E3 / tender / merger proxy)
@@ -224,7 +225,8 @@ SHORT_KEEP = {"rpo", "purchaseObligations", "equityMethod", "equitySecurities", 
 KEEP = {k: (4, 4) for k in SHORT_KEEP}                                     # (annual, quarterly) records kept; default (10, 12)
 KEEP.update({k: (3, 7) for k in ("revenueNet", "grossProfit", "da", "interestExpense", "dps")})   # z204: FY + 3 quarters + 3 prior
 KEEP.update({k: (2, 3) for k in ("debtCurrent", "shortDebt", "stInvest", "opLease", "finLease", "preferred")})  # z204: the latest balance sheet
-LEADERSHIP_V = 4           # z264: unit heads ("CEO, BDS") are not the company's CEO; 8-K titles read again from their
+LEADERSHIP_V = 5           # z394 (5): every name first name first (person_names.py) - a Form 144's was turned round whatever its order
+                           # z264: unit heads ("CEO, BDS") are not the company's CEO; 8-K titles read again from their
                            # stored sentences; every file rebuilt once (offline - no SEC call) when its version is older
                            # z348 (4): rows whose name was never one ('Her de', 'Neither Mr') leave the file
                            # z265 (3): one person under two spellings - asked in Review (leadership 'ask'), merged when
@@ -233,6 +235,9 @@ SAME_DIR = ROOT / "data" / "sec" / "same_person"   # z265: its own folder - noth
 DECIDED_FILE = SAME_DIR / "decisions.json"         # what Review answered (people_review.py writes it from XTRAPP)
 ASK_FILE = SAME_DIR / "open.json"                  # the questions still open -> the Market Wrap's Review feed
 DEC = {}                                           # z265: DECIDED_FILE, read at the start of main()
+NAME_DIR = ROOT / "data" / "sec" / "names"         # z394: which word is the last name - questions, answers, every spelling by company
+NAME_DECIDED = NAME_DIR / "decisions.json"
+NAME_DEC = {}                                      # z394: NAME_DECIDED, read at the start of main()
 SIB = {}                                           # z265: SEC filer (CIK) -> its tickers (GOOG / GOOGL), set in main()
 FACTS_VERSION = 5          # z204: +the multiples' inputs, revenue's total first; z220: + the statements (data/fin) -> every company re-reads
 FIN_OUT = ROOT / "data" / "fin"                                    # z220: the statements as filed
@@ -1639,20 +1644,49 @@ def entity_names(sub_or_doc, name=None, ticker=None):
     return {"names": uniq(cur), "former": uniq(former)}
 
 
-def decided_for(dec, t, siblings=()):
+def decided_for(dec, t, siblings=(), names=None, ciks=None):
     """z265: one company's answers from Review -> {"same": [[key, key]], "apart": [[key, key]]} (None when none).
     'different' and 'dismissed' (marked reviewed without an answer) keep the two apart. siblings: the company's other
-    tickers (one SEC filer - GOOG / GOOGL): an answer given for one holds for all."""
-    rows = {}
-    for tk in [t] + sorted(x for x in (siblings or ()) if x != t):
+    tickers (one SEC filer - GOOG / GOOGL): an answer given for one holds for all.
+    z394: + "vague" ('Not specific enough': a last name alone, taken for the one person who has it), "asked" (pairs answered on a card
+    from before z394: {pair: {answer, at, names}}) and "said" ({name key: its last name} from names, Review's answers on a name's
+    order; one given at another company holds for the same SEC filer number, ciks: {name key: {numbers}})."""
+    rows, team = {}, [t] + sorted(x for x in (siblings or ()) if x != t)
+    for tk in team:
         for pid, r in (((dec or {}).get("decisions") or {}).get(tk) or {}).items():
             rows.setdefault(pid, r)
     out = {"same": [], "apart": []}
     for pid, r in sorted(rows.items()):
         a, b = (pid.split("+", 1) + [""])[:2]
         if a and b and isinstance(r, dict):
-            out["same" if r.get("answer") == "same" else "apart"].append([a, b])
-    return out if out["same"] or out["apart"] else None
+            out.setdefault({"same": "same", "vague": "vague"}.get(r.get("answer"), "apart"), []).append([a, b])
+            if r.get("answer") in ("same", "different") and not r.get("v"):
+                out.setdefault("asked", {})[pid] = {"answer": r["answer"], "at": r.get("answeredAt"), "names": r.get("names")}
+    for tk, ks in sorted(((names or {}).get("decisions") or {}).items()):
+        for k, r in sorted((ks or {}).items()):
+            if isinstance(r, dict) and r.get("answer") and (tk in team or (r.get("cik") and str(r["cik"]) in (ciks or {}).get(k, ()))):
+                out.setdefault("said", {})[k] = r["answer"]
+    return out if any(out.values()) else None
+
+
+def person_numbers(doc):
+    """z394: {name key: {SEC filer numbers}} of the people in a company's filings."""
+    out = {}
+    for _n, _s, c, k in sm.name_rows(None, [{"owner": x.get("owner"), "ownerCik": x.get("ownerCik")} for x in doc.get("insiderTx") or []],
+                                     doc.get("form144"), None, doc.get("s13")):
+        if c and k:
+            out.setdefault(k, set()).add(str(c))
+    return out
+
+
+def decided_now(doc, t):
+    """z394: the answers that hold for this company file (decided_for with what main() read)."""
+    return decided_for(DEC, t, SIB.get(doc.get("cik")) if doc else (), NAME_DEC, person_numbers(doc) if doc and NAME_DEC.get("decisions") else None)
+
+
+def names13(doc):
+    """z394: the people behind the company's 13D / 13G filings (their names are read with the others)."""
+    return sorted({str(x.get("name")) for x in doc.get("s13") or [] if "IN" in str(x.get("type") or "").split("/") and x.get("name")})
 
 
 def decided_sig(decided):
@@ -1704,7 +1738,10 @@ def rebuild_leadership(doc, today, entity=None, decided=None):
     f4 = [{"owner": v["name"], "ownerCik": v.get("cik"), "role": v.get("role"), "date": v.get("last")}
           for v in (doc.get("f4People") or {}).values()]
     lead = sm.leadership_timeline(doc.get("k502") or [], f4, doc.get("form144") or [], (doc.get("periodic") or {}).get("plans"),
-                                  today, entity=entity, same=(decided or {}).get("same"), apart=(decided or {}).get("apart"))
+                                  today, entity=entity, s13=doc.get("s13"),
+                                  **{k: (decided or {}).get(k) for k in ("same", "apart", "vague", "asked", "said")})
+    order = lead.pop("names")                                    # z394: how each name in this file is written first name first
+    doc["names"] = {"shown": {n: v for n, v in sorted(order["shown"].items()) if n != v}, "unsure": order["unsure"], "s13": names13(doc)}
     doc["leadershipV"] = LEADERSHIP_V
     if decided:
         doc["peopleDecided"] = decided_sig(decided)              # z265: the answers this leadership was built with
@@ -1736,6 +1773,68 @@ def write_asks(docs, path=None, now=None):
                              "them apart - pipeline/people_review.py reads the answer from XTRAPP into decisions.json."})
     return len(items)
 
+
+def write_names(docs, path=None, ask_path=None, now=None):
+    """z394: data/sec/names/ - open.json: the names whose last name can't be told ('Chen Yu'), one Review question per person
+    ('name:<T>:<name key>'); <letter>.json: by company, every person with every spelling on file, for whoever has to know whom a text
+    means (person_names.who: a news reader, a person's page). A file is written only when it changed. -> (questions, people)."""
+    path, items, seen, shards, n = Path(path or NAME_DIR), {}, {}, {}, 0
+    for t, doc in sorted((docs or {}).items()):
+        nm, ppl = (doc or {}).get("names") or {}, ((doc or {}).get("leadership") or {}).get("people") or {}
+        if not nm:
+            continue
+        said = {}
+        for name, _src, c, k in sm.name_rows(doc.get("k502"), [{"owner": x.get("name"), "ownerCik": x.get("cik")} for x in (doc.get("f4People") or {}).values()],
+                                             doc.get("form144"), (doc.get("periodic") or {}).get("plans"), doc.get("s13")):
+            r = said.setdefault(k, {"names": set(), "cik": None})
+            r["names"].add(str(name))
+            r["cik"] = r["cik"] or c
+        rows = []
+        for k, p in sorted(ppl.items()):
+            if person_names.is_entity(p.get("name")) or not (p.get("roles") or p.get("sold144")):
+                continue
+            also = (said.pop(k, {}).get("names") or set()) | set(p.get("aka") or []) | {x["said"] for x in p.get("assumed") or []}
+            rows.append({"key": k, "name": p.get("name"), "last": p.get("last"), "also": sorted(also - {p.get("name")}), "cik": p.get("cik"),
+                         "roles": list(dict.fromkeys(r["title"] for r in p.get("roles") or [] if r.get("status") != "former"))[:3]})
+        for name in nm.get("s13") or []:                         # a 5 % holder who isn't on the leadership's list
+            k = sm.name_key(name)
+            if k in said and k not in {r["key"] for r in rows} and not person_names.is_entity(name):
+                shown = (nm.get("shown") or {}).get(name, name)
+                rows.append({"key": k, "name": shown, "also": sorted(said[k]["names"] - {shown}), "cik": said[k]["cik"], "roles": ["5 % holder"]})
+        n += len(rows)
+        if rows:
+            shards.setdefault(t[0].lower() if t[:1].isalpha() else "_", {})[t] = [{a: b for a, b in r.items() if b} for r in rows]
+        for k, forms in sorted((nm.get("unsure") or {}).items()):
+            who = next((str(f[2]) for f in forms if f[2]), None)
+            same = next((x for x in ((who and f"{k} {who}"), f"{k} {doc.get('cik')}") if x and x in seen), None)
+            if same:                                             # one person at two companies, or one company's two tickers: asked once
+                items[seen[same]]["also"].append(t)
+                continue
+            i = f"name:{t}:{k}"
+            for x in ((who and f"{k} {who}"), f"{k} {doc.get('cik')}"):
+                if x:
+                    seen[x] = i
+            p = ppl.get(k) or {}
+            own = next((x for x in doc.get("holders") or [] if sm.name_key(x.get("name")) == k), None)
+            items[i] = {"id": i, "ticker": t, "key": k, "name": person_names.plain(forms[0][0]), "forms": [f[:2] for f in forms], "cik": who, "also": [],
+                        "choices": person_names.either(forms[0][0]), "company": doc.get("secName"),
+                        "roles": [[r.get("title"), r.get("source"), r.get("asOf") or r.get("start")] for r in p.get("roles") or []][:4],
+                        "holder": [own.get("kind"), own.get("pct"), own.get("event")] if own else None}
+    said = {k for v in ((NAME_DEC or {}).get("decisions") or {}).values() for k, r in v.items() if r.get("answer") == "unsure"}
+    q = [{a: b for a, b in x.items() if b} for x in items.values() if len(x["choices"]) == 2 and x["key"] not in said]
+    ask_path = Path(ask_path or path / "open.json")
+    if (read(ask_path, {}) or {}).get("items") != q:
+        write(ask_path, {"_schema": "valuatio-name-order/v1", "generatedAt": now or now_iso(), "n": len(q), "items": q,
+                         "note": "z394: people whose filings don't say which word is the last name ('Chen Yu'). Asked in the app's Review hub; "
+                                 "pipeline/people_review.py reads the answer from XTRAPP into decisions.json."})
+    for letter, part in shards.items():
+        f = path / f"{letter}.json"
+        if (read(f, {}) or {}).get("companies") != part:
+            write(f, {"asOf": now or now_iso(), "note": "z394: by company, its people first name first, the last name, and every other spelling on "
+                      "file ('also', as filed). Read it with pipeline/person_names.py who().", "companies": part})
+    return len(q), n
+
+
 def write_fin(t, st):
     """z220: data/fin/<T>.json when its content changed (the 'updated' stamp alone doesn't count). -> True if written."""
     p = FIN_OUT / f"{t}.json"
@@ -1766,8 +1865,9 @@ def people_index(docs):
 
 
 def main():
-    global DEC
+    global DEC, NAME_DEC
     DEC = read(DECIDED_FILE, {}) or {}                       # z265: Review's same-person answers (people_review.py)
+    NAME_DEC = read(NAME_DECIDED, {}) or {}                  # z394: Review's answers on which word is the last name
     if not UA or "@" not in UA:
         log("SEC_USER_AGENT not set - skipped")
         return 0
@@ -1865,7 +1965,7 @@ def main():
         try:                                                     # z219: Form 144, 8-K 5.02, 10-Q / 10-K, leadership
             got = bool(read_more(t, c, sub, doc, today, more, company=(sub.get("name") or "").split()[0] if sub.get("name") else None,
                                  entity=entity_names(dict(sub, profile=doc.get("profile")), sec_name.get(t), t),
-                                 decided=decided_for(DEC, t, SIB.get(c)), known=known_names, tickers=tick_set))
+                                 decided=decided_now(dict(doc, cik=c), t), known=known_names, tickers=tick_set))
             more_new += got
             if got:
                 doc["moreAt"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")    # z289: the fair order's clock
@@ -1913,7 +2013,7 @@ def main():
     # changed (an unchanged file keeps its old version on disk until the rotation reaches it - the pass is cheap)
     rebuilt = 0
     for t, doc in (old.items() if K502_DOCS > 0 else ()):      # off when the z219 self-test failed (sec.yml sets 0)
-        dz = decided_for(DEC, t, SIB.get(doc.get("cik")) if doc else ())   # z265: + a company whose Review answers changed
+        dz = decided_now(doc, t) if doc else None              # z265: + a company whose Review answers changed
         if doc and doc.get("leadershipV") is not None and (doc.get("leadershipV") != LEADERSHIP_V
                                                            or doc.get("peopleDecided", "") != decided_sig(dz)):
             try:
@@ -1957,6 +2057,16 @@ def main():
             log(f"z348: {read_cu} schedule(s) read again for their CUSIP; holders put together again at {len(stale)} compan(y/ies)")
         except Exception as e:                               # noqa: BLE001
             log(f"z348 CUSIP re-read failed: {type(e).__name__}: {e}")
+    try:                                                     # z394: names from the 13D / 13G filings read above, then the names' own files
+        for t, doc in (old.items() if K502_DOCS > 0 else ()):
+            if doc and doc.get("names") and names13(doc) != doc["names"].get("s13"):
+                rebuild_leadership(doc, today, entity_names(doc, sec_name.get(t), t), decided_now(doc, t))
+                write(OUT / f"{t}.json", doc)
+        n_name, n_ppl = write_names(old, OUT / "names") if K502_DOCS > 0 else (0, 0)
+        person_names.save(person_names.build(old.values()), OUT / "names" / "lexicon.json")   # for the next run: a word's place on the forms whose order is known
+        log(f"z394: {n_ppl} people by company in data/sec/names/; {n_name} whose last name can't be told -> Review")
+    except Exception as e:                                   # noqa: BLE001
+        log(f"z394 names failed: {type(e).__name__}: {e}")
     try:                                                     # z199: corporate 13F holdings
         read_f13n = read_f13(f13pend, old, cik, web_priority(), F13_DOCS)
     except Exception as e:

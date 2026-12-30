@@ -57,7 +57,7 @@ def test_the_hint():
 def test_asked_then_merged_or_kept_apart():
     doc = dgx()
     assert fs.rebuild_leadership(doc, TODAY, {"names": ["QUEST DIAGNOSTICS INC", "DGX"]}) is True
-    assert ceos(doc) == ["J E Davis", "James E. Davis"]                     # the 12-22 picture
+    assert ceos(doc) == ["J. E. Davis", "James E. Davis"]                     # the 12-22 picture
     ask = doc["leadership"]["ask"]
     ids = sorted(q["id"] for q in ask)
     assert ids == ["catherine-doherty+cathy-doherty", "davis+davis-james"], ids
@@ -77,13 +77,13 @@ def test_asked_then_merged_or_kept_apart():
                     "wrap:privacy.public:2026-12-22": "2026-12-23T12:07:00Z"}
         dec, n = pr.record({}, resolved, items, now="2026-12-23T12:10:00Z")
         assert n == 2 and dec["decisions"]["DGX"]["davis+davis-james"]["answer"] == "same"
-        assert dec["decisions"]["DGX"]["davis+davis-james"]["names"] == ["J E Davis", "James E. Davis"]
+        assert dec["decisions"]["DGX"]["davis+davis-james"]["names"] == ["J. E. Davis", "James E. Davis"]
         dz = fs.decided_for(dec, "DGX")
-        assert dz == {"same": [["davis", "davis-james"]], "apart": [["catherine-doherty", "cathy-doherty"]]}
+        assert dz == {"same": [["davis", "davis-james"]], "apart": [["catherine-doherty", "cathy-doherty"]]}      # asked with "v": 2 - not again
         assert fs.rebuild_leadership(doc, TODAY, {"names": ["QUEST DIAGNOSTICS INC", "DGX"]}, dz) is True
         assert ceos(doc) == ["James E. Davis"], ceos(doc)
         p = doc["leadership"]["people"]["davis-james"]
-        assert p["aka"] == ["J E Davis"] and {r["title"] for r in p["roles"]} >= {"CEO", "President", "Director"}
+        assert p["aka"] == ["J. E. Davis"] and {r["title"] for r in p["roles"]} >= {"CEO", "President", "Director"}
         assert "davis" not in doc["leadership"]["people"] and "ask" not in doc["leadership"]
         assert {"cathy-doherty", "catherine-doherty"} <= set(doc["leadership"]["people"])          # kept apart
         assert json.loads(doc["peopleDecided"]) == dz
@@ -158,7 +158,7 @@ def test_z385_same_person_by_mistake_is_split_again_and_asked_again():
         assert dec["decisions"] == {} and [(x["answer"], x["why"], x["until"]) for x in dec["earlier"]] == [("same", "put back", b)]
         dz = fs.decided_for(dec, "DGX2", ["DGX", "DGX2"])
         assert dz is None and doc.get("peopleDecided", "") != fs.decided_sig(dz)          # so fetch_sec.py builds this one again
-        assert fs.rebuild_leadership(doc, TODAY, ent, dz) is True and ceos(doc) == ["J E Davis", "James E. Davis"] and "peopleDecided" not in doc
+        assert fs.rebuild_leadership(doc, TODAY, ent, dz) is True and ceos(doc) == ["J. E. Davis", "James E. Davis"] and "peopleDecided" not in doc
         assert "davis+davis-james" in [q["id"] for q in doc["leadership"]["ask"]]
         assert fs.write_asks({"DGX": doc}, Path(td) / "o.json", now="t") == 2             # asked again
         again, _ = run_main(xt_after((p, "same", a), (p, "undo", b)), td)
@@ -345,7 +345,8 @@ def test_one_filer_two_tickers_and_an_interim_made_permanent():
         n = fs.write_asks({"DGX": dict(doc, cik=1022079), "DGX2": dict(doc, cik=1022079)}, Path(td) / "o.json", now="t")
         assert n == 2
     dec = {"decisions": {"DGX": {"davis+davis-james": {"answer": "same"}}}}
-    assert fs.decided_for(dec, "DGX2", ["DGX", "DGX2"]) == {"same": [["davis", "davis-james"]], "apart": []}
+    d = fs.decided_for(dec, "DGX2", ["DGX", "DGX2"])
+    assert d["same"] == [["davis", "davis-james"]] and d["apart"] == [] and set(d["asked"]) == {"davis+davis-james"}
     assert fs.decided_for(dec, "DGX2") is None
     # 12-22: DLTR showed Michael Creedon as 'Interim CEO' and 'CEO' at once - the interim role ends when he is made CEO
     ev = [{"name": "Michael C. Creedon, Jr.", "key": "creedon-michael", "action": "appointed", "titles": ["Interim CEO"],

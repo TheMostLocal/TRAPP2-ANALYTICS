@@ -67,6 +67,22 @@ def main():
         dels = [c for c in calls if c[0] == "DELETE"]
         check(len(dels) == 1 and dels[0][1].startswith("/rest/v1/news_articles?published_at=lt.") and fn._sb_creds() == ("https://p.supabase.co", "svc"), "old rows pruned; the URL's /rest/v1 suffix tolerated")
 
+        # z342: stored rows filed before the evidence rule are re-scored once and stamped
+        pages = [[{"id": "r1", "url": "https://x.com/o", "headline": "Oracle Will Be Hit By Tax Loss Selling", "summary": "", "ticker": "AAPL", "tickers": ["AAPL", "MSFT"],
+                   "suggested": "AAPL", "confident": True, "published_at": "2026-12-28T10:00:00Z", "via": "yfinance"},
+                  {"id": "r2", "url": "https://x.com/m", "headline": "Microsoft (MSFT) climbs", "summary": "", "ticker": "MSFT", "tickers": ["MSFT"],
+                   "suggested": "MSFT", "confident": True, "published_at": "2026-12-28T11:00:00Z", "via": None}], []]
+        got = []
+        def store(method, path, body=None, prefer=None):
+            got.append((method, path, body))
+            return json.dumps(pages.pop(0) if method == "GET" and pages else []).encode() if method == "GET" else b""
+        fn._sb = store
+        read, changed = fn.rescore_store({"AAPL", "MSFT", "NVDA", "COST"}, {"AAPL": ["APPLE"], "MSFT": ["MICROSOFT"]})
+        w = [r for m, p, b in got if m == "POST" for r in b]
+        check(read == 2 and changed == 1, f"re-scored 2, changed 1 ({read}, {changed})")
+        check(w[0]["ticker"] == "" and w[0]["confident"] is False and w[0]["via"] == "yfinance·v2", f"Oracle (not in the book) under AAPL: no ticker claimed ({w[0]['ticker']!r})")
+        check(w[1]["ticker"] == "MSFT" and w[1]["via"] == "pipeline·v2" and "via.not.like.*v2" in got[0][1], "the right row kept and stamped; only unstamped rows are read")
+
         # the table isn't there yet: a warning, the run still succeeds
         def missing(*a, **k):
             raise urllib.error.HTTPError("u", 404, "nf", {}, io.BytesIO(b'{"code":"PGRST205"}'))

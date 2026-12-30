@@ -380,6 +380,58 @@ def tickers_about(primary, confident, related, text, universe):
     return out[:8]
 
 
+# ---------------------------------------------------------------- the ticker a story is about (z342, SR-194)
+RULES = "v2"          # z342: stamped on the store's 'via' so stored rows can be re-scored once
+
+
+def text_evidence(t, head, summ, names, symbol_hit, name_hit):
+    """3 = the headline names it by symbol ($X, (X), (NYSE: X)), 2 = the headline names the company, 1 = the summary does,
+    0 = neither. Yahoo linking a story to a ticker is not the text naming it."""
+    toks = names.get(t) or []
+    if symbol_hit(t, head):
+        return 3
+    if any(name_hit(tok, head) for tok in toks):
+        return 2
+    if symbol_hit(t, summ) or any(name_hit(tok, summ) for tok in toks):
+        return 1
+    return 0
+
+
+def pick_primary(fetched, related, head, summ, universe, names, symbol_hit, name_hit):
+    """z342 (SR-194, Claude Duet's audit 12-29 18:23 ET): a story Yahoo links to several book tickers was filed under
+    whichever feed reached it first - 'Oracle Will Be Hit By Tax Loss Selling' under WMT, 'Walmart (WMT) …' under AMZN.
+    The main ticker is now the candidate the text names most plainly (headline symbol > headline name > summary), the
+    fetched one on a tie; confident only when the text names it. Candidates: the fetched ticker, Yahoo's links that are
+    in the book, and explicit $X / (NYSE: X) forms in the text. -> (ticker, confident)"""
+    uni = universe if isinstance(universe, (set, frozenset, dict)) else set(universe)
+    cands = [fetched] if fetched else []
+    for t in sorted(related or []):
+        if t in uni and t not in cands:
+            cands.append(t)
+    for m in _EXPLICIT.finditer(f"{head} {summ}"):
+        t = m.group("t")
+        if t in uni and t not in cands and (m.group(0).startswith("$") or ":" in m.group(0) or m.group(0).startswith("(")):
+            cands.append(t)
+    if not cands:
+        return fetched or "", False
+    best = max(cands, key=lambda t: (text_evidence(t, head, summ, names, symbol_hit, name_hit), t == fetched))
+    ev = text_evidence(best, head, summ, names, symbol_hit, name_hit)
+    return (best, True) if ev > 0 else (fetched or best, False)
+
+
+def rescore_row(row, universe, names, symbol_hit, name_hit):
+    """A stored news_articles row under the z342 rule: None when nothing changes, else the fields to write."""
+    cands = [x for x in [row.get("ticker"), row.get("suggested")] + list(row.get("tickers") or []) if x]
+    fetched = row.get("suggested") or row.get("ticker") or (cands[0] if cands else "")
+    t, conf = pick_primary(fetched, set(cands), row.get("headline") or "", row.get("summary") or "", universe, names, symbol_hit, name_hit)
+    new_ticker = t if conf else ""
+    tick = [x for x in (row.get("tickers") or []) if x != new_ticker]
+    new_tickers = ([new_ticker] if new_ticker else []) + tick
+    if new_ticker == (row.get("ticker") or "") and bool(conf) == bool(row.get("confident")) and new_tickers == list(row.get("tickers") or []):
+        return None
+    return {"ticker": new_ticker, "confident": bool(conf), "tickers": new_tickers[:8], "suggested": t or row.get("suggested")}
+
+
 # ---------------------------------------------------------------- all of it
 def enrich(item, related=None, universe=(), names=None, symbol_hit=None, name_hit=None, fetched_at=None):
     names = names or {}
@@ -425,4 +477,4 @@ def row_for_supabase(a):
             "author": a.get("author"), "source": a.get("source"), "ticker": a.get("ticker") or "", "tickers": a.get("tickers") or [],
             "topics": a.get("topics") or [], "targets": a.get("targets") or [], "product": a.get("product"), "award_of": a.get("awardOf"),
             "published_at": a["datetime"], "time_check": a.get("timeCheck") or "ok", "fetched_at": a.get("fetchedAt"),
-            "via": a.get("via"), "confident": bool(a.get("_tickerConfident")), "suggested": a.get("_suggestedTicker") or None}
+            "via": f"{a.get('via') or 'pipeline'}·{RULES}", "confident": bool(a.get("_tickerConfident")), "suggested": a.get("_suggestedTicker") or None}

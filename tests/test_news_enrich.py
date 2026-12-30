@@ -107,8 +107,25 @@ def main():
     ab = ne.tickers_about("AAPL", True, {"MSFT", "ZZZZ"}, "Apple (NASDAQ: AAPL) and $NVDA rally; IT spending (IT) rises", {"AAPL", "MSFT", "NVDA", "IT"})
     check(ab == ["AAPL", "MSFT", "NVDA", "IT"], f"about: the fetched ticker, the feed's links in the book, explicit forms ({ab})")
     check(ne.tickers_about("AAPL", False, set(), "Apple rallies", {"AAPL"}) == [], "not confident: no ticker claimed")
+    # z342 (SR-194): the main ticker is the one the text names, not the feed that reached the story first
+    names2 = {"WMT": ["WALMART"], "ORCL": ["ORACLE"], "AMZN": ["AMAZON"], "AMD": ["AMD", "ADVANCED"], "BIDU": ["BAIDU"], "PL": ["PLANET"], "SPGI": ["S&P", "GLOBAL"]}
+    uni2 = set(names2)
+    sym2 = lambda t, s: f"({t})" in s or f"${t}" in s or f": {t})" in s or f":{t})" in s           # noqa: E731
+    nh2 = lambda tok, s: tok.lower() in s.lower().replace("’", "'").split() or tok.lower() in s.lower()   # noqa: E731
+    pp = lambda f, rel, h, sm="": ne.pick_primary(f, rel, h, sm, uni2, names2, sym2, nh2)        # noqa: E731
+    check(pp("WMT", {"WMT", "ORCL"}, "Oracle Will Be Hit By Tax Loss Selling") == ("ORCL", True), "Oracle's story is ORCL's, not the WMT feed's")
+    check(pp("AMZN", {"AMZN", "WMT"}, "Walmart (WMT) Is a Great Retailer, but Is It a Great Investment?") == ("WMT", True), "'Walmart (WMT)' beats the AMZN feed")
+    check(pp("AMD", {"AMD", "BIDU"}, "Baidu (BIDU) Stock Slides as AI Chip Unit Files for IPO") == ("BIDU", True), "Baidu's story is BIDU's")
+    check(pp("PL", {"PL", "LUNR"}, "Rocket Lab Lands Another Launch Contract", "Rocket Lab shares rose") == ("PL", False), "Rocket Lab (not in the book): no ticker claimed")
+    check(pp("AMZN", {"AMZN", "WMT"}, "Retail stocks to watch", "Amazon and Walmart both report") == ("AMZN", True), "both named in the summary: the fetched one keeps it")
+    check(pp("WMT", set(), "Walmart raises its dividend") == ("WMT", True), "no links: the text decides")
+    row = {"id": "x", "ticker": "WMT", "tickers": ["WMT", "ORCL"], "suggested": "WMT", "confident": True, "headline": "Oracle Will Be Hit By Tax Loss Selling", "summary": ""}
+    fix = ne.rescore_row(row, uni2, names2, sym2, nh2)
+    check(fix == {"ticker": "ORCL", "confident": True, "tickers": ["ORCL", "WMT"], "suggested": "ORCL"}, f"a stored row re-scored: {fix}")
+    check(ne.rescore_row({"id": "y", "ticker": "WMT", "tickers": ["WMT"], "suggested": "WMT", "confident": True, "headline": "Walmart raises its dividend"}, uni2, names2, sym2, nh2) is None, "a right row: no change")
+
     r = ne.row_for_supabase(e)
-    check(r["id"] == e["id"] and r["published_at"] == "2026-12-29T13:00:00Z" and r["award_of"] == "COST" and r["time_check"] == "ok", "a Supabase row")
+    check(r["id"] == e["id"] and r["published_at"] == "2026-12-29T13:00:00Z" and r["award_of"] == "COST" and r["time_check"] == "ok" and r["via"].endswith("·v2"), "a Supabase row, stamped with the rule")
     print("ALL PASS" if not FAILS else f"{len(FAILS)} FAILED")
     return 1 if FAILS else 0
 

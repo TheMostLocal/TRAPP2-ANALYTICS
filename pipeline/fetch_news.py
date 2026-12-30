@@ -409,6 +409,44 @@ def push_supabase(items, keep_days=KEEP_DAYS):
     return done
 
 
+def rescore_store(universe, names, max_rows=40000):
+    """z342: the stored rows filed before the evidence rule (SR-194) are re-scored once - each row's own headline,
+    summary and candidate tickers - and the changed ones written back; every row read is stamped with the rule in 'via',
+    so later runs read nothing. -> (read, changed)"""
+    url, key = _sb_creds()
+    if not url or not key:
+        return 0, 0
+    rule = news_enrich.RULES
+    read = changed = 0
+    out = []
+    try:
+        while read < max_rows:
+            q = (f"/rest/v1/{SB_TABLE}?select=id,url,headline,summary,ticker,tickers,suggested,confident,published_at,via"
+                 f"&or=(via.is.null,via.not.like.*{rule})&order=id.asc&limit=1000")
+            rows = json.loads(_sb("GET", q) or b"[]")
+            if not rows:
+                break
+            batch = []
+            for r in rows:
+                fix = news_enrich.rescore_row(r, universe, names, _symbol_hit, _name_hit) or {}
+                changed += 1 if fix else 0
+                batch.append({"id": r["id"], "url": r["url"], "headline": r["headline"], "published_at": r["published_at"],
+                              "ticker": fix.get("ticker", r.get("ticker") or ""), "tickers": fix.get("tickers", r.get("tickers") or []),
+                              "confident": fix.get("confident", bool(r.get("confident"))), "suggested": fix.get("suggested", r.get("suggested")),
+                              "via": f"{(r.get('via') or 'pipeline').split('·')[0]}·{rule}"})
+            for i in range(0, len(batch), 500):
+                _sb("POST", f"/rest/v1/{SB_TABLE}?on_conflict=id", batch[i:i + 500], prefer="resolution=merge-duplicates,return=minimal")
+            read += len(rows)
+            out += batch
+            if len(rows) < 1000:
+                break
+    except urllib.error.HTTPError as e:
+        print(f"::warning::news: re-scoring the store stopped after {read} rows: Supabase {e.code}")
+    if read:
+        print(f"  supabase: {read} stored stories re-scored under the evidence rule (SR-194) · {changed} changed ticker or confidence")
+    return read, changed
+
+
 def _fetch_raw(t):
     try:
         raw = yf.Ticker(t).news or []
@@ -452,7 +490,9 @@ def main(argv=None):
                 have_urls.add(url)
                 summary = (c.get("summary") or c.get("description") or "")[:400]
                 related = _related_tickers(c, n)
-                confident = _is_about(t, names.get(t), f"{title} {summary}", related)
+                # z342 (SR-194): the ticker the text names, among this feed's ticker, Yahoo's links in the book and $X forms -
+                # not whichever book ticker's feed reached the story first; confident only when the text names it
+                primary, confident = news_enrich.pick_primary(t, related & universe, title, summary, universe, names, _symbol_hit, _name_hit)
                 ts = c.get("pubDate") or n.get("providerPublishTime")
                 if isinstance(ts, (int, float)):
                     ts = datetime.fromtimestamp(ts, tz=timezone.utc).isoformat(timespec="seconds")
@@ -461,7 +501,7 @@ def main(argv=None):
                     "url": url, "headline": title, "summary": summary,
                     # Confident → keep the ticker. Not confident → BLANK so the
                     # frontend sends it to review instead of mis-attributing it.
-                    "ticker": t if confident else "",
+                    "ticker": primary if confident else "",
                     "source": ((c.get("provider") or {}).get("displayName")
                                or n.get("publisher") or "Yahoo"),
                     "datetime": ts,
@@ -469,7 +509,8 @@ def main(argv=None):
                     "_tickerConfident": confident,
                     # Keep the fetch-origin so the frontend can SUGGEST it in review
                     # without treating it as confirmed.
-                    "_suggestedTicker": t,
+                    "_suggestedTicker": primary or t,
+                    "_fetchedUnder": t,
                 }
                 item = news_enrich.enrich(item, related=related & universe, universe=universe, names=names,
                                           symbol_hit=_symbol_hit, name_hit=_name_hit, fetched_at=run_at)
@@ -514,6 +555,7 @@ def main(argv=None):
           f"{sum(1 for a in items if a.get('awardOf'))} awards paired · times {sum(1 for a in items if a.get('timeCheck') != 'ok')} not ok · topics {tops}")
     if args.supabase:
         push_supabase(items, args.keep_days)
+        rescore_store(universe, names)                      # z342: once per stored row (then a no-op)
     if not args.no_latest:
         OUT.parent.mkdir(parents=True, exist_ok=True)
         OUT.write_text(json.dumps({

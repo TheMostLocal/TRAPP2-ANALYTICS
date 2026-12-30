@@ -26,6 +26,9 @@
 #  z247: + credit_context.py before the wrap - credit spreads as context, not a driver (STATUS §1r entries 8, 11):
 #  data/derived/credit_context.json (episodes off the 6-month low, what the S&P 500 did after vs every day, banks + Fed);
 #  the wrap makes its "credit" In-context sentence from it; transitions.py adds the high-yield band. No network.
+#  z406: + news_tickers.py --answers before the wrap - what Collin answered in Review on the tickers the news names, with the book
+#  an accepted one goes to (data/intake/decisions.json; that book's own loop puts the line in). The news run does the same every
+#  two hours; here it takes half an hour at most in the session.
 name: Today's trends
 
 on:
@@ -78,6 +81,14 @@ jobs:
         run: |
           python tests/test_credit_context.py > /tmp/credit_tests.txt 2>&1 || { tail -20 /tmp/credit_tests.txt; echo "::warning::credit context self-test failed - the step is skipped, nothing written"; exit 0; }
           python pipeline/credit_context.py
+      - name: Review's answers on new tickers, each with its book (z406 - never fails the job)
+        if: steps.gate.outputs.run == 'true'
+        continue-on-error: true
+        env:
+          PRIVATE_READ_TOKEN: ${{ secrets.PRIVATE_READ_TOKEN }}   # Review's answers (XTRAPP is key-only)
+        run: |
+          python tests/test_news_tickers.py > /tmp/news_tickers_tests.txt 2>&1 || { tail -20 /tmp/news_tickers_tests.txt; echo "::warning::news tickers self-test failed - data/intake/ kept as it was"; exit 0; }
+          python pipeline/news_tickers.py --answers || echo "::warning::news_tickers.py --answers failed - data/intake/ kept as it was"
       - name: Market wrap + discrepancy checks (z216 - never fails the job)
         env:
           PRIVATE_READ_TOKEN: ${{ secrets.PRIVATE_READ_TOKEN }}   # z239: XTRAPP is key-only (read through the API once private)
@@ -100,12 +111,16 @@ jobs:
           [ -e data/wrap ] && git add -A data/wrap
           [ -e data/review ] && git add -A data/review                 # z220: the Review feed (wrap checks + Financials cards)
           [ -e data/predictions ] && git add -A data/predictions       # z245: the prediction table (append-only) + its scorecard
+          [ -e data/intake ] && git add -A data/intake                 # z406: Review's answers on new tickers
           [ -e data/derived/transitions.json ] && git add data/derived/transitions.json   # z245: the transition matrices
           [ -e data/derived/credit_context.json ] && git add data/derived/credit_context.json   # z247: credit spreads as context
           git diff --staged --quiet && echo "No changes" && exit 0
           git commit -q -m "trends: $(TZ=America/New_York date +%Y-%m-%d\ %H%M) ET [skip ci]"
           for k in 1 2 3 4 5; do
             if git push -q origin HEAD:main; then echo "pushed (attempt $k)"; exit 0; fi
-            git fetch -q origin main; git merge -X ours origin/main --no-edit -q || true; sleep $((k * 3))
+            git fetch -q origin main; B=$(git merge-base HEAD origin/main); git merge -X ours origin/main --no-edit -q || true
+            # z406: the news job writes data/intake, too. When it did meanwhile, its files stay whole, never two halves of one JSON; an answer that is lost here is recorded by the next run
+            if ! git diff --quiet "$B" origin/main -- data/intake; then git checkout -q origin/main -- data/intake && git commit -q -m "data/intake: the news job's copy [skip ci]" || true; fi
+            sleep $((k * 3))
           done
           echo "::warning::push failed after 5 attempts"

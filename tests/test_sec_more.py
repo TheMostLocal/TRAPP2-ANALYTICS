@@ -1499,6 +1499,61 @@ def test_z348_the_502_reader_on_filed_sentences():
         assert [(e["name"], e["action"], e["titles"]) for e in ev] == want, (co, [(e["name"], e["action"], e["titles"]) for e in ev])
 
 
+H301 = "Item 3.01. Notice of Delisting or Failure to Satisfy a Continued Listing Rule or Standard; Transfer of Listing.\n"
+Z348_301 = [   # the first four as filed (HLT 10-20, GM 10-26, ET 09-03, KHC 08-26-2026)
+    ("moves", "Nasdaq Global Select Market", "On October 20, 2026, Hilton Worldwide Holdings Inc. (the “Company”), acting pursuant to authorization from its Board of Directors, notified the New York Stock Exchange "
+     "(“NYSE”) of its intention to voluntarily withdraw the listing of its common stock from the NYSE and transfer the listing to the Nasdaq Global Select Market of The Nasdaq Stock Market LLC."),
+    ("moves", "Nasdaq Global Select Market", "On October 26, 2026, the Board of Directors (the “Board”) of General Motors Company authorized the Company to voluntarily withdraw the listing of its common stock, par value "
+     "$0.01 per share (the “Common Stock”), from the New York Stock Exchange (“NYSE”) and transfer the listing of the Common Stock to the Nasdaq Global Select Market."),
+    ("moves", "Texas Stock Exchange", "On September 3, 2026, Energy Transfer LP approved the voluntary withdrawal of its common units from listing on the New York Stock Exchange (“NYSE”), and the transfer of those "
+     "listings to the Texas Stock Exchange (“TXSE”)."),
+    ("moves", "NYSE", "On August 26, 2026, The Kraft Heinz Company determined to voluntarily withdraw the listing of the Company’s common stock from The Nasdaq Global Select Market (“Nasdaq”) and transfer the listing "
+     "to the New York Stock Exchange (the “NYSE”)."),
+    ("missed", None, "On December 15, 2026, the Company received a written notice from The Nasdaq Stock Market LLC that, for the last 30 consecutive business days, the bid price for its Class A common stock had closed "
+     "below the minimum $1.00 per share requirement for continued listing."),
+    ("missed", None, "The Company was notified by the NYSE that it is not in compliance with Section 802.01B of the NYSE’s Listed Company Manual because its average market capitalization was less than $50 million."),
+    ("missed", None, "The Company, which had not regained compliance with the Bid Price Rule, applied to transfer the listing of its common stock to the Nasdaq Capital Market."),
+    ("cured", None, "On May 1, 2026 the Company received a notice that it was not in compliance with the bid price requirement. On December 1, 2026, Nasdaq informed it that the Company has regained compliance and that "
+     "the matter is now closed."),
+    ("merger", None, "In connection with the consummation of the Merger, the Company notified the NYSE that the Merger had been completed and requested that the NYSE suspend trading of the Common Stock and file a "
+     "Form 25; each share was converted into the right to receive $30.00 in cash."),
+    ("redeemed", None, "On October 15, 2026, the Company redeemed all of its outstanding 6.375% Series A Preferred Shares, and the depositary shares were removed from listing."),
+]
+
+
+def test_z348_what_a_listing_notice_says():
+    for kind, to, text in Z348_301:
+        r = sm.read_301("Cover page\n" + H301 + text + "\nItem 7.01 Regulation FD Disclosure. The Company transfers nothing.")
+        assert r["kind"] == kind and r.get("to") == to and "Notice of Delisting" not in r["text"], (kind, r)
+    assert sm.read_301("Item 8.01 Other events.") is None
+
+
+def test_z348_a_move_is_no_red_flag():
+    import fetch_sec as fs
+    ev = lambda acc, items: {"date": "2026-12-01", "form": "8-K", "items": items, "labels": [fs.ITEMS[i] for i in items], "red": sorted(set(items) & fs.RED), "caution": [], "acc": acc, "doc": "x.htm"}   # noqa: E731
+    docs = {"HLT": {"events": [ev("a-1", ["3.01", "7.01"])]}, "LOW": {"events": [ev("b-1", ["3.01", "4.01"])]}, "OUT": {"events": [ev("c-1", ["3.01"])]}}
+    pages = {"/1/": H301 + Z348_301[0][2], "/2/": H301 + Z348_301[4][2]}
+    asked, saved, fs.write = [], fs.write, lambda p, o: None
+
+    def fetch(u):
+        asked.append(u)
+        for k, v in pages.items():
+            if f"/data{k}" in u:
+                return v.encode()
+        raise OSError("503")
+    try:
+        assert fs.read_listing_notices(docs, {"HLT": 1, "LOW": 2, "OUT": 3}, 10, fetch) == 3
+        h, low = docs["HLT"]["events"][0], docs["LOW"]["events"][0]
+        assert h["red"] == [] and h["labels"][0] == "listing moves to Nasdaq Global Select Market" and h["listing"]["kind"] == "moves"
+        assert low["red"] == ["3.01", "4.01"] and low["labels"][0] == "a listing rule not met"
+        assert docs["OUT"]["events"][0]["red"] == ["3.01"], "not served: as filed, and asked for again"
+        for _ in range(4):
+            fs.read_listing_notices(docs, {"HLT": 1, "LOW": 2, "OUT": 3}, 10, fetch)
+        assert sum("/data/3/" in u for u in asked) == 3 and len(asked) == 5, asked
+    finally:
+        fs.write = saved
+
+
 def test_z348_one_name_one_function():
     """The 10-K reader's _sentences took the 5.02 reader's place for a week; a name defined twice in a module is an error here."""
     import ast

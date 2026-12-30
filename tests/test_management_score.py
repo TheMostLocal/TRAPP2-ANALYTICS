@@ -87,8 +87,8 @@ check("conduct score", r["score"] == 60 - 6 - 20 - 5, r["score"])
 
 # 6. 8-K red items, each kind once with its count; restatement capped with conduct
 d3 = {"ticker": "EEE", "cik": 5, "insiderTx": [tx("2026-11-01", "A", f"P{i}") for i in range(5)],
-      "events": [{"date": "2026-10-01", "form": "8-K", "items": ["3.01"], "acc": "0000000005-26-000001", "doc": "a.htm"},
-                 {"date": "2026-11-01", "form": "8-K", "items": ["3.01"], "acc": "0000000005-26-000002", "doc": "b.htm"},
+      "events": [{"date": "2026-10-01", "form": "8-K", "items": ["3.01"], "listing": {"kind": "missed"}, "acc": "0000000005-26-000001", "doc": "a.htm"},
+                 {"date": "2026-11-01", "form": "8-K", "items": ["3.01"], "listing": {"kind": "missed", "text": "The bid price had closed below $1.00."}, "acc": "0000000005-26-000002", "doc": "b.htm"},
                  {"date": "2026-11-15", "form": "8-K", "items": ["4.02", "9.01"], "acc": "0000000005-26-000003", "doc": "c.htm"}]}
 r = ms.score_company(d3, TODAY)
 check("delisting once", sum(1 for x in r["reasons"] if "3.01" in x["text"]) == 1 and any("(2 filings in 180 days)" in x["text"] for x in r["reasons"]), r["reasons"])
@@ -335,8 +335,13 @@ tko = [{"date": "2026-11-02", "items": ["2.01", "3.01", "3.03", "5.01", "5.02"],
 r = ms.score_company(rec(events=tko), TODAY)
 check("z277 3.01 with 2.01 / 5.01 is a takeover, shown, not scored", r["score"] == 60 and [x["kind"] for x in r["reasons"]] == ["listing"]
       and r["reasons"][0]["pts"] == 0, r["reasons"])
-r = ms.score_company(rec(events=tko + [{"date": "2026-10-02", "items": ["3.01"], "acc": "0000000077-26-000008"}]), TODAY)
+r = ms.score_company(rec(events=tko + [{"date": "2026-10-02", "items": ["3.01"], "listing": {"kind": "missed"}, "acc": "0000000077-26-000008"}]), TODAY)
 check("z277 a 3.01 alone still counts", r["score"] == 60 - 6, r["reasons"])
+# z348: Hilton, GM, Kraft Heinz and Energy Transfer changed exchange and lost 6 points for 'a failure to meet a listing rule'
+r = ms.score_company(rec(events=[{"date": "2026-10-20", "items": ["3.01", "7.01"], "listing": {"kind": "moves", "to": "Nasdaq Global Select Market"}, "acc": "0000000077-26-000007"}]), TODAY)
+check("z348 a listing that moves is not charged", r["score"] == 60 and r["reasons"][0]["text"] == "8-K 3.01: the company moves its listing to Nasdaq Global Select Market - its own choice - not scored", r["reasons"])
+r = ms.score_company(rec(events=[{"date": "2026-10-20", "items": ["3.01"], "acc": "0000000077-26-000007"}]), TODAY)
+check("z348 a listing notice nobody read is not charged", r["score"] == 60 and "wasn't read" in r["reasons"][0]["text"], r["reasons"])
 # a record not re-read for pay yet: its unrecognised 5.02s' excerpts are read the same way (z228's rule read any pay word)
 achr = {"acc": "0001628280-25-036072", "filed": "2025-07-21", "eventDate": "2025-07-21",
         "excerpt": "Item 5.02 Departure of Directors or Principal Officers; Election of Directors; Appointment of Principal Officers. "

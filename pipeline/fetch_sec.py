@@ -141,6 +141,7 @@ PERIODIC_DOCS = int(os.environ.get("SEC_PERIODIC_DOCS", "150"))        # z219: 1
 PERIODIC_REREAD = int(os.environ.get("SEC_PERIODIC_REREAD", "60"))     # z289: the same filing read again for its labels / segments
 PROXY_DOCS = int(os.environ.get("SEC_PROXY_DOCS", "250"))             # z285: proxies (DEF 14A) read per run - the board
 PROXY_REREAD = int(os.environ.get("SEC_PROXY_REREAD", "250"))         # z292: proxies read by an older board reader, read again
+K301_DOCS = int(os.environ.get("SEC_K301_DOCS", "120"))               # z348: 8-K Item 3.01s read per run (about 80 in 180 days)
 K10_DOCS = int(os.environ.get("SEC_K10_DOCS", "120"))                 # z288: 10-K documents read per run - customers, Item 1
 K10_REREAD = int(os.environ.get("SEC_K10_REREAD", "120"))             # z293: 10-Ks read by an older customer reader, read again
 
@@ -269,6 +270,54 @@ def events_from(sub, today):
         out.append({"date": fd, "form": form, "items": its, "labels": [ITEMS.get(i, i) for i in its],
                     "red": sorted(set(its) & RED), "caution": sorted(set(its) & CAUTION), "acc": acc, "doc": doc})
     return out
+
+
+LISTING = {"moves": "listing moves", "cured": "back in compliance with a listing rule", "redeemed": "a class of securities leaves the exchange",
+           "merger": "listing ends with a completed deal", "other": "a listing notice", "missed": "a listing rule not met"}      # z348: read_301's kinds
+
+
+def apply_301(doc):
+    """z348: what each 8-K 3.01 was found to say (doc.k301, sec_more.read_301) on the event itself: its label, and - when it
+    is a move to another exchange, a cure, a redeemed class or a completed deal - no red flag. The bot opens no new long for
+    30 days after a red 3.01; Hilton's and GM's moves to Nasdaq were two."""
+    got = doc.get("k301") or {}
+    for e in doc.get("events") or []:
+        x = got.get(e.get("acc"))
+        if "3.01" not in (e.get("items") or []) or not x:
+            continue
+        e["listing"] = {k: x[k] for k in ("kind", "to", "text") if x.get(k)}
+        lab = LISTING.get(x["kind"], "a listing notice") + (f" to {x['to']}" if x.get("to") else "")
+        e["labels"] = [lab if i == "3.01" else ITEMS.get(i, i) for i in e["items"]]
+        e["red"] = sorted((set(e["items"]) & RED) - (set() if x["kind"] == "missed" else {"3.01"}))
+    return doc
+
+
+def read_listing_notices(docs, cik, budget, fetch=None):
+    """z348: the 8-K 3.01s of the last 180 days, each read once -> doc.k301. -> number read"""
+    fetch = fetch or (lambda u: get(u, raw=True))
+    n, got = 0, {}
+    todo = sorted(((e.get("date") or "", t, e) for t, d in docs.items() for e in d.get("events") or []
+                   if "3.01" in (e.get("items") or []) and e.get("acc") and e.get("doc") and e["acc"] not in (d.get("k301") or {})), key=lambda x: x[:2], reverse=True)
+    for _, t, e in todo:
+        doc, acc = docs[t], e["acc"]
+        if acc not in got:
+            if n >= budget:
+                continue
+            n += 1
+            try:
+                got[acc] = sm.read_301(sm.html_text(fetch(f"https://www.sec.gov/Archives/edgar/data/{cik.get(t)}/{acc.replace('-', '')}/{str(e['doc']).split('/')[-1]}"))) or {"kind": "other"}
+            except Exception as ex:                          # noqa: BLE001 - asked for again on the next runs, three times at most
+                log(f"{t}: 8-K 3.01 {acc} {type(ex).__name__}")
+                tries = dict(doc.get("k301Tries") or {})
+                tries[acc] = tries.get(acc, 0) + 1
+                doc["k301Tries"] = tries
+                got[acc] = {"kind": "unread"} if tries[acc] >= 3 else None
+        if got[acc]:
+            keep = {x.get("acc") for x in doc.get("events") or []}
+            doc["k301"] = {k: v for k, v in dict(doc.get("k301") or {}, **{acc: got[acc]}).items() if k in keep}
+            apply_301(doc)
+        write(OUT / f"{t}.json", doc)
+    return n
 
 
 def form4_list(sub, today):
@@ -1525,6 +1574,7 @@ def main():
             log(f"{t}: submissions {e}")
             continue
         doc["events"] = events_from(sub, today)
+        apply_301(doc)
         try:
             doc["profile"] = profile_from(sub)                                # z199
         except Exception:
@@ -1611,6 +1661,15 @@ def main():
             f"{sum(len(v) for v in ((DEC or {}).get('decisions') or {}).values())} answered")
     except Exception as e:                                   # noqa: BLE001
         log(f"same-person questions not written: {type(e).__name__}: {e}")
+    try:                                                     # z348: a listing that moves is not a delisting
+        n301 = read_listing_notices(old, cik, K301_DOCS)
+        kinds = {}
+        for d in old.values():
+            for x in (d.get("k301") or {}).values():
+                kinds[x["kind"]] = kinds.get(x["kind"], 0) + 1
+        log(f"z348: 8-K 3.01s read {n301}; on file: " + (", ".join(f"{k} {v}" for k, v in sorted(kinds.items())) or "none"))
+    except Exception as e:                                   # noqa: BLE001
+        log(f"8-K 3.01 read failed: {type(e).__name__}: {e}")
     # z199: Schedule 13D / 13G - Business Web names first, then the newest filings, within a budget
     pend13 = {t: [tuple(x) for x in d["s13Pend"]] for t, d in old.items() if d.get("s13Pend")}
     try:

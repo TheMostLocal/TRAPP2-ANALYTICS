@@ -395,7 +395,7 @@ def score_company(doc, today=None, shares_out=None, decided=None):
     n502 = 0
     ITEM_PTS = (("4.02", "restatement", "8-K 4.02: non-reliance on previously issued financial statements (a restatement)"),
                 ("1.03", "bankruptcy", "8-K 1.03: bankruptcy or receivership"),
-                ("3.01", "delisting", "8-K 3.01: a delisting notice / failure to meet a listing rule"),
+                ("3.01", "delisting", "8-K 3.01: a listing rule not met, or a delisting"),
                 ("4.01", "auditor", "8-K 4.01: the auditor changed"),
                 ("5.05", "ethics_waiver", "8-K 5.05: the code of ethics was amended or waived"))
     for e in events:
@@ -404,15 +404,26 @@ def score_company(doc, today=None, shares_out=None, decided=None):
             n502 += 1
     def takeover(e):                                       # z277: 3.01 filed with 2.01 / 5.01 - the acquisition closed
         return bool({"2.01", "5.01"} & set(e.get("items") or []))
+
+    def listing(e):                                        # z348: what the 3.01 says (fetch_sec.read_listing_notices), None: not read
+        return (e.get("listing") or {}).get("kind")
     for item, key, text in ITEM_PTS:                       # each kind once: the newest filing, with the count
-        hits = sorted((e for e in events if item in (e.get("items") or []) and not (item == "3.01" and takeover(e))),
+        hits = sorted((e for e in events if item in (e.get("items") or []) and not (item == "3.01" and (takeover(e) or listing(e) != "missed"))),
                       key=lambda e: e.get("date") or "")
         if key == "restatement":
             bad_days += [e.get("date") for e in hits]
         if hits:
             e = hits[-1]
-            add("conduct", PTS[key], text + (f" ({len(hits)} filings in 180 days)" if len(hits) > 1 else ""), e.get("date"),
+            said = f": \u201c{e['listing']['text'][:220]}\u201d" if item == "3.01" and (e.get("listing") or {}).get("text") else ""
+            add("conduct", PTS[key], text + (f" ({len(hits)} filings in 180 days)" if len(hits) > 1 else "") + said, e.get("date"),
                 e.get("acc"), e.get("doc"), cap="conduct")
+    notes = {"moves": "the company moves its listing{to} - its own choice", "cured": "back in compliance with a listing rule",
+             "redeemed": "a class of its securities leaves the exchange (redeemed or matured)", "merger": "the listing ends with a completed deal"}
+    lk = sorted((e for e in events if "3.01" in (e.get("items") or []) and not takeover(e) and listing(e) != "missed"), key=lambda e: e.get("date") or "")
+    if lk:                                                 # z348: Hilton, GM and Kraft Heinz changing exchange lost 6 points as 'a failure to meet a listing rule'
+        e = lk[-1]
+        what = notes.get(listing(e), "a notice on its listing - what it says wasn't read").format(to=f" to {e['listing']['to']}" if (e.get("listing") or {}).get("to") else "")
+        add("listing", 0, f"8-K 3.01: {what} - not scored", e.get("date"), e.get("acc"), e.get("doc"))
     tk = sorted((e for e in events if "3.01" in (e.get("items") or []) and takeover(e)), key=lambda e: e.get("date") or "")
     if tk:
         e = tk[-1]

@@ -847,6 +847,60 @@ def pay_entry_ok(p):
     return p["kind"] in {x["kind"] for x in pay_502(p["sentence"], item=False)}
 
 
+# --------------------------------------------------------------------------------------- z348: what an 8-K 3.01 says
+# Item 3.01 is one box for three things: 'Notice of Delisting or Failure to Satisfy a Continued Listing Rule or Standard;
+# Transfer of Listing'. Every one was read as the first - a red flag, -6 in the management score and no new long for 30
+# days in the bot - so Hilton and GM moving to Nasdaq, Kraft Heinz to the NYSE and Energy Transfer to the Texas Stock
+# Exchange were 'a failure to meet a listing rule' (12-30: 14 of the 65 companies charged with it are worth over $900m).
+_X301 = r"(?:NYSE\s+Texas|NYSE\s+American|NYSE\s+Arca|Texas\s+Stock\s+Exchange|TXSE|New\s+York\s+Stock\s+Exchange|NYSE|(?:The\s+)?Nasdaq(?:\s+(?:Global\s+Select|Global|Capital|Stock)\s+Market)?|Cboe|OTC\w*)"
+_MISSED301 = re.compile(r"\b(?:not|no\s+longer|fail\w*\s+to\s+be)\s+in\s+compliance|non-?compliance|\bfail(?:s|ed|ure)?\s+to\s+(?:comply|satisfy|meet|maintain|timely|regain|file|hold)|"
+                        r"did\s+not\s+(?:comply|satisfy|meet)|(?:below|less\s+than)\s+(?:the\s+)?(?:minimum\s+)?\$?1\.00|deficien\w+|Bid\s+Price\s+(?:Rule|Requirement)|"
+                        r"802\.01[A-F]?|Rule\s+5(?:450|550|605|620|250|810)|delisting\s+(?:determination|proceedings)|proceedings\s+to\s+delist|suspend(?:ed)?\s+trading", re.I)
+_MOVE301 = re.compile(rf"(?:voluntar\w+\s+(?:withdraw\w*|delist\w*|transfer\w*)|(?:withdraw\w*|transfer\w*|mov\w+|switch\w*)\s+(?:of\s+)?(?:the\s+|its\s+|those\s+)?(?:\w+\s+){{0,3}}?listings?)"
+                      rf"[\s\S]{{0,900}}?\b(?:transfer|move|list|listing|trade|trading)\w*[\s\S]{{0,160}}?\b(?:to|on|with)\s+(?:the\s+)?({_X301})", re.I)
+_TO301 = re.compile(rf"\b(?:transfer|mov(?:e|ing)|relocat\w+)\w*[\s\S]{{0,170}}?\bto\s+(?:the\s+|The\s+)?({_X301})", re.I)
+_CURED301 = re.compile(r"regain(?:ed|s)?\s+compliance|(?:is|are|now)\s+(?:back\s+)?in\s+compliance|matter\s+is\s+now\s+closed", re.I)
+_GONE301 = re.compile(r"\b(?:redemption|redeem\w*|matur\w+|exchange\s+offer|separat\w+\s+of\s+the\s+units)\b[\s\S]{0,400}?\b(?:notes|preferred|depositary|units|warrants|debentures|securities)\b", re.I)
+_CLOSED301 = re.compile(r"\b(?:consummation|completion|closing|effective\s+time)\b[\s\S]{0,120}?\b(?:merger|acquisition|arrangement|transaction)", re.I)
+
+
+def read_301(text):
+    """z348: what an 8-K's Item 3.01 says -> {"kind", "to"?, "text"}. kind: 'missed' (a listing rule not met, a delisting -
+    adverse), 'moves' (the company takes its listing to another exchange), 'cured' (back in compliance), 'redeemed' (a class
+    of securities leaves), 'merger' (the listing ends with a completed deal), 'other' (none of these said: shown, not charged).
+    A missed rule wins over a move: a company under $1.00 that goes to a lower market is still under $1.00."""
+    hits = [m.start() for m in re.finditer(r"Item\s*3\.01", text or "", re.I)]
+    sec = ""
+    for st in hits:
+        tail = text[st:st + 9000]
+        end = re.search(r"\n\s*Item\s*\d\.\d\d|\bItem\s*(?:5\.0\d|7\.01|8\.01|9\.01)\b|\bSIGNATURES?\b", tail[10:])
+        s = tail[: (end.start() + 10) if end else len(tail)]
+        s = re.sub(r"^\s*Item\s*3\.01[\s\S]{0,40}?Notice\s+of\s+Delisting[\s\S]{0,140}?Standard\s*(?:[;,]?\s*Transfer\s+of\s+Listing)?\s*\.?", "", s, flags=re.I)
+        if len(s) > len(sec):
+            sec = s
+    sec = re.sub(r"\s+", " ", sec).strip()
+    if len(sec) < 40:
+        return None
+
+    def out(kind, m=None, **kw):
+        at = m.start() if m else 0
+        snt = next((x for x in _sentences(sec) if x and sec.find(x[:60]) <= at < sec.find(x[:60]) + len(x)), sec)
+        return dict({"kind": kind, "text": snt[:300]}, **kw)
+    miss, cured, move = _MISSED301.search(sec), _CURED301.search(sec), _MOVE301.search(sec)
+    if cured and (not miss or re.search(r"has\s+regained|have\s+regained|had\s+regained|matter\s+is\s+now\s+closed", sec, re.I)):
+        return out("cured", cured)
+    if miss and not (_CLOSED301.search(sec) and re.search(r"right\s+to\s+receive|Form\s+25", sec)):
+        return out("missed", miss)
+    if move:
+        x = re.sub(r"\s+", " ", (_TO301.search(sec) or move).group(1)).strip()
+        return out("moves", move, to={"TXSE": "Texas Stock Exchange", "NEW YORK STOCK EXCHANGE": "NYSE"}.get(x.upper(), re.sub(r"^The\s+", "", x)))
+    if _CLOSED301.search(sec):
+        return out("merger", _CLOSED301.search(sec))
+    if _GONE301.search(sec):
+        return out("redeemed", _GONE301.search(sec))
+    return out("other")
+
+
 # --------------------------------------------------------------------------------------- 10-Q / 10-K XBRL instance
 def periodic_list(sub, today, days=400):
     """[(filed, acc, doc, form, report)] the 10-Q / 10-K filings, newest first."""

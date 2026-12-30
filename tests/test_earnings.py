@@ -324,6 +324,50 @@ def test_the_season_counts_and_weighs():
     assert bs.guard_weights(part, old, ["TRAPP2"], "2026-12-30T14:00:00Z") == "kept" and part["epsTop"] == [["MU", 0.2]] and part["blendedEps"] == 420.0
 
 
+# z364 (SR-233): a surprise is measured on the estimate its row holds - WFC's Oct 13 report kept Yahoo's +0.8 % (on Yahoo's
+# own estimate) beside Finnhub's estimate of 1.8724 and actual of 1.87, a miss.
+WFC_YAHOO = {"date": "2026-10-13", "time": "BMO", "epsEstimate": 1.855, "epsActual": 1.87, "surprisePct": 0.8}
+WFC_FINNHUB = [{"date": "2026-10-13", "hour": "bmo", "epsEstimate": 1.8724, "epsActual": 1.87, "revenueEstimate": 22533622230.0,
+                "revenueActual": 21870000000.0, "year": 2026, "quarter": 3}]
+
+
+def test_z364_finnhub_on_a_yahoo_row_takes_its_own_surprise():
+    doc = fe.apply_finnhub({"ticker": "WFC", "history": [dict(WFC_YAHOO)], "next": None}, WFC_FINNHUB, "2026-12-30")
+    h = doc["history"][-1]
+    assert (h["epsEstimate"], h["epsActual"], h["source"]) == (1.8724, 1.87, "finnhub")
+    assert h["surprisePct"] == -0.13                                    # was +0.8 beside a miss
+
+
+def test_z364_a_stored_row_is_repaired_and_yahoo_rows_are_left_alone():
+    with tempfile.TemporaryDirectory() as tmp:
+        keep, fe.TICK = fe.TICK, Path(tmp)
+        try:
+            fe.write(fe.TICK / "WFC.json", {"ticker": "WFC", "history": [
+                {"date": "2026-07-14", "epsEstimate": 1.72, "epsActual": 2.0, "surprisePct": 16.38},          # Yahoo's own: kept
+                dict(WFC_YAHOO, epsEstimate=1.8724, source="finnhub")]})                                    # the file of Dec 30
+            fe.write(fe.TICK / "AAA.json", {"ticker": "AAA", "history": [{"date": "2026-10-20", "epsEstimate": 1.0, "epsActual": 1.1, "surprisePct": 10.0, "source": "finnhub"}]})
+            assert fe.repair_surprises() == 1
+            h = fe.read(fe.TICK / "WFC.json")["history"]
+            assert h[0]["surprisePct"] == 16.38 and h[1]["surprisePct"] == -0.13
+            assert fe.repair_surprises() == 0                                 # once is enough
+            # what the bot reads: calendar.json's average surprise of the last 8 - now from the repaired rows
+            keep_b, bs.TICK = bs.TICK, fe.TICK
+            try:
+                out_dir = Path(tmp) / "out"
+                out_dir.mkdir()
+                keep_o, bs.OUT = bs.OUT, out_dir
+                try:
+                    bs.write_calendar()
+                    cal = bs.read(out_dir / "calendar.json")["tickers"]["WFC"]
+                    assert cal["avgSurprise"] == round((16.38 - 0.13) / 2, 2) and cal["beatRate"] == 0.5
+                finally:
+                    bs.OUT = keep_o
+            finally:
+                bs.TICK = keep_b
+        finally:
+            fe.TICK = keep
+
+
 if __name__ == "__main__":
     ok = bad = 0
     for n, f in list(globals().items()):

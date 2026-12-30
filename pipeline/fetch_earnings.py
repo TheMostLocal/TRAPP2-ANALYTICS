@@ -273,6 +273,35 @@ def _hour(h):
     return {"bmo": "BMO", "amc": "AMC"}.get(str(h or "").lower(), "")
 
 
+def own_surprise(h):
+    """z364 (SR-233): a report's surprise is measured on the estimate it is filed with. A row that takes Finnhub's
+    estimate and actual (source 'finnhub') kept the surprise that Yahoo had measured on Yahoo's own estimate: WFC's
+    Oct 13 report read Finnhub's 1.8724 vs 1.87 (a miss) beside Yahoo's +0.8 %; 220 such rows had the wrong sign on
+    Dec 30. -> True when it changed the row."""
+    if h.get("source") != "finnhub":
+        return False
+    a, e = num(h.get("epsActual")), num(h.get("epsEstimate"))
+    s = round((a - e) / abs(e) * 100, 2) if (a is not None and e not in (None, 0)) else None
+    if s == h.get("surprisePct"):
+        return False
+    if s is None:
+        h.pop("surprisePct", None)
+    else:
+        h["surprisePct"] = s
+    return True
+
+
+def repair_surprises(today=None):
+    """z364: the files read before z364, once per run (cheap, no requests). -> how many files changed."""
+    n = 0
+    for p in sorted(TICK.glob("*.json")):
+        doc = read(p) or {}
+        if sum(own_surprise(h) for h in doc.get("history") or []):
+            write(p, doc)
+            n += 1
+    return n
+
+
 def apply_finnhub(doc, rows, today):
     """Merge Finnhub's rows into a ticker's record: reported quarters into history (EPS and revenue,
     surprises), the next unreported date into next. Same report = dates within 3 days.
@@ -298,6 +327,7 @@ def apply_finnhub(doc, rows, today):
                 for k, v in row.items():
                     if v is not None and (k != "surprisePct" or same.get("surprisePct") is None or same.get("source") == "finnhub"):
                         same[k] = v
+                own_surprise(same)                                  # z364: on the estimate it now holds
             else:
                 hist.append(row)
         elif d >= today and ea is None:
@@ -382,6 +412,9 @@ def main():
             write(TICK / f"{t}.json", doc)
             n += 1
         log(f"Finnhub calendar: {sum(len(v) for v in cal.values())} rows · {n} of our companies updated")
+    fixed = repair_surprises()
+    if fixed:
+        log(f"z364: surprise measured again on the row's own estimate in {fixed} companies' files")
     limit = min(LIMIT, int(os.environ.get("EARNINGS_YAHOO_WITH_FINNHUB", "150"))) if cal is not None else LIMIT
     # z316: the date itself from Yahoo, for every report due soon
     members = {m["ticker"] for ix in (uni.get("indices") or {}).values() for m in ix.get("members") or [] if m.get("ticker")}
@@ -404,6 +437,7 @@ def main():
                     m = next((v for k, v in fh.items() if abs((date.fromisoformat(k) - date.fromisoformat(h["date"])).days) <= 3), None)
                     if m:
                         h.update({k: v for k, v in m.items() if v is not None and k != "surprisePct"})
+                        own_surprise(h)                             # z364: Finnhub's estimate, so its surprise
                 have = {h["date"] for h in doc["history"]}
                 doc["history"] = sorted(doc["history"] + [v for k, v in fh.items() if not any(abs((date.fromisoformat(k) - date.fromisoformat(x)).days) <= 3 for x in have)],
                                         key=lambda h: h["date"])[-12:]

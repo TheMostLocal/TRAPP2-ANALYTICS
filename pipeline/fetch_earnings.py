@@ -22,6 +22,12 @@
 #            12 companies' own releases (JPM NFLX GE PG TRV HAL BNY COF JNJ DAL UNH STZ): date and call time right on
 #            all 12.  "estimated" = everything else: a guess from past reports, which can move by days.
 #    call    the company's call, Eastern ("2027-01-15T08:00"), confirmed dates only
+#
+#  z354 - A NEW INDEX MEMBER'S SEASON. Finnhub's free calendar only goes back a month (12-30: nothing before Dec 1), so a
+#  company that joined with a new index (z340: the S&P 400 and 600) had its next date and no report, its file was "fresh"
+#  for a week, and the MidCap 400 stood at "285 of 400 reported" at the end of December. A member never read from Yahoo is
+#  read on the next run, ahead of the weekly top-ups (NEW_MAX a run). + ccy: the currency of the EPS on file where it
+#  isn't the dollar (earnings_common.eps_ccy).
 #  Yahoo's date is read for the reports due soon (index members first, nearest first), again every few days; a Finnhub
 #  date is used only where Yahoo's hasn't been read, always the newest one (it can move either way), as "estimated".
 # ============================================================
@@ -35,11 +41,12 @@ import sys
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from earnings_common import BOOKS, OUT, TICK, num, now_iso, read, read_book, today_ny, write
+from earnings_common import BOOKS, OUT, TICK, eps_ccy, fx_usd, num, now_iso, read, read_book, today_ny, write
 
 FULL = os.environ.get("EARNINGS_FULL", "").strip() not in ("", "0", "false")
 LIMIT = int(os.environ.get("EARNINGS_MAX", "700"))
 PAUSE = float(os.environ.get("EARNINGS_PAUSE", "0.35"))
+NEW_MAX = int(os.environ.get("EARNINGS_NEW_MAX", "250"))       # z354: index members never read from Yahoo, per run, on top
 NEXT_MAX = int(os.environ.get("EARNINGS_NEXT_MAX", "450"))     # z316: Yahoo next-date reads per run
 NEXT_DAYS = 75                                                  # ... for reports due inside this many days
 SAME_REPORT = 45                                                # two dates this close are the same quarter's report
@@ -54,9 +61,19 @@ def et(ts):
     return ts.astimezone(ZoneInfo("America/New_York"))
 
 
+def never_read(doc):
+    """z354: a file only the calendar wrote - no Yahoo read, and none tried in the last two days."""
+    if not doc or doc.get("yahooAt") or doc.get("price") is not None:
+        return False
+    try:
+        return (datetime.now(timezone.utc) - datetime.fromisoformat(str(doc["yahooTriedAt"]).replace("Z", "+00:00"))).days >= 2
+    except (KeyError, ValueError):
+        return True
+
+
 def due(path, today, finnhub=False):
     doc = read(path)
-    if not doc or FULL:
+    if not doc or FULL or never_read(doc):
         return True
     if finnhub and doc.get("history") and len(doc["history"]) >= 6:
         # the calendar keeps this season current; Yahoo only tops up depth once a week
@@ -301,26 +318,49 @@ def apply_finnhub(doc, rows, today):
     return doc
 
 
-def book_equities():
-    """US-listed equities held in the books - so every stock you value has its own earnings,
-    not only index members. Read from GitHub (raw); a book that fails is skipped (z321: after four tries)."""
+def book_rows():
+    """US-listed equities held in the books - so every stock you value has its own earnings, not only index members.
+    {ticker: its row}. Read from GitHub (raw); a book that fails is skipped (z321: after four tries)."""
     import re
-    out = set()
+    out = {}
     for b in BOOKS:                                  # EARNINGS_MAX still caps the calls
         try:
             for x in read_book(b):
                 t = str(x.get("ticker") or "").upper().strip()
                 ac = str(x.get("asset_class") or "Equity")
                 if t and ac in ("Equity", "") and not re.search(r"\.[A-Z]{1,3}$|^\^|=X$|=F$|-USD$", t):
-                    out.add(t)
+                    out.setdefault(t, x)
         except Exception as e:
             log(f"{b}: book read failed ({e})")
     return out
 
 
+def tag_currency(tickers, rows, rates):
+    """z354: + ccy on the files whose EPS isn't in dollars; taken off again when it is. A ticker no book has keeps its tag."""
+    n = 0
+    for t in tickers:
+        x = rows.get(t)
+        if not x or str(x.get("currency") or "USD").upper() != "USD":
+            continue
+        fin = str(x.get("financialCurrency") or "USD").upper()
+        doc = read(TICK / f"{t}.json") if fin != "USD" else None
+        if not doc:
+            continue
+        c = eps_ccy(doc.get("history"), fin, x.get("eps"), x.get("price"), rates.get(fin))
+        n += bool(c)
+        if c != doc.get("ccy"):
+            doc.pop("ccy", None)
+            if c:
+                doc["ccy"] = c
+            write(TICK / f"{t}.json", doc)
+    log(f"EPS not in dollars: {n} companies")
+    return n
+
+
 def main():
     uni = read(OUT / "universe.json", {}) or {}
-    tickers = sorted({m["ticker"] for ix in (uni.get("indices") or {}).values() for m in ix.get("members") or [] if m.get("ticker")} | book_equities())
+    rows = book_rows()
+    tickers = sorted({m["ticker"] for ix in (uni.get("indices") or {}).values() for m in ix.get("members") or [] if m.get("ticker")} | set(rows))
     if not tickers:
         log("no universe yet (run fetch_index_members.py)")
         return 0
@@ -348,8 +388,10 @@ def main():
     refresh_next(tickers, members, today)
     # z316: longest-waiting first - the list was alphabetical, so names that fail every run (no Yahoo history) held the
     # front and the end of the alphabet stood still for weeks (UNH: Nov 6)
-    todo = sorted((t for t in tickers if due(TICK / f"{t}.json", today, finnhub=cal is not None)), key=last_try)[:limit]
-    log(f"{len(tickers)} members · {len(todo)} to deepen from Yahoo{' (full)' if FULL else ''}")
+    new = sorted(t for t in members if never_read(read(TICK / f"{t}.json")))[:NEW_MAX]          # z354: first, and on top of the cap
+    first = set(new)
+    todo = new + sorted((t for t in tickers if t not in first and due(TICK / f"{t}.json", today, finnhub=cal is not None)), key=last_try)[:limit]
+    log(f"{len(tickers)} members · {len(todo)} to deepen from Yahoo{' (full)' if FULL else ''}" + (f" · {len(new)} of them read for the first time" if new else ""))
     ok = fail = 0
     for t in todo:
         try:
@@ -382,6 +424,7 @@ def main():
             tried(t)
         time.sleep(PAUSE)
     log(f"refreshed {ok} · empty / failed {fail}")
+    tag_currency(tickers, rows, fx_usd())
     return 0
 
 

@@ -206,6 +206,96 @@ def test_read_book_asks_again_after_a_503_but_not_after_a_404():
         urllib.request.urlopen = keep
 
 
+# ---------------------------------------------------------------- z354: a new index member's season; the currency of the EPS
+def _q(*eps, day="2026-11-04", est=True):
+    return [{"date": f"20{25 + (k + 3) // 4}-{2 + 3 * ((k + 3) % 4):02d}-10", "epsActual": e, "epsEstimate": e if est else None} for k, e in enumerate(eps[:-1])] + [
+        {"date": day, "epsActual": eps[-1], "epsEstimate": eps[-1] if est else None}]
+
+
+def test_a_member_never_read_goes_first():
+    now = datetime.now(timezone.utc)
+    ago = lambda d: (now - timedelta(days=d)).strftime("%Y-%m-%dT%H:%M:%SZ")        # noqa: E731
+    # the calendar wrote LSCC's file this morning: a next date, no report - it was "fresh" for a week
+    lscc = {"ticker": "LSCC", "history": [], "next": {"date": "2027-02-08"}, "finnhubAt": ago(0), "updatedAt": ago(0)}
+    assert fe.never_read(lscc) and not fe.never_read(dict(lscc, yahooAt=ago(9))) and not fe.never_read(None)
+    assert not fe.never_read(dict(lscc, yahooTriedAt=ago(1))) and fe.never_read(dict(lscc, yahooTriedAt=ago(3)))      # an empty read waits two days
+    with tempfile.TemporaryDirectory() as tmp:
+        p = Path(tmp) / "LSCC.json"
+        fe.write(p, lscc)
+        assert fe.due(p, date.today(), finnhub=True)
+        fe.write(p, dict(lscc, yahooAt=ago(0)))
+        assert not fe.due(p, date.today(), finnhub=True)
+
+
+def test_eps_currency():
+    """The four quarters, the ADR's trailing EPS and the price as they stood on 2026-12-30."""
+    import earnings_common as ec
+    fx = {"CNY": 0.14986717, "BRL": 0.17604518, "CAD": 0.69522692, "DKK": 0.14262019, "KRW": 0.0007511625, "TWD": 0.03026634, "JPY": 0.00614277, "MXN": 0.05025855, "EUR": 1.17}
+    c = lambda s, fin, ttm, price: ec.eps_ccy([{"epsActual": s / 4}] * 4, fin, ttm, price, fx.get(fin))      # noqa: E731
+    for name, s, fin, ttm, price in (("PDD", 67.57, "CNY", 9.07, 88.15), ("BABA", 24.33, "CNY", 6.73, 81.68), ("NTES", 54.64, "CNY", 7.26, 110.09), ("LI", -4.06, "CNY", -0.65, 12.09),
+                                     ("NVO", 24.64, "DKK", 3.96, 40.31), ("KB", 16366.0, "KRW", 11.85, 107.89), ("PAGS", 8.52, "BRL", 1.48, 7.71), ("GGB", 2.36, "BRL", 0.26, 4.49),
+                                     ("BMA", 9088.88, "ARS", 6.17, 58.75), ("AKO-B", 1911.0, "CLP", 1.9, 27.72), ("ENB", 2.98, "CAD", 2.07, 49.64), ("BWMX", 34.14, "MXN", 2.02, 13.68)):
+        assert c(s, fin, ttm, price) == fin, name
+    for name, s, fin, ttm, price in (("TSM", 15.54, "TWD", 15.43, 342.59), ("TM", 21.93, "JPY", 21.93, 219.86), ("ITUB", 0.86, "BRL", 0.81, 6.93), ("VALE", 1.43, "BRL", 0.16, 9.64),
+                                     ("BSBR", 0.74, "BRL", 0.31, 4.79), ("ASML", 33.89, "EUR", 40.64, 1375.28), ("FTS", 2.61, "CAD", 2.54, 59.23), ("PKX", 8.87, "KRW", 2.72, 52.4),
+                                     ("AAPL", 8.9, "USD", 8.98, 343.4), ("JKS", -5.33, "CNY", -7.83, 7.28)):
+        assert c(s, fin, ttm, price) is None, name
+    assert ec.eps_ccy([{"epsActual": 21.04}], "CNY", 9.07, 88.15, 0.15) is None and ec.eps_ccy([], "CNY", None, None) is None      # one quarter tells nothing
+    with tempfile.TemporaryDirectory() as tmp:
+        keep, fe.TICK = fe.TICK, Path(tmp)
+        try:
+            fe.write(fe.TICK / "PDD.json", {"ticker": "PDD", "history": _q(18.0, 9.51, 19.33, 21.04)})
+            fe.write(fe.TICK / "TSM.json", {"ticker": "TSM", "history": _q(3.0, 3.5, 4.4, 4.6), "ccy": "TWD"})
+            fe.write(fe.TICK / "7203.T.json", {"ticker": "7203.T", "history": _q(80, 90, 100, 95), "ccy": "JPY"})
+            rows = {"PDD": {"financialCurrency": "CNY", "eps": 9.07, "price": 88.15}, "TSM": {"financialCurrency": "TWD", "eps": 15.43, "price": 342.59, "currency": "USD"},
+                    "7203.T": {"currency": "JPY", "financialCurrency": "JPY", "eps": 380, "price": 2900}}
+            assert fe.tag_currency(["PDD", "TSM", "7203.T", "GONE"], rows, fx) == 1
+            got = {t: fe.read(fe.TICK / f"{t}.json").get("ccy") for t in ("PDD", "TSM", "7203.T")}
+            assert got == {"PDD": "CNY", "TSM": None, "7203.T": "JPY"}                       # a wrong tag comes off; a yen listing is not asked
+        finally:
+            fe.TICK = keep
+
+
+def test_the_season_counts_and_weighs():
+    """Reported without an estimate is reported; not read yet is not 'not reported'; PDD's yuan weigh as dollars."""
+    q = bs.season_quarter(date(2026, 12, 30))
+    uni = {"indices": {"QQQ": {"name": "Nasdaq-100", "source": "test", "members": [
+        {"ticker": t, "sector": "Technology", "weight": w} for t, w in (("NVDA", 0.6), ("PDD", 0.1), ("L", 0.1), ("LSCC", 0.1), ("LATE", 0.1))]}}}
+    docs = {"NVDA": {"yahooAt": "x", "history": [{"date": "2026-11-17", "epsActual": 2.68, "epsEstimate": 2.5252}]},
+            "PDD": {"yahooAt": "x", "ccy": "CNY", "history": [{"date": "2026-11-19", "epsActual": 21.04, "epsEstimate": 19.213}]},
+            "L": {"yahooAt": "x", "history": [{"date": "2026-11-02", "epsActual": 2.1, "epsEstimate": None}]},
+            "LSCC": {"finnhubAt": "x", "history": [], "next": {"date": "2027-02-08", "epsEstimate": 0.86}},
+            "LATE": {"yahooAt": "x", "history": [{"date": "2026-08-01", "epsActual": 1.0, "epsEstimate": 1.0}]}}
+    keep = {k: getattr(bs, k) for k in ("OUT", "TICK", "closes", "book_prices", "fx_usd", "today_ny")}
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            bs.OUT, bs.TICK = Path(tmp), Path(tmp) / "tickers"
+            bs.TICK.mkdir()
+            bs.write(bs.OUT / "universe.json", uni)
+            for t, d in docs.items():
+                bs.write(bs.TICK / f"{t}.json", dict(d, ticker=t))
+            bs.today_ny = lambda: date(2026, 12, 30)
+            bs.fx_usd = lambda path=None: {"CNY": 0.15}
+            bs.closes = lambda s, start: {"^NDX": [("2026-09-30", 25000.0), ("2026-12-29", 27000.0)]}
+            bs.book_prices = lambda get=None: ({"NVDA": (140.0, None), "PDD": (88.0, None), "L": (100.0, None), "LSCC": (60.0, None), "LATE": (50.0, None)}, [])
+            assert bs.main() == 0
+            ix = bs.read(bs.OUT / "season.json")["indices"]["QQQ"]
+            cal = bs.read(bs.OUT / "calendar.json")["tickers"]
+        finally:
+            for k, v in keep.items():
+                setattr(bs, k, v)
+    tot = ix["total"]
+    assert (q["label"], tot["members"], tot["reported"], tot["unread"], tot["pctReported"], tot["pctBeat"]) == ("3Q26", 5, 3, 1, 0.75, 1.0)
+    n, p = 0.6 / 140, 0.1 / 88 * 0.15                                                          # weight / price, in dollars
+    assert abs(tot["surprise"] - ((2.68 - 2.5252) * n + (21.04 - 19.213) * p) / (2.5252 * n + 19.213 * p)) < 1e-6
+    eps = 27000.0 * (2.68 * n + 21.04 * p) / 0.7
+    assert abs(ix["blendedEps"] - eps) < 1e-2 and [t for t, _ in ix["epsTop"]] == ["NVDA", "PDD"]
+    assert [r.get("ccy") for r in ix["results"]] == ["CNY", None] and cal["PDD"]["c"] == "CNY" and "c" not in cal["NVDA"]
+    old = {"weightCoverage": 0.95, "weightsAsOf": "2026-12-29T14:00:00Z", "blendedEps": 420.0, "epsTop": [["MU", 0.2]], "total": {}, "groups": {}, "sectors": {}}
+    part = dict(ix, weightCoverage=0.1)
+    assert bs.guard_weights(part, old, ["TRAPP2"], "2026-12-30T14:00:00Z") == "kept" and part["epsTop"] == [["MU", 0.2]] and part["blendedEps"] == 420.0
+
+
 if __name__ == "__main__":
     ok = bad = 0
     for n, f in list(globals().items()):

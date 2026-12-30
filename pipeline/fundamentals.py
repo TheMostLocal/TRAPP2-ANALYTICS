@@ -27,6 +27,13 @@
 #  filing, or when Yahoo has none; "yahoo" when our facts are older (a re-read is pending) or ours is missing; none
 #  (disputed - a same-period disagreement beyond 10 %) - neither is used for a decision until a human or a newer
 #  filing settles it (the review list names them).
+#  z354 - FIGURES THAT WERE TAKEN ON TRUST. "Ours is the newer filing" was enough to use a balance sheet nobody confirms:
+#  Oracle's and Deere's long-term debt go under a name the reader doesn't know, so ours was 10.5 (its finance leases) and 0.1 billion against
+#  Yahoo's 188 and 62 the quarter before - and Oracle's own rating rose from BBB- to A on it. A newer equity, debt or cash
+#  more than 10 % away from Yahoo's is used only where the SAME construct, put together at Yahoo's own date, matched it.
+#  And two kinds of company are never compared, so never used: one whose statements are in another currency (its dollar
+#  facts are the 20-F's year-end translation, PER ORDINARY SHARE: Alibaba's P/E read 102, it is 12) - flag "fx" - and one
+#  whose newest period is over 15 months old (Toyota's last dollar facts are from March 2013: P/E 68) - flag "stale".
 #  OUT: data/derived/fundamentals.json (the legend is in its "keys"); rewritten only when more than its time changed.
 #  WHEN: .github/workflows/analytics.yml after the market statistics (the books are checked out there; data/sec is
 #  this repo's). Env: FUND_NOW=ISO (tests) · DERIVED_OFFLINE=1 / DERIVED_BOOKS=<dir> (as derived.py: the books).
@@ -39,8 +46,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import derived as dv  # noqa: E402  - the books' masters from the checkouts (raw URL fallback), the shared helpers
+import sec_statements as sst  # noqa: E402  - z354: the names a debt line goes under
 
-BUILD = "z348"
+BUILD = "z354"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 SEC_DIR = DATA / "sec"
@@ -56,7 +64,8 @@ REVIEW = 60
 SPLITS = (2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30, 40, 50, 100)   # 3-for-2 left out: issuance moves counts that much
 KEYS = {
     "end": "the TTM's period end (latest quarter or fiscal year)", "fy": "last fiscal year end",
-    "how": "TTM construct per item: FY | FY+nQ (FY + n quarters - the same n a year earlier) | 4Q | FY~ (the latest quarter not chained)",
+    "how": "TTM construct per item: FY | FY+nQ (FY + n quarters - the same n a year earlier) | 4Q | FY+YTD (z354: FY + the year so "
+           "far - the same months a year earlier, where a quarter in between is missing) | FY~ (the latest quarter not chained)",
     "filed": "[form, date] of the newest filing used", "v": "the SEC doc's facts version",
     "t": "TTM as filed: eps (diluted, USD/share), dps, rev, ni, oi, ebitda, da, ocf, capex, fcf, gp, int (USD)",
     "te": "an item's own period end where it differs from end", 
@@ -67,14 +76,16 @@ KEYS = {
     "m": "multiples at px from OUR denominators where the pick is ours: pe, ps, pb, ev, evs (EV/sales), eve (EV/EBITDA), "
          "evo (EV/EBIT), fcfy, ey, dy, roe, gm, om, nm, nde (net debt / EBITDA), ic (interest cover)",
     "y": "Yahoo's figure, the gap and the band per field: [yahoo, ours/yahoo - 1, band(, the debt definition that matched)]; "
-         "band agree | near | check | newer (ours is the later period) | older | only (Yahoo has none) | partial (debt / cash "
-         "before the z204 re-read)",
-    "use": "per field: 'sec' | 'yahoo' | null (disputed - neither for decisions)",
+         "band agree | near | check | newer (ours is the later period) | unproven (z354: the later period, far from Yahoo's, and "
+         "the same construct did not match Yahoo's at Yahoo's own date) | older | only (Yahoo has none) | partial (debt / cash "
+         "before the z204 re-read) | fx | stale (not compared, never used)",
+    "use": "per field: 'sec' | 'yahoo' | null (disputed, unproven, fx or stale - not for decisions)",
     "rc": "the revenue concept the TTM came from",
     "q": "flags: split:<end>:x<k> (a per-share figure re-based) · basis? (share counts jump by no split factor) · eps>price · "
          "class? (another listing of the same filer - a share class, preferred or note) · no-cap (no market cap in the book) - "
          "these four: our per-share / revenue / book figures are used only where Yahoo agrees · neg-rev · stale (newest "
-         "period > 15 months old) · fy-only (the latest quarter could not be chained)",
+         "period > 15 months old: shown, never used) · fx (statements in another currency: the dollar facts are the 20-F's "
+         "translation at the year-end rate, per ordinary share - shown, never used) · fy-only (the latest quarter could not be chained)",
 }
 
 
@@ -161,6 +172,10 @@ def ttm(item, rebase=None):
                 return v, after[-1]["end"], f"FY+{len(after)}Q"
     if len(q) >= 4 and _consecutive([x["end"] for x in q[-4:]]) and (not fy or q[-1]["end"] > fy["end"]):
         return sum(val(x, "q") for x in q[-4:]), q[-1]["end"], "4Q"
+    y = item.get("ytd") or {}                                # z354: a quarter in between is in no filing we can read
+    if fy and num(y.get("val")) is not None and num((y.get("prior") or {}).get("val")) is not None and y["end"] > fy["end"]:
+        k = (rebase({"end": y["end"]}, "q") if rebase else None) or 1        # both figures come from one filing: one basis
+        return val(fy, "a") + (num(y["val"]) - num(y["prior"]["val"])) / k, y["end"], "FY+YTD"
     if fy and (not q or q[-1]["end"] <= fy["end"] or _days(fy["end"], q[-1]["end"]) <= 100):
         return val(fy, "a"), fy["end"], "FY" if not q or q[-1]["end"] <= fy["end"] else "FY~"
     return None                                              # a gap in the filings: no current TTM rather than a stale year
@@ -187,13 +202,13 @@ def latest(item):
         return None
     lt = item.get("latest")
     if lt and num(lt.get("val")) is not None:
-        return num(lt["val"]), lt["end"], item.get("concept")
+        return num(lt["val"]), lt["end"], item.get("like") or item.get("concept")
     a, q = _series(item)
     pts = a + q
     if not pts:
         return None
     x = max(pts, key=lambda r: r["end"])
-    return num(x["val"]), x["end"], item.get("concept")
+    return num(x["val"]), x["end"], item.get("like") or item.get("concept")
 
 
 def share_rebaser(facts):
@@ -240,7 +255,56 @@ def share_rebaser(facts):
 
 
 # ------------------------------------------------------------------------------------------------- one company ---
-NONCURRENT_LTD = {"LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations"}
+NONCURRENT_LTD = {"LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations"} | set(sst.LTD_ALSO)
+
+
+def on_date(item, at):
+    """An instant item's value at a date (5 days either way) -> (value, end, concept) or None."""
+    a, q = _series(item)
+    pts = [x for x in a + q if abs(_days(x["end"], at)) <= 5]
+    if not pts:
+        return None
+    x = min(pts, key=lambda r: abs(_days(r["end"], at)))
+    return num(x["val"]), x["end"], (item or {}).get("like") or (item or {}).get("concept")
+
+
+def balance(f, fin=None, at=None):
+    """The balance sheet from its parts at its latest date -> (b, its date). z354: `at` = the same construct at an earlier
+    date, to hold against what Yahoo had for that date."""
+    b, bd = {}, at
+    if at is None:
+        eq, cash = latest(f.get("equity")), latest(f.get("cash"))
+        bd = eq[1] if eq else cash[1] if cash else None
+    if not bd:
+        return b, None
+
+    def at_bd(item):
+        x = on_date(f.get(item), bd) if at else latest(f.get(item))
+        return x if (x and abs(_days(x[1], bd)) <= 5) else None
+    for key, item in (("eqT", "equity"), ("pref", "preferred"), ("cash", "cash"), ("sti", "stInvest"), ("ltd", "longTermDebt"),
+                      ("dc", "debtCurrent"), ("sd", "shortDebt"), ("opl", "opLease"), ("fil", "finLease")):
+        x = at_bd(item)
+        if x:
+            b[key] = sig(x[0])
+    eq = at_bd("equity")
+    if eq:                                                   # z348 (SR-176): the shareholders' own, without the minority's part
+        own, nci = owners_equity(fin, bd, b["eqT"], "IncludingPortion" in (eq[2] or ""))
+        b["eqT"] = sig(own)
+        if nci:
+            b["nci"] = sig(nci)
+        b["eq"] = sig(b["eqT"] - (b.get("pref") or 0))       # common equity: P/B's denominator (Yahoo's book value)
+    ltd = at_bd("longTermDebt")
+    parts = [b.get("ltd")]
+    if not ltd or ltd[2] in NONCURRENT_LTD:                  # "LongTermDebt" already holds the current maturities
+        parts.append(b.get("dc"))
+    parts.append(b.get("sd"))
+    if not (ltd and ltd[2] == "LongTermDebtAndCapitalLeaseObligations"):
+        parts.append(b.get("fil"))                           # finance leases are debt (unless the line already holds them)
+    if any(p is not None for p in parts):
+        b["debt"] = sig(sum(p for p in parts if p is not None))
+    if "cash" in b:
+        b["cashT"] = sig(b["cash"] + (b.get("sti") or 0))
+    return b, bd
 
 
 def company(doc, m, sh=None, today=None, secondary=False, fin=None):
@@ -298,42 +362,7 @@ def company(doc, m, sh=None, today=None, secondary=False, fin=None):
         t["fcf"], te["fcf"] = sig(t["ocf"] - abs(t["capex"])), te["ocf"]
     if "oi" in t and "da" in t and te["oi"] == te["da"]:
         t["ebitda"], te["ebitda"] = sig(t["oi"] + abs(t["da"])), te["oi"]
-    # balance sheet at its latest date
-    b, bd = {}, None
-    eq = latest(f.get("equity"))
-    cash = latest(f.get("cash"))
-    if eq:
-        bd = eq[1]
-    elif cash:
-        bd = cash[1]
-
-    def at_bd(item):
-        x = latest(f.get(item))
-        return x if (x and bd and abs(_days(x[1], bd)) <= 5) else None
-    if bd:
-        for key, item in (("eqT", "equity"), ("pref", "preferred"), ("cash", "cash"), ("sti", "stInvest"), ("ltd", "longTermDebt"),
-                          ("dc", "debtCurrent"), ("sd", "shortDebt"), ("opl", "opLease"), ("fil", "finLease")):
-            x = at_bd(item)
-            if x:
-                b[key] = sig(x[0])
-        if "eqT" in b:                                        # z348 (SR-176): the shareholders' own, without the minority's part
-            own, nci = owners_equity(fin, bd, b["eqT"], "IncludingPortion" in (eq[2] or ""))
-            b["eqT"] = sig(own)
-            if nci:
-                b["nci"] = sig(nci)
-        if "eqT" in b:                                        # common equity: P/B's denominator (Yahoo's book value)
-            b["eq"] = sig(b["eqT"] - (b.get("pref") or 0))
-        ltd = at_bd("longTermDebt")
-        parts = [b.get("ltd")]
-        if ltd and ltd[2] in NONCURRENT_LTD:                 # "LongTermDebt" already holds the current maturities
-            parts.append(b.get("dc"))
-        parts.append(b.get("sd"))
-        if not (ltd and ltd[2] == "LongTermDebtAndCapitalLeaseObligations"):
-            parts.append(b.get("fil"))                       # finance leases are debt (unless the line already holds them)
-        if any(p is not None for p in parts):
-            b["debt"] = sig(sum(p for p in parts if p is not None))
-        if "cash" in b:
-            b["cashT"] = sig(b["cash"] + (b.get("sti") or 0))
+    b, bd = balance(f, fin)                                  # the balance sheet at its latest date
     dil = latest(f.get("dilutedShares"))                     # the newest period's weighted diluted count
     end = max(ends) if ends else bd
     if not end:
@@ -353,6 +382,8 @@ def company(doc, m, sh=None, today=None, secondary=False, fin=None):
         rec["filed"] = newest
     if (today - date.fromisoformat(end)).days > 460:
         q.append("stale")
+    if str(m.get("financialCurrency") or "USD").upper() not in ("USD", ""):
+        q.append("fx")                                       # z354: its dollar facts are a translation, per ordinary share
     if any(v == "FY~" for v in how.values()):
         q.append("fy-only")
     # price, market cap, multiples
@@ -368,13 +399,13 @@ def company(doc, m, sh=None, today=None, secondary=False, fin=None):
         rec["mc"] = mc
     if q:
         rec["q"] = q
-    y, use = check(rec, m)
+    y, use = check(rec, m, f, fin)
     if y:
         rec["y"] = y
     rec["use"] = use
     # the multiples by the formula take a denominator only where the pick is ours ("sec"); the flows nobody checks
     # (operating income, cash flow, capex, gross profit, interest, D&A) only when current with the rest
-    cur = {k for k, e in te.items() if rec["end"] and abs(_days(e, rec["end"])) <= SAME_PERIOD} if "stale" not in q else set()
+    cur = {k for k, e in te.items() if rec["end"] and abs(_days(e, rec["end"])) <= SAME_PERIOD} if not {"stale", "fx"} & set(q) else set()
     t_ok = {k: v for k, v in t.items() if (use.get(k) == "sec" if k in ("eps", "rev", "ni", "ebitda") else
                                            (use.get("dy") == "sec" if k == "dps" else k in cur))}
     b_ok = {k: v for k, v in b.items() if (k != "eq" or use.get("eq") == "sec")}
@@ -469,10 +500,12 @@ def field(rec, key):
     return b.get(key)
 
 
-def check(rec, m):
+def check(rec, m, f=None, fin=None):
     """Ours vs Yahoo's, field by field -> (y, use). Only for a USD filer: the master's statements are the
     reporting currency's (USD-converted fields used), our facts are USD only. Debt: Yahoo's total sometimes holds
-    the operating leases - ours is compared with and without them, the closer definition named (y.debt[3])."""
+    the operating leases - ours is compared with and without them, the closer definition named (y.debt[3]).
+    z354: f, fin = the filed facts and statements - a balance-sheet figure newer than Yahoo's and more than 10 % away is
+    used only when the same construct at Yahoo's date matched Yahoo's; fx and stale records are never used."""
     y, use = {}, {}
     usd = str(m.get("financialCurrency") or "USD").upper() in ("USD", "")
     b = rec.get("b") or {}
@@ -501,7 +534,8 @@ def check(rec, m):
         unsure = per_share if key in ("eps", "dy") else listing if key in ("rev", "eq") else False
         if yv is None or yv == 0:
             y[key] = [None, None, "only"]
-            use[key] = None if unsure else "sec"          # a re-based or doubtful figure nobody else confirms: not used
+            half = key == "debt" and b.get("ltd") is None    # z354: no long-term line found, nobody to compare with
+            use[key] = None if unsure or half else "sec"      # a re-based or doubtful figure nobody else confirms: not used
             continue
         gap = ours / yv - 1
         if ya and end and _days(ya, end) > SAME_PERIOD:
@@ -516,6 +550,12 @@ def check(rec, m):
                 band = "agree" if (g <= BANDS[key] or dd <= EPS_CENTS) else "near" if (g <= NEAR or dd <= 2.5 * EPS_CENTS) else "check"
                 if (ours > 0) != (yv > 0) and dd > 2.5 * EPS_CENTS:
                     band = "check"                            # a profit on one side, a loss on the other
+        if band == "newer" and key in ("eq", "debt", "cash") and abs(gap) > NEAR and f is not None:
+            then = balance(f, fin, ya)[0]                     # the same parts, put together at Yahoo's own date
+            was = then.get("cashT" if key == "cash" else key)
+            ways = [was] + ([was + then["opl"]] if was is not None and key == "debt" and then.get("opl") else [])
+            if was is None or min(abs(w / yv - 1) for w in ways) > NEAR:
+                band = "unproven"
         y[key] = [sig(yv), round(gap, 4), band] + ([alt] if alt else [])
         use[key] = "sec" if band in ("agree", "near", "newer") else "yahoo" if band == "older" else None
         if band == "check" and v < 2:
@@ -544,9 +584,18 @@ def check(rec, m):
         use["dy"] = "sec" if band in ("agree", "near") else None
     elif dy is not None and usd and ydy is None:
         flags = rec.get("q") or []
-        doubtful = "class?" in flags or "no-cap" in flags or "basis?" in flags or any(str(f).startswith("split:") for f in flags)
+        doubtful = "class?" in flags or "no-cap" in flags or "basis?" in flags or any(str(x).startswith("split:") for x in flags)
         y["dy"] = [None, None, "only"]
         use["dy"] = None if doubtful else "sec"
+    apart = next((x for x in ("fx", "stale") if x in (rec.get("q") or [])), None)
+    if apart:                                                # z354: another currency's translation, or a period long gone
+        for key, u in use.items():
+            if u == "sec":
+                use[key] = "yahoo" if (y.get(key) or [None])[0] is not None else None
+            if (y.get(key) or [0, 0, ""])[2] == "only":
+                y[key][2] = apart
+        if apart == "fx" and dy is not None and "dy" not in y:
+            y["dy"], use["dy"] = [None, None, "fx"], None
     return y, use
 
 
@@ -665,7 +714,7 @@ def main():
         return 0
     doc = build(docs, mast, dv._read(SHARES))
     c, ch = doc["counts"], doc["checks"]
-    line = " · ".join(f"{k} " + "/".join(f"{ch.get(k, {}).get(b, 0)} {b}" for b in ("agree", "near", "check", "newer", "older", "only"))
+    line = " · ".join(f"{k} " + "/".join(f"{ch.get(k, {}).get(b, 0)} {b}" for b in ("agree", "near", "check", "newer", "unproven", "older", "only", "fx", "stale"))
                       for k in ("eps", "rev", "ni", "eq", "ebitda", "debt", "cash", "dy"))
     log(f"fundamentals {BUILD}: {c['computed']} companies as filed (of {c['docs']} SEC docs with facts; facts versions {c['factsV']}) · "
         f"EPS {c['eps']}, EBITDA {c['ebitda']}, debt {c['debt']}, dividends {c['dps']} · re-based across a split {c['split']} · "

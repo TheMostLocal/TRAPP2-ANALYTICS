@@ -12,6 +12,9 @@
 #    end (sector SPDR minus SPY; the index row absolute).
 #  Blended quarterly EPS for the index = index level x sum(weight x EPS / price), EPS = reported
 #  when out, else the estimate - recorded daily in history.json (tracking starts the day this runs).
+#  z354: a member with no Yahoo read yet is "unread", not "unreported" (pctReported is of the members read); one that
+#  reported without an analysts' estimate has reported, and is in no beat or miss; EPS in another currency (ccy, PDD's yuan)
+#  is weighed in dollars; epsTop = the companies that carry most of the index's EPS.
 #    -> data/earnings/season.json, data/earnings/history.json
 # ============================================================
 try:                                   # z211: TRAPP2-1 (disabled on GitHub since 11-24) from the local runner's mirror
@@ -23,7 +26,7 @@ import sys
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from earnings_common import BOOKS, GROUPS, OUT, SECTOR_ETF, TICK, now_iso, num, read, read_book, season_quarter, today_ny, write
+from earnings_common import BOOKS, GROUPS, OUT, SECTOR_ETF, TICK, fx_usd, now_iso, num, read, read_book, season_quarter, today_ny, write
 
 INDEX_LEVEL = {"SPY": "^GSPC", "QQQ": "^NDX", "DIA": "^DJI"}
 
@@ -55,12 +58,14 @@ def ret_since(series, qend):
 
 def stats(rows):
     n = len(rows)
+    out = [r for r in rows if r.get("out", r["reported"])]       # z354: reported at all; `rep`: against an estimate
+    unread = sum(1 for r in rows if r.get("unread"))
     rep = [r for r in rows if r["reported"]]
     beat = [r for r in rep if r["act"] > r["est"] + 1e-9]
     miss = [r for r in rep if r["act"] < r["est"] - 1e-9]
     num_ = sum((r["act"] - r["est"]) * r["shares"] for r in rep if r["shares"])
     den = sum(abs(r["est"]) * r["shares"] for r in rep if r["shares"])
-    return {"members": n, "reported": len(rep), "pctReported": len(rep) / n if n else None,
+    return {"members": n, "reported": len(out), "pctReported": len(out) / (n - unread) if n > unread else None, **({"unread": unread} if unread else {}),
             "pctBeat": len(beat) / len(rep) if rep else None, "pctMiss": len(miss) / len(rep) if rep else None,
             "surprise": num_ / den if den else None}
 
@@ -108,6 +113,9 @@ def guard_weights(new, old, missing, now=None):
         for k, st in ([(None, mine)] if part == "total" else mine.items()):
             st["surprise"] = ((his if k is None else his.get(k)) or {}).get("surprise") if fresh else None
     new["blendedEps"] = old.get("blendedEps") if fresh else None
+    new.pop("epsTop", None)
+    if fresh and old.get("epsTop"):
+        new["epsTop"] = old["epsTop"]
     new["weightsAsOf"] = asof if fresh else None
     if not fresh:
         return "none"
@@ -118,6 +126,7 @@ def guard_weights(new, old, missing, now=None):
 
 def main():
     uni = read(OUT / "universe.json", {}) or {}
+    rates = fx_usd()
     ny = today_ny()                                      # z348: New York's day, not the runner's UTC one
     q = season_quarter(ny)
     bp, missing = book_prices()
@@ -138,21 +147,26 @@ def main():
             cap = num(doc.get("marketCap")) or bpx[1]
             w = num(m.get("weight"))
             shares = (w / price) if (w and price) else ((cap / price) if (cap and price) else None)
+            ccy = doc.get("ccy")                             # z354: PDD's 21.04 are yuan - weighed in dollars, left out without a rate
+            fx = rates.get(ccy) if ccy else 1.0
+            shares = shares * fx if shares and fx else None
+            inside = [h for h in doc.get("history") or [] if q["from"] <= (h.get("date") or "") <= q["to"] and h.get("epsActual") is not None]
             rep = next((h for h in reversed(doc.get("history") or []) if q["from"] <= (h.get("date") or "") <= q["to"]
                         and h.get("epsActual") is not None and h.get("epsEstimate") is not None), None)
             nxt = doc.get("next") or {}
             est_next = num(nxt.get("epsEstimate")) if q["from"] <= (nxt.get("date") or "") <= q["to"] else None
             r = {"ticker": m["ticker"], "name": m.get("name"), "sector": m.get("sector"), "weight": w, "price": price, "shares": shares,
+                 "fx": fx, "out": bool(inside), "unread": not inside and not doc.get("yahooAt"),
                  "reported": rep is not None, "est": num(rep["epsEstimate"]) if rep else est_next, "act": num(rep["epsActual"]) if rep else None,
                  "date": rep["date"] if rep else nxt.get("date"), "time": (rep or nxt).get("time") if (rep or nxt) else ""}
             rows.append(r)
             if rep:
                 # z158: revenue too, where Finnhub's calendar carries it
                 results.append({k: r[k] for k in ("ticker", "name", "sector", "date", "time", "est", "act")} | {"surprisePct": num(rep.get("surprisePct")),
-                                "revEst": num(rep.get("revenueEstimate")), "revAct": num(rep.get("revenueActual")), "revSurprisePct": num(rep.get("revenueSurprisePct"))})
+                                "revEst": num(rep.get("revenueEstimate")), "revAct": num(rep.get("revenueActual")), "revSurprisePct": num(rep.get("revenueSurprisePct")), **({"ccy": ccy} if ccy else {})})
             elif nxt.get("date") and today <= nxt["date"] <= q["to"]:
                 upcoming.append({"ticker": m["ticker"], "name": m.get("name"), "sector": m.get("sector"), "date": nxt["date"], "time": nxt.get("time"), "est": est_next,
-                                 "st": next_row(nxt)["st"]})     # z316: "c" = the company set the date
+                                 "st": next_row(nxt)["st"], **({"ccy": ccy} if ccy else {})})     # z316: "c" = the company set the date
         sectors = {}
         for _, names in GROUPS:
             for s in names:
@@ -172,10 +186,12 @@ def main():
         # blended quarterly EPS for the index (reported where out, else the estimate)
         lvl_s = px.get(INDEX_LEVEL.get(etf, ""))
         level = lvl_s[-1][1] if lvl_s else None
-        terms = [((r["weight"] or 0), (r["act"] if r["act"] is not None else r["est"]), r["price"]) for r in rows]
-        terms = [(a, e, p) for a, e, p in terms if a and e is not None and p]
-        cover = sum(a for a, _, _ in terms)
-        blended = level * sum(a * e / p for a, e, p in terms) / cover if (level and cover > 0.5) else None
+        terms = [((r["weight"] or 0), (r["act"] if r["act"] is not None else r["est"]), r["price"], r["fx"], r["ticker"]) for r in rows]
+        terms = [(a, e * fx, p, t) for a, e, p, fx, t in terms if a and e is not None and p and fx]
+        cover = sum(a for a, *_ in terms)
+        blended = level * sum(a * e / p for a, e, p, _ in terms) / cover if (level and cover > 0.5) else None
+        part = sum(a * e / p for a, e, p, _ in terms)
+        eps_top = [[t, round(a * e / p / part, 4)] for a, e, p, t in sorted(terms, key=lambda x: -abs(x[0] * x[1] / x[2]))[:3]] if blended and part > 0 else None
         rv = [x for x in results if x.get("revSurprisePct") is not None]
         total["revenueReported"] = len(rv)
         total["pctRevenueBeat"] = round(sum(1 for x in rv if x["revSurprisePct"] > 0) / len(rv) * 100, 1) if rv else None
@@ -183,7 +199,7 @@ def main():
         results.sort(key=lambda x: x["date"] or "", reverse=True)
         upcoming.sort(key=lambda x: (x["date"], x["time"] or ""))
         season["indices"][etf] = {"name": ix.get("name"), "source": ix.get("source"), "total": total, "groups": groups, "sectors": sectors,
-                                  "blendedEps": blended, "weightCoverage": cover, "results": results[:600], "upcoming": upcoming[:200],
+                                  "blendedEps": blended, **({"epsTop": eps_top} if eps_top else {}), "weightCoverage": cover, "results": results[:600], "upcoming": upcoming[:200],
                                   "weightsAsOf": season["asOf"]}
         was = (last.get("indices") or {}).get(etf) or {}
         weighted = guard_weights(season["indices"][etf], {"weightsAsOf": last.get("asOf"), **was}, missing)
@@ -283,6 +299,8 @@ def write_calendar():
                        "beatRate": round(len(beats) / len(hist), 3) if hist else None,
                        "avgSurprise": round(sum(sur) / len(sur), 2) if sur else None, "n": len(hist),
                        "last": hist[-1]["date"] if hist else None}
+        if doc.get("ccy"):
+            out[p.stem]["c"] = doc["ccy"]                        # z354: these figures are not in dollars
         if reported:
             out[p.stem]["q"] = quarter_row(full, reported[-1])
     write(OUT / "calendar.json", {"asOf": now_iso(), "tickers": out})

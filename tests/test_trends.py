@@ -587,6 +587,18 @@ def test_z218_history_rows_hold_no_change_across_a_hole():
     assert rows_[-2]["chg"] is not None
 
 
+def test_z354_the_counts_the_app_copies():
+    """Counting on Today's Trends (TRAPP2-Frontend trendsask.js, z357) is a JavaScript copy of run_context / forward_stats. One
+    file of closes and counts is checked on both sides, so a rule changed here and not there fails there."""
+    d = json.loads((Path(__file__).resolve().parent / "fixtures" / "trends_counting.json").read_text())
+    assert [list(r) for r in tr.runs(d["closes"])] == d["runs"]
+    for key, want in d["expect"].items():
+        side, n = ("up", int(key[2:])) if key.startswith("up") else ("down", int(key[4:]))
+        assert tr.run_context(d["dates"], d["closes"], side, n) == want["context"], key
+        f = tr.forward_stats(d["dates"], d["closes"], side, n, (1, 5, 20))
+        assert f["events"] == want["events"] and {h: {k: v[k] for k in ("count", "up", "baseUp")} for h, v in f["h"].items()} == want["h"], key
+
+
 if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)
     ok = fail = 0
     for name, fn in sorted((k, v) for k, v in dict(globals()).items() if k.startswith("test_") and callable(v)):

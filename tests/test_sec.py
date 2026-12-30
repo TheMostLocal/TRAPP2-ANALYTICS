@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "pipeline"))
 
 import fetch_sec as fs  # noqa: E402
+import sec_more as sm  # noqa: E402
 
 TODAY = date(2026, 11, 20)
 
@@ -606,6 +607,49 @@ def test_z264_rebuild_leadership_offline():
            "titles": ["CEO", "Director"], "effective": "2025-11-11", "sentence": ("x" * 350) + " the Board appointed Chi Tsang as Chief Executive Off"}]}
     fs.rebuild_leadership(cut, date(2026, 12, 22), names)
     assert cut["k502"][0]["titles"] == ["CEO", "Director"] and cut["leadershipV"] == fs.LEADERSHIP_V
+
+
+def test_z354_a_report_company_facts_lack_is_read_from_its_own_xbrl():
+    """NextEra (a combined report with Florida Power & Light): the SEC's company facts stop at the first quarter of 2026, its
+    10-Qs of July and October are out. The parent's plain numbers count; a subsidiary's, a segment's and a class's don't."""
+    ns = ('xmlns="http://www.xbrl.org/2003/instance" xmlns:us-gaap="http://fasb.org/us-gaap/2026" xmlns:nee="http://x/nee" '
+          'xmlns:xbrldi="http://xbrl.org/2006/xbrldi" xmlns:iso4217="http://www.xbrl.org/2003/iso4217"')
+    def ctx(i, period, dim=""):
+        seg = f'<segment><xbrldi:explicitMember dimension="{dim}">x:y</xbrldi:explicitMember></segment>' if dim else ""
+        per = f"<startDate>{period[0]}</startDate><endDate>{period[1]}</endDate>" if len(period) == 2 else f"<instant>{period[0]}</instant>"
+        return f'<context id="{i}"><entity><identifier scheme="s">753308</identifier>{seg}</entity><period>{per}</period></context>'
+    def doc(q, h, cum):
+        return ("<xbrl " + ns + ">" + ctx("q", (q, h)) + ctx("y", ("2026-01-01", h)) + ctx("i", (h,)) + ctx("fpl", (q, h), "dei:LegalEntityAxis")
+                + '<unit id="usd"><measure>iso4217:USD</measure></unit><unit id="ps"><divide><unitNumerator><measure>iso4217:USD</measure>'
+                  '</unitNumerator><unitDenominator><measure>xbrli:shares</measure></unitDenominator></divide></unit>'
+                + f'<us-gaap:Revenues contextRef="q" unitRef="usd">{cum[0]}</us-gaap:Revenues><us-gaap:Revenues contextRef="y" unitRef="usd">{cum[1]}</us-gaap:Revenues>'
+                + '<us-gaap:Revenues contextRef="fpl" unitRef="usd">5000</us-gaap:Revenues><nee:Own contextRef="q" unitRef="usd">7</nee:Own>'
+                + f'<us-gaap:EarningsPerShareDiluted contextRef="q" unitRef="ps">{cum[2]}</us-gaap:EarningsPerShareDiluted>'
+                + f'<us-gaap:StockholdersEquity contextRef="i" unitRef="usd">{cum[3]}</us-gaap:StockholdersEquity></xbrl>').encode()
+    q2, q3 = doc("2026-04-01", "2026-06-30", (7500, 14700, 1.05, 60000)), doc("2026-07-01", "2026-09-30", (8100, 22800, 2.28, 61498))
+    got = sm.instance_facts(q3)
+    assert ("Revenues", "USD", "2026-07-01", "2026-09-30", 8100.0) in got and ("EarningsPerShareDiluted", "USD/shares", "2026-07-01", "2026-09-30", 2.28) in got
+    assert ("StockholdersEquity", "USD", None, "2026-09-30", 61498.0) in got and len(got) == 4, got       # not FPL's, not the company's own tags
+    def pt(a, b, v, form, acc):
+        return {"start": a, "end": b, "val": v, "form": form, "filed": b, "accn": acc, "fy": 2026, "fp": "Q"}
+    cf = {"facts": {"us-gaap": {"Revenues": {"units": {"USD": [
+        pt("2025-01-01", "2025-03-31", 6200, "10-Q", "A1"), pt("2025-04-01", "2025-06-30", 6700, "10-Q", "A2"), pt("2025-07-01", "2025-09-30", 7400, "10-Q", "A3"),
+        pt("2025-01-01", "2025-12-31", 27000, "10-K", "A4"), pt("2026-01-01", "2026-03-31", 7200, "10-Q", "A5")]}}}}}
+    sub = {"filings": {"recent": {"form": ["10-Q", "8-K", "10-Q", "10-Q", "10-K"], "filingDate": ["2026-10-21", "2026-10-21", "2026-07-22", "2026-04-23", "2026-02-13"],
+                                  "accessionNumber": ["A7", "A8", "A6", "A5", "A4"], "reportDate": ["2026-09-30", "", "2026-06-30", "2026-03-31", "2025-12-31"],
+                                  "primaryDocument": ["nee-20260930.htm", "x.htm", "nee-20260630.htm", "nee-20260331.htm", "nee-20251231.htm"]}}}
+    asked = []
+    def fetch(u):
+        asked.append(u)
+        return q3 if "20260930" in u else q2
+    added = fs.complete_facts(cf, sub, "https://www.sec.gov/Archives/edgar/data/753308", date(2026, 12, 30), fetch)
+    assert added == ["A7", "A6"] and asked[0].endswith("/753308/A7/nee-20260930_htm.xml") and len(asked) == 2, (added, asked)
+    f = fs.facts_from(cf)["revenue"]
+    assert [(x["end"], x["val"]) for x in f["quarterly"][-3:]] == [("2026-03-31", 7200), ("2026-06-30", 7500), ("2026-09-30", 8100)]
+    import fundamentals as fd
+    assert fd.ttm(f) == (27000 + 22800 - 20300, "2026-09-30", "FY+3Q")
+    assert fs.complete_facts(cf, sub, "x", date(2026, 12, 30), fetch) == [] and len(asked) == 2          # named now: not read again
+    assert fs.complete_facts({"facts": {}}, sub, "x", date(2026, 12, 30), fetch) == []                    # a fund has no such facts
 
 
 if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)

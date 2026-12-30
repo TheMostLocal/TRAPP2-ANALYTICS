@@ -1059,6 +1059,36 @@ def _days_between(a, b):
         return None
 
 
+def instance_facts(xml_bytes):
+    """z354: the plain numbers of a 10-Q / 10-K's own XBRL - us-gaap, no axis (the whole registrant, not a segment, a class or
+    a subsidiary) - the way the SEC's company facts list them: [(concept, unit, start or None, end, value)]."""
+    root = ET.fromstring(xml_bytes)
+    ctx, unit = {}, {}
+    for c in root:
+        ln = _ln(c.tag)
+        if ln == "context":
+            if _all(c, "explicitMember") or _all(c, "typedMember"):
+                continue
+            end = _txt(c, "endDate") or _txt(c, "instant")
+            if end:
+                ctx[c.get("id")] = ((_txt(c, "startDate") or "")[:10] or None, end[:10])
+        elif ln == "unit":
+            over = _all(c, "unitDenominator")
+            top = [m for m in _all(c, "measure") if not over or m not in _all(over[0], "measure")]
+            name = lambda ms: "*".join((m.text or "").strip().split(":")[-1] for m in ms)      # noqa: E731
+            unit[c.get("id")] = name(top) + ("/" + name(_all(over[0], "measure")) if over else "")
+    out, seen = [], set()
+    for x in root:
+        if "/us-gaap/" not in x.tag or x.get("contextRef") not in ctx or not x.get("unitRef"):
+            continue
+        v = _num((x.text or "").strip())
+        key = (_ln(x.tag), unit.get(x.get("unitRef")), *ctx[x.get("contextRef")])
+        if v is not None and key[1] and key not in seen:
+            seen.add(key)
+            out.append((*key, v))
+    return out
+
+
 def parse_instance(xml_bytes, excerpt=700, labels=None):
     """An XBRL instance (10-Q / 10-K) -> the digest the app and the bot read:
     {form, period, fy, fp, shares, quarter{...}, prior{...} (same quarter a year earlier), balance{...}, split{axis:

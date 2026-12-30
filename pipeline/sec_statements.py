@@ -46,6 +46,17 @@ import eps_history                                 # noqa: E402 (z222: the P/E h
 
 VERSION = 4                                        # z221: IFRS / any currency, every line; z222: "eps" (P/E history); z229: temporary equity
 
+# z354: the names a debt or investments line also goes under, after the usual ones (a name fills only a date no better one
+# covers) - pipeline/fetch_sec.py reads the same lists for the facts
+LTD_ALSO = ["LongTermNotesAndLoans", "LongTermNotesPayable", "SeniorLongTermNotes", "ConvertibleDebtNoncurrent",
+            "ConvertibleLongTermNotesPayable", "ConvertibleNotesPayableNoncurrent", "UnsecuredLongTermDebt", "SecuredLongTermDebt",
+            "LongTermLoansPayable", "LongTermLineOfCredit", "OtherLongTermDebtNoncurrent"]
+DC_ALSO = ["NotesPayableCurrent", "NotesAndLoansPayableCurrent", "ConvertibleDebtCurrent", "ConvertibleNotesPayableCurrent",
+           "SeniorNotesCurrent", "LoansPayableCurrent", "LinesOfCreditCurrent"]
+STI_ALSO = ["DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent", "DebtSecuritiesCurrent", "AvailableForSaleSecuritiesCurrent",
+            "HeldToMaturitySecuritiesCurrent", "DebtSecuritiesHeldToMaturityAmortizedCostAfterAllowanceForCreditLossCurrent",
+            "OtherShortTermInvestments"]
+
 # us-gaap concepts per line item, in priority order (the first a company reports for a period wins it)
 CONCEPTS = {
     # income statement (flows)
@@ -80,7 +91,7 @@ CONCEPTS = {
     "buybacks": ["PaymentsForRepurchaseOfCommonStock"],
     # balance sheet (instants)
     "cash": ["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents", "Cash"],
-    "stInvest": ["ShortTermInvestments", "MarketableSecuritiesCurrent", "AvailableForSaleSecuritiesDebtSecuritiesCurrent"],
+    "stInvest": ["ShortTermInvestments", "MarketableSecuritiesCurrent", "AvailableForSaleSecuritiesDebtSecuritiesCurrent"] + STI_ALSO,
     "receivables": ["AccountsReceivableNetCurrent", "ReceivablesNetCurrent"],
     "inventory": ["InventoryNet"],
     "assetsCurrent": ["AssetsCurrent"],
@@ -90,11 +101,11 @@ CONCEPTS = {
     "intangibles": ["IntangibleAssetsNetExcludingGoodwill", "FiniteLivedIntangibleAssetsNet"],
     "assets": ["Assets"],
     "payables": ["AccountsPayableCurrent", "AccountsPayableAndAccruedLiabilitiesCurrent"],
-    "debtCurrent": ["LongTermDebtCurrent", "DebtCurrent", "LongTermDebtAndCapitalLeaseObligationsCurrent"],
+    "debtCurrent": ["LongTermDebtCurrent", "DebtCurrent", "LongTermDebtAndCapitalLeaseObligationsCurrent"] + DC_ALSO,
     "shortBorrow": ["ShortTermBorrowings", "CommercialPaper", "OtherShortTermBorrowings"],
     "deferredRevenue": ["ContractWithCustomerLiabilityCurrent", "DeferredRevenueCurrent"],
     "liabilitiesCurrent": ["LiabilitiesCurrent"],
-    "longTermDebt": ["LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations", "LongTermDebt"],
+    "longTermDebt": ["LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations", "LongTermDebt"] + LTD_ALSO,
     "liabilities": ["Liabilities"],
     "liabilitiesAndEquity": ["LiabilitiesAndStockholdersEquity"],
     # z229: temporary (mezzanine) equity - the total, else redeemable preferred / common of the parent + redeemable NCI
@@ -280,7 +291,7 @@ def _src(rec):
         return None
     c = rec.get("c") or ""
     if rec.get("derived") or c == "derived":
-        return "derived: from the year-to-date figures" + (f" ({c})" if c and c != "derived" else "")
+        return "derived: " + (rec.get("how") or "from the year-to-date figures") + (f" ({c})" if c and c != "derived" else "")
     return c or rec.get("form") or "sec"
 
 
@@ -332,11 +343,17 @@ def _row(series, end, bucket, fye):
         inc["ebit"] = oi
         inc["_src"]["ebit"] = "derived: operating income"
     # balance
+    # z354: a total is given only when its parts are here. NVIDIA's "cash + short-term investments" was its cash alone, 29.1
+    # billion of 76.7 (its securities moved to another name), and Chevron's total debt 0.7 billion of 33.5: the short-term
+    # part without the long-term one. Left out, the page takes the book's figure for it
     cash, sti = v(bal, "cashAndCashEquivalents"), v(bal, "shortTermInvestments")
-    derive(bal, "cashAndShortTermInvestments", cash + sti if cash is not None and sti is not None else cash, "cash + short-term investments")
+    had_sti = any(x.get("val") for k in ("annual", "quarterly") for x in (series.get("stInvest") or {}).get(k) or [] if x.get("end", "") < end)
+    derive(bal, "cashAndShortTermInvestments", cash + sti if cash is not None and sti is not None else None if had_sti else cash,
+           "cash + short-term investments")
     dc, sb = _pick(series, "debtCurrent", end, bucket), _pick(series, "shortBorrow", end, bucket)
     std = None
-    if dc and dc.get("c") in TOTAL_CURRENT_DEBT:
+    name = lambda x: (x or {}).get("like") or (x or {}).get("c")     # noqa: E731 - z354: a line under its new name is still that line
+    if dc and name(dc) in TOTAL_CURRENT_DEBT:
         sb = None                                    # z221: that concept already includes short-term borrowings
     if dc or sb:
         std = (dc or {}).get("val") or 0
@@ -347,7 +364,7 @@ def _row(series, end, bucket, fye):
     lt = None
     if ltd and ltd.get("val") is not None:
         lt = ltd["val"]
-        if ltd.get("c") == "LongTermDebt" and dc and dc.get("val") is not None and dc.get("c") == "LongTermDebtCurrent":
+        if name(ltd) == "LongTermDebt" and dc and dc.get("val") is not None and name(dc) == "LongTermDebtCurrent":
             lt = lt - dc["val"]                         # 'LongTermDebt' includes the current portion
             bal["_src"]["longTermDebt"] = "derived: LongTermDebt - LongTermDebtCurrent"
         else:
@@ -365,8 +382,8 @@ def _row(series, end, bucket, fye):
             else:
                 bal["_src"]["longTermDebt"] = "derived: " + " + ".join(x["c"] for x in parts)
             bal["longTermDebt"] = lt
-    if std is not None or lt is not None:
-        bal["totalDebt"] = (std or 0) + (lt or 0)
+    if lt is not None:                               # z354: never the short-term part alone
+        bal["totalDebt"] = (std or 0) + lt
         bal["_src"]["totalDebt"] = "derived: short-term debt + long-term debt"
         if cash is not None:
             bal["netDebt"] = bal["totalDebt"] - cash

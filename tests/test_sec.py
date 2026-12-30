@@ -735,3 +735,64 @@ if __name__ == "__main__":                       # plain-python runner (the work
             print(f"FAIL {name}: {type(ex).__name__} {ex}")
     print(f"\n{ok} passed, {fail} failed")
     sys.exit(1 if fail else 0)
+
+
+# z362: a Form 4 that a company files as the OWNER of another company's shares (Berkshire's purchases as a 10 % owner)
+# sits in its own list of filings but is a trade in the other company's stock - never insider buying in its own.
+def _f4(issuer_cik, owners, code="P", shares=100, price=80.0):
+    own = "".join(f"<reportingOwner><reportingOwnerId><rptOwnerCik>{c:010d}</rptOwnerCik><rptOwnerName>{n}</rptOwnerName></reportingOwnerId>"
+                  f"<reportingOwnerRelationship><isDirector>0</isDirector><isTenPercentOwner>1</isTenPercentOwner></reportingOwnerRelationship></reportingOwner>"
+                  for c, n in owners)
+    return (f"<?xml version='1.0'?><ownershipDocument><issuer><issuerCik>{issuer_cik:010d}</issuerCik><issuerName>Other Co</issuerName></issuer>{own}"
+            f"<nonDerivativeTable><nonDerivativeTransaction><transactionDate><value>2026-12-16</value></transactionDate>"
+            f"<transactionCoding><transactionCode>{code}</transactionCode></transactionCoding><transactionAmounts>"
+            f"<transactionShares><value>{shares}</value></transactionShares><transactionPricePerShare><value>{price}</value></transactionPricePerShare>"
+            f"<transactionAcquiredDisposedCode><value>A</value></transactionAcquiredDisposedCode></transactionAmounts>"
+            f"</nonDerivativeTransaction></nonDerivativeTable></ownershipDocument>").encode()
+
+
+BRK = 1067983
+
+
+def test_z362_parse_form4_keeps_the_issuer_and_every_owner():
+    rows = fs.parse_form4(_f4(797468, [(BRK, "BERKSHIRE HATHAWAY INC"), (315090, "BUFFETT WARREN E")]))
+    assert rows[0]["issuerCik"] == 797468 and rows[0]["ownerCik"] == BRK and rows[0]["ownerCiks"] == [BRK, 315090]
+
+
+def test_z362_another_issuers_form4_is_not_the_filers_insider_trade():
+    other = fs.parse_form4(_f4(797468, [(BRK, "BERKSHIRE HATHAWAY INC")]))[0]
+    own = fs.parse_form4(_f4(BRK, [(1500000, "O'Sullivan Michael J.")], price=593.75))[0]
+    assert not fs.is_own_stock(other, BRK) and fs.is_own_stock(own, BRK)
+    # a joint filing where the company is not the first owner named
+    joint = fs.parse_form4(_f4(797468, [(315090, "BUFFETT WARREN E"), (BRK, "BERKSHIRE HATHAWAY INC")]))[0]
+    del joint["issuerCik"]
+    assert not fs.is_own_stock(joint, BRK)
+
+
+def test_z362_rows_read_before_the_issuer_number_was_kept():
+    # z219-z361 rows: owner number but no issuer number; before z219: only the owner's name
+    assert not fs.is_own_stock({"owner": "BERKSHIRE HATHAWAY INC", "ownerCik": BRK}, BRK)
+    assert fs.is_own_stock({"owner": "Jain Ajit", "ownerCik": 1500001}, BRK)
+    assert not fs.is_own_stock({"owner": "BERKSHIRE HATHAWAY INC"}, BRK, "BERKSHIRE HATHAWAY INC")
+    assert fs.is_own_stock({"owner": "Hagerty Holding Corp."}, 1840776, "Hagerty, Inc.")     # a parent that owns 10 % is an insider
+
+
+def test_z362_berkshire_page_counts_only_its_own_stock():
+    today = date(2026, 12, 30)
+    tx = [{"date": "2026-12-16", "code": "P", "shares": 740290.0, "price": 79.3953, "ad": "A", "owner": "BERKSHIRE HATHAWAY INC",
+           "role": "10% owner", "ownerCik": BRK, "indirect": True, "acc": "0001193125-26-503585"},
+          {"date": "2026-11-02", "code": "P", "shares": 66968.0, "price": 29.466, "ad": "A", "owner": "BERKSHIRE HATHAWAY INC",
+           "role": "10% owner", "acc": "0001193125-26-445930"},
+          {"date": "2026-10-27", "code": "S", "shares": 382563.0, "price": 180.4305, "ad": "D", "owner": "BERKSHIRE HATHAWAY INC",
+           "role": "10% owner", "acc": "0001193125-26-438090"},
+          {"date": "2026-11-12", "code": "P", "shares": 367.0, "price": 594.4, "ad": "A", "owner": "O'Sullivan Michael J.",
+           "role": "See Remarks", "acc": "0001193125-26-463989"}]
+    doc = {"cik": BRK, "secName": "BERKSHIRE HATHAWAY INC", "insiderTx": tx, "insider": fs.insider_summary(tx, today),
+           "f4People": {"berkshire-hathaway": {"name": "BERKSHIRE HATHAWAY INC", "cik": BRK}, "osullivan-michael": {"name": "O'Sullivan Michael J."}}}
+    assert doc["insider"]["buyers"] == 2 and doc["insider"]["sellers"] == 1            # the old count: the wrong one
+    assert fs.drop_other_issuers(doc, today) == 4
+    assert [x["owner"] for x in doc["insiderTx"]] == ["O'Sullivan Michael J."]
+    assert doc["insider"] == fs.insider_summary(doc["insiderTx"], today)
+    assert doc["insider"]["buyers"] == 1 and doc["insider"]["sellers"] == 0 and doc["insider"]["buyValue"] == round(367 * 594.4)
+    assert list(doc["f4People"]) == ["osullivan-michael"]
+    assert fs.drop_other_issuers(doc, today) == 0                                      # once is enough

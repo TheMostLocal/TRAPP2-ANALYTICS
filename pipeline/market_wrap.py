@@ -1671,8 +1671,8 @@ SYMBOL_WORDS = (("renamed", "renamed"), ("merged", "merged"), ("acquired", "acqu
 LINES_SAFE = "Safe to edit now: this book sets a dropped ticker's files aside in data/archive/ and deletes nothing."
 LINES_WAIT = ("Please wait with these: until this book's z373 pull request is merged, its nightly run deletes the price history of any line "
               "you take out.")
-LINES_LAPTOP = ("This one is on your laptop: run python3 t21/update.py --apply in the TRAPP2-1 folder first, because an older script there "
-                "deletes the price history of any line you take out.")
+LINES_LAPTOP = ("This one is on your laptop: take the update there first (valuatio core-update, then t21/update.py --apply), because an older script "
+                "there deletes the price history of any line you take out.")
 
 
 def symbol_cards(reg):

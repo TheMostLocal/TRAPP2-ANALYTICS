@@ -258,6 +258,55 @@ def s13p(name, shares, pct, event="2026-06-03", typ="IN", cik=None, kind="13D", 
     return dict(s13(name, shares, event, typ, cik, kind), pct=pct, acc=acc, cls=cls)
 
 
+# z401 (SR-254) - someone who left isn't management: BlackBerry's V. Prem Watsa resigned from the board on 2024-02-15 (8-K
+# 5.02) and still files a 13D (4.50 %); Braemar's Ghassemieh sold under a Form 144 that calls the seller a former director
+def lead(name, *roles):
+    return {"people": {ms._name_key(name): {"name": name, "roles": [dict({"start": None, "end": None}, **r) for r in roles], "events": []}}}
+
+
+def role(title, status, source="8-K", kind="director", **kw):
+    return dict({"title": title, "kind": kind, "status": status, "source": source}, **kw)
+
+
+bb = {"ticker": "BB", "cik": 1070235, "events": [], "k502Seen": {}, "insiderTx": base_tx + [htx("2026-12-01", "Lynch Lisa", 100_000, role="director")],
+      "leadership": lead("V. Prem Watsa", role("Director", "former", end="2024-02-15", acc="0001070235-24-000036")),
+      "s13": [s13p("V. PREM WATSA", 26_264_199, 4.5, "2026-05-04")]}
+wk = ms._name_key("V. Prem Watsa")
+r = ms.score_company(bb, TODAY, 584_022_080)
+o = [x for x in r["reasons"] if x["kind"] == "ownership"]
+check("a director who left: the stake is shown, not scored", r["score"] == 60 and [x["pts"] for x in o] == [0]
+      and "V. Prem Watsa's 4.50% stake (13D 2026-05-04) isn't counted" in o[0]["text"] and "left as Director on 2024-02-15" in o[0]["text"]
+      and "000107023524000036" in (o[0]["url"] or ""), o)
+check("and nobody is asked about them", ms.holder_questions({"BB": r})["items"] == [], ms.holder_questions({"BB": r})["items"])
+own = lambda d, dec=None: ms.ownership(d, 584_022_080, TODAY, dec) or {"pct": None}      # noqa: E731
+check("Review's yes wins over the record", own(bb, {wk: "yes"})["pct"] == round(100 * 26_364_199 / 584_022_080, 3), own(bb, {wk: "yes"}))
+stays = lambda *roles, **kw: own(dict(bb, leadership=lead("V. Prem Watsa", *roles), **kw))["pct"] > 4      # noqa: E731
+check("back on the board since", stays(role("Director", "former", end="2024-02-15"), role("Chair", "current", start="2025-01-10")))
+check("leaves on a day still to come (CVX's Pate, 2026-12-31)", stays(role("Director", "former", end="2026-12-31")))
+check("a successor alone is no proof", stays(role("CEO", "former", kind="officer", end="2025-02-15", endInferred=True)))
+line = lambda s: [{"name": "V. Prem Watsa", "action": "resigned", "titles": ["CEO"], "effective": "2023-02-15", "filed": "2023-02-10", "acc": "A1", "sentence": s}]  # noqa: E731
+ceo = role("CEO", "former", kind="officer", end="2023-02-15", acc="A1")
+check("a CEO who stays on the board", stays(ceo, k502=line("Mr. Watsa resigned as CEO and will continue to serve as a member of the Board.")))
+check("a CEO who leaves altogether", not stays(ceo, k502=line("Mr. Watsa resigned as CEO effective February 15, 2023.")))
+check("a Form 4 as director long after: not gone", stays(role("Director", "former", end="2024-02-15"),
+                                                        insiderTx=bb["insiderTx"] + [htx("2026-06-01", "Watsa V. Prem", 10, role="director")]))
+f144 = lambda *t, **kw: own(dict(bb, leadership=lead("V. Prem Watsa", *[role(x, "reported", "Form 144", asOf="2026-03-04") for x in t]), **kw))      # noqa: E731
+check("a Form 144 that says former", f144("Former Director")["pct"] < 1 and f144("Former Director")["left"][0]["how"] == "Form 144", f144("Former Director"))
+check("... beside an older office on the same notice", f144("Former Officer & Director", "Director")["pct"] < 1)
+o = f144("Stakeholder")
+check("a holder's own word is no office (EVC's 'Stakeholder'): asked, not counted", o["pct"] < 1 and [i["key"] for i in o["individuals"]] == [wk] and "left" not in o, o)
+check("an office beside a holder's word is", f144("Director, 10% Stockholder")["pct"] > 4 and f144("Officer")["pct"] > 4)
+check("_insider_role", [ms._insider_role(x) for x in ("director, 10% owner", "10% owner", "Former CFO", "See Remarks", "Chief Stakeholder Officer", "", None,
+                                                    "Retired CEO, Consumer Banking", "Former CFO, director", "Affiliate Of Director")]
+      == [True, False, False, True, True, False, False, False, True, False])
+aka = lead("Prem Watsa", role("Director", "former", end="2024-02-15"))
+aka["people"][ms._name_key("Prem Watsa")]["aka"] = ["Vivian Prem Watsa", "Prem Watsa"]
+o = own(dict(bb, leadership=aka, s13=[s13p("WATSA VIVIAN PREM", 26_264_199, 4.5, "2026-05-04")]))
+check("under another spelling of the same person too", o["pct"] < 1 and o["left"][0]["name"] == "Watsa Vivian Prem" and not o["individuals"], o)
+gone4 = dict(bb, leadership=lead("Lisa Lynch", role("Director", "former", end="2026-11-30")), s13=[])
+check("a Form 4 holding of someone who left isn't counted either", ms.ownership(dict(gone4, insiderTx=[htx("2026-11-20", "Lynch Lisa", 9_000_000, role="director")]), 584_022_080, TODAY) is None)
+
+
 TV = 523_291_118
 tv = {"ticker": "TV", "cik": 912892, "events": [], "insiderTx": base_tx, "k502Seen": {},
       "s13": [s13p("Emilio Fernando Azcarraga Jean", 67_417_116_707, 19.8, "2026-04-01"),

@@ -258,16 +258,33 @@ def gone(doc, today):
         if any(str(t.get("date") or "") > back and _insider_role(t.get("role")) and _name_key(t.get("owner")) == nk
                for t in doc.get("insiderTx") or []):
             continue
-        out[nk] = hit
+        out.update({k: hit for k in _keys(p)})
+    return out
+
+
+def _keys(p):
+    """z401: a person's name key, and those of the other spellings merged into them (z394's 'aka', two words or more)."""
+    return {k for k in [_name_key(p.get("name"))] + [_name_key(n) for n in p.get("aka") or [] if "-" in str(_name_key(n) or "")] if k}
+
+
+def no_office(doc):
+    """z401: name keys of people on file whose every title is a holder's or a relative's word, never an office: a Form 144 whose
+    seller is a 'Stakeholder' (EVC's Alexandra Seros, 8.95 %) or a '10% Stockholder' (DFH's Lovett) counted as an officer."""
+    out, f4 = set(), {_name_key(v.get("name")) for v in (doc.get("f4People") or {}).values() if isinstance(v, dict) and _insider_role(v.get("role"))}
+    f4 |= {_name_key(t.get("owner")) for t in doc.get("insiderTx") or [] if _insider_role(t.get("role"))}
+    for p in ((doc.get("leadership") or {}).get("people") or {}).values():
+        roles = [r for r in p.get("roles") or [] if r.get("title")]
+        if roles and not any(_office_now(r["title"]) for r in roles) and not _keys(p) & f4:
+            out |= _keys(p)
     return out
 
 
 def _mgmt_names(doc):
     """z275: name keys of the company's officers and directors on file - the leadership record, the Form 4 people and
-    the Form 4 lines themselves (a role other than '10% owner'). z401: an office held now (ownership() takes out gone())."""
+    the Form 4 lines themselves (a role other than '10% owner'). z401: ownership() takes out who left and who never held an office."""
     out = set()
     for p in ((doc.get("leadership") or {}).get("people") or {}).values():
-        if any(r.get("kind") in ("officer", "director") and _office_now(r.get("title")) for r in (p.get("roles") or [])):
+        if any(r.get("kind") in ("officer", "director") for r in (p.get("roles") or [])):
             out.add(_name_key(p.get("name")))
     for v in (doc.get("f4People") or {}).values():
         if isinstance(v, dict) and _insider_role(v.get("role")):
@@ -371,7 +388,7 @@ def ownership(doc, shares_out, today, decided=None):
         if pct >= 0.05 and e["date"] not in gap:                # a holding too small to matter needs no check
             gap[e["date"]] = units_differ(doc, shares_out, e["date"])
         e["pct"] = None if pct > 100 or (pct >= 0.05 and gap[e["date"]]) else pct
-    mgmt, newest, individuals = (_mgmt_names(doc) - set(out_of_it)) | {k for k, a in decided.items() if a == "yes"}, {}, {}
+    mgmt, newest, individuals = (_mgmt_names(doc) - set(out_of_it) - no_office(doc)) | {k for k, a in decided.items() if a == "yes"}, {}, {}
     for f in doc.get("s13") or []:                              # z275: 13D / 13G stakes of management
         if not isinstance(f, dict) or f.get("kind") not in ("13D", "13G") or not f.get("event"):
             continue
@@ -386,7 +403,7 @@ def ownership(doc, shares_out, today, decided=None):
         if nk in out_of_it and _person(f.get("name")):
             if nk not in was or str(f["event"]) >= was[nk]["event"]:
                 day, how, acc, title = out_of_it[nk]
-                was[nk] = {"name": f.get("name"), "pct": None if pct is None else round(pct, 3), "event": str(f["event"])[:10],
+                was[nk] = {"name": sm.display_name(f.get("name")), "pct": None if pct is None else round(pct, 3), "event": str(f["event"])[:10],
                            "src": f"{f.get('kind')} {str(f['event'])[:10]}", "day": day, "how": how, "acc": acc or f.get("acc"), "title": title}
         elif nk in mgmt and _person(f.get("name")) and f.get("type") in (None, "", "IN"):
             if k not in newest or str(f["event"]) >= str(newest[k]["event"]):

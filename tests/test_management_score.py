@@ -275,7 +275,7 @@ wk = ms._name_key("V. Prem Watsa")
 r = ms.score_company(bb, TODAY, 584_022_080)
 o = [x for x in r["reasons"] if x["kind"] == "ownership"]
 check("a director who left: the stake is shown, not scored", r["score"] == 60 and [x["pts"] for x in o] == [0]
-      and "V. PREM WATSA's 4.50% stake (13D 2026-05-04) isn't counted" in o[0]["text"] and "left as Director on 2024-02-15" in o[0]["text"]
+      and "V. Prem Watsa's 4.50% stake (13D 2026-05-04) isn't counted" in o[0]["text"] and "left as Director on 2024-02-15" in o[0]["text"]
       and "000107023524000036" in (o[0]["url"] or ""), o)
 check("and nobody is asked about them", ms.holder_questions({"BB": r})["items"] == [], ms.holder_questions({"BB": r})["items"])
 own = lambda d, dec=None: ms.ownership(d, 584_022_080, TODAY, dec) or {"pct": None}      # noqa: E731
@@ -299,6 +299,10 @@ check("an office beside a holder's word is", f144("Director, 10% Stockholder")["
 check("_insider_role", [ms._insider_role(x) for x in ("director, 10% owner", "10% owner", "Former CFO", "See Remarks", "Chief Stakeholder Officer", "", None,
                                                     "Retired CEO, Consumer Banking", "Former CFO, director", "Affiliate Of Director")]
       == [True, False, False, True, True, False, False, False, True, False])
+aka = lead("Prem Watsa", role("Director", "former", end="2024-02-15"))
+aka["people"][ms._name_key("Prem Watsa")]["aka"] = ["Vivian Prem Watsa", "Prem Watsa"]
+o = own(dict(bb, leadership=aka, s13=[s13p("WATSA VIVIAN PREM", 26_264_199, 4.5, "2026-05-04")]))
+check("under another spelling of the same person too", o["pct"] < 1 and o["left"][0]["name"] == "Watsa Vivian Prem" and not o["individuals"], o)
 gone4 = dict(bb, leadership=lead("Lisa Lynch", role("Director", "former", end="2026-11-30")), s13=[])
 check("a Form 4 holding of someone who left isn't counted either", ms.ownership(dict(gone4, insiderTx=[htx("2026-11-20", "Lynch Lisa", 9_000_000, role="director")]), 584_022_080, TODAY) is None)
 

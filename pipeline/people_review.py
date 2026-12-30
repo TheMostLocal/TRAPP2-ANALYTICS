@@ -65,8 +65,16 @@ HOLD_ID = re.compile(r"^holder:([A-Z0-9][A-Z0-9.\-]*):([a-z][a-z\-]*)(?:#(yes|no
 
 
 # z370: the card's list. True: an office - counts while current; False: a stake or a tie, never an office by itself.
-ROLES = {"Chairman": True, "Executive chairman": True, "CEO": True, "CFO": True, "COO": True, "President": True, "Director": True,
-         "Officer or director": True, "Founder": None, "Family member": False, "Controlling holder": False}      # None: the answer decides
+# z397: the whole list of TRAPP2-Frontend datareview.js (ROLE_LIST): the board, the chief officers, the executives. A title that isn't here
+# (his own words) counts with a Yes, so the offices added change no answer and no score.
+OFFICES = ("Chairman", "Executive chairman", "Vice chairman", "Lead independent director", "Director",
+           "CEO", "Co-CEO", "CFO", "COO", "CTO", "CIO", "Chief accounting officer", "Chief administrative officer", "Chief commercial officer",
+           "Chief compliance officer", "Chief human resources officer", "Chief investment officer", "Chief legal officer",
+           "Chief marketing officer", "Chief medical officer", "Chief product officer", "Chief revenue officer", "Chief risk officer",
+           "Chief scientific officer", "Chief strategy officer",
+           "President", "Executive vice president", "Senior vice president", "General counsel", "Treasurer", "Secretary", "Chief of staff",
+           "Officer or director")
+ROLES = {**{r: True for r in OFFICES}, "Founder": None, "Family member": False, "Controlling holder": False}      # None: the answer decides
 PRIVATE_HOSTS = re.compile(r"(?:^|\.)(?:docs\.google\.com|drive\.google\.com|mail\.google\.com|sheets\.google\.com|calendar\.google\.com|"
                            r"photos\.google\.com|outlook\.[a-z.]+|sharepoint\.com|onedrive\.live\.com|1drv\.ms|dropbox\.com|box\.com|icloud\.com|"
                            r"notion\.(?:so|site)|slack\.com|discord\.(?:com|gg)|claude\.ai|chatgpt\.com|supabase\.(?:co|com)|"
@@ -279,7 +287,7 @@ def record_holders(dec, resolved, open_items=None, now=None, history=None, undon
         dec["decisions"][t][key] = row
         n += 1
     dec["decisions"] = {t: v for t, v in sorted(dec["decisions"].items()) if v}
-    dec.update({"_schema": HOLD_SCHEMA, "note": "Review's answers to 'is this 5 %+ holder management?' (z276): 'yes' counts "
+    dec.update({"_schema": HOLD_SCHEMA, "note": "Review's answers to 'what role does this 5 %+ holder have at the company?' (z276, z397): 'yes' counts "
                 "the person's 13D / 13G stake in the management score's ownership held, 'no' / 'dismissed' keep it out. "
                 "role (z370): entered by hand with the answer, not from a filing. earlier: answers taken back or changed since (z385). "
                 "Written by pipeline/people_review.py from XTRAPP reviewResolved; read by pipeline/management_score.py."})
@@ -316,7 +324,7 @@ def main(opener=None, decided_file=None, ask_file=None, hold_decided=None, hold_
     if hn or not hold_decided.exists():                          # z370: written from the first run on - the app's Leadership tool reads it
         hold_decided.parent.mkdir(parents=True, exist_ok=True)
         hold_decided.write_text(json.dumps(hd, indent=1, sort_keys=True))
-    log(f"z276: {hn} 'is this holder management?' answer(s) recorded, changed or taken back ({sum(len(v) for v in hd['decisions'].values())} in all, "
+    log(f"z276: {hn} 'what role does this holder have?' answer(s) recorded, changed or taken back ({sum(len(v) for v in hd['decisions'].values())} in all, "
         f"{sum(1 for v in hd['decisions'].values() for r in v.values() if r.get('role'))} with a role)")
     return 0
 

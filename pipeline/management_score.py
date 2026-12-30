@@ -45,8 +45,8 @@
 #    stability  median tenure of the current officers whose start the 8-Ks give (3+ needed)
 #    owners     z275 ownership held, z370: a 13D / 13G stake is the filing's own % where its share count doesn't fit ours (an ADS
 #               of several shares, a split, convertibles - TV's 22.3 % read as 15,099.6 %), never over 100 %; a Form 4 holding,
-#               which states no %, isn't counted where the filings around it show other units. Review's answer to 'is this
-#               holder management?' may carry a role: a former role never counts (holder_decisions)
+#               which states no %, isn't counted where the filings around it show other units. Review's answer to 'what
+#               role does this holder have?' may carry a role: a former role never counts (holder_decisions)
 #  Score = 60 (nothing adverse on file) + the points below, clamped 0-100. Labels: 75+ strong, 60-74 steady,
 #  45-59 watch, 30-44 weak, < 30 poor. Every point carries its reason, its date and the filing's link.
 #  'Not scored' when the filings read so far are too thin to say anything: no 8-K 5.02 read yet AND fewer than 5
@@ -76,7 +76,7 @@ SHARDS = SEC_DIR / "management"                   # its own folder: nothing that
 OUT = SHARDS / "index.json"                       # compact: {T: [score, label, evidence]} for the bot, QUANT, lists
 VERSION = 3                                       # z275: + ownership held (Form 4 post-transaction holdings); z285: + the board (DEF 14A)
 SHARES = SEC_DIR / "shares.json"                  # z275: the SEC share count per ticker (pipeline/shares.py, "tickers" -> {"s": …})
-HOLDERS = SEC_DIR / "holders"                     # z276: Review's 'is this 5 %+ holder management?' - asked (open.json) and answered
+HOLDERS = SEC_DIR / "holders"                     # z276: Review's 'what role does this 5 %+ holder have?' - asked (open.json) and answered
 HOLD_ASK_SCHEMA = "valuatio-holder-questions/v1"  #       (decisions.json, written by people_review.py)
 BASE = 60
 NOT_DOCS = {"_sync.json", "cusips.json", "index.json", "shares.json", "management.json"}
@@ -764,7 +764,7 @@ def holder_decisions(path=None, today=None):
 
 
 def holder_help(doc, asked):
-    """z370: what the records already hold that helps to answer 'is this holder management?' ->
+    """z370: what the records already hold that helps to answer 'what role does this holder have?' ->
     {"officers": [[name, title, source, date]] (who runs the company, by its own filings), "same": the same for people with
     the holder's surname, per name key, "others": [[name, %, 13D | 13G, date, key]] (the other people with a stake)}."""
     rank = ("CEO", "Co-CEO", "Interim CEO", "Chair", "President", "CFO")
@@ -813,9 +813,9 @@ def holder_questions(scores, today=None, helps=None):
                 continue                                     # one person under two filer numbers: one question
             items[it["id"]] = {k: v2 for k, v2 in it.items() if v2 not in (None, [], "") or k == "pct"}
     return {"_schema": HOLD_ASK_SCHEMA, "asOf": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "note": ("Review's question 'is this 5 %+ holder management?' (z276, management_score.py): an individual's 13D / 13G "
-                     "stake that can't be matched to the company's officers / directors on file. Yes -> the stake counts as "
-                     "ownership held; No -> never counted. Answers: data/sec/holders/decisions.json (people_review.py). z370: pct is "
+            "note": ("Review's question 'does this 5 %+ holder have a role at the company, and what is it?' (z276, z397, management_score.py): an individual's 13D / 13G "
+                     "stake that can't be matched to the company's officers / directors on file. An office held now -> the stake counts as "
+                     "ownership held; no role, or a former one -> never counted. Answers: data/sec/holders/decisions.json (people_review.py). z370: pct is "
                      "the stake as counted ('basis' shares: over our share count; filing: the filing's own %, where the counts "
                      "don't fit; none: not known), filed the filing's own %."),
             "items": list(items.values())}
@@ -929,7 +929,7 @@ def main():
     doc = build()
     write(doc)
     nq = write_questions(doc)
-    print(f"[management] z276: {nq} 'is this 5 %+ holder management?' question(s) open -> {(HOLDERS / 'open.json').relative_to(ROOT)}")
+    print(f"[management] z276: {nq} 'what role does this 5 %+ holder have?' question(s) open -> {(HOLDERS / 'open.json').relative_to(ROOT)}")
     c = doc["counts"]
     print(f"[management] {c['companies']} companies, {c['scored']} scored (median {c['median']}), by label {c['byLabel']} -> {OUT.relative_to(ROOT)}")
     if "--sync" in sys.argv:

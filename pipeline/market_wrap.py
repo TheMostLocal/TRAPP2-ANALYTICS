@@ -109,7 +109,7 @@ if os.environ.get("WRAP_OFFLINE") != "1":
     except Exception:                             # noqa: BLE001 - GitHub only
         t21_mirror = None
 
-BUILD = "z392"                    # z392: the errors first in Review, no card dropped (data/review/rest.json), every name in the report; z276: Review asks 'is this 5 %+ holder management?' (data/sec/holders/open.json, kind 'holder'); z273: a book's quote sources row flagged watch (the fallback carried its last pass) is a Market Wrap card; z268: the symbol registry's per-book tickers.txt cards (data/symbols/registry.json) in Review + the report line; z265: the SEC leadership's same-person questions (data/sec/same_person/open.json) in Review; z259: a whole book missing is one card (Data Health booksDown); z250: no negative zero ("-0 bp"); z239 before
+BUILD = "z397"                    # z397: the holder question asks what role the person has; z392: the errors first in Review, no card dropped (data/review/rest.json), every name in the report; z276: Review asks about 5 %+ holders no officer on file matches (data/sec/holders/open.json, kind 'holder'); z273: a book's quote sources row flagged watch (the fallback carried its last pass) is a Market Wrap card; z268: the symbol registry's per-book tickers.txt cards (data/symbols/registry.json) in Review + the report line; z265: the SEC leadership's same-person questions (data/sec/same_person/open.json) in Review; z259: a whole book missing is one card (Data Health booksDown); z250: no negative zero ("-0 bp"); z239 before
 SCHEMA = "valuatio-market-wrap/v1"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -1638,13 +1638,15 @@ HOLDER_KEEP = ("pct", "basis", "filed", "shares", "count", "cls", "counted", "da
 
 
 def holder_cards(doc):
-    """z276: 'Is <name> management at <T>?' - an individual's 13D / 13G stake the management score can't match to the
+    """z276, z397: 'Does <name> have a role at <T>, and what is it?' - an individual's 13D / 13G stake the management score can't match to the
     company's officers / directors on file (management_score.holder_questions -> data/sec/holders/open.json). The hub
-    answers Yes (the stake counts as ownership held) / No (an outside holder, never counted); the answer rides in XTRAPP
+    answers Yes (the stake counts as ownership held) / No (no role, never counted); the answer rides in XTRAPP
     (reviewResolved 'holder:...#yes') and pipeline/people_review.py records it. Neither is asked again.
     z370: the answer may carry a role (chairman, founder, a former CEO ...), so the card also gets what the records hold
     that helps: who runs the company, who shares the surname, the other holders, the filing itself (HOLDER_KEEP). A stake is
-    never shown over 100 %: 'not known' when nothing usable gives it."""
+    never shown over 100 %: 'not known' when nothing usable gives it.
+    z397: asked the way Collin wants it (12-30: "if he has a role in the company and what is it? ... 'Management' seems to not
+    include a chairman or exec role"). Same ids, same answers, same score."""
     out = []
     for q in ((doc or {}).get("items") or []):
         if not isinstance(q, dict) or not str(q.get("id", "")).startswith("holder:") or not q.get("name"):
@@ -1654,10 +1656,11 @@ def holder_cards(doc):
         stake = ("stake not known" if pct is None else f"{pct:.1f}%, by the filing" if q.get("basis") == "filing" else f"{pct:.1f}% of the shares")
         card = {"id": q["id"], "type": "dataCheck", "source": "SEC filings", "area": "Leadership", "kind": "holder",
                 "sev": "watch", "ticker": q.get("ticker"), "name": q.get("name"), "form": q.get("kind"),
-                "label": f"{q.get('ticker')}: is {q.get('name')} management? ({filed}, {stake})",
-                "detail": ("No officer or director on file has that name (no Form 4 in the window the records keep). Yes - management: the "
-                           "management score counts the stake as ownership held (>= 1 % +3, >= 5 % +6). No - an outside holder: "
-                           "never counted. A role is optional. Neither is asked again.")}
+                "label": f"Does {q.get('name')} have a role at {q.get('ticker')}, and what is it? ({filed}, {stake})",
+                "detail": ("No officer or director on file has that name (no Form 4 in the window the records keep). With a role now, "
+                           "chairman, director or any officer, the management score counts the stake as held by the company's own "
+                           "people (>= 1 % +3, >= 5 % +6). No role, or only a former one: never counted. Yes or No is enough when the "
+                           "role isn't known. Not asked again.")}
         card.update({k: q[k] for k in HOLDER_KEEP if q.get(k) not in (None, [], "")})
         card["pct"] = pct
         out.append(card)
@@ -1924,7 +1927,7 @@ def review_feed(checks, audit, S, resolved, now, ledger=None, people=None, symbo
     fin.sort(key=lambda x: (order.get(x.get("sev"), 9), -(x.get("mcap") or 0), x["id"]))
     led = [x for x in (ledger or []) if x["id"] not in resolved]
     ppl = [x for x in (people or []) if x["id"] not in resolved]               # z265: same-person questions
-    ppl += [x for x in (holders or []) if x["id"] not in resolved]             # z276: is this 5 %+ holder management?
+    ppl += [x for x in (holders or []) if x["id"] not in resolved]             # z276: what role does this 5 %+ holder have?
     sym = [x for x in (symbols or []) if x["id"] not in resolved]              # z268: one card per book's tickers.txt
     items = (sorted(items, key=lambda x: order.get(x["sev"], 9)) + [x for x in (companies or []) if x["id"] not in resolved] + sym
              + led + fin + ppl + [x for x in (news or []) if x["id"] not in resolved])

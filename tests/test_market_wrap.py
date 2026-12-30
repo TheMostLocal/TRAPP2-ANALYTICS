@@ -869,8 +869,8 @@ def test_z276_is_this_holder_management_in_review():
     assert [c["id"] for c in cards] == [q2["id"], q["id"]], cards
     c = cards[1]
     assert c["kind"] == "holder" and c["source"] == "SEC filings" and c["area"] == "Leadership" and c["sev"] == "watch"
-    assert c["label"] == "TSLA: is Elon R. Musk management? (13G 2026-06-16, 18.1% of the shares)", c["label"]
-    assert "Yes - management" in c["detail"] and "never counted" in c["detail"]
+    assert c["label"] == "Does Elon R. Musk have a role at TSLA, and what is it? (13G 2026-06-16, 18.1% of the shares)", c["label"]
+    assert "With a role now" in c["detail"] and "No role, or only a former one: never counted" in c["detail"]
     now = datetime(2026, 12, 23, 15, 30, tzinfo=timezone.utc)
     feed = mw.review_feed([], {}, D("2026-12-23"), {q["id"]: "2026-12-23T19:30:00Z", q["id"] + "#yes": "2026-12-23T19:30:00Z"},
                           now, holders=cards)
@@ -890,10 +890,21 @@ def test_z370_the_holder_card_reads_the_filing_and_never_over_100():
          "officers": [["A B", "CEO", "Form 4", "2026-11-23"]], "others": [["Eduardo Tricio Haro", 9.4, "13D", "2026-06-03"]]}
     old = {k: v for k, v in dict(q, id="holder:TV:old", pct=15099.638).items() if k in ("id", "ticker", "name", "key", "pct", "date", "kind", "acc")}
     c, o = mw.holder_cards({"items": [old, q]})
-    assert c["label"] == "TV: is Emilio Fernando Azcarraga Jean management? (13D 2026-06-03, 22.3%, by the filing)", c["label"]
-    assert c["kind"] == "holder" and c["form"] == "13D" and c["pct"] == 22.3 and "A role is optional" in c["detail"]
+    assert c["label"] == "Does Emilio Fernando Azcarraga Jean have a role at TV, and what is it? (13D 2026-06-03, 22.3%, by the filing)", c["label"]
+    assert c["kind"] == "holder" and c["form"] == "13D" and c["pct"] == 22.3 and "Yes or No is enough when the role isn't known" in c["detail"]
     assert {k: c[k] for k in mw.HOLDER_KEEP if k in c} == {k: q[k] for k in mw.HOLDER_KEEP if k in q}, c
     assert o["pct"] is None and o["label"].endswith("(13D 2026-06-03, stake not known)") and "15099" not in json.dumps(o), o
+
+
+def test_z397_the_question_asks_for_the_role():
+    """Collin 12-30: 'I would rather this ask if he has a role in the company and what is it? ... "Management" seems to not include a chairman
+    or exec role.' The card asks that; its id, its order and what an answer does are as before."""
+    q = {"id": "holder:USBC:gregory-kidd-robert", "ticker": "USBC", "name": "Robert Gregory Kidd", "key": "gregory-kidd-robert", "pct": 92.18, "date": "2025-09-19", "kind": "13D"}
+    c, = mw.holder_cards({"items": [q]})
+    assert c["id"] == q["id"] and c["label"] == "Does Robert Gregory Kidd have a role at USBC, and what is it? (13D 2025-09-19, 92.2% of the shares)", c["label"]
+    assert "management?" not in json.dumps(c) and "chairman, director or any officer" in c["detail"] and "management" not in c["detail"].replace("management score", ""), c["detail"]
+    feed = mw.review_feed([], {}, D("2026-12-30"), {q["id"]: "2026-12-30T19:30:00Z", q["id"] + "#yes": "2026-12-30T19:30:00Z"}, datetime(2026, 12, 30, 21, 30, tzinfo=timezone.utc), holders=[c])
+    assert not feed["items"] and feed["counts"]["reviewed"] == 1, "answered under the old question: not asked again"
 
 
 # z370: the runner is the last thing in the file - the z273 and z276 tests stood below it and never ran in the workflow

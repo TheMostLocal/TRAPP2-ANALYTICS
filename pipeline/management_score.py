@@ -51,6 +51,7 @@
 #  45-59 watch, 30-44 weak, < 30 poor. Every point carries its reason, its date and the filing's link.
 #  'Not scored' when the filings read so far are too thin to say anything: no 8-K 5.02 read yet AND fewer than 5
 #  Form 4 trades + Form 144 notices in the window - shown as such, never as a neutral 60.
+#  z401: ownership held leaves out a stake of someone who left the board or their office by the filings (gone()) - shown at 0.
 #  A score summarises disclosed events; it does not judge people. Windows are what the SEC run keeps: 8-K events
 #  ~180 days, Form 4 ~90 days (+ older rows kept), 8-K 5.02 ~3 years (read in batches - z219 budget), 10-Q plans
 #  the latest periodic report. Each company's window is written next to its score.
@@ -199,19 +200,74 @@ def _person(name):
     return bool(name) and not ENTITY_RX.search(str(name))
 
 
+# z401 (SR-254): what a filing calls someone who holds no office there now - one who left ('Former Director', 'Retired CFO') or
+# one who never held one ('10% Stockholder', 'Stakeholder', 'Affiliate', 'Spouse Of Officer'). Read part by part between commas:
+# 'director, 10% owner' is a director
+LEFT_RX = re.compile(r"\b(?:former(?:ly)?|retired|no longer)\b|\bex-(?!officio)", re.I)
+HOLDER_RX = re.compile(r"\b(?:stock|share|stake|unit)\s?holder\b(?!\s+(?:relations|services|officer|engagement|affairs))|\bholder of\b|(?:\b10|\bten)\s?(?:%|percent\b)|"
+                       r"^(?:other\W+)?affiliates?\b|\baffiliate of\b|\bto affiliate\b|\bspouse\b|\bimmediate family\b", re.I)
+OFFICE_RX = re.compile(r"\b(?:director|chair\w*|officer|president|c[eoft]o|general counsel|secretary|treasurer)\b", re.I)
+STAYS_RX = re.compile(r"\b(?:continu|remain|transition)\w*\b.{0,120}?\b(?:director|board|chair\w*|officer|president)\b", re.I | re.S)
+
+
+def _office_now(title):
+    """z401: does this title name an office held now?"""
+    parts = [x.strip() for x in str(title or "").split(",") if x.strip()]
+    left = any(LEFT_RX.search(x) for x in parts)                  # 'Retired CEO, Consumer Banking': the rest is her old title
+    return any(not LEFT_RX.search(x) and not HOLDER_RX.search(x) and (not left or OFFICE_RX.search(x)) for x in parts)
+
+
 def _insider_role(role):
-    """z275: an officer or a director - not a holder that is only a '10% owner' (a fund, a parent company)."""
-    r = str(role or "").lower()
-    parts = [x.strip() for x in r.split(",") if x.strip()]
-    return bool(parts) and any(x != "10% owner" for x in parts)
+    """z275: an officer or a director - not a holder that is only a '10% owner' (a fund, a parent company), and z401 not one
+    whose role says it is over."""
+    return _office_now(role)
+
+
+def gone(doc, today):
+    """z401 (SR-254): who left, by the company's own filings -> {name key: (day, where it says so, filing, as what)}.
+    BlackBerry's V. Prem Watsa resigned from the board on 2024-02-15 (8-K 5.02) and still files a 13D: his 4.50 % read as
+    held by its officers and directors. Two ways to know, both need every office on record to be over:
+      - an 8-K 5.02 that says the person resigned, was removed or wasn't put up again, on a day that has come. A successor's
+        name alone is no proof (endInferred), nor is an officer's exit whose sentence keeps them on the board or in another office;
+      - a Form 144 that calls the seller a former director / officer, with nothing newer that gives them an office.
+    A Form 4 filed as an officer or director more than 30 days after the day says they are back (or never left): not gone."""
+    out, t_iso = {}, today.isoformat()
+    for p in ((doc.get("leadership") or {}).get("people") or {}).values():
+        roles = [r for r in p.get("roles") or [] if r.get("kind") in ("officer", "director")]
+        ended = [r for r in roles if r.get("status") == "former" and not r.get("endInferred") and r.get("end") and r["end"] <= t_iso]
+        said = [r for r in roles if r.get("status") != "former" and LEFT_RX.search(str(r.get("title") or "")) and not _office_now(r.get("title"))]
+        live = [r for r in roles if r.get("status") != "former" and _office_now(r.get("title"))]
+        nk, hit = _name_key(p.get("name")), None
+        if not nk or any(r.get("status") == "former" and (r.get("end") or t_iso) > t_iso for r in roles):
+            continue                                             # leaves on a day still to come
+        if ended and not live:
+            last = max(ended, key=lambda r: r["end"])
+            accs = {r.get(k) for r in ended for k in ("acc", "endAcc")} - {None}
+            stays = not any(r["title"] in ("Director", "Chair") for r in ended) and any(
+                STAYS_RX.search(str(k.get("sentence") or "")) for k in doc.get("k502") or []
+                if k.get("acc") in accs and _name_key(k.get("name")) == nk)
+            if not stays:
+                hit = (last["end"], "8-K", last.get("endAcc") or last.get("acc"), last.get("title"))
+        elif said:
+            day = max(str(r.get("asOf") or "") for r in said)
+            if day and not any(r.get("source") != "Form 144" and str(r.get("start") or r.get("asOf") or "") > day for r in live):
+                hit = (day, "Form 144", None, None)
+        if not hit:
+            continue
+        back = (_d(hit[0]) + timedelta(days=30)).isoformat() if _d(hit[0]) else t_iso
+        if any(str(t.get("date") or "") > back and _insider_role(t.get("role")) and _name_key(t.get("owner")) == nk
+               for t in doc.get("insiderTx") or []):
+            continue
+        out[nk] = hit
+    return out
 
 
 def _mgmt_names(doc):
     """z275: name keys of the company's officers and directors on file - the leadership record, the Form 4 people and
-    the Form 4 lines themselves (a role other than '10% owner')."""
+    the Form 4 lines themselves (a role other than '10% owner'). z401: an office held now (ownership() takes out gone())."""
     out = set()
     for p in ((doc.get("leadership") or {}).get("people") or {}).values():
-        if any(r.get("kind") in ("officer", "director") for r in (p.get("roles") or [])):
+        if any(r.get("kind") in ("officer", "director") and _office_now(r.get("title")) for r in (p.get("roles") or [])):
             out.add(_name_key(p.get("name")))
     for v in (doc.get("f4People") or {}).values():
         if isinstance(v, dict) and _insider_role(v.get("role")):
@@ -273,10 +329,15 @@ def ownership(doc, shares_out, today, decided=None):
     z370: a stake's % is stake_of()'s (the filing's own where the units differ), a Form 4 holding whose units differ
     (units_differ) or that alone is over 100 % isn't turned into a % at all ('unknown' names them), and people whose stakes
     add up to over 100 % report the same shares (a family's trust): only the largest is counted ('joint').
+    z401: someone who left (gone()) isn't counted and isn't asked about: 'left' names them, with the stake and the day. Review's
+    'yes' wins over the record.
     -> {'pct', 'shares', 'holders': [{name, role, shares, pct, basis, date, acc, src}], 'asOf', 'individuals', 'unknown'?,
-    'joint'?} or None (no share count, nothing held)."""
+    'joint'?, 'left'?} or None (no share count, nothing held)."""
     if not shares_out or shares_out <= 0:
         return None
+    decided = decided or {}
+    out_of_it = {k: v for k, v in gone(doc, today).items() if decided.get(k) != "yes"}
+    was = {}                                                    # z401: name key -> the stake that no longer counts
     cut = (today - timedelta(days=OWN_MAX_AGE_DAYS)).isoformat()
     t_iso = today.isoformat()
     latest = {}
@@ -286,7 +347,7 @@ def ownership(doc, shares_out, today, decided=None):
         if not _insider_role(t.get("role")) or not _person(t.get("owner")):
             continue
         who = t.get("ownerCik") or _name_key(t.get("owner"))
-        if not who:
+        if not who or _name_key(t.get("owner")) in out_of_it:
             continue
         k = (who, bool(t.get("indirect")))
         if k not in latest or t["date"] >= latest[k]["date"]:
@@ -310,8 +371,7 @@ def ownership(doc, shares_out, today, decided=None):
         if pct >= 0.05 and e["date"] not in gap:                # a holding too small to matter needs no check
             gap[e["date"]] = units_differ(doc, shares_out, e["date"])
         e["pct"] = None if pct > 100 or (pct >= 0.05 and gap[e["date"]]) else pct
-    decided = decided or {}
-    mgmt, newest, individuals = _mgmt_names(doc) | {k for k, a in decided.items() if a == "yes"}, {}, {}
+    mgmt, newest, individuals = (_mgmt_names(doc) - set(out_of_it)) | {k for k, a in decided.items() if a == "yes"}, {}, {}
     for f in doc.get("s13") or []:                              # z275: 13D / 13G stakes of management
         if not isinstance(f, dict) or f.get("kind") not in ("13D", "13G") or not f.get("event"):
             continue
@@ -323,7 +383,12 @@ def ownership(doc, shares_out, today, decided=None):
         if not k or n is None or n < 0:
             continue
         pct, basis = stake_of(n, f.get("pct"), shares_out) if n > 0 else (0.0, "shares")
-        if nk in mgmt and _person(f.get("name")) and f.get("type") in (None, "", "IN"):
+        if nk in out_of_it and _person(f.get("name")):
+            if nk not in was or str(f["event"]) >= was[nk]["event"]:
+                day, how, acc, title = out_of_it[nk]
+                was[nk] = {"name": f.get("name"), "pct": None if pct is None else round(pct, 3), "event": str(f["event"])[:10],
+                           "src": f"{f.get('kind')} {str(f['event'])[:10]}", "day": day, "how": how, "acc": acc or f.get("acc"), "title": title}
+        elif nk in mgmt and _person(f.get("name")) and f.get("type") in (None, "", "IN"):
             if k not in newest or str(f["event"]) >= str(newest[k]["event"]):
                 newest[k] = dict(f, _nk=nk, _n=n, _pct=pct, _basis=basis)
         elif f.get("type") == "IN" and n > 0 and _person(f.get("name")) and nk and nk not in decided:
@@ -349,8 +414,12 @@ def ownership(doc, shares_out, today, decided=None):
     unknown = sorted(e["name"] or "" for e in per.values() if e["pct"] is None)
     holders = sorted((e for e in per.values() if e["pct"] is not None), key=lambda e: -e["pct"])
     more = {"unknown": unknown} if unknown else {}
+    if was:
+        more["left"] = sorted(({k: v for k, v in x.items() if k != "event"} for x in was.values() if x["pct"] != 0), key=lambda x: -(x["pct"] or 0))
+        if not more["left"]:
+            del more["left"]
     if not holders:
-        return dict({"pct": 0.0, "shares": 0, "holders": [], "asOf": None, "individuals": asked}, **more) if asked else None
+        return dict({"pct": 0.0, "shares": 0, "holders": [], "asOf": None, "individuals": asked}, **more) if asked or "left" in more else None
     total = sum(e["pct"] for e in holders)
     if total > 100:
         total, more["joint"] = holders[0]["pct"], len(holders)
@@ -624,6 +693,12 @@ def score_company(doc, today=None, shares_out=None, decided=None):
             + ("" if filed else f"{own['shares']:,} of {round(shares_out):,}; ")
             + f"each one's newest Form 4 holding, direct and indirect, or 13D / 13G stake): {top}" + (f" and {more} more" if more > 0 else "") + said,
             own["asOf"], own["holders"][0].get("acc"), cap="ownership")
+    for x in (own or {}).get("left") or []:                                       # z401: shown, never scored
+        what = f"{x['pct']:.2f}% stake" if x.get("pct") is not None else "stake"
+        add("ownership", 0, f"{x['name']}'s {what} ({x['src']}) isn't counted as held by officers and directors: "
+            + (f"left {'as ' + x['title'] if x.get('title') else 'the company'} on {x['day']} (8-K 5.02)" if x["how"] == "8-K"
+               else f"a Form 144 of {x['day']} calls the seller a former officer or director"),
+            x["day"], x.get("acc"))
 
     # ---------------------------------------------------------------------- z285: the board (the newest DEF 14A)
     px = doc.get("proxy") or {}
@@ -844,7 +919,7 @@ def build(today=None, sec_dir=SEC_DIR, shares=None, decisions=None):
     for v in out.values():
         by[v["label"]] = by.get(v["label"], 0) + 1
     return {
-        "asOf": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "version": VERSION, "build": "z370",
+        "asOf": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "version": VERSION, "build": "z401",
         "shards": "data/sec/management/<first letter of the ticker, lower case>.json",
         "method": ("60 = nothing adverse on file; points from 8-K 5.02 (turnover, interim, no successor, conduct sentences), "
                    "8-K 4.02 / 4.01 / 5.05 / 3.01 / 1.03, Form 4 (selling clusters, open-market buys, sales within 90 days of a "

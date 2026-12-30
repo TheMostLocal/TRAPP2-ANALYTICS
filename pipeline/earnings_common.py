@@ -99,10 +99,16 @@ def read_book(book, waits=(5, 15, 40)):
             time.sleep(wait)
 
 
+def today_ny():
+    """z348: today in New York. The 2100 ET run is already tomorrow in UTC, the runner's clock."""
+    from zoneinfo import ZoneInfo
+    return datetime.now(ZoneInfo("America/New_York")).date()
+
+
 def season_quarter(today=None):
     """The reporting season = the most recently completed calendar quarter (on 2026-10-20: 3Q26,
     ending 2026-09-30). Reports dated from the day after the quarter end through +100 days count."""
-    d = today or date.today()
+    d = today or today_ny()
     q = (d.month - 1) // 3                        # current quarter index 0..3
     y = d.year
     if q == 0:

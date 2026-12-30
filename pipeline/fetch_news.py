@@ -56,6 +56,7 @@ import yfinance as yf
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import private_read  # noqa: E402  - z239: XTRAPP is key-only (PRIVATE_READ_TOKEN)
+import news_names  # noqa: E402  - z348: which companies a headline names
 import news_enrich  # noqa: E402  - z336: author, tickers it is about, topics, analyst targets word for word, product, award, time check
 
 # Repo owner — resolved at runtime so the pipeline follows the repos to any
@@ -111,6 +112,16 @@ _STOP = {
 }
 
 
+def _sb_auth(key):
+    """z345 (STATUS ⏰ 168 (a)): Supabase's new keys (sb_secret_... / sb_publishable_...) are not JWTs and go on the `apikey`
+    header only. A legacy JWT key also goes on `Authorization: Bearer`, exactly as before - today's requests don't change,
+    and a new key works the day it is swapped into the secret."""
+    h = {"apikey": key}
+    if isinstance(key, str) and key.startswith("eyJ") and key.count(".") == 2:
+        h["Authorization"] = f"Bearer {key}"
+    return h
+
+
 def _name_tokens(name):
     """Distinctive uppercase tokens from a company name for loose matching."""
     if not name:
@@ -138,6 +149,7 @@ def load_universe(whole=False):
         except Exception as e:
             print(f"  ✗ {url.split('/')[4]}: {e}", file=sys.stderr)
             continue
+        ROWS.extend(r for r in rows if isinstance(r, dict) and r.get("ticker"))     # z348: every name in the books, also past the cap
         if "/TRAPP2-4/" in url and not whole:
             def _mc(r):
                 try:
@@ -162,6 +174,7 @@ def load_universe(whole=False):
 
 
 MCAPS, ASSET, CCY = {}, {}, {}
+ROWS = []              # z348: every master row read, for the name index
 
 
 def _strip_html(x):
@@ -194,7 +207,7 @@ def fetch_rss(url, timeout=20):
     return out
 
 
-def rss_fallback(tickers, names, have_urls):
+def rss_fallback(tickers, names, have_urls, index=None):
     """Keyless RSS when yfinance failed. -> (items, stats)"""
     items, stats = [], {"topicFeeds": 0, "tickerFeeds": 0, "feedErrors": 0, "firstError": None}
 
@@ -230,8 +243,11 @@ def rss_fallback(tickers, names, have_urls):
             if a["url"] in have_urls:
                 continue
             have_urls.add(a["url"])
-            confident = _is_about(t, names.get(t), f"{a['headline']} {a['summary']}", set())
-            items.append(dict(a, ticker=t if confident else "", via="google-news-rss",
+            if index:                                         # z348: the company the headline names, not one word of a name
+                tk, confident = news_enrich.pick_primary(t, set(), a["headline"], a["summary"], set(tickers), names, _symbol_hit, _name_hit, index)
+            else:
+                tk, confident = t, _is_about(t, names.get(t), f"{a['headline']} {a['summary']}", set())
+            items.append(dict(a, ticker=tk if confident else "", via="google-news-rss",
                               _fetchedByTicker=True, _tickerConfident=confident, _suggestedTicker=t))
     return items, stats
 
@@ -370,7 +386,7 @@ def _sb_creds():
 
 def _sb(method, path, body=None, prefer=None):
     url, key = _sb_creds()
-    h = {"apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+    h = {**_sb_auth(key), "Content-Type": "application/json"}
     if prefer:
         h["Prefer"] = prefer
     req = urllib.request.Request(url + path, method=method, headers=h, data=None if body is None else json.dumps(body).encode("utf-8"))
@@ -409,7 +425,7 @@ def push_supabase(items, keep_days=KEEP_DAYS):
     return done
 
 
-def rescore_store(universe, names, max_rows=40000):
+def rescore_store(universe, names, max_rows=40000, index=None):
     """z342: the stored rows filed before the evidence rule (SR-194) are re-scored once - each row's own headline,
     summary and candidate tickers - and the changed ones written back; every row read is stamped with the rule in 'via',
     so later runs read nothing. -> (read, changed)"""
@@ -421,18 +437,19 @@ def rescore_store(universe, names, max_rows=40000):
     out = []
     try:
         while read < max_rows:
-            q = (f"/rest/v1/{SB_TABLE}?select=id,url,headline,summary,ticker,tickers,suggested,confident,published_at,via"
+            q = (f"/rest/v1/{SB_TABLE}?select=id,url,headline,summary,ticker,tickers,suggested,confident,targets,published_at,via"
                  f"&or=(via.is.null,via.not.like.*{rule})&order=id.asc&limit=1000")
             rows = json.loads(_sb("GET", q) or b"[]")
             if not rows:
                 break
             batch = []
             for r in rows:
-                fix = news_enrich.rescore_row(r, universe, names, _symbol_hit, _name_hit) or {}
+                fix = news_enrich.rescore_row(r, universe, names, _symbol_hit, _name_hit, index) or {}
                 changed += 1 if fix else 0
                 batch.append({"id": r["id"], "url": r["url"], "headline": r["headline"], "published_at": r["published_at"],
                               "ticker": fix.get("ticker", r.get("ticker") or ""), "tickers": fix.get("tickers", r.get("tickers") or []),
                               "confident": fix.get("confident", bool(r.get("confident"))), "suggested": fix.get("suggested", r.get("suggested")),
+                              "targets": fix.get("targets", r.get("targets") or []),
                               "via": f"{(r.get('via') or 'pipeline').split('·')[0]}·{rule}"})
             for i in range(0, len(batch), 500):
                 _sb("POST", f"/rest/v1/{SB_TABLE}?on_conflict=id", batch[i:i + 500], prefer="resolution=merge-duplicates,return=minimal")
@@ -467,6 +484,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     tickers, names = load_universe(whole=args.all)
     universe = set(tickers)
+    index = news_names.NameIndex(ROWS) if ROWS else None    # z348: whose name a headline has
     run_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     print(f"Pulling news for {len(tickers)} tickers ({max(1, args.workers)} at a time) …")
 
@@ -492,7 +510,7 @@ def main(argv=None):
                 related = _related_tickers(c, n)
                 # z342 (SR-194): the ticker the text names, among this feed's ticker, Yahoo's links in the book and $X forms -
                 # not whichever book ticker's feed reached the story first; confident only when the text names it
-                primary, confident = news_enrich.pick_primary(t, related & universe, title, summary, universe, names, _symbol_hit, _name_hit)
+                primary, confident = news_enrich.pick_primary(t, related & universe, title, summary, universe, names, _symbol_hit, _name_hit, index)
                 ts = c.get("pubDate") or n.get("providerPublishTime")
                 if isinstance(ts, (int, float)):
                     ts = datetime.fromtimestamp(ts, tz=timezone.utc).isoformat(timespec="seconds")
@@ -513,7 +531,7 @@ def main(argv=None):
                     "_fetchedUnder": t,
                 }
                 item = news_enrich.enrich(item, related=related & universe, universe=universe, names=names,
-                                          symbol_hit=_symbol_hit, name_hit=_name_hit, fetched_at=run_at)
+                                          symbol_hit=_symbol_hit, name_hit=_name_hit, fetched_at=run_at, index=index)
                 confident_n += 1 if item.get("_tickerConfident") else 0
                 items.append(item)
             if i % 100 == 0:
@@ -528,8 +546,8 @@ def main(argv=None):
     if RSS_FALLBACK and len(items) < RSS_MIN_ITEMS:
         print(f"  yfinance gave {len(items)} items (< {RSS_MIN_ITEMS}) - falling back to keyless RSS"
               + (f"; first yfinance error: {first_err}" if first_err else ""))
-        extra, rs = rss_fallback(tickers, names, have_urls)
-        extra = [news_enrich.enrich(a, universe=universe, names=names, symbol_hit=_symbol_hit, name_hit=_name_hit, fetched_at=run_at) for a in extra]
+        extra, rs = rss_fallback(tickers, names, have_urls, index)
+        extra = [news_enrich.enrich(a, universe=universe, names=names, symbol_hit=_symbol_hit, name_hit=_name_hit, fetched_at=run_at, index=index) for a in extra]
         items += extra
         confident_n += sum(1 for a in extra if a.get("_tickerConfident"))
         print(f"  rss fallback: {len(extra)} items from {rs['topicFeeds']} topic + {rs['tickerFeeds']} ticker feeds"
@@ -555,7 +573,7 @@ def main(argv=None):
           f"{sum(1 for a in items if a.get('awardOf'))} awards paired · times {sum(1 for a in items if a.get('timeCheck') != 'ok')} not ok · topics {tops}")
     if args.supabase:
         push_supabase(items, args.keep_days)
-        rescore_store(universe, names)                      # z342: once per stored row (then a no-op)
+        rescore_store(universe, names, index=index)         # z342: once per stored row (then a no-op)
     if not args.no_latest:
         OUT.parent.mkdir(parents=True, exist_ok=True)
         OUT.write_text(json.dumps({

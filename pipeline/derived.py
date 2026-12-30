@@ -60,7 +60,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-BUILD = "z203"
+BUILD = "z348"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OUT = DATA / "derived" / "market.json"
@@ -88,7 +88,7 @@ KEYS = {
     "ath": "[highest close in our history, date]", "fa": "% from it",
     "m50": "50-session average close", "v50": "% vs it", "m200": "200-session average close", "v200": "% vs it",
     "a20": "20-session average volume", "a63": "63-session average volume (Yahoo's 3-month)",
-    "dv20": "20-session average close x volume (quote currency); a crypto pair's volume is already money, so its own average", "rv": "last session's volume / prior 63-session average",
+    "dv20": "20-session average close x volume (quote currency; futures: x the contract size, USD); a crypto pair's volume is already money, so its own average", "rv": "last session's volume / prior 63-session average", "rvd": "the session rv is of when not d (crypto, futures: the last bar was still filling)",
     "s20": "annualized volatility %, 20 observations", "s60": "60", "s252": "252",
     "ppy": "observations per year when not 252 (365 = a 7-day market)",
     "b5": "[beta vs ^GSPC, 60 completed monthly returns (Yahoo's method), n, R^2]",
@@ -307,7 +307,27 @@ def quote_volume(t):
     return str(t or "").upper().endswith(("-USD", "-USDT", "-USDC"))
 
 
-def stats(ds, cs, vs, bmap, today, bench_last, m=None, qvol=False):
+# z348 (SR-184): USD per contract for one point of the quote (exchange contract sizes; grains, coffee, sugar and cotton are quoted
+# in cents). Close x contracts said $623,000 a day for natural gas; it is $6.2 billion.
+POINT_USD = {"ES=F": 50, "NQ=F": 20, "YM=F": 5, "RTY=F": 50, "CL=F": 1000, "BZ=F": 1000, "NG=F": 10000, "RB=F": 42000, "HO=F": 42000,
+             "GC=F": 100, "SI=F": 5000, "HG=F": 25000, "PL=F": 50, "PA=F": 100, "ZC=F": 50, "ZS=F": 50, "ZW=F": 50, "KE=F": 50, "ZO=F": 50,
+             "ZM=F": 100, "ZL=F": 600, "ZR=F": 20, "KC=F": 375, "SB=F": 1120, "CC=F": 10, "CT=F": 500, "OJ=F": 150, "LE=F": 400, "GF=F": 500,
+             "HE=F": 400, "LBR=F": 27.5, "ZB=F": 1000, "ZN=F": 1000, "ZF=F": 1000, "ZT=F": 2000}
+
+
+def point_value(t):
+    """What to multiply close x volume by: 1 for shares, a future's contract size, None for a future not in the table (no
+    dollar volume rather than a wrong one)."""
+    t = str(t or "").upper()
+    return POINT_USD.get(t) if t.endswith("=F") else 1
+
+
+def round_the_clock(t):
+    """Crypto and futures: the books read the last bar while its session is still running."""
+    return str(t or "").upper().endswith(("-USD", "-USDT", "-USDC", "=F"))
+
+
+def stats(ds, cs, vs, bmap, today, bench_last, m=None, qvol=False, point=1, clock=False):
     """Everything for one ticker. ds/cs/vs from series(); bmap {date: benchmark close}; today = ET date of the run;
     bench_last = the benchmark's last session (the stale test); m = its master row as masters() reads it (Yahoo's
     figures to check against; m["us"] = a US-listed USD equity / ETF, which a computed beta may fill); qvol = the
@@ -352,18 +372,26 @@ def stats(ds, cs, vs, bmap, today, bench_last, m=None, qvol=False):
             ma = sum(cs[-k:]) / k
             out[f"m{k}"] = rnd(ma)
             out[f"v{k}"] = pct(px / ma - 1)
-    # volume
-    a20, a63 = avg_volume(vs, 20), avg_volume(vs, 63)
+    # volume (z348: a market that never closes - the last bar is still filling when the books read it, so the averages and
+    # "the last session's volume" stop at the session before: Bitcoin, Ether and crude read 0.00x every day)
+    cv, vv, last = cs, vs, None
+    if clock and n > 21:
+        before = avg_volume(vs[:-1], 63)
+        if before and (vs[-1] is None or vs[-1] < 0.1 * before):
+            cv, vv, last = cs[:-1], vs[:-1], ds[-2]
+    a20, a63 = avg_volume(vv, 20), avg_volume(vv, 63)
     if a20 is not None:
         out["a20"] = int(round(a20))
-        dv = [(v if qvol else c * v) for c, v in zip(cs[-20:], vs[-20:]) if v is not None]
-        if dv:
+        dv = [(v if qvol else c * v * (point or 0)) for c, v in zip(cv[-20:], vv[-20:]) if v is not None]
+        if dv and (qvol or point):
             out["dv20"] = int(rnd(sum(dv) / len(dv), 4))
     if a63 is not None:
         out["a63"] = int(round(a63))
-    prior = avg_volume(vs[:-1], 63)
-    if prior and vs[-1] is not None:
-        out["rv"] = round(vs[-1] / prior, 2)
+    prior = avg_volume(vv[:-1], 63)
+    if prior and vv[-1] is not None:
+        out["rv"] = round(vv[-1] / prior, 2)
+        if last:
+            out["rvd"] = last                                 # the session rv is of, when not `d`
     # volatility, annualized by the observations a year actually holds (~252 a stock, ~260 a currency, 365 crypto)
     if i0 > 0:
         ppy = n - i0
@@ -573,7 +601,7 @@ def build(mast, bench, hist=history, today=None, workers=8):
             ds, cs, vs = series(hist(b, t))
             if len(ds) >= 2:
                 try:
-                    s = stats(ds, cs, vs, bmap, today, bench_last, m, qvol=quote_volume(t))
+                    s = stats(ds, cs, vs, bmap, today, bench_last, m, qvol=quote_volume(t), point=point_value(t), clock=round_the_clock(t))
                 except Exception as e:      # noqa: BLE001 - one bad file must not stop the run
                     log(f"  ✗ {t}: {e}")
                     return t, None, b

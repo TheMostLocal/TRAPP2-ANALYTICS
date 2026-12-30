@@ -107,12 +107,12 @@ FAMILIES = {
                    "order": BAA_ORDER, "series": "BAA10Y"},
     "rates.curve": {"label": "Yield curve band (10y - 3m, FRED T10Y3M)", "step": "session", "horizons": [1, 5, 21, 63],
                     "order": CURVE_ORDER, "series": "T10Y3M"},
-    "rates.10y": {"label": "10-year yield, its move over the last 21 sessions (FRED DGS10)", "step": "session", "horizons": [1, 5, 21, 63],
+    "rates.10y": {"label": "10-year yield, its move over the last 21 sessions (FRED DGS10)", "step": "session", "window": 21, "horizons": [1, 5, 21, 63],
                   "order": TEN_ORDER, "series": "DGS10"},
 }
 # z306: one family per sector ETF, against SPY
 for _tk, _nm in SECTORS.items():
-    FAMILIES[f"sector.{_tk}"] = {"label": f"{_nm} ({_tk}) vs the S&P 500 (SPY), last 21 sessions", "step": "session",
+    FAMILIES[f"sector.{_tk}"] = {"label": f"{_nm} ({_tk}) vs the S&P 500 (SPY), last 21 sessions", "step": "session", "window": SECTOR_LOOKBACK,
                                  "horizons": [5, 21, 63], "order": SECTOR_ORDER, "ticker": _tk, "sector": _nm}
 
 
@@ -401,7 +401,14 @@ def walk_forward_steps(segs, states, k, warmup):
     return steps
 
 
-def walk_forward(segs, states, k, warmup):
+def apart(name, k):
+    """z348: how many steps two outcomes must be apart to be separate evidence: the horizon, and for a state that is itself
+    read over a window (the 10-year's and a sector's last 21 sessions) at least that window - a 1-session step of a 21-session
+    move is the same 20 sessions again."""
+    return max(int(k), int((FAMILIES.get(name) or {}).get("window") or 1))
+
+
+def walk_forward(segs, states, k, warmup, gap=None):
     """Hit rates and mean Brier of the walk-forward steps, for the matrix, persistence and the base rates."""
     steps = walk_forward_steps(segs, states, k, warmup)
     out = {"tested": len(steps), "warmup": warmup}
@@ -409,8 +416,8 @@ def walk_forward(segs, states, k, warmup):
         r = [st[3][name] for st in steps]
         out[name] = {"hitRate": round(sum(h for h, _ in r) / len(r), 4) if r else None,
                      "brier": round(sum(b for _, b in r) / len(r), 4) if r else None}
-    # z299: overlapping k-step windows are not k separate tests - every k-th one is independent
-    out["independent"] = len(steps[::k]) if k > 1 else len(steps)
+    # z299: overlapping k-step windows are not k separate tests - every k-th one is independent (z348: every `gap`-th)
+    out["independent"] = len(steps[::max(gap or k, 1)])
     out["thin"] = out["independent"] < THIN_INDEPENDENT
     m, p, b = out["model"]["brier"], out["persistence"]["brier"], out["baseRates"]["brier"]
     out["beatsPersistence"] = None if m is None or p is None else m < p
@@ -437,11 +444,12 @@ def family_block(name, seq):
             i = states.index(cur["state"])
             row = c[i]
             n = sum(row)
-            h["fromHere"] = {"state": cur["state"], "n": n, "dist": _round(dist_from_row(row, states)),
-                             "interval95": {s: wilson(row[j], n) for j, s in enumerate(states)}}
+            ne = max(1.0, n / apart(name, k)) if n else 0      # z348: overlapping windows are not n separate cases
+            h["fromHere"] = {"state": cur["state"], "n": n, "independent": int(ne), "dist": _round(dist_from_row(row, states)),
+                             "interval95": {s: wilson(row[j] / n * ne if n else 0, ne) for j, s in enumerate(states)}}
             d = h["fromHere"]["dist"]
             h["fromHere"]["top"] = max(states, key=lambda s: (d[s], s == cur["state"])) if d else None
-        h["walkForward"] = walk_forward(segs, states, k, warmup=max(12, 3 * len(states)))
+        h["walkForward"] = walk_forward(segs, states, k, warmup=max(12, 3 * len(states)), gap=apart(name, k))
         blk["horizons"][str(k)] = h
     return blk
 
@@ -552,15 +560,34 @@ def resolve(log_rows, done_ids, seqs, now_iso):
     return out
 
 
+STEP_DAYS = {"session": 365.25 / 252, "snapshot": 365.25 / 252, "month": 365.25 / 12}
+
+
+def separate(r):
+    """z348: how many of the resolved predictions don't overlap: one a day at a 63-session horizon is one test a quarter."""
+    n, last = 0, {}
+    for p, _ in sorted(r, key=lambda x: str(x[0].get("asOf") or "")):
+        try:
+            d = datetime.fromisoformat(str(p.get("asOf"))[:10])
+        except ValueError:
+            continue
+        key = (p.get("subject"), p.get("horizon"))
+        span = apart(p.get("subject"), p.get("horizon") or 1) * STEP_DAYS.get(p.get("step"), 1.0)
+        if key not in last or (d - last[key]).days >= span - 1:
+            n, last[key] = n + 1, d
+    return n
+
+
 def _hit_stats(r):
-    """z299: hit rate with its Wilson 95 % interval, Brier against both naive forecasts, skill."""
+    """z299: hit rate with its Wilson 95 % interval, Brier against both naive forecasts, skill. z348: the interval rests on
+    the predictions that don't overlap."""
     avg = lambda xs: round(sum(xs) / len(xs), 4) if xs else None    # noqa: E731
     hits = sum(1 for _, o in r if o["hit"])
     mb = avg([o["brier"] for _, o in r])
     pb = avg([o["persistence"]["brier"] for _, o in r])
     bb = avg([o["baseRates"]["brier"] for _, o in r if o.get("baseRates")])
     return {"resolved": len(r), "hitRate": avg([1.0 if o["hit"] else 0.0 for _, o in r]),
-            "hitRate95": wilson(hits, len(r)) if r else None,
+            "independent": separate(r), "hitRate95": wilson(hits / len(r) * (separate(r) or 1), separate(r) or 1) if r else None,
             "persistenceHitRate": avg([1.0 if o["persistence"]["hit"] else 0.0 for _, o in r]),
             "brier": mb, "brierPersistence": pb, "brierBaseRates": bb,
             "skillVsPersistence": round(1 - mb / pb, 4) if mb is not None and pb else None,
@@ -632,7 +659,7 @@ def scorecard(log_rows, outcome_rows, now_iso):
                        for p in latest]}
     return {"schema": "valuatio-prediction-scorecard/v1", "build": BUILD, "generatedAt": now_iso,
             "note": ("Live predictions only (the table is append-only). Skill = 1 - Brier / Brier of the naive forecast: above 0 beats it. "
-                     "byHorizon splits each subject by horizon (hitRate95 = Wilson 95 % interval); history = hit rate by the month resolved."),
+                     "byHorizon splits each subject by horizon (hitRate95 = Wilson 95 % interval on the `independent` ones - predictions whose windows don't overlap); history = hit rate by the month resolved."),
             "subjects": card}
 
 

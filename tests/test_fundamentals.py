@@ -158,6 +158,22 @@ def master(**over):
     return m
 
 
+def test_equity_is_the_shareholders_own():
+    """z348 (SR-176): UnitedHealth files only total equity (104.129 bn); 6.033 bn of it is the minority owners'."""
+    total = "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
+    f = facts(equity=item(latest=("2026-09-30", 104.129e9), concept=total), preferred=None)
+    f = {k: v for k, v in f.items() if v}
+    fin = {"balanceQuarterly": [{"date": "2026-09-30", "totalEquity": 104.129e9, "totalStockholdersEquity": 98.096e9}]}
+    r = fd.company({"facts": f, "factsV": 5}, master(bookUSD=98.096e9), today=TODAY, fin=fin)
+    assert r["b"]["eq"] == 98.096e9 and r["b"]["nci"] == 6.033e9 and r["y"]["eq"][2] == "agree", r["b"]
+    assert r["m"]["ev"] == fd.sig(2e12 + 96e9 + 6.033e9 - 50e9, 5) and abs(r["m"]["pb"] - 2e12 / 98.096e9) < 1e-3
+    r = fd.company({"facts": f, "factsV": 5}, master(), today=TODAY)                                  # no statements on file: as filed
+    assert r["b"]["eq"] == 104.129e9 and "nci" not in r["b"]
+    cny = {"balanceQuarterly": [{"date": "2026-09-30", "totalEquity": 700e9, "totalStockholdersEquity": 690e9}]}         # another currency
+    assert fd.company({"facts": f, "factsV": 5}, master(), today=TODAY, fin=cny)["b"]["eq"] == 104.129e9
+    assert fd.owners_equity({"balance": [{"date": "2026-09-30", "totalEquity": 310e9, "totalStockholdersEquity": 300e9}]}, "2026-09-30", 300e9, False) == (300e9, 10e9)
+
+
 def test_company_ttm_balance_sheet_multiples():
     r = fd.company({"facts": facts(), "factsV": 4}, master(), today=TODAY)
     t, b, m = r["t"], r["b"], r["m"]
@@ -169,7 +185,7 @@ def test_company_ttm_balance_sheet_multiples():
     assert r["y"]["eps"][2] == "agree" and r["y"]["rev"][2] == "agree" and r["y"]["eq"][2] == "agree" and r["y"]["debt"][2] == "agree"
     assert r["use"] == {"eps": "sec", "rev": "sec", "ni": "sec", "ebitda": "sec", "eq": "sec", "debt": "sec", "cash": "sec"}, r["use"]
     assert abs(m["pe"] - 200 / 10.5) < 1e-3 and abs(m["ps"] - 2e12 / 410e9) < 1e-3 and abs(m["pb"] - 2e12 / 280e9) < 1e-3
-    assert m["ev"] == fd.sig(2e12 + 96e9 - 50e9, 5) and abs(m["eve"] - (2e12 + 46e9) / 147.5e9) < 1e-3
+    assert m["ev"] == fd.sig(2e12 + 96e9 + 20e9 - 50e9, 5) and abs(m["eve"] - (2e12 + 66e9) / 147.5e9) < 1e-3     # z348: + preferred
     assert abs(m["fcfy"] - 104e9 / 2e12) < 1e-4 and abs(m["roe"] - 105e9 / 280e9) < 1e-4 and abs(m["om"] - 126 / 410) < 1e-4
     # "LongTermDebt" already holds the current maturities; a "LongTermDebtAndCapitalLeaseObligations" line holds the leases
     r2 = fd.company({"facts": facts(longTermDebt=item(latest=("2026-09-30", 90e9), concept="LongTermDebt")), "factsV": 4}, master(), today=TODAY)

@@ -627,7 +627,9 @@ ANCHORS = {   # provisional raw -> 0-100 stress maps, used until 40 days of dail
     "shortRising": [(0.20, 25), (0.35, 50), (0.50, 80)],
     "headcountCutting": [(0.15, 25), (0.25, 50), (0.40, 80)],
     "optInverted": [(0.10, 20), (0.25, 50), (0.45, 80), (0.60, 95)],
-    "optSkewHigh": [(0.10, 25), (0.25, 50), (0.45, 80)],
+    "optSkewHigh": [(0.10, 25), (0.25, 50), (0.45, 80)],                    # files before z347 only
+    "optSkew6": [(0.03, 20), (0.10, 50), (0.25, 80), (0.45, 95)],           # z348: the share of names with a skew of 6 points or more
+                                                                            # (from tradable quotes: 2.75 % of 472 names on 12-29)
     "optIvRankHigh": [(0.05, 20), (0.15, 50), (0.35, 80), (0.60, 95)],
     "optPutLed": [(0.30, 25), (0.45, 50), (0.65, 80)],
     "creditNegTrend": [(0.15, 25), (0.30, 50), (0.50, 80)],
@@ -635,7 +637,8 @@ ANCHORS = {   # provisional raw -> 0-100 stress maps, used until 40 days of dail
     "insiderBuy": [(0.10, 30), (0.20, 50), (0.35, 75), (0.50, 90)],      # growth side: more buying = more conviction
     "nearHighs": [(0.10, 30), (0.25, 50), (0.45, 80)],                    # growth side
 }
-BU_MARKET = ("optInverted", "optSkewHigh", "optIvRankHigh", "optPutLed", "creditNegTrend", "nearLows")
+OPT_SKEW_MIN = 15      # z348: names whose quotes give a skew before a sector's (or the market's) share is read
+BU_MARKET = ("optInverted", "optSkewHigh", "optSkew6", "optIvRankHigh", "optPutLed", "creditNegTrend", "nearLows")
 BU_FUND = ("secRatio", "shortRising", "headcountCutting")
 BU_UP = ("insiderBuy", "nearHighs")
 
@@ -857,6 +860,7 @@ def bottom_up(today, books=None, sec_dir=None, short=None, hc=None, options=None
         out["options"] = {"asOf": options.get("asOf"), "fresh": options.get("fresh"), "breadth": options.get("breadth"),
                           "appSignal": {k: (options.get("appSignal") or {}).get(k) for k in ("indexIV", "volRegime", "marketTrend", "count")},
                           "sectors": options.get("sectors") or {}}
+    br = (out["options"] or {}).get("breadth") or {}
     raw = {
         "secRatio": (out["sec"] or {}).get("ratio"),
         "insiderBuy": ((out["sec"] or {}).get("insiders") or {}).get("buyShare"),
@@ -864,6 +868,7 @@ def bottom_up(today, books=None, sec_dir=None, short=None, hc=None, options=None
         "headcountCutting": (out["headcount"] or {}).get("cuttingShare"),
         "optInverted": ((out["options"] or {}).get("breadth") or {}).get("invertedShare"),
         "optSkewHigh": ((out["options"] or {}).get("breadth") or {}).get("skewHighShare"),
+        "optSkew6": br.get("skew6Share") if (br.get("skew25N") or 0) >= OPT_SKEW_MIN else None,
         "optIvRankHigh": ((out["options"] or {}).get("breadth") or {}).get("ivRankHighShare"),
         "optPutLed": ((out["options"] or {}).get("breadth") or {}).get("unusualPutLedShare"),
         "creditNegTrend": (out["credit"] or {}).get("negTrendShare"),
@@ -1051,6 +1056,8 @@ def exposures(now_scores, bu):
             continue
         add(sec, "options term structure inverted", v.get("invertedShare"), "optInverted")
         add(sec, "options downside skew", v.get("skewHighShare"), "optSkewHigh")
+        if (v.get("skew25N") or 0) >= OPT_SKEW_MIN:            # z348: not from the 3 or 4 names of a sector that quote one
+            add(sec, "options downside skew", v.get("skew6Share"), "optSkew6")
     for sec, v in (((bu.get("sec") or {}).get("bySector")) or {}).items():
         add(sec, "8-K red flags vs base rate", v.get("ratio"), "secRatio")
     for sec, v in (((bu.get("short") or {}).get("bySector")) or {}).items():

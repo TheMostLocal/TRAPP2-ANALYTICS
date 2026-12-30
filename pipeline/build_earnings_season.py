@@ -20,10 +20,10 @@ try:                                   # z211: TRAPP2-1 (disabled on GitHub sinc
 except Exception:                      # the module not committed yet: GitHub only, as before
     _t21 = None
 import sys
-from datetime import date, datetime
+from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from earnings_common import BOOKS, GROUPS, OUT, SECTOR_ETF, TICK, now_iso, num, read, read_book, season_quarter, write
+from earnings_common import BOOKS, GROUPS, OUT, SECTOR_ETF, TICK, now_iso, num, read, read_book, season_quarter, today_ny, write
 
 INDEX_LEVEL = {"SPY": "^GSPC", "QQQ": "^NDX", "DIA": "^DJI"}
 
@@ -118,10 +118,11 @@ def guard_weights(new, old, missing, now=None):
 
 def main():
     uni = read(OUT / "universe.json", {}) or {}
-    q = season_quarter()
+    ny = today_ny()                                      # z348: New York's day, not the runner's UTC one
+    q = season_quarter(ny)
     bp, missing = book_prices()
     print(f"[season] book prices for {len(bp)} tickers" + (f" - unread: {', '.join(missing)}" if missing else ""))
-    today = date.today().isoformat()
+    today = ny.isoformat()
     etfs = sorted(set(SECTOR_ETF.values()) | set(uni.get("indices", {}).keys()) | set(INDEX_LEVEL.values()))
     px = closes(etfs, q["end"][:8] + "01")
     hist = read(OUT / "history.json", {"series": {}}) or {"series": {}}

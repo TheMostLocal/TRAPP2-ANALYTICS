@@ -152,6 +152,19 @@ def test_502_other_wordings():
     assert ev[0]["effective"] == "2026-04-01"
 
 
+def test_502_names_are_people_z348():
+    """SR-190: 54 of the 1,389 rows on file were 'Her de', 'Neither Mr', 'Sweet’s de' - a sentence about a decision, not a name."""
+    for t in ("Her decision not to stand for re-election is not as a result of any disagreement with management.",
+              "Ms. Sweet’s decision not to stand for reelection was solely for personal reasons.",
+              "Neither Mr. Levitan’s nor Dr. Satchu’s decision not to stand for re-election was a result of any disagreement.",
+              "There was no arrangement pursuant to which Ms Gray was appointed as Chief Financial Officer."):
+        assert sm.parse_502(t, filed="2026-05-02")[0] == [], t
+    ev = lambda t: [(e["name"], e["action"], e["titles"]) for e in sm.parse_502(t, filed="2026-05-02")[0]]      # noqa: E731
+    assert ev("On March 3, 2026, Jane Q. Roe notified the Board of Acme that she will not stand for re-election.") == [("Jane Q. Roe", "not standing", ["Director"])]
+    assert ev("Maria van der Berg’s decision not to stand for re-election was announced.") == [("Maria van der Berg", "not standing", ["Director"])]
+    assert ev("On May 1, 2026, the Board appointed Oscar de la Hoya as Chief Financial Officer, effective June 1, 2026.") == [("Oscar de la Hoya", "appointed", ["CFO"])]
+
+
 def test_timeline_nvda_kress_profile():
     ev = _ev(K1111, "0001045810-26-000082", "2026-11-12")[0] + _ev(K1122, "0001045810-26-000090", "2026-11-23")[0]
     f4 = [{"owner": "Kress Colette", "ownerCik": 1588670, "role": "EVP & Chief Financial Officer", "date": "2026-12-09", "acc": "x"},
@@ -1434,6 +1447,211 @@ def test_z293_read_order_and_k10_reread_budget():
                         entity={"names": ["Clorox Co", "CLOROX CO /DE/"], "former": []}, known={"walmartstores"}, tickers={"WMT"})
     assert (doc["k10"]["ver"], budget["k10Re"], budget["k10"]) == (sm.K10_VER, 0, 0)
     assert [(c["name"], c["pct"]) for c in doc["k10"]["customers"]] == [("Walmart Stores, Inc", 27.0)]
+
+# z348 - sentences as filed: what the 5.02 reader made of them until 12-30 is in the comment
+Z348_502 = [
+    # a title broken across two lines (NVIDIA 11-11 and Rafael: no title; a second function named _sentences had replaced the reader's)
+    ("NVDA", "On November 11, 2026, the Board of Directors, or the Board, of NVIDIA Corporation accepted the resignation of Jen-Hsun Huang, as NVIDIA’s President, Chief\n Executive "
+             "Officer and member of the Board, effective immediately.", [("Jen-Hsun Huang", "resigned", ["President", "CEO", "Director"])]),
+    ("Rafael Holdings, Inc.", "(b) On April 23, 2025, William Conkling resigned as Chief Executive\n Officer and President of Rafael Holdings, Inc. (the “Company”), effective May 31, 2025.",
+     [("William Conkling", "resigned", ["CEO", "President"])]),
+    # no title was found in any of these
+    ("CARMAX INC", "On November 4, 2025, the Board of Directors of the Company (the “Board”) terminated the employment of William D. Nash, the Company’s President and Chief Executive Officer, "
+                   "effective December 1, 2025, pursuant to his Severance Agreement.", [("William D. Nash", "terminated", ["President", "CEO"])]),
+    ("Warner Music Group Corp.", "On July 31, 2026, Armin Zerza stepped down for personal reasons as Chief Financial Officer and Chief Operating Officer of Warner Music Group Corp. (the “Company”).",
+     [("Armin Zerza", "resigned", ["CFO", "COO"])]),
+    ("Cintas", "On March 31, 2025, J. Michael Hansen notified Cintas Corporation (the “Company”) of his intent to retire from his role as Executive Vice President & Chief Financial Officer (“CFO”).",
+     [("J. Michael Hansen", "resigned", ["Executive Vice President", "CFO"])]),
+    ("Fortive Corp", "In addition, on August 30, 2024, Charles E. McLaughlin notified the Company of his decision to retire as Senior Vice President and Chief Financial Officer of the Company by the end "
+                     "of the first quarter of 2025.", [("Charles E. McLaughlin", "resigned", ["Senior Vice President", "CFO"])]),
+    ("DT Midstream", "On May 8, 2026, Melissa Cox was terminated without cause from her position as Executive Vice President and Chief Administrative Officer effective immediately.",
+     [("Melissa Cox", "terminated", ["Executive Vice President", "Chief Administrative Officer"])]),
+    ("Zscaler, Inc.", "On June 23, 2025, Zscaler, Inc. (the “Company”) announced the departure of Syam Nair, the Chief Technology Officer of the Company, with such departure to be effective on July 4, 2025.",
+     [("Syam Nair", "resigned", ["CTO"])]),
+    ("Snowflake Inc.", "Effective February 27, 2024, Frank Slootman retired as Chief Executive Officer of Snowflake Inc. (the “Company”), and Sridhar Ramaswamy was appointed to succeed Mr. Slootman as the "
+                       "Company’s new Chief Executive Officer.", [("Frank Slootman", "resigned", ["CEO"]), ("Sridhar Ramaswamy", "appointed", ["CEO"])]),
+    ("Atmos Energy", "On November 3, 2026, Kim R. Cocklin notified Atmos Energy Corporation (the “Company”) of his decision to retire from the board of directors of the Company (the “Board”) and from the role "
+                     "of Chairman of the Board, effective as of the date of the annual meeting.", [("Kim R. Cocklin", "resigned", ["Director", "Chair"])]),
+    ("STEEL DYNAMICS INC", "On November 4, 2024, James Marcuccilli resigned from the Steel Dynamics, Inc. (the “Company”) Board of Directors (the “Board”) and from his positions as a member of the Audit Committee.",
+     [("James Marcuccilli", "resigned", ["Director"])]),
+    ("AEON", "Jost Fisher will step down as Interim President and Chief Executive Officer but will continue to serve as chairman of the Board, a member of the audit committee and chair of the compensation "
+             "committee.", [("Jost Fisher", "resigned", ["Interim President", "Interim CEO"])]),
+    # the title was messy: 'Company’s Executive Vice President', 'Position of Senior Vice President', 'To Act As The Company’S …'
+    ("MARKETAXESS HOLDINGS INC", "On February 21, 2024, MarketAxess Holdings Inc. (the “Company”) appointed Ilene Fiszel Bieler as Chief Financial Officer of the Company and to act as the Company’s principal "
+                                 "financial officer for purposes of the Company’s filings with the U.S. Securities and Exchange Commission.", [("Ilene Fiszel Bieler", "appointed", ["CFO"])]),
+    ("ADVANCE AUTO PARTS INC", "On December 19, 2024, Advance Auto Parts, Inc. (the “Company”) appointed Michael Beland to the position of Senior Vice President, Controller and Chief Accounting Officer.",
+     [("Michael Beland", "appointed", ["Senior Vice President", "Controller", "CAO"])]),
+    # two people in one sentence: only the last was read
+    ("BILL Holdings, Inc.", "In addition, on January 9, 2025, each of Peter Kight and Scott Wagner notified the Board of their intent to retire from the Board, effective January 15, 2025.",
+     [("Peter Kight", "resigned", ["Director"]), ("Scott Wagner", "resigned", ["Director"])]),
+    # not a change of office: a committee seat ('Chair' cost the score 3 points), a new director's past, a business unit's name
+    ("Corebridge", "The Board also appointed Mr. Yao to the Compensation and Management Development Committee (the Committee), and Mr. Minoru Kimura has resigned from the Committee, effective immediately.", []),
+    ("UNIVERSAL TECHNICAL INSTITUTE INC", "Following Mr. Blaszkiewicz’s resignation, the Board appointed Michael A. Slubowski as the Chairperson of the Compensation Committee, effective as of March 7, 2024.", []),
+    ("Evercore Inc.", "Christine A. Varney retired from Cravath’s Litigation Department in December 2025, having served as Chair of the Antitrust Practice since 2011.", []),
+    ("Labcorp Holdings Inc.", "On November 19, 2024, Labcorp Holdings Inc. (“Labcorp”) announced that on November 15, 2024, Glenn Eisenberg notified Labcorp of his intention to retire from Labcorp effective April 30, 2025.",
+     [("Glenn Eisenberg", "resigned", [])]),
+]
+
+
+def test_z348_the_502_reader_on_filed_sentences():
+    for co, text, want in Z348_502:
+        ev, _ = sm.parse_502("Item 5.02 Departure of Directors or Certain Officers.\n" + text + "\nItem 9.01 Exhibits", filed="2026-12-01", event_date="2026-11-30", company=co, entity=[co])
+        assert [(e["name"], e["action"], e["titles"]) for e in ev] == want, (co, [(e["name"], e["action"], e["titles"]) for e in ev])
+
+
+H301 = "Item 3.01. Notice of Delisting or Failure to Satisfy a Continued Listing Rule or Standard; Transfer of Listing.\n"
+Z348_301 = [   # the first four as filed (HLT 10-20, GM 10-26, ET 09-03, KHC 08-26-2026)
+    ("moves", "Nasdaq Global Select Market", "On October 20, 2026, Hilton Worldwide Holdings Inc. (the “Company”), acting pursuant to authorization from its Board of Directors, notified the New York Stock Exchange "
+     "(“NYSE”) of its intention to voluntarily withdraw the listing of its common stock from the NYSE and transfer the listing to the Nasdaq Global Select Market of The Nasdaq Stock Market LLC."),
+    ("moves", "Nasdaq Global Select Market", "On October 26, 2026, the Board of Directors (the “Board”) of General Motors Company authorized the Company to voluntarily withdraw the listing of its common stock, par value "
+     "$0.01 per share (the “Common Stock”), from the New York Stock Exchange (“NYSE”) and transfer the listing of the Common Stock to the Nasdaq Global Select Market."),
+    ("moves", "Texas Stock Exchange", "On September 3, 2026, Energy Transfer LP approved the voluntary withdrawal of its common units from listing on the New York Stock Exchange (“NYSE”), and the transfer of those "
+     "listings to the Texas Stock Exchange (“TXSE”)."),
+    ("moves", "NYSE", "On August 26, 2026, The Kraft Heinz Company determined to voluntarily withdraw the listing of the Company’s common stock from The Nasdaq Global Select Market (“Nasdaq”) and transfer the listing "
+     "to the New York Stock Exchange (the “NYSE”)."),
+    ("missed", None, "On December 15, 2026, the Company received a written notice from The Nasdaq Stock Market LLC that, for the last 30 consecutive business days, the bid price for its Class A common stock had closed "
+     "below the minimum $1.00 per share requirement for continued listing."),
+    ("missed", None, "The Company was notified by the NYSE that it is not in compliance with Section 802.01B of the NYSE’s Listed Company Manual because its average market capitalization was less than $50 million."),
+    ("missed", None, "The Company, which had not regained compliance with the Bid Price Rule, applied to transfer the listing of its common stock to the Nasdaq Capital Market."),
+    ("cured", None, "On May 1, 2026 the Company received a notice that it was not in compliance with the bid price requirement. On December 1, 2026, Nasdaq informed it that the Company has regained compliance and that "
+     "the matter is now closed."),
+    ("merger", None, "In connection with the consummation of the Merger, the Company notified the NYSE that the Merger had been completed and requested that the NYSE suspend trading of the Common Stock and file a "
+     "Form 25; each share was converted into the right to receive $30.00 in cash."),
+    ("redeemed", None, "On October 15, 2026, the Company redeemed all of its outstanding 6.375% Series A Preferred Shares, and the depositary shares were removed from listing."),
+]
+
+
+def test_z348_what_a_listing_notice_says():
+    for kind, to, text in Z348_301:
+        r = sm.read_301("Cover page\n" + H301 + text + "\nItem 7.01 Regulation FD Disclosure. The Company transfers nothing.")
+        assert r["kind"] == kind and r.get("to") == to and "Notice of Delisting" not in r["text"], (kind, r)
+    assert sm.read_301("Item 8.01 Other events.") is None
+
+
+def test_z348_a_move_is_no_red_flag():
+    import fetch_sec as fs
+    ev = lambda acc, items: {"date": "2026-12-01", "form": "8-K", "items": items, "labels": [fs.ITEMS[i] for i in items], "red": sorted(set(items) & fs.RED), "caution": [], "acc": acc, "doc": "x.htm"}   # noqa: E731
+    docs = {"HLT": {"events": [ev("a-1", ["3.01", "7.01"])]}, "LOW": {"events": [ev("b-1", ["3.01", "4.01"])]}, "OUT": {"events": [ev("c-1", ["3.01"])]}}
+    pages = {"/1/": H301 + Z348_301[0][2], "/2/": H301 + Z348_301[4][2]}
+    asked, saved, fs.write = [], fs.write, lambda p, o: None
+
+    def fetch(u):
+        asked.append(u)
+        for k, v in pages.items():
+            if f"/data{k}" in u:
+                return v.encode()
+        raise OSError("503")
+    try:
+        assert fs.read_listing_notices(docs, {"HLT": 1, "LOW": 2, "OUT": 3}, 10, fetch) == 3
+        h, low = docs["HLT"]["events"][0], docs["LOW"]["events"][0]
+        assert h["red"] == [] and h["labels"][0] == "listing moves to Nasdaq Global Select Market" and h["listing"]["kind"] == "moves"
+        assert low["red"] == ["3.01", "4.01"] and low["labels"][0] == "a listing rule not met"
+        assert docs["OUT"]["events"][0]["red"] == ["3.01"], "not served: as filed, and asked for again"
+        for _ in range(4):
+            fs.read_listing_notices(docs, {"HLT": 1, "LOW": 2, "OUT": 3}, 10, fetch)
+        assert sum("/data/3/" in u for u in asked) == 3 and len(asked) == 5, asked
+    finally:
+        fs.write = saved
+
+
+def test_z348_one_name_one_function():
+    """The 10-K reader's _sentences took the 5.02 reader's place for a week; a name defined twice in a module is an error here."""
+    import ast
+    import collections
+    for f in sorted((ROOT / "pipeline").glob("*.py")):
+        tree = ast.parse(f.read_text(encoding="utf-8"))
+        n = collections.Counter(x.name for x in tree.body if isinstance(x, (ast.FunctionDef, ast.ClassDef)))
+        assert not [k for k, v in n.items() if v > 1], (f.name, [k for k, v in n.items() if v > 1])
+
+
+def test_z348_conduct_is_what_happened():
+    """Of 24 findings scored on 12-29 at 20 points each, 4 were conduct."""
+    yes = ["This termination is the result of findings from an independent review conducted by outside counsel that determined that Mr. Walsh violated certain Company policies by engaging in an undisclosed "
+           "personal relationship with an employee.",
+           "On June 15, 2025, the Board of Directors (the “Board”) of FrontView REIT, Inc. (the “Company”) terminated Randall Starr as Co-Chief Executive Officer, Co-President, Chief Financial Officer, Treasurer "
+           "and Secretary of the Company for cause, effective immediately.",
+           "The Notice stated, among other things, that the Board, in consultation with counsel, had determined that Mr. Ghassemieh (i) violated the Company’s Code of Business Conduct and Ethics.",
+           "Mr. Luthar’s leave is pending an ongoing investigation being conducted by outside counsel for the Company and the Board’s Audit Committee."]
+    no = ["Upon termination of employment by Alphabet for cause, all unvested equity will be forfeited.",
+          "On February 20, 2025, Kashyap “Kash” Patel resigned from the Board, upon his confirmation by the U.S. Senate as Director of the Federal Bureau of Investigation.",
+          "Mr. Gibson is expected to remain employed by the Company through March 31, 2027, or such earlier date on which his employment is terminated for cause (the “Transition Period”).",
+          "Tirado served as Vice President and Head of Internal Audit at Oportun from 2019 to 2023, where she provided oversight of audit coverage across technology, legal, strategic, fraud, and credit risk areas.",
+          "For purposes of the Employment Agreement, “cause” generally means (i) willful misconduct, dishonesty, fraud or breach of fiduciary duty to the Company by Mr. Roe;",
+          "Any participant whose performance is found to be unsatisfactory or who has materially violated certain of the Company’s policies is ineligible for an award for the applicable plan year.",
+          "Mr. Miller’s employment is terminated by the Company for cause or Mr. Miller terminates his employment without good reason, he shall not be entitled to receive the Miller Termination Benefit.",
+          "agreement with the Company or its affiliates; material breach of applicable workplace laws or written policies or codes of conduct; fraud, theft, dishonesty, embezzlement by Mr. Roe;",
+          "• adding a new cooperation provision requiring that Mr. Roe be reasonably available and cooperate with the Company in any internal or other investigation;",
+          "Involuntary Termination for Cause or Voluntary Resignation before PCD"]
+    for x in yes:
+        assert sm.conduct_hit(x), x
+    for x in no:
+        assert sm.conduct_hit(x) is None, x
+        assert not sm.pay_entry_ok({"kind": "conduct", "sentence": x, "v": sm.PAY_V}), x
+
+
+def test_z348_stored_changes_are_repaired_and_their_filings_read_again():
+    import fetch_sec as fs
+    acc = "0000000009-25-00000"
+    doc = {"ticker": "KMX", "cik": 9, "k502Seen": {acc + "1": "2026-11-06"}, "k502PaySeen": {acc + "1": "2026-11-06"}, "leadershipV": 3, "k502": [
+        {"name": "William D.\n Nash", "key": "nash-william", "action": "terminated", "titles": [], "interim": False, "effective": "2026-12-01", "filed": "2026-11-06", "acc": acc + "1",
+         "sentence": "On November 4, 2026, the Board terminated the employment of William D.\n Nash, the Company’s President and Chief Executive Officer, effective December 1, 2026, by agreement."},
+        {"name": "Shira Goodman", "key": "goodman-shira", "action": "resigned", "titles": [], "interim": False, "effective": "2026-03-16", "filed": "2026-02-12", "acc": acc + "2",
+         "sentence": "Effective March 16, 2026, Shira Goodman will step down from the Committee."},
+        {"name": "Scott Wagner", "key": "scott-wagner", "action": "resigned", "titles": [], "interim": False, "effective": "2026-01-15", "filed": "2026-01-15", "acc": acc + "3",
+         "sentence": "On January 9, 2026, each of Peter Kight and Scott Wagner notified the Board of their intent to retire from the Board, effective January 15, 2026."}]}
+    assert fs.rebuild_leadership(doc, date(2026, 12, 30), entity=["CARMAX INC", "KMX"]) is True
+    assert [(c["name"], c["titles"]) for c in doc["k502"]] == [("Scott Wagner", ["Director"]), ("Peter Kight", ["Director"]), ("William D. Nash", ["President", "CEO"])], doc["k502"]
+    # and the filing itself is read again once, persons and pay
+    text = ("<p>Item 5.02 Departure of Directors or Certain Officers.</p><p>On November 4, 2026, the Board terminated the employment of William D. Nash, the Company’s President and Chief Executive Officer, "
+            "effective December 1, 2026. The Board appointed David W. McCreight as interim President and Chief Executive Officer.</p><p>Item 9.01 Exhibits</p>")
+    sub = {"filings": {"recent": {"form": ["8-K"], "filingDate": ["2026-11-06"], "accessionNumber": [acc + "1"], "primaryDocument": ["x.htm"], "items": ["5.02"], "reportDate": ["2026-11-04"]}}}
+    asked = []
+
+    def fetch(u):
+        asked.append(u)
+        return text.encode()
+    budget = {"f144": 0, "k502": 5, "k502old": 5, "k502pay": 5, "periodic": 0}
+    for _ in range(2):
+        fs.read_more("KMX", 9, sub, doc, date(2026, 12, 30), budget, fetch=fetch, company="CARMAX INC", entity=["CARMAX INC", "KMX"])
+    assert len(asked) == 1 and doc["k502Ver"] == sm.K502_VER and acc + "1" in doc["k502PaySeen"], asked
+    assert [(c["name"], c["action"], c["titles"]) for c in doc["k502"] if c["acc"] == acc + "1"] == [
+        ("David W. McCreight", "appointed", ["Interim President", "Interim CEO"]), ("William D. Nash", "terminated", ["President", "CEO"])], doc["k502"]      # by effective day
+
+
+def test_z348_new_leadership_filings_do_not_wait_behind_history():
+    """193 of the 634 leadership 8-Ks filed since Oct 1 had been read on 12-29: one budget, company by company, went to three
+    years of history first. New filings have their own budget now, and a filing that failed to load is asked for again."""
+    import fetch_sec as fs
+    today = date(2026, 12, 29)
+
+    def sub(co, dates):
+        return {"name": co, "filings": {"recent": {"form": ["8-K"] * len(dates), "filingDate": dates, "reportDate": dates,
+                "accessionNumber": [f"000{co}-{d[2:4]}-{d[5:7]}{d[8:]}00" for d in dates], "primaryDocument": [f"{co}-{d}.htm" for d in dates], "items": ["5.02"] * len(dates)}}}
+    asked, down = [], set()
+
+    def fetch(u):
+        f = u.split("/")[-1][:-4]
+        if f in down:
+            raise OSError("503")
+        asked.append(f)
+        return b"<html><body>Item 5.02 Departure of Directors. On the date above, Jane Roe resigned as Chief Financial Officer.</body></html>"
+    budget = {"f144": 0, "k502": 3, "periodic": 0, "k502old": 2}
+    a, b = {"ticker": "AAA"}, {"ticker": "BBB"}
+    hist = ["2026-12-01", "2026-06-01", "2025-11-01", "2025-05-01", "2024-09-01"]
+    fs.read_more("AAA", 1, sub("AAA", hist), a, today, budget, fetch=fetch, company="AAA")
+    assert asked == ["AAA-2026-12-01", "AAA-2026-06-01", "AAA-2025-11-01"], asked       # its new one, then two of its history
+    fs.read_more("BBB", 2, sub("BBB", ["2026-12-20", "2026-10-05", "2025-01-10"]), b, today, budget, fetch=fetch, company="BBB")
+    assert asked[3:] == ["BBB-2026-12-20", "BBB-2026-10-05"] and budget["k502"] == 0 and budget["k502old"] == 0, asked
+    # one that can't be fetched is asked for three times, then left
+    c = {"ticker": "CCC"}
+    down.add("CCC-2026-12-02")
+    for n in (1, 2, 3, 4):
+        bud = {"f144": 0, "k502": 5, "periodic": 0}
+        fs.read_more("CCC", 3, sub("CCC", ["2026-12-02"]), c, today, bud, fetch=fetch, company="CCC")
+        assert bud["k502"] == (4 if n <= 3 else 5), (n, bud, c.get("secTries"))
+        assert len(c.get("k502Seen") or {}) == (0 if n < 3 else 1) and bool(c.get("secTries")) == (n < 3), (n, c)
+    assert fs.K502_OLD_DOCS > 0 and fs.K502_NEW_DAYS == 120
+
 
 if __name__ == "__main__":
     fails = 0

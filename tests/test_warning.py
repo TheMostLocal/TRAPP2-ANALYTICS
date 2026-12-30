@@ -103,6 +103,16 @@ bu = ws.bottom_up(today, books=books, sec_dir=tmp,
                            "appSignal": {"indexIV": 0.25}, "sectors": {"Financial Services": {"n": 30, "invertedShare": 0.7, "skewHighShare": 0.5}}})
 sc, gg = ws.score_bottom_up(bu, [])
 check(f"bottom-up scores use provisional anchors before 40 days of history ({sc['optInverted']})", "provisional" in sc["optInverted"][1])
+# z348: z347's new skew measure (its own name, anchors and history); a sector's share needs 15 names whose quotes give one
+bo = {"asOf": "x", "breadth": {"invertedShare": 0.3, "skew6Share": 0.10, "skew25N": 472}, "appSignal": {},
+      "sectors": {"Energy": {"n": 40, "invertedShare": 0.1, "skew6Share": 0.9, "skew25N": 4}, "Utilities": {"n": 30, "invertedShare": 0.7, "skew6Share": 0.4, "skew25N": 20}}}
+b2 = ws.bottom_up(today, books=books, options=bo)
+s2, _ = ws.score_bottom_up(b2, [{"bu": {"optSkewHigh": 0.5}}] * 60)
+check(f"skew6Share is scored on its own anchors, not on the old measure's history ({s2.get('optSkew6')})", s2["optSkew6"] == (50.0, "provisional anchors (building history)") and "optSkewHigh" not in s2)
+thin = ws.bottom_up(today, books=books, options=dict(bo, breadth={"skew6Share": 0.5, "skew25N": 6}))
+check("6 names with a skew are not a market reading", "optSkew6" not in thin["raw"])
+e2 = ws.exposures({}, b2)
+check(f"4 of a sector's names with a skew are not a sector reading ({sorted(e2['sector'])})", "Energy" not in e2["sector"] and "downside skew" in e2["sector"]["Utilities"]["why"])
 daily = [{"bu": {"optInverted": 0.1 + 0.005 * i}} for i in range(60)]
 sc2, _ = ws.score_bottom_up(bu, daily)
 check(f"... and percentiles of our own history after ({sc2['optInverted']})", "percentile" in sc2["optInverted"][1] and sc2["optInverted"][0] > 90)

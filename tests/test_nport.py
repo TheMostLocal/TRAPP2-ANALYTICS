@@ -304,6 +304,39 @@ def test_z293_unit_trust_read_under_its_registrant():
     assert json.loads((out / "cusips.json").read_text())["byName"].get(ms[0][2]) == "MSFT"
     assert c["cusipsByName"] >= 1
 
+
+def test_z348_a_foreign_listing_is_not_the_us_company_with_its_ticker():
+    """JETS: 'AIR' is Airbus, 'IAG' the airline group; CIBR: 'ATO' is Atos. 83 rows of 6,441 carried another company's ticker."""
+    nodes = {"AIR": {"name": "AAR Corp."}, "IAG": {"name": "IAMGOLD Corporation"}, "GE": {"name": "GE Aerospace"}, "NVMI": {"name": "NVMI"},
+             "LIN": {"name": "Linde plc"}, "INR": {"name": "Infinity Natural Resources, Inc."}, "MSTR": {"name": "Strategy Inc"}, "SHOP": {"name": "Shopify Inc."},
+             "DUOL": {"name": "Duolingo, Inc."}, "BTI": {"name": "British American Tobacco p.l.c."}, "NVO": {"name": "Novo Nordisk A/S"}, "CSL": {"name": "CSL"}}
+    uni = frozenset(nodes)
+    m = lambda **h: fn.map_ticker(dict({"cat": "EC", "units": "NS", "cur": "USD"}, **h), uni, h.pop("cus", {}), fn.name_map({"nodes": nodes}), nodes,   # noqa: E731
+                                  {"24823R105": "DUOL", "110448107": "BTI"})
+    assert m(sym="AIR", name="Airbus SE", isin="NL0000235190", cur=None) is None and m(sym="IAG", name="International Consolidated Air", isin="ES0177542018") is None
+    assert m(sym="LIN", name="Linde PLC", cusip="G54950103") == "LIN"                       # a foreign number, the names agree
+    assert m(sym="GE", name="General Electric Co", cusip="369604301") == "GE"               # a US number: the fund's ticker stands
+    assert m(sym="SHOP", name="Shopify, Inc.", isin="CA82509L1076", cur="CAD") == "SHOP"
+    assert m(sym="NVMI", name="Nova Ltd", cusip="M7516K103") == "NVMI" and m(sym="NVMI", name="Nova Ltd", isin="IL0010845571", cur="ILS") is None   # no name in the books
+    assert m(sym="INR", name="INR/USD FWD 20261216", cat="DFE") is None and m(sym="MSTR", name="RECV MSTU TRS MSTR US EQ", cat="DE", cusip="594972408") == "MSTR"
+    # a doubtful CUSIP counts only when the issuer's name agrees; a contingent value right is not the buyer's share
+    assert m(name="Denali Therapeutics Inc", cusip="24823R105") is None and m(name="British American Tobacco PLC", cusip="110448107") == "BTI"
+    assert m(name="Novo Nordisk A/S", cusip="009CVR044", cty="DK") is None
+    # the books' own name is only a ticker: 'CSL Ltd' of Australia isn't Carlisle
+    assert "csl" not in fn.name_map({"nodes": nodes}) and m(name="CSL Ltd", cusip="Q3018U109") is None
+
+
+def test_z348_rows_on_file_lose_a_ticker_the_rules_no_longer_give():
+    nodes = {"AIR": {"name": "AAR Corp."}, "DUOL": {"name": "Duolingo, Inc."}, "PRSU": {"name": "Pursuit Attractions and Hospitality, Inc."}, "PEN": {"name": "Penumbra, Inc."}}
+    row = lambda t, nm, i, cat="EC", pct=1.0: [t, nm, i, pct, 100, 5, "NS", cat, "US", None, "CORP", "USD"]           # noqa: E731
+    doc = {"rows": [row("AIR", "Airbus SE", "NL0000235190"), row("DUOL", "Denali Therapeutics Inc", "24823R105"), row("DUOL", "Duolingo Inc", "26603R106", pct=2.0),
+                    row("PRSU", "Viad Corp", "92552R406"), row("PEN", "PEN/USD FWD 20261104", None, "DFE")]}
+    cus = {"26603R106": "DUOL", "92552R406": "PRSU"}
+    assert fn.remap(doc, frozenset(nodes), cus, {}, nodes, {"24823R105": "DUOL"}) is True
+    assert [r[0] for r in doc["rows"]] == [None, None, "DUOL", "PRSU", None] and doc["nMapped"] == 2 and doc["mappedPct"] == 3.0
+    assert fn.remap(doc, frozenset(nodes), cus, {}, nodes, {"24823R105": "DUOL"}) is False
+
+
 if __name__ == "__main__":
     fails = 0
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]

@@ -68,7 +68,10 @@ BROWSE = "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={cik}&t
 ARCH = "https://www.sec.gov/Archives/edgar/data"
 TOP_ROWS = 1000                  # holdings kept per fund by weight; beyond them only the ones the books trade
 KEEP_ROWS = 3000                 # … up to this many rows in all; the rest summed
-BUILD, VERSION = "z287", 2         # z293: ver 2 rows keep the holding's currency (col 11) - funds on file read once more
+BUILD, VERSION = "z287", 3         # z293: ver 2 rows keep the holding's currency (col 11); z348: ver 3 a foreign listing's ticker
+#                                    isn't the US company's (own_ticker) - funds on file read once more each time
+
+PAIR_RULES = 2                   # z348: the rules data/funds/cusips.json's pairs were learned by (own_ticker, name_map)
 
 CAT = {"EC": "equity", "EP": "preferred", "DBT": "debt", "ABS-MBS": "mortgage-backed", "ABS-APCP": "asset-backed CP",
        "ABS-CBDO": "CDO / CBO", "ABS-O": "asset-backed", "DCO": "commodity derivative", "DCR": "credit derivative",
@@ -166,20 +169,46 @@ def cusip_of(cusip, isin):
     return None
 
 
-def map_ticker(h, universe, cus, names=None):
-    """The book ticker for one holding, or None: its own ticker when the books have it, else its CUSIP through the maps
-    (a CUSIP that maps to several tickers only when the fund's own ticker picks one of them), else (z293) a share
-    holding's issuer name when exactly one company in the books has it (names: name core -> ticker, None when two)."""
+def us_id(h):
+    """A US / Canadian security number: a CUSIP that starts with a digit (a letter: a foreign issuer's CINS), or a US / CA ISIN."""
+    return bool(re.match(r"[0-9]", str(h.get("cusip") or ""))) or bool(re.match(r"US|CA", str(h.get("isin") or "").upper()))
+
+
+def own_ticker(h, universe, nodes=None):
+    """z348: the ticker the fund itself gives, when it is the book company's. A foreign share carries its home ticker: JETS'
+    'AIR' is Airbus (not AAR Corp.), its 'IAG' the airline group (not IAMGOLD), CIBR's 'ATO' Atos (not Atmos Energy). So with a
+    foreign number the names must agree - and where the books have no name to compare, the line must be in US dollars."""
     own = norm_ticker(h.get("sym"))
-    if own and own in universe:
+    if not own or own not in universe:
+        return None
+    if us_id(h) or not nodes:
         return own
-    c = h.get("cusip")
+    same = _sm.same_company(h.get("name") or h.get("title"), (nodes.get(own) or {}).get("name"), own)
+    return own if same or (same is None and h.get("cur") == "USD") else None
+
+
+def map_ticker(h, universe, cus, names=None, nodes=None, doubt=None):
+    """The book ticker for one holding, or None: its own ticker when the books have it (own_ticker), else its CUSIP through
+    the maps (a CUSIP that maps to several tickers only when the fund's own ticker picks one of them; z348: a doubtful one -
+    data/sec/cusips.json 'doubt' - only when the issuer's name agrees), else (z293) a share holding's issuer name when
+    exactly one company in the books has it (names: name core -> ticker, None when two). z348: a currency forward, a rate or
+    credit swap has no company ('INR/USD FWD' was Infinity Natural Resources, 'PEN/USD FWD' Penumbra)."""
+    if h.get("cat") in DERIV and h.get("cat") != "DE":
+        return None
+    own = own_ticker(h, universe, nodes)
+    if own:
+        return own
+    own, c = norm_ticker(h.get("sym")), h.get("cusip")
     v = cus.get(c) if c else None
     if isinstance(v, list):
         v = [x for x in v if x in universe]
         v = own if own in v else (v[0] if len(v) == 1 else None)
     if v in universe:
         return v
+    for d in [(doubt or {}).get(c)] if c else []:
+        for x in d if isinstance(d, list) else [d]:
+            if x in universe and _sm.same_company(h.get("name") or h.get("title"), ((nodes or {}).get(x) or {}).get("name"), x):
+                return x
     return by_name(h, universe, names)
 
 
@@ -189,7 +218,10 @@ def name_map(nodes):
     for t, n in ((nodes or {}).get("nodes") or {}).items():
         if (n or {}).get("kind") == "fund":
             continue
-        c = _sm.name_core((n or {}).get("name"))
+        nm = (n or {}).get("name")
+        if str(nm or "").upper() == t:                       # z348: the books only have its ticker: 'CSL Ltd' of Australia and
+            continue                                         # Belgium's 'UCB SA' became Carlisle (CSL) and United Community Banks
+        c = _sm.name_core(nm)
         if len(c) >= 3:
             out[c] = t if c not in out else (None if out[c] != t else t)
     return out
@@ -202,8 +234,8 @@ def by_name(h, universe, names):
         return None
     if not h.get("cusip") and not (h.get("isin") and h.get("cur") == "USD"):
         return None                                       # a local foreign share (TWD, JPY …) is not the US listing's ADR
-    if h.get("units") not in (None, "NS"):
-        return None
+    if h.get("units") not in (None, "NS") or "CVR" in str(h.get("cusip") or "").upper():
+        return None                                       # z348: a contingent value right (CUSIP '009CVR044') isn't the buyer's share
     t = names.get(_sm.name_core(h.get("name") or h.get("title")))
     return t if t and t in universe else None
 
@@ -360,14 +392,14 @@ def parse_nport(xml_bytes, universe=frozenset()):
 
 
 # ---------------------------------------------------------------------------------------------- one fund's document
-def fund_doc(t, filing, parsed, universe, cus, read_at, names=None):
+def fund_doc(t, filing, parsed, universe, cus, read_at, names=None, nodes=None, doubt=None):
     """The fund's file: the filing, its mix, derivatives and mapped holdings (compact rows, heaviest first)."""
     fd, acc, form, cik = filing
     net = parsed.get("netAssets")
     rows, mix, refs = [], {}, {}
     n_mapped, mapped_pct, dn, dnot = 0, 0.0, 0, 0.0
     for h in parsed["rows"]:
-        tk = map_ticker(h, universe, cus, names)
+        tk = map_ticker(h, universe, cus, names, nodes, doubt)
         pct = h.get("pct")
         c = h.get("cat") or "OTHER"
         m = mix.setdefault(c, [0.0, 0])
@@ -435,18 +467,27 @@ def learn_by_name(rows, universe, known, names):
     return {c: t for c, t in new.items() if t and c not in known}
 
 
-def remap(doc, universe, cus, names):
+def remap(doc, universe, cus, names, nodes=None, doubt=None):
     """z293: a fund file already on disk, its unmapped share rows mapped again (CUSIP maps, then the issuer's name) -
-    nothing fetched. -> True when a row changed (nMapped / mappedPct recounted)."""
+    nothing fetched. z348: and a row mapped by the older rules loses a ticker they no longer give: a currency forward, a
+    foreign listing whose name isn't the company's, a doubtful CUSIP. -> True when a row changed (nMapped / mappedPct recounted)."""
     changed = False
     for r in doc.get("rows") or []:
+        if r[0]:
+            idv = str(r[2] or "")
+            is_us = us_id({"cusip": idv if len(idv) == 9 else None, "isin": idv if len(idv) == 12 else None})
+            if (r[7] in DERIV and r[7] != "DE") or "CVR" in idv or (
+                    r[7] not in DERIV and nodes and cus.get(idv) != r[0] and (not is_us or idv in (doubt or {}))
+                    and _sm.same_company(r[1], (nodes.get(r[0]) or {}).get("name"), r[0]) is False):
+                r[0] = None
+                changed = True
         if r[0] or r[7] in DERIV:
             continue
         idv = r[2] if isinstance(r[2], str) else ""
         h = {"name": r[1], "cusip": idv if re.fullmatch(r"[0-9A-Z]{8}[0-9]", idv) else None,
              "isin": idv if re.fullmatch(r"[A-Z]{2}[0-9A-Z]{9}[0-9]", idv) else None,
              "cur": r[11] if len(r) > 11 else None, "cat": r[7], "units": r[6]}      # ver 1 rows: no currency, ISIN rows wait
-        t = map_ticker(h, universe, cus, names)
+        t = map_ticker(h, universe, cus, names, nodes, doubt)
         if t:
             r[0] = t
             changed = True
@@ -456,13 +497,13 @@ def remap(doc, universe, cus, names):
     return changed
 
 
-def learn_cusips(parsed, universe, known):
+def learn_cusips(parsed, universe, known, nodes=None):
     """CUSIP -> ticker pairs a filing gives itself (its ticker + CUSIP / ISIN), when the books have the ticker and no
     map already says otherwise. -> {cusip: ticker} new ones."""
     new = {}
     for h in parsed.get("rows") or []:
-        t, c = norm_ticker(h.get("sym")), h.get("cusip")
-        if not (t and c and t in universe) or h.get("deriv"):
+        t, c = own_ticker(h, universe, nodes), h.get("cusip")
+        if not (t and c) or h.get("deriv") or h.get("cat") in DERIV:
             continue
         if c in known and known[c] != t:
             continue
@@ -536,9 +577,13 @@ def run(get_fn=get, now=None, out=OUT, nodes_path=NODES, sec_dir=SEC_DIR, docs=N
     except Exception as e:
         log(f"the SEC's fund ticker list unreadable ({type(e).__name__}) - no lists asked this run")
         mf = {}
-    cus_sec = (_read(Path(sec_dir) / "cusips.json", {}) or {}).get("byCusip") or {}
-    learned = (_read(Path(out) / "cusips.json", {}) or {}).get("byCusip") or {}
-    by_nm = (_read(Path(out) / "cusips.json", {}) or {}).get("byName") or {}            # z293: pairs learned by name
+    sec_map = _read(Path(sec_dir) / "cusips.json", {}) or {}
+    cus_sec, doubt = sec_map.get("byCusip") or {}, sec_map.get("doubt") or {}      # z348: doubt - one filer's number against the others'
+    nd = nodes.get("nodes") or {}
+    kept = _read(Path(out) / "cusips.json", {}) or {}
+    learned, by_nm = kept.get("byCusip") or {}, kept.get("byName") or {}               # z293: byName - pairs learned by name
+    if (kept.get("rules") or 1) < PAIR_RULES:                                          # z348: foreign numbers are learned again
+        learned, by_nm = ({c: x for c, x in m.items() if c[:1].isdigit() and "CVR" not in c} for m in (learned, by_nm))
     cus = dict(by_nm)
     cus.update(learned)
     cus.update(cus_sec)                                   # the 13D / 13G map wins over learned pairs
@@ -602,9 +647,9 @@ def run(get_fn=get, now=None, out=OUT, nodes_path=NODES, sec_dir=SEC_DIR, docs=N
         if series and parsed.get("series") and parsed["series"] != series:
             none_idx[t] = f"the filing listed for series {series} is series {parsed['series']}'s - not used"
             continue
-        learned_new.update({c: tk for c, tk in learn_cusips(parsed, universe, cus).items()})
+        learned_new.update({c: tk for c, tk in learn_cusips(parsed, universe, cus, nd).items()})
         name_new.update(learn_by_name(parsed.get("rows") or [], universe, cus, names))
-        doc = fund_doc(t, (fd, acc, form, fcik), parsed, universe, cus, stamp, names)
+        doc = fund_doc(t, (fd, acc, form, fcik), parsed, universe, cus, stamp, names, nd, doubt)
         write(Path(out) / f"{t}.json", doc)
         funds_idx[t] = summary(doc)
         none_idx.pop(t, None)
@@ -617,7 +662,7 @@ def run(get_fn=get, now=None, out=OUT, nodes_path=NODES, sec_dir=SEC_DIR, docs=N
             rows_h = [{"name": r[1], "cusip": r[2] if re.fullmatch(r"[0-9A-Z]{8}[0-9]", str(r[2] or "")) else None, "cat": r[7],
                        "units": r[6]} for r in d["rows"] if not r[0] and r[7] not in DERIV]
             name_new.update(learn_by_name(rows_h, universe, cus, names))
-            if remap(d, universe, cus, names):
+            if remap(d, universe, cus, names, nd, doubt):
                 write(Path(out) / f"{t}.json", d)
                 funds_idx[t] = summary(d)
                 n_remapped += 1
@@ -631,10 +676,10 @@ def run(get_fn=get, now=None, out=OUT, nodes_path=NODES, sec_dir=SEC_DIR, docs=N
         body = dict(sorted(part.items()))
         if ((_read(f, {}) or {}).get("by")) != json.loads(json.dumps(body)):
             write(f, {"asOf": stamp, "build": BUILD, "by": body})
-    if learned_new or name_new:
+    if learned_new or name_new or (kept and (kept.get("rules") or 1) < PAIR_RULES):
         learned.update(learned_new)
         by_nm.update(name_new)
-        write(Path(out) / "cusips.json", {"asOf": stamp, "note": ("CUSIP -> ticker pairs from N-PORT filings that give both (z287); "
+        write(Path(out) / "cusips.json", {"asOf": stamp, "rules": PAIR_RULES, "note": ("CUSIP -> ticker pairs from N-PORT filings that give both (z287); "
                                                                  "byName: share holdings mapped by the issuer's name, one book company "
                                                                  "with that name (z293)"),
                                           "byCusip": dict(sorted(learned.items())), "byName": dict(sorted(by_nm.items()))})

@@ -70,8 +70,12 @@ jobs:
           [ -e data/intake ] && git add -A data/intake
           git diff --staged --quiet && echo "No changes" && exit 0
           git commit -q -m "news tickers: $(TZ=America/New_York date +%Y-%m-%d\ %H%M) ET [skip ci]"
+          MINE=$(git rev-parse HEAD)
           for k in 1 2 3 4 5; do
             if git push -q origin HEAD:main; then echo "pushed (attempt $k)"; exit 0; fi
-            git fetch -q origin main; git merge -X ours origin/main --no-edit -q || true; sleep $((k * 3))
+            git fetch -q origin main; B=$(git merge-base HEAD origin/main); git merge -X ours origin/main --no-edit -q || true
+            # z406: trends.yml records Review's answers here between two news runs. This run's files have them, too, and stay whole
+            if ! git diff --quiet "$B" origin/main -- data/intake; then git checkout -q "$MINE" -- data/intake && git commit -q -m "data/intake: this run's copy [skip ci]" || true; fi
+            sleep $((k * 3))
           done
           echo "::warning::push failed after 5 attempts"

@@ -113,6 +113,7 @@ def test_workflows_pass_the_secret_only_where_xtrapp_is_read():
     import yaml
     want = {("analytics.yml", "Financial statements audit (z220)"), ("analytics.yml", "Apply human grades (XTRAPP)"),
             ("analytics.yml", "Pull news corpus"), ("trends.yml", "Market wrap + discrepancy checks (z216 - never fails the job)"),
+            ("trends.yml", "Review's answers on new tickers, each with its book (z406 - never fails the job)"),      # z406: Review's answers
             ("sec.yml", "Financial statements audit (z220; self-test first - never blocks the commit)"),
             ("sec-bulk.yml", "Financial statements audit (self-test first - never blocks the commit)"),      # z389: it dropped the owner's values every night without it
             ("sec.yml", "People - Review's same-person answers from XTRAPP (z265; self-test first; never blocks the run)"),   # z273: z265's step

@@ -93,6 +93,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ontime  # noqa: E402  - the repo's NYSE calendar (holidays / trading_day): one calendar for ANALYTICS
 import context_facts  # noqa: E402  - z223: the "In context" sentences (S&P 500 year rank, drawdown, streak ...)
 import credit_context  # noqa: E402  - z247: credit spreads as context - one more "In context" sentence
+import news_tickers  # noqa: E402  - z376: Review's cards for tickers the news names that no book has
 import private_read  # noqa: E402  - z239: XTRAPP / TRAPP2-PORT are key-only (PRIVATE_READ_TOKEN) + the privacy guard
 
 if os.environ.get("WRAP_OFFLINE") != "1":
@@ -1775,7 +1776,7 @@ def privacy_checks(probes):
                 "Checked each run with no token (SR-TOP's done test).", **vals)]
 
 
-def review_feed(checks, audit, S, resolved, now, ledger=None, people=None, symbols=None, holders=None):
+def review_feed(checks, audit, S, resolved, now, ledger=None, people=None, symbols=None, holders=None, news=None):
     """Every check a human must look at + every open Financials card -> one feed for the app's Review hub. A check or card
     decided in Review (XTRAPP reviewResolved) is not sent again; its check stays in the report marked reviewed."""
     resolved = resolved or {}
@@ -1806,9 +1807,10 @@ def review_feed(checks, audit, S, resolved, now, ledger=None, people=None, symbo
     sym = [x for x in (symbols or []) if x["id"] not in resolved]              # z268: one card per book's tickers.txt
     items = sorted(items, key=lambda x: order.get(x["sev"], 9)) + led + ppl + sym + fin
     items = items[:REVIEW_MAX]
+    items += [x for x in (news or []) if x["id"] not in resolved]              # z376: on top of the cap (its own is config atOnce): 394 people questions fill it
     cnt = Counter(x["sev"] for x in items)
     area = Counter(x.get("area") for x in items)
-    seen = sum(1 for c in checks if c.get("reviewed")) + sum(1 for k in resolved if str(k).startswith(("fin:", "ledger:", "person:", "symbols:", "holder:"))
+    seen = sum(1 for c in checks if c.get("reviewed")) + sum(1 for k in resolved if str(k).startswith(("fin:", "ledger:", "person:", "symbols:", "holder:", "newticker:"))
                                                              and "#" not in str(k))
     return {"_schema": REVIEW_SCHEMA, "build": BUILD, "generatedAt": now.isoformat(timespec="seconds"), "session": S.isoformat(),
             "counts": {"open": len(items), "bySev": dict(cnt), "byArea": dict(area), "reviewed": seen},
@@ -1964,7 +1966,8 @@ def build(src, now=None):
     feed = review_feed(checks, audit, S, resolved, now, ledger=led_cards,
                        people=people_cards(src.get(ANALYTICS, "data/sec/same_person/open.json")),   # z265
                        holders=holder_cards(src.get(ANALYTICS, "data/sec/holders/open.json")),      # z276
-                       symbols=symbol_cards(sym_reg))                                              # z268
+                       symbols=symbol_cards(sym_reg),                                              # z268
+                       news=news_tickers.cards(src.get(ANALYTICS, "data/intake/news_candidates.json")))   # z376
     summary = {k: sum(1 for c in checks if c["sev"] == k) for k in SEV_ORDER}
     eqp = sorted((p for p in (got["eq"] or []) if isinstance(p, dict) and p.get("t")), key=lambda p: p["t"])
     q = got["quad"] or {}

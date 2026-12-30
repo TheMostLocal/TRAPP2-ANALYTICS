@@ -5,8 +5,10 @@
 #  z336 (Opus, 12-29) - THE NEWS STORE, the whole book. Every ticker in every book (TRAPP2-4 whole, not its 400 largest)
 #  through pipeline/fetch_news.py --all: each article read once (author, the tickers it is about, topics - products,
 #  scandals, awards ... -, analyst targets word for word with who said them, the time checked) and upserted into
-#  Supabase news_articles, which the app and the bot read. Nothing is committed (the repo doesn't grow);
-#  data/news/latest.json stays with analytics.yml as the fallback.
+#  Supabase news_articles, which the app and the bot read. The stories themselves are never committed (the repo doesn't
+#  grow); data/news/latest.json stays with analytics.yml as the fallback.
+#  z376 - after it, pipeline/news_tickers.py: the tickers this run's stories name that no book has -> data/intake/ (two small
+#  files, committed only when they change) -> Review's cards by way of the Market Wrap. It never fails the job.
 #  Slots (ET, kept by pipeline/ontime.py's on-time clock): 07:15 … 19:15 every 2 h on weekdays, 11:15 on weekends.
 #  Needs SUPABASE_URL + SUPABASE_SERVICE_ROLE (already set here) and the table: supabase/news_articles.sql (until it is
 #  applied each run warns and stops green). Public repo: no billed minutes.
@@ -21,7 +23,7 @@ on:
   workflow_dispatch: {}
 
 permissions:
-  contents: read
+  contents: write          # z376: data/intake/ only
 
 concurrency:
   group: news
@@ -46,4 +48,30 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           PRIVATE_READ_TOKEN: ${{ secrets.PRIVATE_READ_TOKEN }}   # XTRAPP's human article fixes (key-only)
           NEWS_WORKERS: '4'
-        run: python pipeline/fetch_news.py --all --supabase --no-latest
+        run: python pipeline/fetch_news.py --all --supabase --no-latest --dump "$RUNNER_TEMP/news_run.json"
+      - name: Tickers the news names that no book has (z376; self-test first - never fails the job)
+        if: always()
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}                   # the first run also reads the stories already stored
+          SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          PRIVATE_READ_TOKEN: ${{ secrets.PRIVATE_READ_TOKEN }}       # Review's answers (XTRAPP is key-only)
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || vars.SEC_USER_AGENT }}
+        run: |
+          [ -s "$RUNNER_TEMP/news_run.json" ] || { echo "::warning::no stories this run - data/intake/ kept as it was"; exit 0; }
+          python tests/test_news_tickers.py > /tmp/news_tickers_tests.txt 2>&1 || { tail -20 /tmp/news_tickers_tests.txt; echo "::warning::news tickers self-test failed - data/intake/ kept as it was"; exit 0; }
+          python pipeline/news_tickers.py --dump "$RUNNER_TEMP/news_run.json" || echo "::warning::news_tickers.py failed - data/intake/ kept as it was"
+      - name: Commit data/intake (z376)
+        if: always()
+        continue-on-error: true
+        run: |
+          git config user.name "valuatio-news"; git config user.email "actions@github.com"
+          [ -e data/intake ] && git add -A data/intake
+          git diff --staged --quiet && echo "No changes" && exit 0
+          git commit -q -m "news tickers: $(TZ=America/New_York date +%Y-%m-%d\ %H%M) ET [skip ci]"
+          for k in 1 2 3 4 5; do
+            if git push -q origin HEAD:main; then echo "pushed (attempt $k)"; exit 0; fi
+            git fetch -q origin main; git merge -X ours origin/main --no-edit -q || true; sleep $((k * 3))
+          done
+          echo "::warning::push failed after 5 attempts"

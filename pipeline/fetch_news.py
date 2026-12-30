@@ -150,6 +150,7 @@ def load_universe(whole=False):
             print(f"  ✗ {url.split('/')[4]}: {e}", file=sys.stderr)
             continue
         ROWS.extend(r for r in rows if isinstance(r, dict) and r.get("ticker"))     # z348: every name in the books, also past the cap
+        BOOKS_READ.append(url.split("/")[4])
         if "/TRAPP2-4/" in url and not whole:
             def _mc(r):
                 try:
@@ -175,6 +176,7 @@ def load_universe(whole=False):
 
 MCAPS, ASSET, CCY = {}, {}, {}
 ROWS = []              # z348: every master row read, for the name index
+BOOKS_READ = []        # z376: a ticker is only called missing when every book was read
 
 
 def _strip_html(x):
@@ -481,6 +483,7 @@ def main(argv=None):
     ap.add_argument("--no-latest", action="store_true", help="don't write data/news/latest.json")
     ap.add_argument("--workers", type=int, default=int(os.environ.get("NEWS_WORKERS") or 1))
     ap.add_argument("--keep-days", type=int, default=KEEP_DAYS)
+    ap.add_argument("--dump", help="z376: write this run's stories here, each with Yahoo's tickers outside the books (news_tickers.py reads it)")
     args = ap.parse_args(argv)
     tickers, names = load_universe(whole=args.all)
     universe = set(tickers)
@@ -489,6 +492,7 @@ def main(argv=None):
     print(f"Pulling news for {len(tickers)} tickers ({max(1, args.workers)} at a time) …")
 
     items, have_urls = [], set()
+    outside = {}                                            # z376: url -> the tickers Yahoo links that no book has
     confident_n = 0
     errors, first_err, empty = 0, None, 0
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.workers))
@@ -508,6 +512,7 @@ def main(argv=None):
                 have_urls.add(url)
                 summary = (c.get("summary") or c.get("description") or "")[:400]
                 related = _related_tickers(c, n)
+                outside[url] = sorted(related - universe)
                 # z342 (SR-194): the ticker the text names, among this feed's ticker, Yahoo's links in the book and $X forms -
                 # not whichever book ticker's feed reached the story first; confident only when the text names it
                 primary, confident = news_enrich.pick_primary(t, related & universe, title, summary, universe, names, _symbol_hit, _name_hit, index)
@@ -571,6 +576,10 @@ def main(argv=None):
             tops[k] = tops.get(k, 0) + 1
     print(f"  read from the text: {nt} analyst targets · {sum(1 for a in items if a.get('author'))} bylines · "
           f"{sum(1 for a in items if a.get('awardOf'))} awards paired · times {sum(1 for a in items if a.get('timeCheck') != 'ok')} not ok · topics {tops}")
+    if args.dump:                                           # z376
+        Path(args.dump).write_text(json.dumps({"generatedAt": run_at, "booksRead": sorted(set(BOOKS_READ)), "universe": sorted({str(r["ticker"]).upper() for r in ROWS}),
+                                               "items": [{**{k: a.get(k) for k in ("url", "headline", "summary", "source", "datetime")},
+                                                          "outside": outside.get(a.get("url")) or []} for a in items]}, separators=(",", ":")))
     if args.supabase:
         push_supabase(items, args.keep_days)
         rescore_store(universe, names, index=index)         # z342: once per stored row (then a no-op)

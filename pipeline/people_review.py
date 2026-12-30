@@ -31,6 +31,11 @@
 #  The app shows the role in the company's SEC leadership as entered by hand, beside what the filings say, never in place of
 #  it. A role that is former, or that isn't an office (a founder's or a family's stake, a controlling holder), never makes a
 #  'yes': the stake then stays out of the score, whatever was sent.
+#  z385 - AN ANSWER CAN BE TAKEN BACK OR CHANGED (review_state.py). One that was put back in Review leaves decisions.json: the
+#  next fetch_sec.py splits the two people again and asks the question again (also at the company's other tickers), and
+#  management_score.py stops counting the stake and asks again. A later answer that differs replaces the recorded one, and a
+#  role given later replaces the earlier role. "earlier" keeps one line per answer that no longer counts: which, from when
+#  until when, 'put back' or 'changed'. The app forgetting an answer after 120 days is neither: the recorded one stays.
 # ============================================================
 import ipaddress
 import json
@@ -43,6 +48,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import private_read  # noqa: E402
+import review_state  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 SAME_DIR = ROOT / "data" / "sec" / "same_person"
@@ -99,26 +105,60 @@ def answers(resolved):
     return out
 
 
-def record(dec, resolved, open_items=None, now=None):
-    """New answers -> the decisions doc. -> (doc, how many were recorded). A decision once recorded stays; a later
-    'same' / 'different' replaces a 'dismissed'."""
+def later(cur, r, answer=None):
+    """z385: does this answer replace the recorded one? Any answer replaces a 'dismissed'; one that differs must be newer."""
+    a = answer or r["answer"]
+    return a != "dismissed" and a != cur.get("answer") and (cur.get("answer") == "dismissed" or str(r["at"]) > str(cur.get("answeredAt") or ""))
+
+
+def put_back(dec, undone, key_of):
+    """z385: the recorded answers that were taken back since leave the doc, in place. -> how many. key_of: item id -> (ticker, key)."""
+    n = 0
+    for i, at in sorted((undone or {}).items()):
+        t, k = key_of(i) or (None, None)
+        cur = (dec["decisions"].get(t) or {}).get(k)
+        if cur and str(at) > str(cur.get("answeredAt") or ""):
+            dec.setdefault("earlier", []).append(review_state.ended(cur, at, "put back", ticker=t, key=k))
+            del dec["decisions"][t][k]
+            n += 1
+    return n
+
+
+def pair_of(i):
+    m = ID.match(str(i))
+    return (m.group(1), "+".join(sorted(m.group(2, 3)))) if m and not m.group(4) else None
+
+
+def holder_of(i):
+    m = HOLD_ID.match(str(i))
+    return m.group(1, 2) if m and not m.group(3) else None
+
+
+def record(dec, resolved, open_items=None, now=None, undone=None):
+    """New answers -> the decisions doc. -> (doc, how many changed). A decision once recorded stays, until it is taken back
+    (undone: review_state.taken_back) or a later answer differs (z385); 'same' / 'different' replaces a 'dismissed'."""
     dec = json.loads(json.dumps(dec or {}))
     dec.setdefault("decisions", {})
     asked = {it.get("id"): it for it in (open_items or []) if isinstance(it, dict)}
-    n = 0
+    n = put_back(dec, undone, pair_of)
     for (t, pid), r in sorted(answers(resolved).items()):
         cur = dec["decisions"].setdefault(t, {}).get(pid)
-        if cur and not (cur.get("answer") == "dismissed" and r["answer"] != "dismissed"):
+        if cur and not later(cur, r):
             continue
+        if cur and cur.get("answer") != "dismissed":
+            dec.setdefault("earlier", []).append(review_state.ended(cur, r["at"], "changed", ticker=t, key=pid))
         q = asked.get(f"person:{t}:{pid}") or {}
         row = {"answer": r["answer"], "answeredAt": r["at"], "recordedAt": now or now_iso()}
         if isinstance(q.get("a"), dict) and isinstance(q.get("b"), dict):
             row["names"] = [q["a"].get("name"), q["b"].get("name")]       # the question as it was asked
+        elif cur and cur.get("names"):
+            row["names"] = cur["names"]
         dec["decisions"][t][pid] = row
         n += 1
     dec["decisions"] = {t: v for t, v in sorted(dec["decisions"].items()) if v}
     dec.update({"_schema": SCHEMA, "note": "Review's answers to 'one person or two?' for the SEC leadership (z265): "
                 "'same' merges the two in data/sec/<T>.json's leadership, 'different' / 'dismissed' keep them apart. "
+                "earlier: answers taken back or changed since (z385). "
                 "Written by pipeline/people_review.py from XTRAPP reviewResolved; read by pipeline/fetch_sec.py."})
     return dec, n
 
@@ -205,38 +245,43 @@ def holder_answers(resolved):
     return out
 
 
-def record_holders(dec, resolved, open_items=None, now=None, history=None):
+def record_holders(dec, resolved, open_items=None, now=None, history=None, undone=None):
     """z276: new answers -> data/sec/holders/decisions.json's doc. -> (doc, how many recorded). Recorded stays; a later
     yes / no replaces a 'dismissed'. z370: + the role given with the answer (history: XTRAPP's reviewHistory); one that
-    arrives after a plain answer was recorded is added to it, the answer itself stays."""
+    arrives after a plain answer was recorded is added to it, the answer itself stays. z385: taken back or changed since, as in
+    record(); a newer role with the same answer replaces the role."""
     dec = json.loads(json.dumps(dec or {}))
     dec.setdefault("decisions", {})
     asked = {it.get("id"): it for it in (open_items or []) if isinstance(it, dict)}
     told = holder_details(history)
-    n = 0
+    n = put_back(dec, undone, holder_of)
     for (t, key), r in sorted(holder_answers(resolved).items()):
         cur = dec["decisions"].setdefault(t, {}).get(key)
         d = told.get((t, key)) or {}
         role = public_role(d.get("more")) if d.get("a") == r["answer"] else None
         if role:
             role.update(by="entered", at=d["at"])
-        if cur and not (cur.get("answer") == "dismissed" and r["answer"] != "dismissed"):
-            if role and not cur.get("role") and cur.get("answer") == counts_as(r["answer"], role):
+        if cur and not later(cur, r, counts_as(r["answer"], role)):
+            if role and cur.get("answer") == counts_as(r["answer"], role) and str(role["at"]) > str((cur.get("role") or {}).get("at") or ""):
                 cur["role"] = role
                 n += 1
             continue
+        if cur and cur.get("answer") != "dismissed":
+            dec.setdefault("earlier", []).append(review_state.ended(cur, r["at"], "changed", ticker=t, key=key))
         q = asked.get(f"holder:{t}:{key}") or {}
         row = {"answer": counts_as(r["answer"], role), "answeredAt": r["at"], "recordedAt": now or now_iso()}
         if role:
             row["role"] = role
         if q.get("name"):
             row["name"] = q["name"]                                  # the question as it was asked
+        elif cur and cur.get("name"):
+            row["name"] = cur["name"]
         dec["decisions"][t][key] = row
         n += 1
     dec["decisions"] = {t: v for t, v in sorted(dec["decisions"].items()) if v}
     dec.update({"_schema": HOLD_SCHEMA, "note": "Review's answers to 'is this 5 %+ holder management?' (z276): 'yes' counts "
                 "the person's 13D / 13G stake in the management score's ownership held, 'no' / 'dismissed' keep it out. "
-                "role (z370): entered by hand with the answer, not from a filing. "
+                "role (z370): entered by hand with the answer, not from a filing. earlier: answers taken back or changed since (z385). "
                 "Written by pipeline/people_review.py from XTRAPP reviewResolved; read by pipeline/management_score.py."})
     return dec, n
 
@@ -260,18 +305,18 @@ def main(opener=None, decided_file=None, ask_file=None, hold_decided=None, hold_
     if not isinstance(xt, dict):
         log("::warning::XTRAPP unreadable - Review's same-person answers not recorded this run")
         return 0
-    resolved = xt.get("reviewResolved") if isinstance(xt.get("reviewResolved"), dict) else {}
-    dec, n = record(read(decided_file, {}), resolved, (read(ask_file, {}) or {}).get("items"))
+    resolved, undone = review_state.live(xt), review_state.taken_back(xt.get("reviewHistory"))      # z385
+    dec, n = record(read(decided_file, {}), resolved, (read(ask_file, {}) or {}).get("items"), undone=undone)
     if n:
         decided_file.parent.mkdir(parents=True, exist_ok=True)
         decided_file.write_text(json.dumps(dec, indent=1, sort_keys=True))
     total = sum(len(v) for v in dec["decisions"].values())
-    log(f"z265: {n} new same-person answer(s) recorded from Review ({total} in all) -> {decided_file.relative_to(ROOT) if decided_file.is_relative_to(ROOT) else decided_file}")
-    hd, hn = record_holders(read(hold_decided, {}), resolved, (read(hold_ask, {}) or {}).get("items"), history=xt.get("reviewHistory"))   # z276
+    log(f"z265: {n} same-person answer(s) recorded, changed or taken back in Review ({total} in all) -> {decided_file.relative_to(ROOT) if decided_file.is_relative_to(ROOT) else decided_file}")
+    hd, hn = record_holders(read(hold_decided, {}), resolved, (read(hold_ask, {}) or {}).get("items"), history=xt.get("reviewHistory"), undone=undone)   # z276
     if hn or not hold_decided.exists():                          # z370: written from the first run on - the app's Leadership tool reads it
         hold_decided.parent.mkdir(parents=True, exist_ok=True)
         hold_decided.write_text(json.dumps(hd, indent=1, sort_keys=True))
-    log(f"z276: {hn} new 'is this holder management?' answer(s) recorded ({sum(len(v) for v in hd['decisions'].values())} in all, "
+    log(f"z276: {hn} 'is this holder management?' answer(s) recorded, changed or taken back ({sum(len(v) for v in hd['decisions'].values())} in all, "
         f"{sum(1 for v in hd['decisions'].values() for r in v.values() if r.get('role'))} with a role)")
     return 0
 

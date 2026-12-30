@@ -96,6 +96,7 @@ import credit_context  # noqa: E402  - z247: credit spreads as context - one mor
 import company_recap  # noqa: E402  - z375: which companies were bought, went bankrupt or left their exchange
 import news_tickers  # noqa: E402  - z376: Review's cards for tickers the news names that no book has
 import private_read  # noqa: E402  - z239: XTRAPP / TRAPP2-PORT are key-only (PRIVATE_READ_TOKEN) + the privacy guard
+import review_state  # noqa: E402  - z385: Review's decisions without the ones that were put back
 
 if os.environ.get("WRAP_OFFLINE") != "1":
     try:
@@ -1954,7 +1955,7 @@ def build(src, now=None):
     # z220: the financial statements audit + what a human already decided in Review (XTRAPP)
     audit = src.get(ANALYTICS, "data/fin/audit.json")
     xt = got["xt"] if isinstance(got["xt"], dict) else {}
-    resolved = xt.get("reviewResolved") if isinstance(xt.get("reviewResolved"), dict) else {}
+    resolved = review_state.live(xt)                         # z385: without what was put back in Review
     if got["xt"] is None:
         checks.append(chk("review.xtrapp", "watch", "Review", "XTRAPP unreadable this run - decisions made in Review not applied",
                           "XTRAPP data/xtrapp_data.json - read with the Actions secret PRIVATE_READ_TOKEN once XTRAPP is private "

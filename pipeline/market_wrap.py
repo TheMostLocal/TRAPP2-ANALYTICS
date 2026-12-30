@@ -52,6 +52,10 @@
 #              value entered in Review rides in XTRAPP finFixes and the audit, the Financials page and this report
 #              all read it.
 #
+#  z392 - NOTHING LEFT OUT (Collin 12-30: "lets list all the companies that need fixed ... please be overly transparent with what needs
+#  fixed including review"; SR-248): Review's feed is two files, data/review/open.json (the first 400 cards, errors first, and the news
+#  cards) and data/review/rest.json (every other card, and what isn't a card with why: held). A card carries the company's name, the
+#  filing's link, the last figure for the line it misses, a balance sheet's own figures. The report names every company.
 #  z234 - THE BOT LEDGER AUDIT: TRAPP2-BOT writes data/ledger_audit.json with every journal write (pipeline/ledger_audit.py -
 #  a loss beyond what a position could lose, an option exit at an impossible value, a stop on a quote the stock doesn't
 #  explain, a round trip or an open position on a quote nobody trades, no price, a bankroll that isn't the ledger). Here:
@@ -105,7 +109,7 @@ if os.environ.get("WRAP_OFFLINE") != "1":
     except Exception:                             # noqa: BLE001 - GitHub only
         t21_mirror = None
 
-BUILD = "z370"                    # z276: Review asks 'is this 5 %+ holder management?' (data/sec/holders/open.json, kind 'holder'); z273: a book's quote sources row flagged watch (the fallback carried its last pass) is a Market Wrap card; z268: the symbol registry's per-book tickers.txt cards (data/symbols/registry.json) in Review + the report line; z265: the SEC leadership's same-person questions (data/sec/same_person/open.json) in Review; z259: a whole book missing is one card (Data Health booksDown); z250: no negative zero ("-0 bp"); z239 before
+BUILD = "z392"                    # z392: the errors first in Review, no card dropped (data/review/rest.json), every name in the report; z276: Review asks 'is this 5 %+ holder management?' (data/sec/holders/open.json, kind 'holder'); z273: a book's quote sources row flagged watch (the fallback carried its last pass) is a Market Wrap card; z268: the symbol registry's per-book tickers.txt cards (data/symbols/registry.json) in Review + the report line; z265: the SEC leadership's same-person questions (data/sec/same_person/open.json) in Review; z259: a whole book missing is one card (Data Health booksDown); z250: no negative zero ("-0 bp"); z239 before
 SCHEMA = "valuatio-market-wrap/v1"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -120,7 +124,8 @@ REVIEW = DATA / "review"
 REVIEW_SCHEMA = "valuatio-review-feed/v1"
 TO_REVIEW = ("error", "stale")                    # what a human must look at; divergence / watch stay in the report
 FIN_AGE_H = 40                                    # the audit runs after each SEC run (0705 / 1810 ET weekdays) + nightly
-REVIEW_MAX = 400
+REVIEW_MAX = 400                                  # the first file, data/review/open.json; z392: the cards after these are in rest.json, none is dropped
+FIN_FIRST = 200                                   # z392: how many SEC-vs-Yahoo / secondary-line cards go ahead of the people questions
 
 # the trends card set (pipeline/trends.py - tests/test_market_wrap.py checks the two lists agree)
 INDICES = [("^GSPC", "S&P 500"), ("^IXIC", "Nasdaq"), ("^DJI", "Dow"), ("^RUT", "Russell 2000"), ("^NYA", "NYSE Composite")]
@@ -1193,7 +1198,7 @@ def build_checks(now, S, state, tl, th, health, mk, periods, macro, quad, cert, 
                     tape_prior.append(sym)
         if span:
             out.append(chk("markets.span", "error", "Markets",
-                           f"{len(span)} Today's Trends card(s) show a change over several sessions, not one: " + ", ".join(span[:8]),
+                           f"{len(span)} Today's Trends card(s) show a change over several sessions, not one: " + ", ".join(span),
                            "Their history lacks the previous session and the tape had no prior close for it - the day's % is "
                            "not a one-day move. The local runner's histories (valuatio run nightly) close the hole."))
         if holes or tape_prior:
@@ -1204,7 +1209,7 @@ def build_checks(now, S, state, tl, th, health, mk, periods, macro, quad, cert, 
                            "Each day's change is still one session (the tape's prior close); runs and weekly changes that "
                            "reach back to the hole aren't counted. Missing sessions are filled from the books' day tapes where "
                            "they carry the symbol; the rest wait for TRAPP2-1's history.",
-                           cards=(holes or tape_prior)[:20]))
+                           cards=(holes or tape_prior)))
     # VIX vs the options desk's index IV
     vx, o = mk.card("^VIX"), (periods.get("daily") or {}).get("options") or {}
     oa = _t((opt or {}).get("asOf"))
@@ -1386,7 +1391,7 @@ def build_checks(now, S, state, tl, th, health, mk, periods, macro, quad, cert, 
             # z229: name them - the runner marks a position it can't price (unpricedSince)
             ops = [t for t in ((bot or {}).get("trades") or []) if isinstance(t, dict) and t.get("status") == "open" and t.get("unpricedSince")]
             who = ", ".join(f"{t.get('ticker')} ({str(t.get('name') or '')[:40]}, opened {str(t.get('entryDate') or '')[:10]}, "
-                            f"no price since {str(t.get('unpricedSince'))[:10]})" for t in ops[:6])
+                            f"no price since {str(t.get('unpricedSince'))[:10]})" for t in ops)
             out.append(chk("bot.priced", "watch", "Bot", f"{n - pr} of {n} open positions had no price at the tape's last point"
                            + (f": {who}" if who else ""),
                            "bot_equity_snapshot.py values an unpriced position at its cost, so the equity line ignores its move. A ticker in "
@@ -1403,7 +1408,7 @@ def build_checks(now, S, state, tl, th, health, mk, periods, macro, quad, cert, 
                 frozen.append(t)
         if frozen:
             out.append(chk("bot.frozen", "watch", "Bot", f"{len(frozen)} open position{'' if len(frozen) == 1 else 's'} still marked at the entry price: "
-                           + ", ".join(f"{t.get('ticker')} ({_num(t.get('entryPrice')):,.2f}, {int(_num((t.get('lastReview') or {}).get('daysHeld')) or 0)} sessions)" for t in frozen[:6]),
+                           + ", ".join(f"{t.get('ticker')} ({_num(t.get('entryPrice')):,.2f}, {int(_num((t.get('lastReview') or {}).get('daysHeld')) or 0)} sessions)" for t in frozen),
                            "Its quote hasn't changed since the bot bought it - usually a listing nobody trades (volume 0), so its stop can't fire "
                            "and its P/L reads 0. The books' quote for it is stale.", tickers=[t.get("ticker") for t in frozen]))
         curve = [c for c in ((bot or {}).get("equityCurve") or []) if isinstance(c, dict)]
@@ -1480,12 +1485,10 @@ def _fin_kind(x):
     return "none" if x.get("kind") == "missing" and str(x.get("id", "")).endswith(":none") else x.get("kind")
 
 
-def _tickers(xs, n=6):
-    t = []
-    for x in xs:
-        if x.get("ticker") and x["ticker"] not in t:
-            t.append(x["ticker"])
-    return ", ".join(t[:n]) + (f" +{len(t) - n} more" if len(t) > n else "")
+def _tickers(xs):
+    """Every company on these cards, once each (Collin 12-30: "going forward lets list all the companies that need fixed").
+    z392: until then six names and '+25 more'."""
+    return ", ".join(dict.fromkeys(str(x["ticker"]) for x in xs if x.get("ticker")))
 
 
 def fin_checks(audit, items, resolved, now):
@@ -1503,8 +1506,8 @@ def fin_checks(audit, items, resolved, now):
     by = {}
     for x in items:
         by.setdefault(_fin_kind(x), []).append(x)
-    total = c.get("items") or 0
-    cut = f" ({len(items)} of the audit's {total} cards are in Review - the biggest companies first)" if total > len(items) else ""
+    held = (c.get("items") or 0) - len((audit.get("items") or []))          # z392: what fin_audit.py's own limit leaves out, not what was answered
+    cut = f" (the audit writes {len(audit.get('items') or [])} of its {c.get('items')} cards, the biggest companies first; {held} are only counted)" if held > 0 else ""
     if by.get("none"):
         xs = by["none"]
         out.append(chk("fin.none", "error", "Financials", f"{len(xs)} compan{'y has' if len(xs) == 1 else 'ies have'} no financial statements at all: {_tickers(xs)}",
@@ -1524,7 +1527,7 @@ def fin_checks(audit, items, resolved, now):
             names = names_of(errs)
             out.append(chk("fin.missing", "error", "Financials",
                            f"{len(errs)} compan{'y is' if len(errs) == 1 else 'ies are'} missing a core figure no source has: {_tickers(errs)}",
-                           "Fields on these cards: " + ", ".join(f"{k} ({v})" for k, v in names.most_common(6)) + cut + ". Each "
+                           "Fields on these cards: " + ", ".join(f"{k} ({v})" for k, v in names.most_common()) + cut + ". Each "
                            "company is one card in Review - enter the value from the filing, take the suggested one, or mark the field "
                            "not applicable.",
                            "A value entered in Review rides in XTRAPP (finFixes): the Financials page, the audit and this report read it.",
@@ -1534,14 +1537,14 @@ def fin_checks(audit, items, resolved, now):
             out.append(chk("fin.missing.watch", "watch", "Financials",
                            f"{len(rest)} {'more ' if errs else ''}compan{'y has' if len(rest) == 1 else 'ies have'} a secondary line or a "
                            f"foreign filer's quarter missing: {_tickers(rest)}",
-                           "Fields: " + ", ".join(f"{k} ({v})" for k, v in names.most_common(6)) + ". Watch, not error: cost of "
+                           "Fields: " + ", ".join(f"{k} ({v})" for k, v in names.most_common()) + ". Watch, not error: cost of "
                            "revenue, operating income, capital expenditure and EPS aren't on every statement, and a foreign filer's "
                            "quarters are Yahoo's alone (the SEC has no 6-K statements), so its newest quarter can still be filling in.",
                            "The same Review cards (after the errors). Enter a value when the gap outlasts the books' weekly refresh.",
                            open=len(rest), fields=sum(names.values())))
     if by.get("stale"):
         xs = by["stale"]
-        ex = "; ".join(f"{x['ticker']} shows {x.get('shown')} (SEC {x.get('filedPeriod')})" for x in xs[:3])
+        ex = "; ".join(f"{x['ticker']} shows {x.get('shown')} (SEC {x.get('filedPeriod')})" for x in xs)
         out.append(chk("fin.stale", "stale", "Financials", f"{len(xs)} compan{'y’s' if len(xs) == 1 else 'ies’'} statements end before the newest 10-Q / 10-K: {_tickers(xs)}",
                        ex + ". The SEC run reads a company's statements in the run that sees its new filing; the books' Yahoo files refresh "
                        "on their own schedule.", open=len(xs)))
@@ -1596,7 +1599,7 @@ def ledger_cards(led):
         out.append({"id": f"ledger:{tid}:{'+'.join(checks)}", "type": "dataCheck", "source": "Bot ledger audit", "area": "Bot",
                     "kind": "ledger", "sev": "error" if any(f.get("sev") == "error" for f in fs) else "watch",
                     "ticker": top.get("ticker"), "trade": tid, "checks": checks, "date": top.get("date"),
-                    "label": top.get("title", "") + (f" (+{len(fs) - 1} more)" if len(fs) > 1 else ""),
+                    "label": top.get("title", "") + (f" ({len(fs)} findings, all below)" if len(fs) > 1 else ""),
                     "detail": " · ".join(f"{f['check']}: {f.get('detail') or f.get('title')}" for f in fs)[:2000],
                     **({"fix": top["fix"]} if top.get("fix") else {})})
     out.sort(key=lambda c: (0 if c["sev"] == "error" else 1, str(c.get("date") or ""), c["id"]))
@@ -1743,15 +1746,15 @@ def ledger_checks(led, cards, now):
                        "The runner writes it with every journal write - no bot pass has written the journal since.", asOf=led.get("asOf")))
     corr = [x for x in (led.get("corrections") or []) if isinstance(x, dict)]
     moved = round(sum(_num(x.get("ledgerChange")) or 0 for x in corr), 2)
-    cnote = (f" {len(corr)} correction{'' if len(corr) == 1 else 's'} applied ({', '.join(str(x.get('ticker')) for x in corr[:6])}"
-             f"{' …' if len(corr) > 6 else ''}; the ledger {'+' if moved >= 0 else '-'}${abs(moved):,.2f})." if corr else "")
+    cnote = (f" {len(corr)} correction{'' if len(corr) == 1 else 's'} applied ({', '.join(str(x.get('ticker')) for x in corr)}"
+             f"; the ledger {'+' if moved >= 0 else '-'}${abs(moved):,.2f})." if corr else "")
     errs = [x for x in cards if x["sev"] == "error"]
     look = [x for x in cards if x["sev"] != "error"]
     by = c.get("byCheck") or {}
     kinds = ", ".join(f"{k} ({v})" for k, v in sorted(by.items(), key=lambda kv: -kv[1]))
     if errs:
         out.append(chk("bot.ledger", "error", "Bot", f"{len(errs)} bot trade{'' if len(errs) == 1 else 's'} the ledger can't stand behind: "
-                       + ", ".join(f"{x.get('ticker')} ({'+'.join(x['checks'])})" for x in errs[:6]) + (" …" if len(errs) > 6 else ""),
+                       + ", ".join(f"{x.get('ticker')} ({'+'.join(x['checks'])})" for x in errs),
                        f"Checked {c.get('trades')} trades ({c.get('open')} open, {c.get('closed')} closed, {c.get('void')} busted). "
                        f"Findings: {kinds}.{cnote} Each trade is one card in Review ('Bot ledger audit').",
                        "A trade that couldn't be real gets a correction in TRAPP2-BOT config/trade_corrections.json (approved by merging "
@@ -1759,7 +1762,7 @@ def ledger_checks(led, cards, now):
                        open=len(cards), errors=len(errs), watch=len(look), corrected=len(corr)))
     elif look:
         out.append(chk("bot.ledger", "watch", "Bot", f"{len(look)} bot trade{'' if len(look) == 1 else 's'} worth a look: "
-                       + ", ".join(f"{x.get('ticker')} ({'+'.join(x['checks'])})" for x in look[:6]) + (" …" if len(look) > 6 else ""),
+                       + ", ".join(f"{x.get('ticker')} ({'+'.join(x['checks'])})" for x in look),
                        f"Checked {c.get('trades')} trades. Findings: {kinds}.{cnote} Each is a card in Review ('Bot ledger audit').",
                        open=len(cards), watch=len(look), corrected=len(corr)))
     else:
@@ -1795,9 +1798,108 @@ def privacy_checks(probes):
                 "Checked each run with no token (SR-TOP's done test).", **vals)]
 
 
-def review_feed(checks, audit, S, resolved, now, ledger=None, people=None, symbols=None, holders=None, news=None, companies=None):
+WAIT_WHY = {"sec": "The company's own filing for this period isn't due yet. The SEC run reads it the day it is filed (07:05 / 18:10 ET on weekdays).",
+            "books": "The SEC has this quarter and Yahoo doesn't yet. The books' weekly financials refresh brings it.",
+            "secRun": "The SEC has these statements and they aren't built yet. The next SEC run builds them (07:05 / 18:10 ET on weekdays)."}
+FIELD_WORDS = {"totalAssets": "total assets", "totalLiabilities": "total liabilities", "totalStockholdersEquity": "shareholders' equity",
+               "cashAndCashEquivalents": "cash & equivalents", "totalCurrentAssets": "current assets", "totalCurrentLiabilities": "current liabilities",
+               "revenue": "revenue", "netIncome": "net income", "epsdiluted": "diluted EPS", "operatingIncome": "operating income",
+               "costOfRevenue": "cost of revenue", "operatingCashFlow": "operating cash flow", "capitalExpenditure": "capital expenditure"}
+SHEET = (("totalAssets", "Total assets"), ("totalLiabilities", "Total liabilities"), ("totalStockholdersEquity", "Shareholders' equity"),
+         ("totalEquity", "Total equity, minority interest included"), ("temporaryEquity", "Temporary equity"),
+         ("totalLiabilitiesAndStockholdersEquity", "The filing's own total of liabilities and equity"))
+
+
+def company_names(nodes):
+    """{ticker: the company's name} (data/web/nodes.json, every ticker in the books)."""
+    return {t: v["name"] for t, v in ((nodes or {}).get("nodes") or {}).items() if isinstance(v, dict) and v.get("name")}
+
+
+def enrich(cards, get, names):
+    """z392: what a person needs to act on a card without looking anything up: the company's name (co), the SEC filing itself
+    (filing: form, day filed, link), the figure this company gave for the same line one period earlier (last), and for a balance
+    sheet that doesn't add up each figure with its source (parts). get(path) -> a file of this repo or None. Never fails."""
+    out = []
+    for x in cards:
+        t, y = x.get("ticker"), dict(x)
+        try:
+            if t and names.get(t) and names[t] != y.get("name"):
+                y["co"] = names[t]
+            if x.get("area") == "Financials" and t:
+                per = {f.get("period") for f in x.get("fields") or []} | {x.get("period"), x.get("filedPeriod")}
+                pd = (get(f"data/sec/{t}.json") or {}).get("periodic") or {}
+                if pd.get("period") in per and str(pd.get("url") or "").startswith("https://www.sec.gov/"):
+                    y["filing"] = {k: pd[k] for k in ("form", "filed", "period", "url") if pd.get(k)}
+                doc = get(f"data/fin/{t}.json") if x.get("kind") in ("missing", "identity") else None
+                if doc and x.get("kind") == "missing":
+                    fs = []
+                    for f in x.get("fields") or []:
+                        rows = sorted((r for r in doc.get(f.get("stmt")) or [] if str(r.get("date")) < str(f.get("period")) and _num(r.get(f.get("field"))) is not None),
+                                      key=lambda r: r["date"])
+                        fs.append(dict(f, last=[rows[-1]["date"], rows[-1][f["field"]]]) if rows else f)
+                    y["fields"] = fs
+                if doc and x.get("kind") == "identity":
+                    row = next((r for st in ("balanceQuarterly", "balance") for r in doc.get(st) or [] if r.get("date") == x.get("period")), None)
+                    if row:
+                        y["parts"] = [[w, row[k], str((row.get("_src") or {}).get(k) or "SEC filing")] for k, w in SHEET if _num(row.get(k)) is not None]
+        except Exception as e:                    # noqa: BLE001 - a card without the extras is still a card
+            log(f"::warning::{x.get('id')}: not enriched: {type(e).__name__}: {e}")
+        out.append(y)
+    return out
+
+
+def held_back(audit, news_doc, names, shown_news=0):
+    """z392: what isn't a card, and why - nothing is only a number (Collin 12-30: "please be overly transparent")."""
+    out, a = {}, audit or {}
+    lines = {t: v for t, v in (a.get("tickers") or {}).items() if isinstance(v, dict)}
+    nm = lambda t: names.get(t) or t                                   # noqa: E731
+    say = lambda fs: [FIELD_WORDS.get(f, f) for f in fs or []]         # noqa: E731
+    wait = [{"t": x.get("ticker"), "n": x.get("name") or nm(x.get("ticker")), "why": WAIT_WHY.get(x.get("wait"), ""),
+             "fields": [f"{f.get('label') or f.get('field')}, {'quarter' if str(f.get('stmt')).endswith('Quarterly') else 'year'} ending {f.get('period')}"
+                        for f in x.get("fields") or []]} for x in a.get("held") or [] if isinstance(x, dict) and x.get("ticker")]
+    if not wait:                                                       # an audit without the list: its line per company says which fields and why
+        wait = [{"t": t, "n": nm(t), "why": WAIT_WHY["secRun" if v.get("p") else v.get("w")], "fields": say(v.get("m"))}
+                for t, v in sorted(lines.items()) if v.get("p") or v.get("w") in WAIT_WHY]
+    out["fin"] = wait
+    out["notPresented"] = [{"t": t, "n": nm(t), "fields": say(v["na"])} for t, v in sorted(lines.items()) if v.get("na")]
+    out["listedDebt"] = [[t, nm(t)] for t, v in sorted(lines.items()) if v.get("s") == "debt"]
+    n = ((a.get("counts") or {}).get("items") or 0) - len(a.get("items") or [])
+    if n > 0:
+        out["auditCut"] = n
+    ask = [(s, c) for s, c in ((news_doc or {}).get("items") or {}).items() if isinstance(c, dict) and c.get("state") == "ask" and c.get("stories")]
+    ask.sort(key=lambda x: (-(x[1].get("n") or 0), -(x[1].get("cap") or 0), x[0]))          # news_tickers.cards' own order
+    out["news"] = [[s, c.get("name") or s, c.get("named") or c.get("n")] for s, c in ask[shown_news:]]
+    return out
+
+
+def split_feed(items):
+    """z392 (SR-248): Review's cards in the order they matter -> (the first file, the rest). 394 leadership questions used to fill
+    the 400 places, so not one Financials error reached Review. Now: errors, then statements past their filing, then what a
+    trade or a ticker list waits on, then the SEC-vs-Yahoo and secondary-line cards (the biggest FIN_FIRST companies), then the people questions, then
+    everything else. The news cards come on top (their own limit is config atOnce). Nothing is dropped."""
+    fin_seen = 0
+
+    def place(x):
+        nonlocal fin_seen
+        if x.get("sev") == "error":
+            return 0
+        if x.get("sev") == "stale":
+            return 1
+        if x.get("kind") in ("wrap", "company", "ledger") or (x.get("kind") == "symbols" and x.get("keeps")):
+            return 2
+        if x.get("area") == "Financials":
+            fin_seen += 1
+            return 3 if fin_seen <= FIN_FIRST else 6
+        return 4 if x.get("kind") in ("person", "holder") else 5
+    news = [x for x in items if x.get("kind") == "newticker"]
+    own = [x for _, _, x in sorted(((place(x), i, x) for i, x in enumerate(items) if x.get("kind") != "newticker"), key=lambda y: y[:2])]
+    return own[:REVIEW_MAX] + news, own[REVIEW_MAX:]
+
+
+def review_feed(checks, audit, S, resolved, now, ledger=None, people=None, symbols=None, holders=None, news=None, companies=None, names=None, get=None, held=None):
     """Every check a human must look at + every open Financials card -> one feed for the app's Review hub. A check or card
-    decided in Review (XTRAPP reviewResolved) is not sent again; its check stays in the report marked reviewed."""
+    decided in Review (XTRAPP reviewResolved) is not sent again; its check stays in the report marked reviewed.
+    z392: two files, "items" (the first REVIEW_MAX, split_feed) and "_rest" (every other card); counts say what is in each."""
     resolved = resolved or {}
     items = []
     for c in checks:
@@ -1824,17 +1926,20 @@ def review_feed(checks, audit, S, resolved, now, ledger=None, people=None, symbo
     ppl = [x for x in (people or []) if x["id"] not in resolved]               # z265: same-person questions
     ppl += [x for x in (holders or []) if x["id"] not in resolved]             # z276: is this 5 %+ holder management?
     sym = [x for x in (symbols or []) if x["id"] not in resolved]              # z268: one card per book's tickers.txt
-    ready = [x for x in sym if x.get("keeps")]                                 # z373: a list that is safe to edit is seen (five at most); the others wait
-    items = (sorted(items, key=lambda x: order.get(x["sev"], 9)) + [x for x in (companies or []) if x["id"] not in resolved] + ready      # z375: a held name's deal, ahead of the cap
-             + led + ppl + [x for x in sym if not x.get("keeps")] + fin)
-    items = items[:REVIEW_MAX]
-    items += [x for x in (news or []) if x["id"] not in resolved]              # z376: on top of the cap (its own is config atOnce): 394 people questions fill it
-    cnt = Counter(x["sev"] for x in items)
-    area = Counter(x.get("area") for x in items)
+    items = (sorted(items, key=lambda x: order.get(x["sev"], 9)) + [x for x in (companies or []) if x["id"] not in resolved] + sym
+             + led + fin + ppl + [x for x in (news or []) if x["id"] not in resolved])
+    every = enrich(items, get or (lambda p: None), names or {})
+    items, rest = split_feed(every)
+    cnt = Counter(x["sev"] for x in every)
+    area = Counter(x.get("area") for x in every)
+    kinds = Counter(x.get("kind") for x in every)
     seen = sum(1 for c in checks if c.get("reviewed")) + sum(1 for k in resolved if str(k).startswith(("fin:", "ledger:", "person:", "symbols:", "holder:", "newticker:", "company:"))
                                                              and "#" not in str(k))
-    return {"_schema": REVIEW_SCHEMA, "build": BUILD, "generatedAt": now.isoformat(timespec="seconds"), "session": S.isoformat(),
-            "counts": {"open": len(items), "bySev": dict(cnt), "byArea": dict(area), "reviewed": seen},
+    head = {"_schema": REVIEW_SCHEMA, "build": BUILD, "generatedAt": now.isoformat(timespec="seconds"), "session": S.isoformat()}
+    return {**head, "counts": {"open": len(items), "rest": len(rest), "total": len(every), "bySev": dict(cnt), "byArea": dict(area), "byKind": dict(kinds), "reviewed": seen},
+            "restFile": "data/review/rest.json",
+            "_rest": {**head, "counts": {"open": len(rest), "total": len(every)}, "items": rest, "held": held or {},
+                      "note": "The cards after open.json's first ones, in the same order, and what isn't a card with why (held). The app reads both files."},
             "items": items,
             "note": "The app's Review hub takes these in (datareview.js). Decide each there: the decision (reviewResolved) and any "
                     "value you enter (finFixes) ride in XTRAPP and every pipeline reads them back. A wrap check's id carries its "
@@ -1992,12 +2097,17 @@ def build(src, now=None):
     checks += [chk(c["id"], c["sev"], "Context", c["title"], c.get("detail", ""), c.get("fix")) for c in context.pop("checks", [])]
     checks += symbol_checks(sym_reg)
     checks.sort(key=lambda c: SEV_ORDER.get(c["sev"], 9))
+    names = company_names(src.get(ANALYTICS, "data/web/nodes.json"))             # z392
+    news_doc = src.get(ANALYTICS, "data/intake/news_candidates.json")
+    news_cards = news_tickers.cards(news_doc)
     feed = review_feed(checks, audit, S, resolved, now, ledger=led_cards,
                        people=people_cards(src.get(ANALYTICS, "data/sec/same_person/open.json")),   # z265
                        holders=holder_cards(src.get(ANALYTICS, "data/sec/holders/open.json")),      # z276
                        companies=co_cards,                                                         # z375
                        symbols=symbol_cards(sym_reg),                                              # z268
-                       news=news_tickers.cards(src.get(ANALYTICS, "data/intake/news_candidates.json")))   # z376
+                       news=news_cards,                                                            # z376
+                       names=names, get=lambda p: src.get(ANALYTICS, p),                           # z392
+                       held=held_back(audit, news_doc, names, len(news_cards)))
     summary = {k: sum(1 for c in checks if c["sev"] == k) for k in SEV_ORDER}
     eqp = sorted((p for p in (got["eq"] or []) if isinstance(p, dict) and p.get("t")), key=lambda p: p["t"])
     q = got["quad"] or {}
@@ -2027,8 +2137,8 @@ def build(src, now=None):
         "session": {"date": S.isoformat(), "state": state, "label": dlabel(S),
                     "next": next_session(S).isoformat(), "lastClosed": last_closed_session(now_et).isoformat()},
         "summary": summary, "checks": checks, "periods": periods, "macro": macro, "context": context,
-        "review": {"open": feed["counts"]["open"], "reviewed": feed["counts"]["reviewed"], "bySev": feed["counts"]["bySev"],
-                   "file": "data/review/open.json"},
+        "review": {"open": feed["counts"]["open"], "rest": feed["counts"]["rest"], "total": feed["counts"]["total"], "reviewed": feed["counts"]["reviewed"],
+                   "bySev": feed["counts"]["bySev"], "file": "data/review/open.json", "restFile": "data/review/rest.json"},
         "_feed": feed,
         "snapshot": snapshot_lines(tl, macro, got["bot"], got["summ"], got["gate"], got["opt"], health, periods),
         "inputs": inputs, "historySources": dict(hist_src),
@@ -2037,8 +2147,8 @@ def build(src, now=None):
         "notes": ["Times are ISO; the app shows them in Eastern time, AM/PM.",
                   "error = fix the data · stale = older than its schedule · divergence = two independent measures disagree "
                   "(not an error) · watch = worth a look",
-                  "Every error / stale check and every open Financials card is in Review (data/review/open.json); a check "
-                  "decided there is marked reviewed here."]}
+                  "Every error / stale check and every open Financials card is in Review (data/review/open.json, then "
+                  "data/review/rest.json: z392, errors first, none dropped); a check decided there is marked reviewed here."]}
 
 
 def _content(doc):
@@ -2069,13 +2179,16 @@ def main():
         log(f"::warning::market wrap not built: {type(e).__name__}: {e}")
         return 0
     feed = doc.pop("_feed", None)
+    rest = feed.pop("_rest", None) if feed else None
     changed = write_if_changed(OUT / "latest.json", doc)
     fchanged = write_if_changed(REVIEW / "open.json", feed) if feed else False
+    if rest is not None:                                                         # z392
+        fchanged = write_if_changed(REVIEW / "rest.json", rest) or fchanged
     s = doc["summary"]
     log(f"market wrap {doc['session']['date']} ({doc['session']['state']}) · {s['error']} error · {s['stale']} stale · "
         f"{s['divergence']} divergence · {s['watch']} watch · {s['ok']} ok · history {doc['historySources']}"
         + (f" · NO HISTORY {doc['missingHistory']}" if doc["missingHistory"] else "")
-        + f" · {'written' if changed else 'unchanged'} · review {doc['review']['open']} open, {doc['review']['reviewed']} reviewed"
+        + f" · {'written' if changed else 'unchanged'} · review {doc['review']['total']} open ({doc['review']['open']} in the first file, {doc['review']['rest']} in the rest), {doc['review']['reviewed']} reviewed"
         f" ({'written' if fchanged else 'unchanged'}) · {time.time() - t0:.1f}s")
     for c in doc["checks"]:
         if c["sev"] in ("error", "stale"):

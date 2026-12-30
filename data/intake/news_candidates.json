@@ -1,7 +1,7 @@
 {
  "schema": "valuatio-news-tickers/v1",
- "build": "z376",
- "asOf": "2026-12-30T20:19:10Z",
+ "build": "z387",
+ "asOf": "2026-12-30T22:19:26Z",
  "filled": true,
  "book": "TRAPP2-3",
  "states": {
@@ -17,14 +17,15 @@
   "wait": "not looked up yet"
  },
  "counts": {
-  "ask": 445,
+  "ask": 452,
   "class": 9,
   "gone": 1,
+  "not-stock": 1,
   "old-symbol": 3,
-  "once": 657,
-  "otc": 26,
-  "unlisted": 1,
-  "wait": 112
+  "once": 684,
+  "otc": 32,
+  "unlisted": 2,
+  "wait": 80
  },
  "items": {
   "AAON": {
@@ -170,9 +171,18 @@
    ],
    "first": "2026-12-30T13:40:02",
    "last": "2026-12-30T13:40:02",
-   "state": "otc",
-   "name": "ABB LTD",
-   "why": "trades over the counter, market value not known"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "ABB Ltd",
+    "type": "EQUITY",
+    "ex": "PNK",
+    "cap": 146000000000.0
+   },
+   "state": "ask",
+   "name": "ABB Ltd",
+   "exchange": "OTC",
+   "type": "Stock",
+   "cap": 146000000000.0
   },
   "ABSI": {
    "n": 4,
@@ -523,10 +533,18 @@
    ],
    "first": "2026-12-30T13:40:02",
    "last": "2026-12-30T13:40:02",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Aclaris Therapeutics, Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 547000000.0
+   },
    "state": "ask",
    "name": "Aclaris Therapeutics, Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 547000000.0
   },
   "ACT": {
    "n": 6,
@@ -987,8 +1005,16 @@
    ],
    "first": "2026-12-21T07:54:00",
    "last": "2026-12-21T07:54:00",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Active Energy Group Plc",
+    "type": "EQUITY",
+    "ex": "PNK",
+    "cap": 5440000.0
+   },
+   "state": "otc",
+   "name": "Active Energy Group Plc",
+   "why": "trades over the counter, worth $5.44M"
   },
   "AEVA": {
    "n": 4,
@@ -1229,10 +1255,18 @@
    ],
    "first": "2026-11-02T23:23:04",
    "last": "2026-12-30T19:37:22",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "AGNC Investment Corp.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 10200000000.0
+   },
    "state": "ask",
    "name": "AGNC Investment Corp.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 10200000000.0
   },
   "AHEXY": {
    "n": 1,
@@ -1453,10 +1487,18 @@
    ],
    "first": "2026-11-25T17:40:53",
    "last": "2026-11-25T17:40:53",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Alico, Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 259000000.0
+   },
    "state": "ask",
-   "name": "ALICO, INC.",
+   "name": "Alico, Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 259000000.0
   },
   "ALGM": {
    "n": 1,
@@ -1590,8 +1632,18 @@
    ],
    "first": "2026-12-22T01:37:00",
    "last": "2026-12-22T01:37:00",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Alkane Resources Ltd",
+    "type": "EQUITY",
+    "ex": "OQX",
+    "cap": 1420000000.0
+   },
+   "state": "ask",
+   "name": "Alkane Resources Ltd",
+   "exchange": "OTC",
+   "type": "Stock",
+   "cap": 1420000000.0
   },
   "ALKS": {
    "n": 2,
@@ -1693,10 +1745,18 @@
    ],
    "first": "2026-12-30T12:48:00",
    "last": "2026-12-30T12:48:00",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "REalloys Inc.",
+    "type": "EQUITY",
+    "ex": "NCM",
+    "cap": 358000000.0
+   },
    "state": "ask",
-   "name": "REALLOYS INC.",
+   "name": "REalloys Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 358000000.0
   },
   "ALRS": {
    "n": 2,
@@ -1864,9 +1924,16 @@
    ],
    "first": "2026-12-23T13:51:20",
    "last": "2026-12-23T13:51:20",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "American Eagle Gold Corp.",
+    "type": "EQUITY",
+    "ex": "OQB",
+    "cap": 105000000.0
+   },
    "state": "otc",
    "name": "American Eagle Gold Corp.",
-   "why": "trades over the counter, market value not known"
+   "why": "trades over the counter, worth $105M"
   },
   "AMFPF": {
    "n": 1,
@@ -2160,10 +2227,18 @@
    ],
    "first": "2026-12-03T12:53:00",
    "last": "2026-12-30T19:00:00",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "APA Corporation",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 14400000000.0
+   },
    "state": "ask",
-   "name": "APA Corp",
+   "name": "APA Corporation",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 14400000000.0
   },
   "APC": {
    "n": 1,
@@ -2236,20 +2311,39 @@
    "first": "2026-11-27T03:14:24",
    "last": "2026-11-27T03:14:24",
    "near": " has introduced ETF share classes for the Artisan Focus Fund",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Artisan Focus Fund ETF Shares",
+    "type": "ETF",
+    "ex": "PCX",
+    "cap": 1250000000.0
+   },
+   "state": "once",
+   "name": "Artisan Focus Fund ETF Shares",
+   "exchange": "NYSE Arca",
+   "type": "ETF",
+   "cap": 1250000000.0,
+   "why": "one story so far: a fund is asked about from two"
   },
   "APLD": {
-   "n": 5,
+   "n": 6,
    "named": 0,
    "k": [
     "e54ff1f933",
     "ca799dc656",
     "7eeca41787",
     "f11121a8f4",
-    "5a4a2fe72b"
+    "5a4a2fe72b",
+    "f62ddfe7ba"
    ],
    "stories": [
+    {
+     "h": "Applied Digital Is the Real Winner in CoreWeave’s Takeover Talk. Here’s the $11 Billion Reason",
+     "u": "https://www.tikr.com/blog/applied-digital-is-the-real-winner-in-coreweaves-takeover-talk-heres-the-11-billion-reason?ref=yahoofinance&tlnk=yf-261230-4j82vv6g",
+     "s": "TIKR",
+     "at": "2026-12-30T21:20:38",
+     "how": "linked"
+    },
     {
      "h": "AI’s Build-Out Is “a Credit Problem, Not the Underlying Rate Problem.” Oracle and Meta Holders Should Watch Spreads",
      "u": "https://www.tikr.com/blog/ais-build-out-is-a-credit-problem-not-the-underlying-rate-problem-oracle-and-meta-holders-should-watch-spreads?ref=yahoofinance&tlnk=yf-261230-p8744586",
@@ -2263,17 +2357,10 @@
      "s": "Trefis",
      "at": "2026-12-28T13:50:05",
      "how": "linked"
-    },
-    {
-     "h": "Applied Digital Slides 37% YTD: Time to Exit or Hold the Stock?",
-     "u": "https://finance.yahoo.com/markets/stocks/articles/applied-digital-slides-37-ytd-152000407.html",
-     "s": "Zacks",
-     "at": "2026-11-09T15:20:00",
-     "how": "linked"
     }
    ],
    "first": "2026-10-21T18:09:15",
-   "last": "2026-12-30T18:54:43",
+   "last": "2026-12-30T21:20:38",
    "state": "ask",
    "name": "Applied Digital Corp.",
    "exchange": "Nasdaq",
@@ -2297,8 +2384,19 @@
    "first": "2026-11-27T03:14:24",
    "last": "2026-11-27T03:14:24",
    "near": "the Artisan Focus Fund (APFS) and Artisan Select Equity Fund",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Artisan Select Equity Fund ETF Shares",
+    "type": "ETF",
+    "ex": "PCX",
+    "cap": 95700000.0
+   },
+   "state": "once",
+   "name": "Artisan Select Equity Fund ETF Shares",
+   "exchange": "NYSE Arca",
+   "type": "ETF",
+   "cap": 95700000.0,
+   "why": "one story so far: a fund is asked about from two"
   },
   "APOG": {
    "n": 1,
@@ -2366,10 +2464,18 @@
    ],
    "first": "2026-05-15T17:35:44",
    "last": "2026-12-30T17:23:00",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "AppLovin Corporation",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 164000000000.0
+   },
    "state": "ask",
-   "name": "AppLovin Corp",
+   "name": "AppLovin Corporation",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 164000000000.0
   },
   "APPS": {
    "n": 1,
@@ -2454,10 +2560,18 @@
    ],
    "first": "2026-12-30T00:57:00",
    "last": "2026-12-30T00:57:00",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Argo Blockchain plc",
+    "type": "EQUITY",
+    "ex": "NCM",
+    "cap": 11000000.0
+   },
    "state": "ask",
-   "name": "Argo Blockchain Plc",
+   "name": "Argo Blockchain plc",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 11000000.0
   },
   "ARCB": {
    "n": 2,
@@ -2536,10 +2650,18 @@
    ],
    "first": "2026-11-23T13:39:00",
    "last": "2026-12-30T19:07:48",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Ares Capital Corporation",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 13000000000.0
+   },
    "state": "ask",
-   "name": "ARES CAPITAL CORP",
+   "name": "Ares Capital Corporation",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 13000000000.0
   },
   "ARGX": {
    "n": 2,
@@ -2715,8 +2837,18 @@
    ],
    "first": "2026-10-30T05:21:50",
    "last": "2026-12-29T22:07:16",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "ARK Innovation ETF",
+    "type": "ETF",
+    "ex": "BTS",
+    "cap": 5840000000.0
+   },
+   "state": "ask",
+   "name": "ARK Innovation ETF",
+   "exchange": "Cboe",
+   "type": "ETF",
+   "cap": 5840000000.0
   },
   "ARKW": {
    "n": 1,
@@ -2904,10 +3036,18 @@
    ],
    "first": "2026-12-17T12:20:00",
    "last": "2026-12-30T12:48:00",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Avino Silver & Gold Mines Ltd.",
+    "type": "EQUITY",
+    "ex": "ASE",
+    "cap": 633000000.0
+   },
    "state": "ask",
-   "name": "AVINO SILVER & GOLD MINES LTD",
+   "name": "Avino Silver & Gold Mines Ltd.",
    "exchange": "NYSE",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 633000000.0
   },
   "ASMB": {
    "n": 1,
@@ -3276,34 +3416,6 @@
    "exchange": "Nasdaq",
    "type": "Stock"
   },
-  "AVAX": {
-   "n": 2,
-   "named": 0,
-   "k": [
-    "efeba11720",
-    "b337897840"
-   ],
-   "stories": [
-    {
-     "h": "Coinbase to Make Bitcoin Holdings Quantum-Resistant by January 2027",
-     "u": "https://www.cryptoprowl.com/releases/coinbase-to-make-bitcoin-holdings-quantum-resistant-by-january-2027-8334",
-     "s": "CryptoProwl",
-     "at": "2026-12-10T15:29:00",
-     "how": "linked"
-    },
-    {
-     "h": "CME Crypto Derivatives Trading Volume Reaches $469.5B in Q3",
-     "u": "https://www.cryptoprowl.com/releases/cme-crypto-derivatives-trading-volume-reaches-4695b-in-q3-7401",
-     "s": "CryptoProwl",
-     "at": "2026-10-23T16:30:00",
-     "how": "linked"
-    }
-   ],
-   "first": "2026-10-23T16:30:00",
-   "last": "2026-12-10T15:29:00",
-   "state": "wait",
-   "why": "not looked up yet"
-  },
   "AVBH": {
    "n": 1,
    "named": 1,
@@ -3321,10 +3433,18 @@
    ],
    "first": "2026-11-19T13:40:03",
    "last": "2026-11-19T13:40:03",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Avidbank Holdings, Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 351000000.0
+   },
    "state": "ask",
    "name": "Avidbank Holdings, Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 351000000.0
   },
   "AVLN": {
    "n": 1,
@@ -3387,10 +3507,18 @@
    ],
    "first": "2026-11-12T17:09:00",
    "last": "2026-12-28T16:14:00",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Mission Produce, Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 961000000.0
+   },
    "state": "ask",
    "name": "Mission Produce, Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 961000000.0
   },
   "AVPT": {
    "n": 4,
@@ -4351,34 +4479,6 @@
    "type": "Stock",
    "why": "linked to one story by Yahoo, not named in its text"
   },
-  "BNB": {
-   "n": 2,
-   "named": 0,
-   "k": [
-    "97ec957864",
-    "3f0c532ac4"
-   ],
-   "stories": [
-    {
-     "h": "Bitcoin Struggles to Hold Recovery as Crypto ETFs Record $1.7B December Outflows",
-     "u": "https://www.cryptoprowl.com/releases/bitcoin-struggles-to-hold-recovery-as-crypto-etfs-record-17b-december-outflows-8572",
-     "s": "CryptoProwl",
-     "at": "2026-12-30T16:01:00",
-     "how": "linked"
-    },
-    {
-     "h": "CZ's YZi Labs Buys Nearly 483,000 BNB Standard Shares, SEC Filing Shows",
-     "u": "https://www.cryptoprowl.com/releases/czs-yzi-labs-buys-nearly-483000-bnb-standard-shares-sec-filing-shows-8551",
-     "s": "CryptoProwl",
-     "at": "2026-12-29T01:45:00",
-     "how": "linked"
-    }
-   ],
-   "first": "2026-12-29T01:45:00",
-   "last": "2026-12-30T16:01:00",
-   "state": "wait",
-   "why": "not looked up yet"
-  },
   "BNC": {
    "n": 1,
    "named": 0,
@@ -4535,6 +4635,29 @@
    "last": "2026-11-26T11:05:00",
    "state": "wait",
    "why": "not looked up yet"
+  },
+  "BOF": {
+   "n": 1,
+   "named": 0,
+   "k": [
+    "faa28954fe"
+   ],
+   "stories": [
+    {
+     "h": "Top Stock Reports for Snowflake, Howmet & UPS",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/top-stock-reports-snowflake-howmet-205900857.html",
+     "s": "Zacks",
+     "at": "2026-12-30T20:59:00",
+     "how": "linked"
+    }
+   ],
+   "first": "2026-12-30T20:59:00",
+   "last": "2026-12-30T20:59:00",
+   "state": "once",
+   "name": "BranchOut Food Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "why": "linked to one story by Yahoo, not named in its text"
   },
   "BOKF": {
    "n": 2,
@@ -4780,10 +4903,18 @@
    ],
    "first": "2026-11-24T14:10:03",
    "last": "2026-11-24T14:10:03",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Sierra Bancorp",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 447000000.0
+   },
    "state": "ask",
-   "name": "SIERRA BANCORP",
+   "name": "Sierra Bancorp",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 447000000.0
   },
   "BSV": {
    "n": 2,
@@ -4850,50 +4981,6 @@
    "name": "Bank7 Corp.",
    "exchange": "Nasdaq",
    "type": "Stock"
-  },
-  "BTC": {
-   "n": 9,
-   "named": 0,
-   "k": [
-    "97ec957864",
-    "5eeac15b02",
-    "0f12d755a3",
-    "d2a6f578d7",
-    "eb8ffcde75",
-    "efeba11720",
-    "09af240c45",
-    "b337897840",
-    "5c3c12d685"
-   ],
-   "stories": [
-    {
-     "h": "Bitcoin Struggles to Hold Recovery as Crypto ETFs Record $1.7B December Outflows",
-     "u": "https://www.cryptoprowl.com/releases/bitcoin-struggles-to-hold-recovery-as-crypto-etfs-record-17b-december-outflows-8572",
-     "s": "CryptoProwl",
-     "at": "2026-12-30T16:01:00",
-     "how": "linked"
-    },
-    {
-     "h": "Bitcoin ETFs to Buy on the Dip as 2027 Price Forecasts Stretch to $150,000",
-     "u": "https://finance.yahoo.com/markets/crypto/articles/bitcoin-etfs-buy-dip-2027-143600088.html",
-     "s": "Zacks",
-     "at": "2026-12-30T14:36:00",
-     "how": "linked"
-    },
-    {
-     "h": "$100,000 In Bitcoin Fund GBTC Costs $1,250 A Year Extra. Leaving May Now Be Free Of Tax",
-     "u": "https://www.trefis.com/stock/gbtc/articles/639486/100-000-in-bitcoin-fund-gbtc-costs-1-250-a-year-extra-leaving-may-now-be-free-of-tax/2026-12-29",
-     "s": "Trefis",
-     "at": "2026-12-29T12:05:41",
-     "how": "linked"
-    }
-   ],
-   "first": "2026-10-13T15:33:00",
-   "last": "2026-12-30T16:01:00",
-   "state": "ask",
-   "name": "Grayscale Bitcoin Mini Trust ETF",
-   "exchange": "NYSE",
-   "type": "ETF"
   },
   "BTG": {
    "n": 4,
@@ -4978,10 +5065,18 @@
    ],
    "first": "2026-11-10T11:04:41",
    "last": "2026-12-30T13:59:00",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "BrightSpring Health Services, Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 13700000000.0
+   },
    "state": "ask",
    "name": "BrightSpring Health Services, Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 13700000000.0
   },
   "BULL": {
    "n": 1,
@@ -5663,15 +5758,23 @@
    "cap": 1440000000.0
   },
   "CBRS": {
-   "n": 4,
+   "n": 5,
    "named": 0,
    "k": [
     "4a07f95871",
     "bd9db57a0f",
     "ab4d7ec237",
-    "194a323456"
+    "194a323456",
+    "68be9f1f0f"
    ],
    "stories": [
+    {
+     "h": "Tokenized Stocks Surge Nearly Eightfold as Crypto Enters a Second Era, Blockworks Co-Founder Says",
+     "u": "https://www.cryptoprowl.com/releases/tokenized-stocks-surge-nearly-eightfold-as-crypto-enters-a-second-era-blockworks-co-founder-says-8576",
+     "s": "CryptoProwl",
+     "at": "2026-12-30T21:02:00",
+     "how": "linked"
+    },
     {
      "h": "5 Stocks Jim Cramer Has Warned Are Too Expensive",
      "u": "https://finance.yahoo.com/markets/stocks/articles/5-stocks-jim-cramer-warned-034722439.html",
@@ -5685,17 +5788,10 @@
      "s": "Simply Wall St.",
      "at": "2026-12-24T08:11:53",
      "how": "linked"
-    },
-    {
-     "h": "5 Next Generation Stocks to Buy According to Hedge Funds",
-     "u": "https://finance.yahoo.com/markets/stocks/articles/5-next-generation-stocks-buy-201550816.html",
-     "s": "Insider Monkey",
-     "at": "2026-12-23T20:15:50",
-     "how": "linked"
     }
    ],
    "first": "2026-12-16T15:19:35",
-   "last": "2026-12-25T03:47:22",
+   "last": "2026-12-30T21:02:00",
    "state": "ask",
    "name": "Cerebras Systems Inc.",
    "exchange": "Nasdaq",
@@ -5999,15 +6095,23 @@
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "CELH": {
-   "n": 4,
+   "n": 5,
    "named": 0,
    "k": [
     "b5cbca1354",
     "563de834b1",
     "32fd97b5c0",
-    "556d6c1507"
+    "556d6c1507",
+    "ab35e986ee"
    ],
    "stories": [
+    {
+     "h": "Celsius vs. Colgate-Palmolive: Which Consumer Products Business Has the Surperior Revenue Trend?",
+     "u": "https://www.fool.com/coverage/charts/2026/12/30/celsius-vs-colgate-palmolive-which-consumer-products-business-has-the-surperior-revenue-trend/",
+     "s": "Motley Fool",
+     "at": "2026-12-30T20:20:02",
+     "how": "linked"
+    },
     {
      "h": "Cava vs. Celsius: Which Consumer Brand Is Seeing the Better Revenue Trend?",
      "u": "https://www.fool.com/coverage/charts/2026/12/30/cava-vs-celsius-which-consumer-brand-is-seeing-the-better-revenue-trend/",
@@ -6021,17 +6125,10 @@
      "s": "Trefis",
      "at": "2026-12-30T11:55:35",
      "how": "linked"
-    },
-    {
-     "h": "CAVA or Celsius: Which High-Growth Consumer Stock Has More Upside in 2027?",
-     "u": "https://www.fool.com/coverage/better-buy/2026/12/30/cava-or-celsius-which-high-growth-consumer-stock-has-more-upside-in-2027/",
-     "s": "Motley Fool",
-     "at": "2026-12-30T11:20:02",
-     "how": "linked"
     }
    ],
    "first": "2026-12-18T14:38:06",
-   "last": "2026-12-30T14:36:50",
+   "last": "2026-12-30T20:20:02",
    "state": "ask",
    "name": "Celsius Holdings, Inc.",
    "exchange": "Nasdaq",
@@ -6390,8 +6487,9 @@
    ],
    "first": "2026-11-17T14:20:00",
    "last": "2026-12-29T16:40:00",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "state": "unlisted",
+   "why": "neither the SEC's ticker map nor Yahoo has a US listing under it"
   },
   "CHCI": {
    "n": 2,
@@ -6735,10 +6833,18 @@
    ],
    "first": "2026-12-21T01:56:46",
    "last": "2026-12-21T01:56:46",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "CKX Lands, Inc.",
+    "type": "EQUITY",
+    "ex": "ASE",
+    "cap": 34400000.0
+   },
    "state": "ask",
-   "name": "CKX LANDS, INC.",
+   "name": "CKX Lands, Inc.",
    "exchange": "NYSE",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 34400000.0
   },
   "CLAR": {
    "n": 3,
@@ -7394,6 +7500,29 @@
    "type": "Stock",
    "why": "linked to one story by Yahoo, not named in its text"
   },
+  "COGT": {
+   "n": 1,
+   "named": 0,
+   "k": [
+    "96cb0e5d97"
+   ],
+   "stories": [
+    {
+     "h": "Sector Update: Healthcare Stocks Softer Late Afternoon",
+     "u": "https://finance.yahoo.com/healthcare/articles/sector-healthcare-stocks-softer-afternoon-205718116.html",
+     "s": "MT Newswires",
+     "at": "2026-12-30T20:57:18",
+     "how": "linked"
+    }
+   ],
+   "first": "2026-12-30T20:57:18",
+   "last": "2026-12-30T20:57:18",
+   "state": "once",
+   "name": "Cogent Biosciences, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "why": "linked to one story by Yahoo, not named in its text"
+  },
   "COKE": {
    "n": 1,
    "named": 0,
@@ -7818,13 +7947,21 @@
    "why": "not looked up yet"
   },
   "CRDO": {
-   "n": 2,
+   "n": 3,
    "named": 0,
    "k": [
     "527c82b204",
-    "16b71f762d"
+    "16b71f762d",
+    "c3d5d69189"
    ],
    "stories": [
+    {
+     "h": "A “Shortage of DSP Chips” Is Credo’s Opening Against Marvell’s Estimated 60% to 70% Share",
+     "u": "https://www.tikr.com/blog/a-shortage-of-dsp-chips-is-credos-opening-against-marvells-estimated-60-to-70-share?ref=yahoofinance&tlnk=yf-261230-w9c656fg",
+     "s": "TIKR",
+     "at": "2026-12-30T21:36:38",
+     "how": "linked"
+    },
     {
      "h": "4 unfairly beaten-down stocks that could rebound in 2027",
      "u": "https://finance.yahoo.com/markets/stocks/articles/4-unfairly-beaten-down-stocks-130912361.html",
@@ -7841,7 +7978,7 @@
     }
    ],
    "first": "2026-12-29T08:13:18",
-   "last": "2026-12-29T13:09:12",
+   "last": "2026-12-30T21:36:38",
    "state": "ask",
    "name": "Credo Technology Group Holding Ltd",
    "exchange": "Nasdaq",
@@ -7864,10 +8001,18 @@
    ],
    "first": "2026-12-09T15:20:27",
    "last": "2026-12-09T15:20:27",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Cresud Sociedad Anónima, Comercial, Inmobiliaria, Financiera y Agropecuaria",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 582000000.0
+   },
    "state": "ask",
-   "name": "CRESUD INC",
+   "name": "Cresud Sociedad Anónima, Comercial, Inmobiliaria, Financiera y Agropecuaria",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 582000000.0
   },
   "CRML": {
    "n": 6,
@@ -7972,10 +8117,18 @@
    ],
    "first": "2026-11-23T15:53:00",
    "last": "2026-12-30T14:20:00",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Crocs, Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 6250000000.0
+   },
    "state": "ask",
    "name": "Crocs, Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 6250000000.0
   },
   "CRSR": {
    "n": 1,
@@ -8024,8 +8177,8 @@
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "CRWV": {
-   "n": 16,
-   "named": 0,
+   "n": 17,
+   "named": 1,
    "k": [
     "e54ff1f933",
     "a1610b3e58",
@@ -8042,9 +8195,17 @@
     "b554c89d4c",
     "a6c52c95d3",
     "c79c655a29",
-    "4d68fd6186"
+    "4d68fd6186",
+    "f62ddfe7ba"
    ],
    "stories": [
+    {
+     "h": "Applied Digital Is the Real Winner in CoreWeave’s Takeover Talk. Here’s the $11 Billion Reason",
+     "u": "https://www.tikr.com/blog/applied-digital-is-the-real-winner-in-coreweaves-takeover-talk-heres-the-11-billion-reason?ref=yahoofinance&tlnk=yf-261230-4j82vv6g",
+     "s": "TIKR",
+     "at": "2026-12-30T21:20:38",
+     "how": "named"
+    },
     {
      "h": "AI’s Build-Out Is “a Credit Problem, Not the Underlying Rate Problem.” Oracle and Meta Holders Should Watch Spreads",
      "u": "https://www.tikr.com/blog/ais-build-out-is-a-credit-problem-not-the-underlying-rate-problem-oracle-and-meta-holders-should-watch-spreads?ref=yahoofinance&tlnk=yf-261230-p8744586",
@@ -8058,21 +8219,22 @@
      "s": "Yahoo Finance",
      "at": "2026-12-29T15:43:41",
      "how": "linked"
-    },
-    {
-     "h": "The AI Sell-Off May Have Gone Too Far: 3 Stocks to Buy and 2 to Avoid for 2027",
-     "u": "https://www.marketbeat.com/articles/the-ai-sell-off-may-have-punished-the-wrong-stocks-3-to-buy-2-to-dump-for-2027/?utm_source=yahoofinance&utm_medium=yahoofinance",
-     "s": "MarketBeat",
-     "at": "2026-12-27T16:15:00",
-     "how": "linked"
     }
    ],
    "first": "2026-10-15T11:17:00",
-   "last": "2026-12-30T18:54:43",
+   "last": "2026-12-30T21:20:38",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "CoreWeave, Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 30300000000.0
+   },
    "state": "ask",
    "name": "CoreWeave, Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 30300000000.0
   },
   "CSBR": {
    "n": 1,
@@ -8236,10 +8398,18 @@
    ],
    "first": "2026-12-04T22:41:31",
    "last": "2026-12-30T19:06:59",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Cognizant Technology Solutions Corporation",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 27300000000.0
+   },
    "state": "ask",
-   "name": "COGNIZANT TECHNOLOGY SOLUTIONS CORP",
+   "name": "Cognizant Technology Solutions Corporation",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 27300000000.0
   },
   "CULP": {
    "n": 1,
@@ -8392,10 +8562,18 @@
    ],
    "first": "2026-12-17T20:37:00",
    "last": "2026-12-17T20:37:00",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "CVD Equipment Corporation",
+    "type": "EQUITY",
+    "ex": "NCM",
+    "cap": 30900000.0
+   },
    "state": "ask",
-   "name": "CVD EQUIPMENT CORP",
+   "name": "CVD Equipment Corporation",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 30900000.0
   },
   "CYBE-V": {
    "n": 1,
@@ -8436,6 +8614,29 @@
    "last": "2026-12-30T15:30:16",
    "state": "once",
    "name": "Cycurion, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "why": "linked to one story by Yahoo, not named in its text"
+  },
+  "CYPH": {
+   "n": 1,
+   "named": 0,
+   "k": [
+    "ba513be619"
+   ],
+   "stories": [
+    {
+     "h": "ZEC Climbs Toward $1000 on ETF Inflows and Post-Quantum Upgrades",
+     "u": "https://www.cryptoprowl.com/releases/zec-climbs-toward-1000-on-etf-inflows-and-post-quantum-upgrades-8579",
+     "s": "CryptoProwl",
+     "at": "2026-12-30T21:58:00",
+     "how": "linked"
+    }
+   ],
+   "first": "2026-12-30T21:58:00",
+   "last": "2026-12-30T21:58:00",
+   "state": "once",
+   "name": "CYPHERPUNK TECHNOLOGIES INC.",
    "exchange": "Nasdaq",
    "type": "Stock",
    "why": "linked to one story by Yahoo, not named in its text"
@@ -8967,8 +9168,16 @@
    ],
    "first": "2026-12-24T14:20:00",
    "last": "2026-12-24T14:20:00",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Domestic Metals Corp.",
+    "type": "EQUITY",
+    "ex": "OQB",
+    "cap": 4310000.0
+   },
+   "state": "otc",
+   "name": "Domestic Metals Corp.",
+   "why": "trades over the counter, worth $4.31M"
   },
   "DMLP": {
    "n": 1,
@@ -9141,6 +9350,26 @@
    "name": "AMDOCS LTD",
    "exchange": "Nasdaq",
    "type": "Stock"
+  },
+  "DRAM": {
+   "n": 1,
+   "named": 0,
+   "k": [
+    "cfa4f755a1"
+   ],
+   "stories": [
+    {
+     "h": "ETFs' $2 Trillion Year, Give or Take a Hockey Team",
+     "u": "https://www.etf.com/sections/features/etfs-2-trillion-year-give-or-take-hockey-team?utm_source=yahoo-finance&utm_medium=rss&utm_campaign=yahoo-finance-rss",
+     "s": "etf.com",
+     "at": "2026-12-28T20:35:24",
+     "how": "linked"
+    }
+   ],
+   "first": "2026-12-28T20:35:24",
+   "last": "2026-12-28T20:35:24",
+   "state": "once",
+   "why": "linked to one story by Yahoo, not named in its text"
   },
   "DRGN": {
    "n": 1,
@@ -9722,6 +9951,29 @@
    "type": "Stock",
    "why": "linked to one story by Yahoo, not named in its text"
   },
+  "EIGQ": {
+   "n": 1,
+   "named": 0,
+   "k": [
+    "cbcf4ef208"
+   ],
+   "stories": [
+    {
+     "h": "EigenQ Soars 26% in Second Day After SPAC Merger as CEO Pitches Quantum-Safe Security on CNBC",
+     "u": "https://www.tikr.com/blog/eigenq-soars-26-in-second-day-after-spac-merger-as-ceo-pitches-quantum-safe-security-on-cnbc?ref=yahoofinance&tlnk=yf-261230-cqpj8qp3",
+     "s": "TIKR",
+     "at": "2026-12-30T20:43:41",
+     "how": "linked"
+    }
+   ],
+   "first": "2026-12-30T20:43:41",
+   "last": "2026-12-30T20:43:41",
+   "state": "once",
+   "name": "EigenQ Holdings, Inc",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "why": "linked to one story by Yahoo, not named in its text"
+  },
   "ELE": {
    "n": 2,
    "named": 0,
@@ -9934,10 +10186,18 @@
    ],
    "first": "2026-04-16T13:18:00",
    "last": "2026-12-30T14:05:00",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "The Ensign Group, Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 11600000000.0
+   },
    "state": "ask",
-   "name": "ENSIGN GROUP, INC",
+   "name": "The Ensign Group, Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 11600000000.0
   },
   "ENTG": {
    "n": 4,
@@ -10121,10 +10381,18 @@
    ],
    "first": "2026-12-10T16:40:06",
    "last": "2026-12-29T11:05:17",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Telefonaktiebolaget LM Ericsson (publ)",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 34500000000.0
+   },
    "state": "ask",
-   "name": "ERICSSON LM TELEPHONE CO",
+   "name": "Telefonaktiebolaget LM Ericsson (publ)",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 34500000000.0
   },
   "ERIE": {
    "n": 6,
@@ -10267,9 +10535,16 @@
    ],
    "first": "2026-12-28T11:00:05",
    "last": "2026-12-28T11:00:05",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "NVRO Metals Limited",
+    "type": "EQUITY",
+    "ex": "OQB",
+    "cap": 46900000.0
+   },
    "state": "otc",
-   "name": "NVRO Metals Ltd",
-   "why": "trades over the counter, market value not known"
+   "name": "NVRO Metals Limited",
+   "why": "trades over the counter, worth $46.9M"
   },
   "ESLT": {
    "n": 3,
@@ -10308,62 +10583,6 @@
    "name": "ELBIT SYSTEMS LTD",
    "exchange": "Nasdaq",
    "type": "Stock"
-  },
-  "ETH": {
-   "n": 13,
-   "named": 2,
-   "k": [
-    "77ddad1cef",
-    "0e8dffda2c",
-    "97ec957864",
-    "b5cc590dd8",
-    "5577632d45",
-    "070d23dc34",
-    "d2a6f578d7",
-    "14b41419e1",
-    "eb8ffcde75",
-    "efeba11720",
-    "b337897840",
-    "5c3c12d685",
-    "bb75870825"
-   ],
-   "stories": [
-    {
-     "h": "Is Bitmine Done Buying Ethereum? Holiday Pause or the End of the Bid",
-     "u": "https://beincrypto.com/is-bitmine-done-buying-ethereum/?utm_source=yahoo&utm_medium=syndication",
-     "s": "BeInCrypto",
-     "at": "2026-12-28T14:16:56",
-     "how": "named"
-    },
-    {
-     "h": "Could Ethereum (ETH) Fall to $1,500? Exchange Data Says Selling Pressure Is Building",
-     "u": "https://beincrypto.com/ethereum-exchange-reserves-rebound-price-falls/",
-     "s": "BeInCrypto",
-     "at": "2026-11-20T06:00:39",
-     "how": "named"
-    },
-    {
-     "h": "Bitcoin Struggles to Hold Recovery as Crypto ETFs Record $1.7B December Outflows",
-     "u": "https://www.cryptoprowl.com/releases/bitcoin-struggles-to-hold-recovery-as-crypto-etfs-record-17b-december-outflows-8572",
-     "s": "CryptoProwl",
-     "at": "2026-12-30T16:01:00",
-     "how": "linked"
-    }
-   ],
-   "first": "2026-10-06T16:05:00",
-   "last": "2026-12-30T16:01:00",
-   "tried": "2026-12-30",
-   "y": {
-    "name": "Grayscale Ethereum Mini Trust ETF",
-    "type": "ETF",
-    "ex": "PCX",
-    "cap": 1440000000.0
-   },
-   "state": "ask",
-   "name": "Grayscale Ethereum Mini Trust ETF",
-   "exchange": "NYSE",
-   "type": "ETF",
-   "cap": 1440000000.0
   },
   "ETON": {
    "n": 7,
@@ -10828,8 +11047,17 @@
    "first": "2026-12-09T20:42:53",
    "last": "2026-12-09T20:42:53",
    "near": "AlphaDroid Sweet 16 ETF",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "AlphaDroid Sweet 16 Stocks & Defensive Asset Rotation ETF",
+    "type": "EQUITY",
+    "ex": "NGM",
+    "cap": null
+   },
+   "state": "ask",
+   "name": "AlphaDroid Sweet 16 Stocks & Defensive Asset Rotation ETF",
+   "exchange": "Nasdaq",
+   "type": "Stock"
   },
   "EZU": {
    "n": 1,
@@ -11310,8 +11538,19 @@
    "first": "2026-12-24T16:00:38",
    "last": "2026-12-24T16:00:38",
    "near": "The Fidelity MSCI Energy Index ETF",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Fidelity MSCI Energy Index ETF",
+    "type": "ETF",
+    "ex": "PCX",
+    "cap": 2090000000.0
+   },
+   "state": "once",
+   "name": "Fidelity MSCI Energy Index ETF",
+   "exchange": "NYSE Arca",
+   "type": "ETF",
+   "cap": 2090000000.0,
+   "why": "one story so far: a fund is asked about from two"
   },
   "FER": {
    "n": 1,
@@ -11565,13 +11804,21 @@
    ],
    "first": "2026-08-29T00:39:31",
    "last": "2026-12-29T13:45:00",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Fifth Third Bancorp",
+    "type": "EQUITY",
+    "ex": "NYQ",
+    "cap": 41900000000.0
+   },
    "state": "ask",
-   "name": "FIFTH THIRD BANCORP",
+   "name": "Fifth Third Bancorp",
    "exchange": "NYSE",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 41900000000.0
   },
   "FIVE": {
-   "n": 6,
+   "n": 7,
    "named": 0,
    "k": [
     "0d678c2026",
@@ -11579,9 +11826,17 @@
     "7cac5a4a90",
     "049da6e1b9",
     "c5cc36fc5f",
-    "add066c1a1"
+    "add066c1a1",
+    "910f93147f"
    ],
    "stories": [
+    {
+     "h": "Chewy vs. Five Below: Which Retail Stock Is a Better Buy for 2027?",
+     "u": "https://www.fool.com/coverage/better-buy/2026/12/30/chewy-vs-five-below-which-retail-stock-is-a-better-buy-for-2027/",
+     "s": "Motley Fool",
+     "at": "2026-12-30T21:50:01",
+     "how": "linked"
+    },
     {
      "h": "Five Below vs. Ross Stores: Which Discount Stock is a Better Bet?",
      "u": "https://finance.yahoo.com/markets/stocks/articles/five-below-vs-ross-stores-111900058.html",
@@ -11595,21 +11850,22 @@
      "s": "Trefis",
      "at": "2026-12-29T18:17:18",
      "how": "linked"
-    },
-    {
-     "h": "The One Thing To Settle Before Buying Dollar Tree Stock",
-     "u": "https://www.trefis.com/stock/dltr/articles/639812/the-one-thing-to-settle-before-buying-dollar-tree-stock/2026-12-29",
-     "s": "Trefis",
-     "at": "2026-12-29T13:20:21",
-     "how": "linked"
     }
    ],
    "first": "2026-11-11T15:37:00",
-   "last": "2026-12-30T11:19:00",
+   "last": "2026-12-30T21:50:01",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Five Below, Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 8820000000.0
+   },
    "state": "ask",
-   "name": "FIVE BELOW, INC",
+   "name": "Five Below, Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 8820000000.0
   },
   "FIW": {
    "n": 2,
@@ -12363,10 +12619,18 @@
    ],
    "first": "2026-11-22T21:07:43",
    "last": "2026-12-30T14:32:09",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Federal Realty Investment Trust",
+    "type": "EQUITY",
+    "ex": "NYQ",
+    "cap": 9470000000.0
+   },
    "state": "ask",
-   "name": "FEDERAL REALTY INVESTMENT TRUST",
+   "name": "Federal Realty Investment Trust",
    "exchange": "NYSE",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 9470000000.0
   },
   "FRUT": {
    "n": 2,
@@ -12454,10 +12718,18 @@
    ],
    "first": "2026-12-17T20:37:00",
    "last": "2026-12-17T20:37:00",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Franklin Street Properties Corp.",
+    "type": "EQUITY",
+    "ex": "ASE",
+    "cap": 32300000.0
+   },
    "state": "ask",
-   "name": "FRANKLIN STREET PROPERTIES CORP",
+   "name": "Franklin Street Properties Corp.",
    "exchange": "NYSE",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 32300000.0
   },
   "FT": {
    "n": 1,
@@ -12839,8 +13111,16 @@
    ],
    "first": "2026-12-07T16:44:46",
    "last": "2026-12-14T15:28:40",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "GAMCO Investors, Inc.",
+    "type": "EQUITY",
+    "ex": "OQX",
+    "cap": 557000000.0
+   },
+   "state": "otc",
+   "name": "GAMCO Investors, Inc.",
+   "why": "trades over the counter, worth $557M"
   },
   "GAZP": {
    "n": 1,
@@ -12934,7 +13214,7 @@
    "type": "ETF"
   },
   "GC": {
-   "n": 7,
+   "n": 8,
    "named": 0,
    "k": [
     "24241146ec",
@@ -12943,9 +13223,17 @@
     "0464853168",
     "29e34cf4e5",
     "6571b859df",
-    "aeed926e82"
+    "aeed926e82",
+    "902f92084d"
    ],
    "stories": [
+    {
+     "h": "Precious metals ranked on 2027 potential",
+     "u": "https://finance.yahoo.com/markets/commodities/articles/precious-metals-ranked-2027-potential-210720643.html",
+     "s": "Investing.com",
+     "at": "2026-12-30T21:07:20",
+     "how": "linked"
+    },
     {
      "h": "Gold prices rise as dollar retreats, investors assess U.S. inflation outlook",
      "u": "https://finance.yahoo.com/markets/commodities/articles/gold-prices-mixed-u-spending-040802181.html",
@@ -12959,19 +13247,13 @@
      "s": "Investing.com",
      "at": "2026-12-21T21:26:09",
      "how": "linked"
-    },
-    {
-     "h": "Looking to play gold and silver? Citi says this stock offers strongest leverage",
-     "u": "https://finance.yahoo.com/markets/commodities/articles/looking-play-gold-silver-citi-123143255.html",
-     "s": "Investing.com",
-     "at": "2026-12-21T12:31:43",
-     "how": "linked"
     }
    ],
    "first": "2026-12-03T12:47:15",
-   "last": "2026-12-24T04:08:02",
-   "state": "wait",
-   "why": "not looked up yet"
+   "last": "2026-12-30T21:07:20",
+   "tried": "2026-12-30",
+   "state": "unlisted",
+   "why": "neither the SEC's ticker map nor Yahoo has a US listing under it"
   },
   "GCT": {
    "n": 3,
@@ -13216,7 +13498,7 @@
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "GEHC": {
-   "n": 15,
+   "n": 16,
    "named": 0,
    "k": [
     "57042d5789",
@@ -13233,9 +13515,17 @@
     "6caf0b9085",
     "9be6b42d1c",
     "9d864bf8b5",
-    "dd532d0d7d"
+    "dd532d0d7d",
+    "b8ad5eaf61"
    ],
    "stories": [
+    {
+     "h": "1,000 Shares of GE Bought in 2001 Are Now 125 Shares of GE Aerospace, 41 of GE HealthCare and 31 of GE Vernova. Before Selling Any of Them, You Have to Split the Old Price Three Ways",
+     "u": "https://247wallst.com/personal-finance/2026/12/30/1000-shares-of-ge-bought-in-2001-are-now-125-shares-of-ge-aerospace-41-of-ge-healthcare-and-31-of-ge-vernova-before-selling-any-of-them-you-have-to-split-the-old-price-three-ways/",
+     "s": "24/7 Wall St.",
+     "at": "2026-12-30T20:08:09",
+     "how": "linked"
+    },
     {
      "h": "DaVita Backs New K-LEAD Model to Advance Value-Based Kidney Care",
      "u": "https://finance.yahoo.com/healthcare/articles/davita-backs-k-lead-model-135900682.html",
@@ -13249,31 +13539,40 @@
      "s": "Zacks",
      "at": "2026-12-30T12:22:00",
      "how": "linked"
-    },
-    {
-     "h": "Here's Why You Should Retain Alcon Stock in Your Portfolio for Now?",
-     "u": "https://finance.yahoo.com/markets/stocks/articles/heres-why-retain-alcon-stock-120900668.html",
-     "s": "Zacks",
-     "at": "2026-12-29T12:09:00",
-     "how": "linked"
     }
    ],
    "first": "2026-12-10T16:34:00",
-   "last": "2026-12-30T13:59:00",
+   "last": "2026-12-30T20:08:09",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "GE HealthCare Technologies Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 35800000000.0
+   },
    "state": "ask",
    "name": "GE HealthCare Technologies Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 35800000000.0
   },
   "GEMI": {
-   "n": 3,
+   "n": 4,
    "named": 0,
    "k": [
     "f2f1e9fc5c",
     "eb8ffcde75",
-    "4e0e916898"
+    "4e0e916898",
+    "b752fadacc"
    ],
    "stories": [
+    {
+     "h": "3 US Exchange Stocks In Focus After Perpetual Futures Crackdown",
+     "u": "https://finance.yahoo.com/markets/options/articles/3-us-exchange-stocks-focus-210942027.html",
+     "s": "Simply Wall St.",
+     "at": "2026-12-30T21:09:42",
+     "how": "linked"
+    },
     {
      "h": "Nasdaq sold Gemini shares to the Winklevoss fund at $1.25, a 95% loss on its 2025 price",
      "u": "https://www.coinspeaker.com/nasdaq-sells-gemini-shares-winklevoss-1-25/",
@@ -13287,17 +13586,10 @@
      "s": "CryptoProwl",
      "at": "2026-12-18T23:54:00",
      "how": "linked"
-    },
-    {
-     "h": "Crypto Acquisitions Set to Rise in 2027 as IPOs Struggle",
-     "u": "https://www.cryptoprowl.com/releases/crypto-acquisitions-set-to-rise-in-2027-as-ipos-struggle-8381",
-     "s": "CryptoProwl",
-     "at": "2026-12-14T16:04:00",
-     "how": "linked"
     }
    ],
    "first": "2026-12-14T16:04:00",
-   "last": "2026-12-29T16:11:15",
+   "last": "2026-12-30T21:09:42",
    "state": "ask",
    "name": "Gemini Space Station, Inc.",
    "exchange": "Nasdaq",
@@ -13891,19 +14183,9 @@
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "GOOGN": {
-   "n": 74,
+   "n": 90,
    "named": 0,
    "k": [
-    "e54f512454",
-    "0ef42aaa96",
-    "0baf90e176",
-    "4665112899",
-    "0f30c0b48f",
-    "699a49a945",
-    "436a022eeb",
-    "3a8eac3506",
-    "3f8e55c037",
-    "efc69e12f0",
     "6e8f80c65d",
     "55c6a190d1",
     "4bceb1f724",
@@ -13967,33 +14249,49 @@
     "a6a4af2ba1",
     "13fb28963a",
     "8d7da9f5de",
-    "a83357d3ad"
+    "a83357d3ad",
+    "680fe20cb7",
+    "454b4d1567",
+    "808080a9ae",
+    "b0af14eb18",
+    "cc3326acf1",
+    "b91d61f563",
+    "7ebc31b25c",
+    "1072c64561",
+    "5541c4ea5b",
+    "2c1da9d988",
+    "00ec5d5dd0",
+    "4665112899",
+    "0f30c0b48f",
+    "436a022eeb",
+    "3a8eac3506",
+    "d8df18e70f"
    ],
    "stories": [
     {
-     "h": "Why Okta Stock Rallied on Wednesday",
-     "u": "https://www.fool.com/investing/2026/12/30/why-okta-stock-rallied-on-wednesday/",
-     "s": "Motley Fool",
-     "at": "2026-12-30T19:51:49",
+     "h": "OpenAI's chip bet could change its IPO story",
+     "u": "https://finance.yahoo.com/video/openais-chip-bet-could-change-its-ipo-story-220355143.html",
+     "s": "Yahoo Finance Video",
+     "at": "2026-12-30T22:03:55",
      "how": "linked"
     },
     {
-     "h": "YouTube TV delivers bad news to sports fans ahead of March Madness",
-     "u": "https://www.thestreet.com/entertainment/youtube-tv-no-longer-supporting-multiview-function-ahead-of-march-madness",
-     "s": "TheStreet",
-     "at": "2026-12-30T19:48:44",
+     "h": "Rubrik CEO Calls for \"AI Speed Recovery\" as the Stock Jumps 10.9%",
+     "u": "https://finance.yahoo.com/technology/ai/articles/rubrik-ceo-calls-ai-speed-215618250.html",
+     "s": "GuruFocus.com",
+     "at": "2026-12-30T21:56:18",
      "how": "linked"
     },
     {
-     "h": "Don’t wait: Buy these stocks before a 10–15% rally",
-     "u": "https://www.thestreet.com/video/dont-wait-buy-these-stocks-before-a-10-15-rally",
-     "s": " TheStreet",
-     "at": "2026-12-30T19:41:19",
+     "h": "Okta Stock Rises 8.5% as Google Breach Puts Employee Logins in Focus",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/okta-stock-rises-8-5-215229417.html",
+     "s": "GuruFocus.com",
+     "at": "2026-12-30T21:52:29",
      "how": "linked"
     }
    ],
    "first": "2026-11-13T14:49:35",
-   "last": "2026-12-30T19:51:49",
+   "last": "2026-12-30T22:03:55",
    "state": "class",
    "name": "Alphabet Inc.",
    "why": "another share class of a company the books have as GOOG"
@@ -14434,6 +14732,26 @@
    "type": "Stock",
    "why": "linked to one story by Yahoo, not named in its text"
   },
+  "GYST": {
+   "n": 1,
+   "named": 0,
+   "k": [
+    "d67a98a1cb"
+   ],
+   "stories": [
+    {
+     "h": "Bayshore Properties scores $106M refi for 1,337-unit Indiana complex",
+     "u": "https://finance.yahoo.com/real-estate/articles/bayshore-properties-scores-106m-refi-213000643.html",
+     "s": "The Real Deal",
+     "at": "2026-12-30T21:30:00",
+     "how": "linked"
+    }
+   ],
+   "first": "2026-12-30T21:30:00",
+   "last": "2026-12-30T21:30:00",
+   "state": "once",
+   "why": "linked to one story by Yahoo, not named in its text"
+  },
   "HAKY": {
    "n": 1,
    "named": 0,
@@ -14584,10 +14902,18 @@
    ],
    "first": "2026-06-12T11:31:53",
    "last": "2026-12-28T13:09:00",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Huntington Bancshares Incorporated",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 26700000000.0
+   },
    "state": "ask",
-   "name": "HUNTINGTON BANCSHARES INC",
+   "name": "Huntington Bancshares Incorporated",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 26700000000.0
   },
   "HBRIY": {
    "n": 1,
@@ -14905,6 +15231,29 @@
    "type": "Stock",
    "why": "linked to one story by Yahoo, not named in its text"
   },
+  "HODL": {
+   "n": 1,
+   "named": 0,
+   "k": [
+    "166aae36d3"
+   ],
+   "stories": [
+    {
+     "h": "SOL Strategies Sells Another 20,408 SOL, Cutting Treasury to 282,000 SOL",
+     "u": "https://www.cryptoprowl.com/releases/sol-strategies-sells-another-20408-sol-cutting-treasury-to-282000-sol-8577",
+     "s": "CryptoProwl",
+     "at": "2026-12-30T21:38:00",
+     "how": "linked"
+    }
+   ],
+   "first": "2026-12-30T21:38:00",
+   "last": "2026-12-30T21:38:00",
+   "state": "once",
+   "name": "VanEck Bitcoin ETF",
+   "exchange": "CBOE",
+   "type": "ETF",
+   "why": "one story so far: a fund is asked about from two"
+  },
   "HOFT": {
    "n": 1,
    "named": 0,
@@ -15173,10 +15522,18 @@
    ],
    "first": "2026-11-11T20:06:00",
    "last": "2026-12-29T12:21:00",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Host Hotels & Resorts, Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 16800000000.0
+   },
    "state": "ask",
-   "name": "HOST HOTELS & RESORTS, INC.",
+   "name": "Host Hotels & Resorts, Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 16800000000.0
   },
   "HTFL": {
    "n": 1,
@@ -16060,8 +16417,19 @@
    "first": "2026-12-28T13:01:49",
    "last": "2026-12-28T13:01:49",
    "near": "Many people own the iShares Core S&P Mid-Cap ETF",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "iShares Core S&P Mid-Cap ETF",
+    "type": "ETF",
+    "ex": "PCX",
+    "cap": 121000000000.0
+   },
+   "state": "once",
+   "name": "iShares Core S&P Mid-Cap ETF",
+   "exchange": "NYSE Arca",
+   "type": "ETF",
+   "cap": 121000000000.0,
+   "why": "one story so far: a fund is asked about from two"
   },
   "IJR": {
    "n": 1,
@@ -16081,8 +16449,19 @@
    "first": "2026-12-23T00:28:33",
    "last": "2026-12-23T00:28:33",
    "near": "The iShares Core S&P Small-Cap ETF",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "iShares Core S&P Small-Cap ETF",
+    "type": "ETF",
+    "ex": "PCX",
+    "cap": 104000000000.0
+   },
+   "state": "once",
+   "name": "iShares Core S&P Small-Cap ETF",
+   "exchange": "NYSE Arca",
+   "type": "ETF",
+   "cap": 104000000000.0,
+   "why": "one story so far: a fund is asked about from two"
   },
   "ILF": {
    "n": 3,
@@ -16329,12 +16708,20 @@
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "INSM": {
-   "n": 1,
+   "n": 2,
    "named": 0,
    "k": [
-    "98cea38233"
+    "98cea38233",
+    "8f4bcdf745"
    ],
    "stories": [
+    {
+     "h": "Beyond AI: Billionaires Are Backing These 5 Biotech Stocks",
+     "u": "https://finance.yahoo.com/healthcare/articles/beyond-ai-billionaires-backing-5-203415930.html",
+     "s": "Insider Monkey",
+     "at": "2026-12-30T20:34:15",
+     "how": "linked"
+    },
     {
      "h": "Billionaire Druckenmiller’s New AI Warning and Top 10 Stock Picks",
      "u": "https://finance.yahoo.com/markets/stocks/articles/billionaire-druckenmiller-ai-warning-top-152506734.html",
@@ -16344,12 +16731,11 @@
     }
    ],
    "first": "2026-11-19T15:25:06",
-   "last": "2026-11-19T15:25:06",
-   "state": "once",
+   "last": "2026-12-30T20:34:15",
+   "state": "ask",
    "name": "INSMED Inc",
    "exchange": "Nasdaq",
-   "type": "Stock",
-   "why": "linked to one story by Yahoo, not named in its text"
+   "type": "Stock"
   },
   "INTR": {
    "n": 1,
@@ -16511,10 +16897,18 @@
    ],
    "first": "2026-02-20T15:35:50",
    "last": "2026-12-29T15:45:50",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "iQIYI, Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 415000000.0
+   },
    "state": "ask",
    "name": "iQIYI, Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 415000000.0
   },
   "IQLT": {
    "n": 1,
@@ -16533,6 +16927,26 @@
    ],
    "first": "2026-12-30T18:07:55",
    "last": "2026-12-30T18:07:55",
+   "state": "once",
+   "why": "linked to one story by Yahoo, not named in its text"
+  },
+  "IQMM": {
+   "n": 1,
+   "named": 0,
+   "k": [
+    "cfa4f755a1"
+   ],
+   "stories": [
+    {
+     "h": "ETFs' $2 Trillion Year, Give or Take a Hockey Team",
+     "u": "https://www.etf.com/sections/features/etfs-2-trillion-year-give-or-take-hockey-team?utm_source=yahoo-finance&utm_medium=rss&utm_campaign=yahoo-finance-rss",
+     "s": "etf.com",
+     "at": "2026-12-28T20:35:24",
+     "how": "linked"
+    }
+   ],
+   "first": "2026-12-28T20:35:24",
+   "last": "2026-12-28T20:35:24",
    "state": "once",
    "why": "linked to one story by Yahoo, not named in its text"
   },
@@ -16592,8 +17006,19 @@
    "first": "2026-12-30T10:20:02",
    "last": "2026-12-30T10:20:02",
    "near": "Should iShares Nasdaq 100 ETF",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "iShares Nasdaq 100 ETF",
+    "type": "ETF",
+    "ex": "NGM",
+    "cap": 1260000000.0
+   },
+   "state": "once",
+   "name": "iShares Nasdaq 100 ETF",
+   "exchange": "Nasdaq",
+   "type": "ETF",
+   "cap": 1260000000.0,
+   "why": "one story so far: a fund is asked about from two"
   },
   "IRDM": {
    "n": 4,
@@ -16834,10 +17259,18 @@
    ],
    "first": "2026-12-03T15:39:00",
    "last": "2026-12-30T15:27:23",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Intuitive Surgical, Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 149000000000.0
+   },
    "state": "ask",
-   "name": "INTUITIVE SURGICAL INC",
+   "name": "Intuitive Surgical, Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 149000000000.0
   },
   "ITA": {
    "n": 2,
@@ -17403,8 +17836,16 @@
    ],
    "first": "2026-12-29T11:00:00",
    "last": "2026-12-29T11:00:00",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Jubilee Metals Group PLC",
+    "type": "EQUITY",
+    "ex": "PNK",
+    "cap": 67600000.0
+   },
+   "state": "otc",
+   "name": "Jubilee Metals Group PLC",
+   "why": "trades over the counter, worth $67.6M"
   },
   "JUNS": {
    "n": 1,
@@ -17776,9 +18217,16 @@
    ],
    "first": "2026-12-29T10:02:11",
    "last": "2026-12-29T10:02:11",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Kingfisher Metals Corp.",
+    "type": "EQUITY",
+    "ex": "OQX",
+    "cap": 141000000.0
+   },
    "state": "otc",
    "name": "Kingfisher Metals Corp.",
-   "why": "trades over the counter, market value not known"
+   "why": "trades over the counter, worth $141M"
   },
   "KIE": {
    "n": 1,
@@ -17953,8 +18401,19 @@
    "first": "2026-12-24T16:45:05",
    "last": "2026-12-24T16:45:05",
    "near": "the State Street SPDR S&P Kensho New Economies Composite ETF",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "State Street SPDR S&P Kensho New Economies Composite ETF",
+    "type": "ETF",
+    "ex": "PCX",
+    "cap": 2390000000.0
+   },
+   "state": "once",
+   "name": "State Street SPDR S&P Kensho New Economies Composite ETF",
+   "exchange": "NYSE Arca",
+   "type": "ETF",
+   "cap": 2390000000.0,
+   "why": "one story so far: a fund is asked about from two"
   },
   "KRE": {
    "n": 2,
@@ -18070,6 +18529,26 @@
    ],
    "first": "2026-12-03T13:40:04",
    "last": "2026-12-03T13:40:04",
+   "state": "once",
+   "why": "linked to one story by Yahoo, not named in its text"
+  },
+  "KVUE": {
+   "n": 1,
+   "named": 0,
+   "k": [
+    "66f864cf47"
+   ],
+   "stories": [
+    {
+     "h": "This Dividend King Is Up Nearly 24% in 2026 but Its Latest Dividend Raise Was Less Than 2%",
+     "u": "https://247wallst.com/investing/2026/12/30/this-dividend-king-is-up-nearly-24-in-2026-but-its-latest-dividend-raise-was-less-than-2/",
+     "s": "24/7 Wall St.",
+     "at": "2026-12-30T20:17:26",
+     "how": "linked"
+    }
+   ],
+   "first": "2026-12-30T20:17:26",
+   "last": "2026-12-30T20:17:26",
    "state": "once",
    "why": "linked to one story by Yahoo, not named in its text"
   },
@@ -18748,9 +19227,18 @@
    ],
    "first": "2026-11-12T17:09:00",
    "last": "2026-12-28T05:38:00",
-   "state": "otc",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Luckin Coffee Inc.",
+    "type": "EQUITY",
+    "ex": "OID",
+    "cap": 10800000000.0
+   },
+   "state": "ask",
    "name": "Luckin Coffee Inc.",
-   "why": "trades over the counter, market value not known"
+   "exchange": "OTC",
+   "type": "Stock",
+   "cap": 10800000000.0
   },
   "LMNR": {
    "n": 3,
@@ -19958,6 +20446,26 @@
    "state": "once",
    "why": "linked to one story by Yahoo, not named in its text"
   },
+  "MK": {
+   "n": 1,
+   "named": 0,
+   "k": [
+    "6a83193d10"
+   ],
+   "stories": [
+    {
+     "h": "5 Mega-Cap Stocks Hedge Funds Are Piling Into Ahead of 2027",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/5-mega-cap-stocks-hedge-202533337.html",
+     "s": "Insider Monkey",
+     "at": "2026-12-30T20:25:33",
+     "how": "linked"
+    }
+   ],
+   "first": "2026-12-30T20:25:33",
+   "last": "2026-12-30T20:25:33",
+   "state": "once",
+   "why": "linked to one story by Yahoo, not named in its text"
+  },
   "MKOR": {
    "n": 1,
    "named": 0,
@@ -20119,10 +20627,18 @@
    ],
    "first": "2026-11-26T14:41:00",
    "last": "2026-12-29T16:25:59",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Merit Medical Systems, Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 5090000000.0
+   },
    "state": "ask",
-   "name": "MERIT MEDICAL SYSTEMS INC",
+   "name": "Merit Medical Systems, Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 5090000000.0
   },
   "MN": {
    "n": 3,
@@ -20161,14 +20677,22 @@
    "why": "not looked up yet"
   },
   "MNDY": {
-   "n": 3,
+   "n": 4,
    "named": 0,
    "k": [
     "1aeb94114b",
     "6be6a25df7",
-    "fed66d5372"
+    "fed66d5372",
+    "18d6481f18"
    ],
    "stories": [
+    {
+     "h": "Monday.com vs. SentinelOne: Which Stock Is a Better Buy for 2027?",
+     "u": "https://www.fool.com/coverage/better-buy/2026/12/30/monday-com-vs-sentinelone-which-stock-is-a-better-buy-for-2027/",
+     "s": "Motley Fool",
+     "at": "2026-12-30T21:35:01",
+     "how": "linked"
+    },
     {
      "h": "MNDY or ADYEY: Which Is the Better Value Stock Right Now?",
      "u": "https://finance.yahoo.com/markets/stocks/articles/mndy-adyey-better-value-stock-154003825.html",
@@ -20182,17 +20706,10 @@
      "s": "Zacks",
      "at": "2026-12-11T15:40:03",
      "how": "linked"
-    },
-    {
-     "h": "The Zacks Analyst Blog Highlights CrowdStrike, Similarweb, Cellebrite, monday.com and MongoDB",
-     "u": "https://finance.yahoo.com/markets/stocks/articles/zacks-analyst-blog-highlights-crowdstrike-071300880.html",
-     "s": "Zacks",
-     "at": "2026-12-08T07:13:00",
-     "how": "linked"
     }
    ],
    "first": "2026-12-08T07:13:00",
-   "last": "2026-12-28T15:40:03",
+   "last": "2026-12-30T21:35:01",
    "state": "ask",
    "name": "monday.com Ltd.",
    "exchange": "Nasdaq",
@@ -20683,10 +21200,18 @@
    ],
    "first": "2026-12-14T09:56:00",
    "last": "2026-12-14T09:56:00",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "MetaVia Inc.",
+    "type": "EQUITY",
+    "ex": "NCM",
+    "cap": 5670000.0
+   },
    "state": "ask",
    "name": "MetaVia Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 5670000.0
   },
   "MVBF": {
    "n": 1,
@@ -20817,6 +21342,29 @@
    "name": "Jinxin Technology Holding Co",
    "exchange": "Nasdaq",
    "type": "Stock"
+  },
+  "NANO": {
+   "n": 1,
+   "named": 0,
+   "k": [
+    "d1b0b8973b"
+   ],
+   "stories": [
+    {
+     "h": "Sector Update: Energy",
+     "u": "https://finance.yahoo.com/energy/articles/sector-energy-204259833.html",
+     "s": "MT Newswires",
+     "at": "2026-12-30T20:42:59",
+     "how": "linked"
+    }
+   ],
+   "first": "2026-12-30T20:42:59",
+   "last": "2026-12-30T20:42:59",
+   "state": "once",
+   "name": "Forge Nano Holdings, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "why": "linked to one story by Yahoo, not named in its text"
   },
   "NAVN": {
    "n": 1,
@@ -21182,10 +21730,18 @@
    ],
    "first": "2026-12-22T06:23:48",
    "last": "2026-12-22T06:23:48",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "New Pacific Metals Corp.",
+    "type": "EQUITY",
+    "ex": "ASE",
+    "cap": 730000000.0
+   },
    "state": "ask",
-   "name": "NEW PACIFIC METALS CORP",
+   "name": "New Pacific Metals Corp.",
    "exchange": "NYSE",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 730000000.0
   },
   "NEWS": {
    "n": 1,
@@ -21349,9 +21905,16 @@
    ],
    "first": "2026-12-30T11:30:06",
    "last": "2026-12-30T11:30:06",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Nevada King Gold Corp.",
+    "type": "EQUITY",
+    "ex": "OQX",
+    "cap": 27600000.0
+   },
    "state": "otc",
    "name": "Nevada King Gold Corp.",
-   "why": "trades over the counter, market value not known"
+   "why": "trades over the counter, worth $27.6M"
   },
   "NMC": {
    "n": 1,
@@ -21745,10 +22308,18 @@
    ],
    "first": "2026-12-04T15:30:09",
    "last": "2026-12-04T15:30:09",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "NETGEAR, Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 612000000.0
+   },
    "state": "ask",
-   "name": "NETGEAR, INC.",
+   "name": "NETGEAR, Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 612000000.0
   },
   "NTNX": {
    "n": 1,
@@ -22131,10 +22702,18 @@
    ],
    "first": "2026-12-11T15:30:02",
    "last": "2026-12-11T15:30:02",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Oddity Tech Ltd.",
+    "type": "EQUITY",
+    "ex": "NGM",
+    "cap": 520000000.0
+   },
    "state": "ask",
-   "name": "Oddity Tech Ltd",
+   "name": "Oddity Tech Ltd.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 520000000.0
   },
   "OEF": {
    "n": 2,
@@ -22224,10 +22803,18 @@
    ],
    "first": "2026-09-06T14:30:00",
    "last": "2026-12-30T19:15:20",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Ollie's Bargain Outlet Holdings, Inc.",
+    "type": "EQUITY",
+    "ex": "NGM",
+    "cap": 5850000000.0
+   },
    "state": "ask",
    "name": "Ollie's Bargain Outlet Holdings, Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 5850000000.0
   },
   "OLOX": {
    "n": 1,
@@ -22479,10 +23066,18 @@
    ],
    "first": "2026-03-17T14:30:21",
    "last": "2026-12-30T19:49:35",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Ondas Inc.",
+    "type": "EQUITY",
+    "ex": "NCM",
+    "cap": 2930000000.0
+   },
    "state": "ask",
    "name": "Ondas Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 2930000000.0
   },
   "ONLN": {
    "n": 1,
@@ -22695,8 +23290,16 @@
    ],
    "first": "2026-12-29T22:19:01",
    "last": "2026-12-29T22:19:01",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Oracle Commodity Holding Corp.",
+    "type": "EQUITY",
+    "ex": "OQB",
+    "cap": 2170000.0
+   },
+   "state": "otc",
+   "name": "Oracle Commodity Holding Corp.",
+   "why": "trades over the counter, worth $2.17M"
   },
   "ORLY": {
    "n": 2,
@@ -23089,10 +23692,18 @@
    ],
    "first": "2026-11-07T10:13:10",
    "last": "2026-12-30T13:36:00",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Paychex, Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 40700000000.0
+   },
    "state": "ask",
-   "name": "PAYCHEX INC",
+   "name": "Paychex, Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 40700000000.0
   },
   "PBLS": {
    "n": 1,
@@ -23483,10 +24094,18 @@
    ],
    "first": "2026-12-11T12:15:01",
    "last": "2026-12-11T12:15:01",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "PhenixFIN Corporation",
+    "type": "EQUITY",
+    "ex": "NGM",
+    "cap": 88500000.0
+   },
    "state": "ask",
-   "name": "PhenixFIN Corp",
+   "name": "PhenixFIN Corporation",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 88500000.0
   },
   "PGEN": {
    "n": 1,
@@ -23867,46 +24486,18 @@
    ],
    "first": "2026-12-10T16:34:00",
    "last": "2026-12-30T15:40:02",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Insulet Corporation",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 9630000000.0
+   },
    "state": "ask",
-   "name": "INSULET CORP",
+   "name": "Insulet Corporation",
    "exchange": "Nasdaq",
-   "type": "Stock"
-  },
-  "POL": {
-   "n": 3,
-   "named": 0,
-   "k": [
-    "070d23dc34",
-    "d2a6f578d7",
-    "efeba11720"
-   ],
-   "stories": [
-    {
-     "h": "Polygon Tops $1 Trillion in Stablecoin Transfers in Record 2026",
-     "u": "https://www.cryptoprowl.com/releases/polygon-tops-1-trillion-in-stablecoin-transfers-in-record-2026-8564",
-     "s": "CryptoProwl",
-     "at": "2026-12-29T22:28:00",
-     "how": "linked"
-    },
-    {
-     "h": "South Korea’s GOPAX Partially Resumes Crypto Services 52 Days After Security Threat",
-     "u": "https://www.cryptoprowl.com/releases/south-koreas-gopax-partially-resumes-crypto-services-52-days-after-security-threat-8544",
-     "s": "CryptoProwl",
-     "at": "2026-12-28T17:28:00",
-     "how": "linked"
-    },
-    {
-     "h": "Coinbase to Make Bitcoin Holdings Quantum-Resistant by January 2027",
-     "u": "https://www.cryptoprowl.com/releases/coinbase-to-make-bitcoin-holdings-quantum-resistant-by-january-2027-8334",
-     "s": "CryptoProwl",
-     "at": "2026-12-10T15:29:00",
-     "how": "linked"
-    }
-   ],
-   "first": "2026-12-10T15:29:00",
-   "last": "2026-12-29T22:28:00",
-   "state": "wait",
-   "why": "not looked up yet"
+   "type": "Stock",
+   "cap": 9630000000.0
   },
   "PONY": {
    "n": 1,
@@ -24391,13 +24982,21 @@
    "cap": 481000000.0
   },
   "PTON": {
-   "n": 2,
+   "n": 3,
    "named": 0,
    "k": [
     "687841ec84",
-    "7f15abda87"
+    "7f15abda87",
+    "da626ef77d"
    ],
    "stories": [
+    {
+     "h": "Popular fitness brand, Nike partner faces Chapter 11 deadline",
+     "u": "https://www.thestreet.com/retail/peloton-rival-fitlab-assault-fitness-faces-chapter-11-bankruptcy-deadline",
+     "s": "TheStreet",
+     "at": "2026-12-30T21:39:27",
+     "how": "linked"
+    },
     {
      "h": "New Year, New You: 3 Fitness Stocks Facing Very Different Futures",
      "u": "https://www.marketbeat.com/articles/new-year-new-you-3-fitness-stocks-facing-very-different-futures/?utm_source=yahoofinance&utm_medium=yahoofinance",
@@ -24414,7 +25013,7 @@
     }
    ],
    "first": "2026-12-26T14:45:37",
-   "last": "2026-12-28T16:05:00",
+   "last": "2026-12-30T21:39:27",
    "state": "ask",
    "name": "PELOTON INTERACTIVE, INC.",
    "exchange": "Nasdaq",
@@ -24713,17 +25312,57 @@
    "type": "Stock",
    "why": "linked to one story by Yahoo, not named in its text"
   },
+  "QTUM": {
+   "n": 1,
+   "named": 1,
+   "k": [
+    "088613cbbf"
+   ],
+   "stories": [
+    {
+     "h": "Quantum computing stocks: sentiment, fundamentals, and a relative ranking",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/quantum-computing-stocks-sentiment-fundamentals-210752741.html",
+     "s": "Investing.com",
+     "at": "2026-12-30T21:07:52",
+     "how": "named"
+    }
+   ],
+   "first": "2026-12-30T21:07:52",
+   "last": "2026-12-30T21:07:52",
+   "near": "in a hangover after a euphoric run. The Defiance Quantum ETF",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Defiance Quantum ETF",
+    "type": "ETF",
+    "ex": "NGM",
+    "cap": 4500000000.0
+   },
+   "state": "once",
+   "name": "Defiance Quantum ETF",
+   "exchange": "Nasdaq",
+   "type": "ETF",
+   "cap": 4500000000.0,
+   "why": "one story so far: a fund is asked about from two"
+  },
   "QUBT": {
-   "n": 5,
+   "n": 6,
    "named": 0,
    "k": [
     "b42b8c9be6",
     "dc4dd75bb5",
     "2f478aa654",
     "bc6b33285e",
-    "44ac92253f"
+    "44ac92253f",
+    "088613cbbf"
    ],
    "stories": [
+    {
+     "h": "Quantum computing stocks: sentiment, fundamentals, and a relative ranking",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/quantum-computing-stocks-sentiment-fundamentals-210752741.html",
+     "s": "Investing.com",
+     "at": "2026-12-30T21:07:52",
+     "how": "linked"
+    },
     {
      "h": "‘An Important Operational Milestone,’ Says Rigetti CEO Subodh Kulkarni. The Quantum Stock Has Lost 53% This Year Despite Delivering India’s Largest Quantum Computer",
      "u": "https://247wallst.com/investing/2026/12/30/an-important-operational-milestone-says-rigetti-ceo-subodh-kulkarni-the-quantum-stock-has-lost-53-this-year-despite-delivering-indias-largest-quantum-computer/",
@@ -24737,17 +25376,10 @@
      "s": "TIKR",
      "at": "2026-12-29T15:34:46",
      "how": "linked"
-    },
-    {
-     "h": "IonQ Climbs 7% as S&P Adds the Quantum Stock to the MidCap 400. After a 29% Slide This Year, Here’s What Forced Index Buying Could Mean",
-     "u": "https://247wallst.com/investing/2026/12/29/ionq-climbs-7-as-sp-adds-the-quantum-stock-to-the-midcap-400-after-a-29-slide-this-year-heres-what-forced-index-buying-could-mean/",
-     "s": "24/7 Wall St.",
-     "at": "2026-12-29T14:09:49",
-     "how": "linked"
     }
    ],
    "first": "2026-12-11T22:12:46",
-   "last": "2026-12-30T15:04:31",
+   "last": "2026-12-30T21:07:52",
    "state": "ask",
    "name": "Quantum Computing Inc.",
    "exchange": "Nasdaq",
@@ -24770,10 +25402,18 @@
    ],
    "first": "2026-12-14T20:04:26",
    "last": "2026-12-14T20:04:26",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Rain Enhancement Technologies Holdco, Inc.",
+    "type": "EQUITY",
+    "ex": "NCM",
+    "cap": 5550000.0
+   },
    "state": "ask",
    "name": "Rain Enhancement Technologies Holdco, Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 5550000.0
   },
   "RARE": {
    "n": 1,
@@ -25216,7 +25856,7 @@
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "RGTI": {
-   "n": 8,
+   "n": 11,
    "named": 0,
    "k": [
     "b42b8c9be6",
@@ -25226,37 +25866,48 @@
     "ae1459f3c2",
     "058f08eaa6",
     "2f478aa654",
-    "bc6b33285e"
+    "bc6b33285e",
+    "f561e96d37",
+    "2277ddc088",
+    "73a794cbad"
    ],
    "stories": [
     {
-     "h": "‘An Important Operational Milestone,’ Says Rigetti CEO Subodh Kulkarni. The Quantum Stock Has Lost 53% This Year Despite Delivering India’s Largest Quantum Computer",
-     "u": "https://247wallst.com/investing/2026/12/30/an-important-operational-milestone-says-rigetti-ceo-subodh-kulkarni-the-quantum-stock-has-lost-53-this-year-despite-delivering-indias-largest-quantum-computer/",
-     "s": "24/7 Wall St.",
-     "at": "2026-12-30T15:04:31",
+     "h": "Stock Market Today, Dec. 30: IonQ Rises, Defying the Broader Market's Decline",
+     "u": "https://www.fool.com/coverage/stock-market-today/2026/12/30/stock-market-today-dec-30-ionq-rises-defying-the-broader-market-s-decline/",
+     "s": "Motley Fool",
+     "at": "2026-12-30T22:12:14",
      "how": "linked"
     },
     {
-     "h": "What IonQ to Joinning the S&P MidCap 400 Means for the Stock",
-     "u": "https://247wallst.com/investing/2026/12/30/what-ionq-to-joinning-the-sp-midcap-400-means-for-the-stock/",
-     "s": "24/7 Wall St.",
-     "at": "2026-12-30T13:35:50",
-     "how": "linked"
-    },
-    {
-     "h": "How Low Can D-Wave Stock Go?",
-     "u": "https://www.trefis.com/stock/qbts/articles/640162/how-low-can-d-wave-stock-go/2026-12-30",
+     "h": "IonQ Owners' Bigger Cost Is New Shares",
+     "u": "https://www.trefis.com/stock/ionq/articles/640255/ionq-owners-bigger-cost-is-new-shares/2026-12-30",
      "s": "Trefis",
-     "at": "2026-12-30T13:00:27",
+     "at": "2026-12-30T21:24:34",
+     "how": "linked"
+    },
+    {
+     "h": "What Changed For Rigetti Stock, And What Did Not?",
+     "u": "https://www.trefis.com/stock/rgti/articles/640167/what-changed-for-rigetti-stock-and-what-did-not/2026-12-30",
+     "s": "Trefis",
+     "at": "2026-12-30T20:11:11",
      "how": "linked"
     }
    ],
    "first": "2026-12-23T11:17:56",
-   "last": "2026-12-30T15:04:31",
+   "last": "2026-12-30T22:12:14",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Rigetti Computing, Inc.",
+    "type": "EQUITY",
+    "ex": "NCM",
+    "cap": 3590000000.0
+   },
    "state": "ask",
    "name": "Rigetti Computing, Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 3590000000.0
   },
   "RIME": {
    "n": 1,
@@ -25547,15 +26198,23 @@
    "type": "Stock"
   },
   "ROIV": {
-   "n": 4,
+   "n": 5,
    "named": 0,
    "k": [
     "7e66fcd034",
     "bdd9983465",
     "427e581c21",
-    "644f2c59bd"
+    "644f2c59bd",
+    "8f4bcdf745"
    ],
    "stories": [
+    {
+     "h": "Beyond AI: Billionaires Are Backing These 5 Biotech Stocks",
+     "u": "https://finance.yahoo.com/healthcare/articles/beyond-ai-billionaires-backing-5-203415930.html",
+     "s": "Insider Monkey",
+     "at": "2026-12-30T20:34:15",
+     "how": "linked"
+    },
     {
      "h": "Moderna secures $1.3bn reprieve in Covid vaccine patent dispute",
      "u": "https://www.pharmaceutical-technology.com/news/moderna-secures-1-3bn-reprieve-in-covid-vaccine-patent-dispute/",
@@ -25569,17 +26228,10 @@
      "s": "Zacks",
      "at": "2026-12-30T15:50:00",
      "how": "linked"
-    },
-    {
-     "h": "Gilead’s $7.8B Cancer Bet, 3 FDA Deadlines And A New S&P 500 Entrant — Biotech Stocks To Watch This Week",
-     "u": "https://stocktwits.com/news-articles/markets/equity/gilead-cancer-bet-3-fda-deadlines-new-sp500-entrant-biotech-stocks-watch-this-week/cNdftTcRado",
-     "s": "Stocktwits",
-     "at": "2026-12-21T02:29:14",
-     "how": "linked"
     }
    ],
    "first": "2026-12-18T15:30:18",
-   "last": "2026-12-30T16:18:19",
+   "last": "2026-12-30T20:34:15",
    "state": "ask",
    "name": "Roivant Sciences Ltd.",
    "exchange": "Nasdaq",
@@ -25994,38 +26646,40 @@
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "RVMD": {
-   "n": 3,
+   "n": 5,
    "named": 0,
    "k": [
     "a3e8153358",
     "a64ab7b192",
-    "98cea38233"
+    "98cea38233",
+    "96cb0e5d97",
+    "8f4bcdf745"
    ],
    "stories": [
+    {
+     "h": "Sector Update: Healthcare Stocks Softer Late Afternoon",
+     "u": "https://finance.yahoo.com/healthcare/articles/sector-healthcare-stocks-softer-afternoon-205718116.html",
+     "s": "MT Newswires",
+     "at": "2026-12-30T20:57:18",
+     "how": "linked"
+    },
+    {
+     "h": "Beyond AI: Billionaires Are Backing These 5 Biotech Stocks",
+     "u": "https://finance.yahoo.com/healthcare/articles/beyond-ai-billionaires-backing-5-203415930.html",
+     "s": "Insider Monkey",
+     "at": "2026-12-30T20:34:15",
+     "how": "linked"
+    },
     {
      "h": "Sector Update: Healthcare Stocks Softer Wednesday Afternoon",
      "u": "https://finance.yahoo.com/healthcare/articles/sector-healthcare-stocks-softer-wednesday-184604549.html",
      "s": "MT Newswires",
      "at": "2026-12-30T18:46:04",
      "how": "linked"
-    },
-    {
-     "h": "Vanguard VBK Vs S&P 500: What $1 Million Became",
-     "u": "https://www.trefis.com/stock/vbk/articles/638113/vanguard-vbk-vs-s-p-500-what-1-million-became/2026-12-23",
-     "s": "Trefis",
-     "at": "2026-12-23T19:40:04",
-     "how": "linked"
-    },
-    {
-     "h": "Billionaire Druckenmiller’s New AI Warning and Top 10 Stock Picks",
-     "u": "https://finance.yahoo.com/markets/stocks/articles/billionaire-druckenmiller-ai-warning-top-152506734.html",
-     "s": "Insider Monkey",
-     "at": "2026-11-19T15:25:06",
-     "how": "linked"
     }
    ],
    "first": "2026-11-19T15:25:06",
-   "last": "2026-12-30T18:46:04",
+   "last": "2026-12-30T20:57:18",
    "state": "ask",
    "name": "Revolution Medicines, Inc.",
    "exchange": "Nasdaq",
@@ -26532,8 +27186,18 @@
    ],
    "first": "2026-11-25T18:56:09",
    "last": "2026-12-30T14:50:34",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Schwab U.S. Dividend Equity ETF",
+    "type": "ETF",
+    "ex": "PCX",
+    "cap": 123000000000.0
+   },
+   "state": "ask",
+   "name": "Schwab U.S. Dividend Equity ETF",
+   "exchange": "NYSE Arca",
+   "type": "ETF",
+   "cap": 123000000000.0
   },
   "SCHG": {
    "n": 1,
@@ -26854,8 +27518,16 @@
    ],
    "first": "2026-12-18T07:33:00",
    "last": "2026-12-18T07:33:00",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Seeing Machines Limited",
+    "type": "EQUITY",
+    "ex": "PNK",
+    "cap": 174000000.0
+   },
+   "state": "otc",
+   "name": "Seeing Machines Limited",
+   "why": "trades over the counter, worth $174M"
   },
   "SEZL": {
    "n": 7,
@@ -26970,8 +27642,16 @@
    ],
    "first": "2026-12-21T22:03:17",
    "last": "2026-12-21T22:03:17",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Signature Resources Ltd.",
+    "type": "EQUITY",
+    "ex": "OQB",
+    "cap": 4370000.0
+   },
+   "state": "otc",
+   "name": "Signature Resources Ltd.",
+   "why": "trades over the counter, worth $4.37M"
   },
   "SGML": {
    "n": 1,
@@ -26990,10 +27670,18 @@
    ],
    "first": "2026-12-08T15:22:00",
    "last": "2026-12-08T15:22:00",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Sigma Lithium Corporation",
+    "type": "EQUITY",
+    "ex": "NCM",
+    "cap": 423000000.0
+   },
    "state": "ask",
-   "name": "Sigma Lithium Corp",
+   "name": "Sigma Lithium Corporation",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 423000000.0
   },
   "SGOL": {
    "n": 1,
@@ -27019,7 +27707,7 @@
    "why": "one story so far: a fund is asked about from two"
   },
   "SGOV": {
-   "n": 8,
+   "n": 9,
    "named": 0,
    "k": [
     "f3a29ceab0",
@@ -27029,7 +27717,8 @@
     "5014af5a71",
     "3e452fb818",
     "9d6807ba3f",
-    "5d95155f01"
+    "5d95155f01",
+    "cfa4f755a1"
    ],
    "stories": [
     {
@@ -27056,8 +27745,18 @@
    ],
    "first": "2026-12-09T14:52:38",
    "last": "2026-12-30T14:45:27",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "iShares 0-3 Month Treasury Bond ETF",
+    "type": "ETF",
+    "ex": "NYQ",
+    "cap": 121000000000.0
+   },
+   "state": "ask",
+   "name": "iShares 0-3 Month Treasury Bond ETF",
+   "exchange": "NYSE",
+   "type": "ETF",
+   "cap": 121000000000.0
   },
   "SGR-U": {
    "n": 1,
@@ -27107,6 +27806,29 @@
    "state": "otc",
    "name": "SPAR Group, Inc.",
    "why": "trades over the counter, market value not known"
+  },
+  "SGRX": {
+   "n": 1,
+   "named": 0,
+   "k": [
+    "65c16e99aa"
+   ],
+   "stories": [
+    {
+     "h": "Pork seller-turned-crypto player now bets on AI",
+     "u": "https://www.thestreet.com/crypto/retail/pork-seller-turned-crypto-player-now-bets-on-ai",
+     "s": "TheStreet",
+     "at": "2026-12-30T20:30:00",
+     "how": "linked"
+    }
+   ],
+   "first": "2026-12-30T20:30:00",
+   "last": "2026-12-30T20:30:00",
+   "state": "once",
+   "name": "SANGRIX INC.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "why": "linked to one story by Yahoo, not named in its text"
   },
   "SGRY": {
    "n": 5,
@@ -27489,10 +28211,18 @@
    ],
    "first": "2026-01-30T15:31:09",
    "last": "2026-12-30T15:54:03",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Sify Technologies Limited",
+    "type": "EQUITY",
+    "ex": "NCM",
+    "cap": 811000000.0
+   },
    "state": "ask",
-   "name": "SIFY TECHNOLOGIES LTD",
+   "name": "Sify Technologies Limited",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 811000000.0
   },
   "SIGI": {
    "n": 4,
@@ -27612,10 +28342,18 @@
    ],
    "first": "2026-01-30T15:31:09",
    "last": "2026-12-28T22:10:41",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Silicon Motion Technology Corporation",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 5180000000.0
+   },
    "state": "ask",
-   "name": "Silicon Motion Technology CORP",
+   "name": "Silicon Motion Technology Corporation",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 5180000000.0
   },
   "SJB": {
    "n": 1,
@@ -27674,7 +28412,7 @@
    "why": "not looked up yet"
   },
   "SKHY": {
-   "n": 26,
+   "n": 29,
    "named": 3,
    "k": [
     "56af3f720b",
@@ -27702,7 +28440,10 @@
     "7b64c5af07",
     "32c1402f20",
     "8b07f64f6e",
-    "a6791eddd6"
+    "a6791eddd6",
+    "6fd1ee7453",
+    "a5b60524e9",
+    "428e7361cf"
    ],
    "stories": [
     {
@@ -27728,7 +28469,7 @@
     }
    ],
    "first": "2026-10-23T17:13:00",
-   "last": "2026-12-30T19:59:34",
+   "last": "2026-12-30T21:58:21",
    "tried": "2026-12-30",
    "y": {
     "name": "SK hynix Inc.",
@@ -27903,7 +28644,7 @@
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "SMCI": {
-   "n": 16,
+   "n": 17,
    "named": 0,
    "k": [
     "0c8a3d6a86",
@@ -27921,9 +28662,17 @@
     "8cc9bf3523",
     "644f2c59bd",
     "56202767b2",
-    "dc0f7cd7cb"
+    "dc0f7cd7cb",
+    "c727d40bba"
    ],
    "stories": [
+    {
+     "h": "Super Micro's Backlog Waits on Customer Build-Outs",
+     "u": "https://www.trefis.com/stock/smci/articles/640185/super-micro-stock-demand-isn-t-what-holds-it-back/2026-12-30",
+     "s": "Trefis",
+     "at": "2026-12-30T21:04:24",
+     "how": "linked"
+    },
     {
      "h": "Super Micro Is Down 12% in a Year. What Will It Take to Get SMCI Stock Back to $30?",
      "u": "https://www.tikr.com/blog/super-micro-is-down-12-in-a-year-what-will-it-take-to-get-smci-stock-back-to-30?ref=yahoofinance&tlnk=yf-261230-6g74v6vf",
@@ -27937,24 +28686,25 @@
      "s": "Trefis",
      "at": "2026-12-30T13:50:19",
      "how": "linked"
-    },
-    {
-     "h": "HPE Stock Looks Cheap. Is It A Real Bargain?",
-     "u": "https://www.trefis.com/stock/hpe/articles/640160/hpe-stock-looks-cheap-is-it-a-real-bargain/2026-12-30",
-     "s": "Trefis",
-     "at": "2026-12-30T13:00:27",
-     "how": "linked"
     }
    ],
    "first": "2026-07-22T08:36:44",
-   "last": "2026-12-30T13:52:41",
+   "last": "2026-12-30T21:04:24",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Super Micro Computer, Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 17200000000.0
+   },
    "state": "ask",
    "name": "Super Micro Computer, Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 17200000000.0
   },
   "SMH": {
-   "n": 9,
+   "n": 10,
    "named": 0,
    "k": [
     "5bcfaeb22f",
@@ -27965,9 +28715,17 @@
     "790b73d703",
     "c09c9f33d8",
     "d61f8b8d65",
-    "a4b67c381b"
+    "a4b67c381b",
+    "e19ac77939"
    ],
    "stories": [
+    {
+     "h": "Update: US Equity Indexes Slump Third Day Following Hawkish Fed Meeting Minutes",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/us-equity-indexes-slump-third-214738366.html",
+     "s": "MT Newswires",
+     "at": "2026-12-30T21:47:38",
+     "how": "linked"
+    },
     {
      "h": "How Much ASML Do You Really Get Through 3 ETFs?",
      "u": "https://finance.yahoo.com/markets/stocks/articles/much-asml-really-3-etfs-180755467.html",
@@ -27981,19 +28739,22 @@
      "s": "Stocktwits",
      "at": "2026-12-29T22:53:25",
      "how": "linked"
-    },
-    {
-     "h": "3 ETFs That Hold Micron In Very Different Ways",
-     "u": "https://finance.yahoo.com/markets/stocks/articles/3-etfs-hold-micron-very-151002594.html",
-     "s": "Simply Wall St.",
-     "at": "2026-12-22T15:10:02",
-     "how": "linked"
     }
    ],
    "first": "2026-08-04T00:00:00",
-   "last": "2026-12-30T18:07:55",
-   "state": "wait",
-   "why": "not looked up yet"
+   "last": "2026-12-30T21:47:38",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "VanEck Semiconductor ETF",
+    "type": "ETF",
+    "ex": "NGM",
+    "cap": 60100000000.0
+   },
+   "state": "ask",
+   "name": "VanEck Semiconductor ETF",
+   "exchange": "Nasdaq",
+   "type": "ETF",
+   "cap": 60100000000.0
   },
   "SMMT": {
    "n": 4,
@@ -28118,10 +28879,18 @@
    ],
    "first": "2026-12-01T14:40:22",
    "last": "2026-12-30T16:49:03",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Synopsys, Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 78300000000.0
+   },
    "state": "ask",
-   "name": "SYNOPSYS INC",
+   "name": "Synopsys, Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 78300000000.0
   },
   "SNY": {
    "n": 3,
@@ -28160,49 +28929,6 @@
    "name": "Sanofi",
    "exchange": "Nasdaq",
    "type": "Stock"
-  },
-  "SOL": {
-   "n": 10,
-   "named": 0,
-   "k": [
-    "97ec957864",
-    "5577632d45",
-    "070d23dc34",
-    "b15a33a664",
-    "efeba11720",
-    "a02a43e4aa",
-    "c59f561f97",
-    "b337897840",
-    "5c3c12d685",
-    "bb75870825"
-   ],
-   "stories": [
-    {
-     "h": "Bitcoin Struggles to Hold Recovery as Crypto ETFs Record $1.7B December Outflows",
-     "u": "https://www.cryptoprowl.com/releases/bitcoin-struggles-to-hold-recovery-as-crypto-etfs-record-17b-december-outflows-8572",
-     "s": "CryptoProwl",
-     "at": "2026-12-30T16:01:00",
-     "how": "linked"
-    },
-    {
-     "h": "21shares to Close Ethereum, Solana and Dogecoin ETFs, Bringing January Closures to Nine",
-     "u": "https://www.cryptoprowl.com/releases/21shares-to-close-ethereum-solana-and-dogecoin-etfs-bringing-january-closures-to-nine-8565",
-     "s": "CryptoProwl",
-     "at": "2026-12-29T23:48:00",
-     "how": "linked"
-    },
-    {
-     "h": "Polygon Tops $1 Trillion in Stablecoin Transfers in Record 2026",
-     "u": "https://www.cryptoprowl.com/releases/polygon-tops-1-trillion-in-stablecoin-transfers-in-record-2026-8564",
-     "s": "CryptoProwl",
-     "at": "2026-12-29T22:28:00",
-     "how": "linked"
-    }
-   ],
-   "first": "2026-10-06T16:05:00",
-   "last": "2026-12-30T16:01:00",
-   "state": "wait",
-   "why": "not looked up yet"
   },
   "SOLS": {
    "n": 2,
@@ -28634,6 +29360,26 @@
    "name": "Sprout Social, Inc.",
    "exchange": "Nasdaq",
    "type": "Stock",
+   "why": "linked to one story by Yahoo, not named in its text"
+  },
+  "SPTM": {
+   "n": 1,
+   "named": 0,
+   "k": [
+    "cfa4f755a1"
+   ],
+   "stories": [
+    {
+     "h": "ETFs' $2 Trillion Year, Give or Take a Hockey Team",
+     "u": "https://www.etf.com/sections/features/etfs-2-trillion-year-give-or-take-hockey-team?utm_source=yahoo-finance&utm_medium=rss&utm_campaign=yahoo-finance-rss",
+     "s": "etf.com",
+     "at": "2026-12-28T20:35:24",
+     "how": "linked"
+    }
+   ],
+   "first": "2026-12-28T20:35:24",
+   "last": "2026-12-28T20:35:24",
+   "state": "once",
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "SPYD": {
@@ -29095,6 +29841,36 @@
    "state": "once",
    "why": "linked to one story by Yahoo, not named in its text"
   },
+  "STKE": {
+   "n": 1,
+   "named": 1,
+   "k": [
+    "166aae36d3"
+   ],
+   "stories": [
+    {
+     "h": "SOL Strategies Sells Another 20,408 SOL, Cutting Treasury to 282,000 SOL",
+     "u": "https://www.cryptoprowl.com/releases/sol-strategies-sells-another-20408-sol-cutting-treasury-to-282000-sol-8577",
+     "s": "CryptoProwl",
+     "at": "2026-12-30T21:38:00",
+     "how": "tag"
+    }
+   ],
+   "first": "2026-12-30T21:38:00",
+   "last": "2026-12-30T21:38:00",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Sol Strategies Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 22500000.0
+   },
+   "state": "ask",
+   "name": "Sol Strategies Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "cap": 22500000.0
+  },
   "STNE": {
    "n": 3,
    "named": 0,
@@ -29239,10 +30015,18 @@
    ],
    "first": "2026-12-03T15:02:00",
    "last": "2026-12-30T17:42:12",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Sterling Infrastructure, Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 8710000000.0
+   },
    "state": "ask",
-   "name": "STERLING INFRASTRUCTURE, INC.",
+   "name": "Sterling Infrastructure, Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 8710000000.0
   },
   "STXS": {
    "n": 1,
@@ -29327,9 +30111,16 @@
    ],
    "first": "2026-12-30T06:53:19",
    "last": "2026-12-30T06:53:19",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Stardust Solar Energy Inc.",
+    "type": "EQUITY",
+    "ex": "OQB",
+    "cap": 1380000.0
+   },
    "state": "otc",
    "name": "Stardust Solar Energy Inc.",
-   "why": "trades over the counter, market value not known"
+   "why": "trades over the counter, worth $1.38M"
   },
   "SVR-C": {
    "n": 1,
@@ -30393,31 +31184,16 @@
    ],
    "first": "2026-12-14T14:28:00",
    "last": "2026-12-14T14:28:00",
-   "state": "wait",
-   "why": "not looked up yet"
-  },
-  "TRX": {
-   "n": 1,
-   "named": 0,
-   "k": [
-    "070d23dc34"
-   ],
-   "stories": [
-    {
-     "h": "Polygon Tops $1 Trillion in Stablecoin Transfers in Record 2026",
-     "u": "https://www.cryptoprowl.com/releases/polygon-tops-1-trillion-in-stablecoin-transfers-in-record-2026-8564",
-     "s": "CryptoProwl",
-     "at": "2026-12-29T22:28:00",
-     "how": "linked"
-    }
-   ],
-   "first": "2026-12-29T22:28:00",
-   "last": "2026-12-29T22:28:00",
-   "state": "once",
-   "name": "TRX GOLD Corp",
-   "exchange": "NYSE",
-   "type": "Stock",
-   "why": "linked to one story by Yahoo, not named in its text"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "TNR Gold Corp.",
+    "type": "EQUITY",
+    "ex": "PNK",
+    "cap": 61300000.0
+   },
+   "state": "otc",
+   "name": "TNR Gold Corp.",
+   "why": "trades over the counter, worth $61.3M"
   },
   "TSCO": {
    "n": 4,
@@ -30809,6 +31585,26 @@
    "name": "UNITED BANCORP INC",
    "exchange": "Nasdaq",
    "type": "Stock",
+   "why": "linked to one story by Yahoo, not named in its text"
+  },
+  "UBSN": {
+   "n": 1,
+   "named": 0,
+   "k": [
+    "5cfa0e0889"
+   ],
+   "stories": [
+    {
+     "h": "Moderna Stock (MRNA): Here’s Why BofA and UBS Remain Cautious",
+     "u": "https://finance.yahoo.com/healthcare/articles/moderna-stock-mrna-why-bofa-201914240.html",
+     "s": "TipRanks",
+     "at": "2026-12-30T20:19:14",
+     "how": "linked"
+    }
+   ],
+   "first": "2026-12-30T20:19:14",
+   "last": "2026-12-30T20:19:14",
+   "state": "once",
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "UCTT": {
@@ -31233,10 +32029,18 @@
    ],
    "first": "2026-11-08T22:08:11",
    "last": "2026-12-30T15:30:16",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "USA Rare Earth, Inc.",
+    "type": "EQUITY",
+    "ex": "NGM",
+    "cap": 2490000000.0
+   },
    "state": "ask",
    "name": "USA Rare Earth, Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 2490000000.0
   },
   "USAS": {
    "n": 1,
@@ -31260,43 +32064,6 @@
    "exchange": "NYSE",
    "type": "Stock",
    "why": "linked to one story by Yahoo, not named in its text"
-  },
-  "USDC": {
-   "n": 4,
-   "named": 0,
-   "k": [
-    "14b41419e1",
-    "efeba11720",
-    "8f19ba2a46",
-    "5c3c12d685"
-   ],
-   "stories": [
-    {
-     "h": "Coinbase and Kakao Pay Explore Korean Won-Backed Stablecoin for Payments",
-     "u": "https://www.cryptoprowl.com/releases/coinbase-and-kakao-pay-explore-korean-won-backed-stablecoin-for-payments-8468",
-     "s": "CryptoProwl",
-     "at": "2026-12-21T15:25:00",
-     "how": "linked"
-    },
-    {
-     "h": "Coinbase to Make Bitcoin Holdings Quantum-Resistant by January 2027",
-     "u": "https://www.cryptoprowl.com/releases/coinbase-to-make-bitcoin-holdings-quantum-resistant-by-january-2027-8334",
-     "s": "CryptoProwl",
-     "at": "2026-12-10T15:29:00",
-     "how": "linked"
-    },
-    {
-     "h": "Galaxy Leads $103 Million SKY Purchase to Unfreeze Sky's stUSDS Lending Pool",
-     "u": "https://www.cryptoprowl.com/releases/galaxy-leads-103-million-sky-purchase-to-unfreeze-skys-stusds-lending-pool-8145",
-     "s": "CryptoProwl",
-     "at": "2026-11-30T17:27:00",
-     "how": "linked"
-    }
-   ],
-   "first": "2026-10-13T15:33:00",
-   "last": "2026-12-21T15:25:00",
-   "state": "wait",
-   "why": "not looked up yet"
   },
   "USDS": {
    "n": 1,
@@ -31539,8 +32306,19 @@
    "first": "2026-12-23T19:40:04",
    "last": "2026-12-23T19:40:04",
    "near": "The Vanguard Small-Cap Growth ETF",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Vanguard Morningstar Small-Cap Growth ETF",
+    "type": "ETF",
+    "ex": "PCX",
+    "cap": 41000000000.0
+   },
+   "state": "once",
+   "name": "Vanguard Morningstar Small-Cap Growth ETF",
+   "exchange": "NYSE Arca",
+   "type": "ETF",
+   "cap": 41000000000.0,
+   "why": "one story so far: a fund is asked about from two"
   },
   "VBR": {
    "n": 1,
@@ -31560,8 +32338,19 @@
    "first": "2026-12-30T13:35:35",
    "last": "2026-12-30T13:35:35",
    "near": "Many people own the Vanguard Small-Cap Value ETF",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Vanguard Morningstar Small-Cap Value ETF",
+    "type": "ETF",
+    "ex": "PCX",
+    "cap": 66600000000.0
+   },
+   "state": "once",
+   "name": "Vanguard Morningstar Small-Cap Value ETF",
+   "exchange": "NYSE Arca",
+   "type": "ETF",
+   "cap": 66600000000.0,
+   "why": "one story so far: a fund is asked about from two"
   },
   "VC": {
    "n": 2,
@@ -31877,7 +32666,7 @@
    "why": "not looked up yet"
   },
   "VFFSX": {
-   "n": 9,
+   "n": 10,
    "named": 0,
    "k": [
     "f10b54e391",
@@ -31888,7 +32677,8 @@
     "2a9ab9e1d7",
     "dfc6212693",
     "e18853d262",
-    "a46da4889a"
+    "a46da4889a",
+    "cfa4f755a1"
    ],
    "stories": [
     {
@@ -31915,8 +32705,16 @@
    ],
    "first": "2026-11-13T13:57:00",
    "last": "2026-12-30T14:50:34",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Vanguard 500 Index Institutional Select",
+    "type": "MUTUALFUND",
+    "ex": "NAS",
+    "cap": 1720000000000.0
+   },
+   "state": "not-stock",
+   "name": "Vanguard 500 Index Institutional Select",
+   "why": "Yahoo calls it mutualfund"
   },
   "VFMV": {
    "n": 1,
@@ -31936,6 +32734,29 @@
    "first": "2026-12-28T21:33:28",
    "last": "2026-12-28T21:33:28",
    "state": "once",
+   "why": "linked to one story by Yahoo, not named in its text"
+  },
+  "VFS": {
+   "n": 1,
+   "named": 0,
+   "k": [
+    "b1de6d1e92"
+   ],
+   "stories": [
+    {
+     "h": "Sector Update: Consumer Stocks Decline Late Afternoon",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/sector-consumer-stocks-decline-afternoon-205248874.html",
+     "s": "MT Newswires",
+     "at": "2026-12-30T20:52:48",
+     "how": "linked"
+    }
+   ],
+   "first": "2026-12-30T20:52:48",
+   "last": "2026-12-30T20:52:48",
+   "state": "once",
+   "name": "VinFast Auto Ltd.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "VGIT": {
@@ -32117,12 +32938,20 @@
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "VITSX": {
-   "n": 1,
+   "n": 2,
    "named": 0,
    "k": [
-    "aa9d8fedf9"
+    "aa9d8fedf9",
+    "cfa4f755a1"
    ],
    "stories": [
+    {
+     "h": "ETFs' $2 Trillion Year, Give or Take a Hockey Team",
+     "u": "https://www.etf.com/sections/features/etfs-2-trillion-year-give-or-take-hockey-team?utm_source=yahoo-finance&utm_medium=rss&utm_campaign=yahoo-finance-rss",
+     "s": "etf.com",
+     "at": "2026-12-28T20:35:24",
+     "how": "linked"
+    },
     {
      "h": "Old Faithfuls Win the ETF Flows Race",
      "u": "https://www.thedailyupside.com/etf/industry-news-etf/old-faithfuls-win-the-etf-flows-race/",
@@ -32132,9 +32961,9 @@
     }
    ],
    "first": "2026-12-28T05:01:00",
-   "last": "2026-12-28T05:01:00",
-   "state": "once",
-   "why": "linked to one story by Yahoo, not named in its text"
+   "last": "2026-12-28T20:35:24",
+   "state": "wait",
+   "why": "not looked up yet"
   },
   "VIVAX": {
    "n": 1,
@@ -32467,10 +33296,18 @@
    ],
    "first": "2026-12-03T15:30:21",
    "last": "2026-12-23T13:53:03",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Viper Energy, Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 20900000000.0
+   },
    "state": "ask",
    "name": "Viper Energy, Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 20900000000.0
   },
   "VO": {
    "n": 1,
@@ -32490,8 +33327,19 @@
    "first": "2026-12-28T22:23:08",
    "last": "2026-12-28T22:23:08",
    "near": " buyers worry they missed the move. The Vanguard Mid-Cap ETF",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Vanguard Morningstar Mid-Cap ETF",
+    "type": "ETF",
+    "ex": "PCX",
+    "cap": 220000000000.0
+   },
+   "state": "once",
+   "name": "Vanguard Morningstar Mid-Cap ETF",
+   "exchange": "NYSE Arca",
+   "type": "ETF",
+   "cap": 220000000000.0,
+   "why": "one story so far: a fund is asked about from two"
   },
   "VOD": {
    "n": 6,
@@ -32552,8 +33400,19 @@
    "first": "2026-12-30T13:45:15",
    "last": "2026-12-30T13:45:15",
    "near": "The Vanguard Mid-Cap Value ETF",
-   "state": "wait",
-   "why": "not looked up yet"
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Vanguard Morningstar Mid-Cap Value ETF",
+    "type": "ETF",
+    "ex": "PCX",
+    "cap": 39100000000.0
+   },
+   "state": "once",
+   "name": "Vanguard Morningstar Mid-Cap Value ETF",
+   "exchange": "NYSE Arca",
+   "type": "ETF",
+   "cap": 39100000000.0,
+   "why": "one story so far: a fund is asked about from two"
   },
   "VOGX": {
    "n": 1,
@@ -32808,10 +33667,18 @@
    ],
    "first": "2026-12-08T18:12:51",
    "last": "2026-12-30T12:05:00",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "Versant Media Group, Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 5680000000.0
+   },
    "state": "ask",
    "name": "Versant Media Group, Inc.",
    "exchange": "Nasdaq",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 5680000000.0
   },
   "VSXY": {
    "n": 2,
@@ -33409,10 +34276,18 @@
    ],
    "first": "2026-12-14T11:21:25",
    "last": "2026-12-14T11:21:25",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "WhiteHawk Minerals Corp.",
+    "type": "EQUITY",
+    "ex": "NYQ",
+    "cap": 685000000.0
+   },
    "state": "ask",
    "name": "WhiteHawk Minerals Corp.",
    "exchange": "NYSE",
-   "type": "Stock"
+   "type": "Stock",
+   "cap": 685000000.0
   },
   "WHWK": {
    "n": 1,
@@ -33582,6 +34457,38 @@
    "exchange": "Nasdaq",
    "type": "Stock",
    "why": "linked to one story by Yahoo, not named in its text"
+  },
+  "WQTM": {
+   "n": 1,
+   "named": 1,
+   "k": [
+    "088613cbbf"
+   ],
+   "stories": [
+    {
+     "h": "Quantum computing stocks: sentiment, fundamentals, and a relative ranking",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/quantum-computing-stocks-sentiment-fundamentals-210752741.html",
+     "s": "Investing.com",
+     "at": "2026-12-30T21:07:52",
+     "how": "named"
+    }
+   ],
+   "first": "2026-12-30T21:07:52",
+   "last": "2026-12-30T21:07:52",
+   "near": "up 16.4% year to date. The WisdomTree Quantum Computing Fund",
+   "tried": "2026-12-30",
+   "y": {
+    "name": "WisdomTree Quantum Computing Fund",
+    "type": "ETF",
+    "ex": "BTS",
+    "cap": 264000000.0
+   },
+   "state": "once",
+   "name": "WisdomTree Quantum Computing Fund",
+   "exchange": "Cboe",
+   "type": "ETF",
+   "cap": 264000000.0,
+   "why": "one story so far: a fund is asked about from two"
   },
   "WRAP": {
    "n": 1,
@@ -33844,16 +34751,24 @@
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "WULF": {
-   "n": 5,
+   "n": 6,
    "named": 0,
    "k": [
     "0fec29c753",
     "644f2c59bd",
     "f11121a8f4",
     "5a4a2fe72b",
-    "342e9678e4"
+    "342e9678e4",
+    "0a074bedf4"
    ],
    "stories": [
+    {
+     "h": "TeraWulf Sinks 8% as AI Infrastructure and Bitcoin Miners Slide With the Market",
+     "u": "https://www.tikr.com/blog/terawulf-sinks-8-as-ai-infrastructure-and-bitcoin-miners-slide-with-the-market?ref=yahoofinance&tlnk=yf-261230-5w42q8q9",
+     "s": "TIKR",
+     "at": "2026-12-30T20:49:51",
+     "how": "linked"
+    },
     {
      "h": "Even After a Cut, Cantor Fitzgerald’s $20 Target Says TeraWulf’s Selloff Went Too Far",
      "u": "https://www.tikr.com/blog/even-after-a-cut-cantor-fitzgeralds-20-target-says-terawulfs-selloff-went-too-far?ref=yahoofinance&tlnk=yf-261222-grrvv4mp",
@@ -33867,17 +34782,10 @@
      "s": "Associated Press",
      "at": "2026-12-14T15:30:16",
      "how": "linked"
-    },
-    {
-     "h": "TeraWulf Jumps 7% as CEO Pushes Back on Stranded Data Center Fears; Cipher Digital Rises 3%, Applied Digital Edges Higher",
-     "u": "https://247wallst.com/investing/2026/10/26/terawulf-jumps-7-as-ceo-pushes-back-on-stranded-data-center-fears-cipher-digital-rises-3-applied-digital-edges-higher/",
-     "s": "24/7 Wall St.",
-     "at": "2026-10-26T15:56:04",
-     "how": "linked"
     }
    ],
    "first": "2026-02-11T15:03:00",
-   "last": "2026-12-22T17:07:03",
+   "last": "2026-12-30T20:49:51",
    "state": "ask",
    "name": "TERAWULF INC.",
    "exchange": "Nasdaq",
@@ -34506,48 +35414,6 @@
    "type": "Stock",
    "why": "linked to one story by Yahoo, not named in its text"
   },
-  "XRP": {
-   "n": 7,
-   "named": 0,
-   "k": [
-    "7120d524e8",
-    "97ec957864",
-    "d2a6f578d7",
-    "fa0b7bdb4c",
-    "dcac947f14",
-    "b337897840",
-    "5c3c12d685"
-   ],
-   "stories": [
-    {
-     "h": "We Asked ChatGPT What Could Make XRP Lose Another Half of Its Value",
-     "u": "https://247wallst.com/investing/cryptocurrency/2026/12/30/we-asked-chatgpt-what-could-make-xrp-lose-another-half-of-its-value/",
-     "s": "24/7 Wall St.",
-     "at": "2026-12-30T17:30:32",
-     "how": "linked"
-    },
-    {
-     "h": "Bitcoin Struggles to Hold Recovery as Crypto ETFs Record $1.7B December Outflows",
-     "u": "https://www.cryptoprowl.com/releases/bitcoin-struggles-to-hold-recovery-as-crypto-etfs-record-17b-december-outflows-8572",
-     "s": "CryptoProwl",
-     "at": "2026-12-30T16:01:00",
-     "how": "linked"
-    },
-    {
-     "h": "South Korea’s GOPAX Partially Resumes Crypto Services 52 Days After Security Threat",
-     "u": "https://www.cryptoprowl.com/releases/south-koreas-gopax-partially-resumes-crypto-services-52-days-after-security-threat-8544",
-     "s": "CryptoProwl",
-     "at": "2026-12-28T17:28:00",
-     "how": "linked"
-    }
-   ],
-   "first": "2026-10-13T15:33:00",
-   "last": "2026-12-30T17:30:32",
-   "state": "ask",
-   "name": "Bitwise XRP ETF",
-   "exchange": "NYSE",
-   "type": "ETF"
-  },
   "XRX": {
    "n": 6,
    "named": 2,
@@ -35050,35 +35916,51 @@
    "exchange": "Nasdaq",
    "type": "Stock"
   },
-  "ZEC": {
-   "n": 2,
-   "named": 1,
+  "ZCSH": {
+   "n": 1,
+   "named": 0,
    "k": [
-    "df313b04db",
-    "efeba11720"
+    "ba513be619"
    ],
    "stories": [
     {
-     "h": "Tony G Corp. (CSE: TONY) Announces Significant Digital Asset and Equity Acquisitions",
-     "u": "https://canadianmarkets.news/tony-g-corp-cse-tony-announces-significant-digital-asset-and-equity-acquisitions/",
-     "s": "CanadianMarkets.news",
-     "at": "2026-12-29T22:16:52",
-     "how": "named"
-    },
-    {
-     "h": "Coinbase to Make Bitcoin Holdings Quantum-Resistant by January 2027",
-     "u": "https://www.cryptoprowl.com/releases/coinbase-to-make-bitcoin-holdings-quantum-resistant-by-january-2027-8334",
+     "h": "ZEC Climbs Toward $1000 on ETF Inflows and Post-Quantum Upgrades",
+     "u": "https://www.cryptoprowl.com/releases/zec-climbs-toward-1000-on-etf-inflows-and-post-quantum-upgrades-8579",
      "s": "CryptoProwl",
-     "at": "2026-12-10T15:29:00",
+     "at": "2026-12-30T21:58:00",
      "how": "linked"
     }
    ],
-   "first": "2026-12-10T15:29:00",
-   "last": "2026-12-29T22:16:52",
-   "tried": "2026-12-30",
-   "state": "unlisted",
-   "name": "Bitwise Zcash ETF",
-   "why": "neither the SEC's ticker map nor Yahoo has a US listing under it"
+   "first": "2026-12-30T21:58:00",
+   "last": "2026-12-30T21:58:00",
+   "state": "once",
+   "name": "Zcash ETF",
+   "exchange": "NYSE",
+   "type": "ETF",
+   "why": "one story so far: a fund is asked about from two"
+  },
+  "ZEO": {
+   "n": 1,
+   "named": 0,
+   "k": [
+    "faa28954fe"
+   ],
+   "stories": [
+    {
+     "h": "Top Stock Reports for Snowflake, Howmet & UPS",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/top-stock-reports-snowflake-howmet-205900857.html",
+     "s": "Zacks",
+     "at": "2026-12-30T20:59:00",
+     "how": "linked"
+    }
+   ],
+   "first": "2026-12-30T20:59:00",
+   "last": "2026-12-30T20:59:00",
+   "state": "once",
+   "name": "Zeo Energy Corp.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "why": "linked to one story by Yahoo, not named in its text"
   },
   "ZFSVF": {
    "n": 1,
@@ -35224,6 +36106,8 @@
   "TRAPP2-1",
   "TRAPP2-2",
   "TRAPP2-3",
-  "TRAPP2-4"
+  "TRAPP2-4",
+  "TRAPP2-5",
+  "TRAPP2-6"
  ]
 }

@@ -558,7 +558,7 @@ def test_z234_bot_ledger_audit_in_the_report_and_review():
     assert [x["id"] for x in led] == ["ledger:A-1-opt:stop-on-bad-quote", "ledger:GME-1-opt:stop-on-bad-quote",
                                       "ledger:XOM-1-opt:exit-off-model+exit-stale-quote"]          # one card per trade; TSM decided
     x = led[2]
-    assert x["sev"] == "watch" and x["label"].endswith("(+1 more)") and "exit-stale-quote: exit-stale-quote detail" in x["detail"]
+    assert x["sev"] == "watch" and x["label"].endswith("(2 findings, all below)") and "exit-stale-quote: exit-stale-quote detail" in x["detail"]
     assert not any(i["id"].startswith("wrap:bot.ledger") for i in feed["items"])                 # the summary isn't a card itself
     assert "Bot ledger audit" in json.dumps(doc.get("inputs"))                                       # the inputs table names it
     # an old audit, and a clean one
@@ -869,8 +869,8 @@ def test_z276_is_this_holder_management_in_review():
     assert [c["id"] for c in cards] == [q2["id"], q["id"]], cards
     c = cards[1]
     assert c["kind"] == "holder" and c["source"] == "SEC filings" and c["area"] == "Leadership" and c["sev"] == "watch"
-    assert c["label"] == "TSLA: is Elon R. Musk management? (13G 2026-06-16, 18.1% of the shares)", c["label"]
-    assert "Yes - management" in c["detail"] and "never counted" in c["detail"]
+    assert c["label"] == "Does Elon R. Musk have a role at TSLA, and what is it? (13G 2026-06-16, 18.1% of the shares)", c["label"]
+    assert "With a role now" in c["detail"] and "No role, or only a former one: never counted" in c["detail"]
     now = datetime(2026, 12, 23, 15, 30, tzinfo=timezone.utc)
     feed = mw.review_feed([], {}, D("2026-12-23"), {q["id"]: "2026-12-23T19:30:00Z", q["id"] + "#yes": "2026-12-23T19:30:00Z"},
                           now, holders=cards)
@@ -890,13 +890,93 @@ def test_z370_the_holder_card_reads_the_filing_and_never_over_100():
          "officers": [["A B", "CEO", "Form 4", "2026-11-23"]], "others": [["Eduardo Tricio Haro", 9.4, "13D", "2026-06-03"]]}
     old = {k: v for k, v in dict(q, id="holder:TV:old", pct=15099.638).items() if k in ("id", "ticker", "name", "key", "pct", "date", "kind", "acc")}
     c, o = mw.holder_cards({"items": [old, q]})
-    assert c["label"] == "TV: is Emilio Fernando Azcarraga Jean management? (13D 2026-06-03, 22.3%, by the filing)", c["label"]
-    assert c["kind"] == "holder" and c["form"] == "13D" and c["pct"] == 22.3 and "A role is optional" in c["detail"]
+    assert c["label"] == "Does Emilio Fernando Azcarraga Jean have a role at TV, and what is it? (13D 2026-06-03, 22.3%, by the filing)", c["label"]
+    assert c["kind"] == "holder" and c["form"] == "13D" and c["pct"] == 22.3 and "Yes or No is enough when the role isn't known" in c["detail"]
     assert {k: c[k] for k in mw.HOLDER_KEEP if k in c} == {k: q[k] for k in mw.HOLDER_KEEP if k in q}, c
     assert o["pct"] is None and o["label"].endswith("(13D 2026-06-03, stake not known)") and "15099" not in json.dumps(o), o
 
 
+def test_z397_the_question_asks_for_the_role():
+    """Collin 12-30: 'I would rather this ask if he has a role in the company and what is it? ... "Management" seems to not include a chairman
+    or exec role.' The card asks that; its id, its order and what an answer does are as before."""
+    q = {"id": "holder:USBC:gregory-kidd-robert", "ticker": "USBC", "name": "Robert Gregory Kidd", "key": "gregory-kidd-robert", "pct": 92.18, "date": "2025-09-19", "kind": "13D"}
+    c, = mw.holder_cards({"items": [q]})
+    assert c["id"] == q["id"] and c["label"] == "Does Robert Gregory Kidd have a role at USBC, and what is it? (13D 2025-09-19, 92.2% of the shares)", c["label"]
+    assert "management?" not in json.dumps(c) and "chairman, director or any officer" in c["detail"] and "management" not in c["detail"].replace("management score", ""), c["detail"]
+    feed = mw.review_feed([], {}, D("2026-12-30"), {q["id"]: "2026-12-30T19:30:00Z", q["id"] + "#yes": "2026-12-30T19:30:00Z"}, datetime(2026, 12, 30, 21, 30, tzinfo=timezone.utc), holders=[c])
+    assert not feed["items"] and feed["counts"]["reviewed"] == 1, "answered under the old question: not asked again"
+
+
 # z370: the runner is the last thing in the file - the z273 and z276 tests stood below it and never ran in the workflow
+def test_z392_errors_first_and_no_card_dropped():
+    """12-30: 394 leadership questions filled Review's 400 places, so none of the 47 Financials errors was there while the
+    report said 'in Review'. Now the errors lead and every other card is in the second file."""
+    now, S = datetime(2026, 12, 30, 21, 30, tzinfo=timezone.utc), D("2026-12-30")
+    ppl = [{"id": f"person:P{i}:a+b", "kind": "person", "sev": "divergence" if i < 60 else "watch", "ticker": f"P{i}"} for i in range(150)]
+    hold = [{"id": f"holder:H{i}:x", "kind": "holder", "sev": "watch", "ticker": f"H{i}", "name": "A Person"} for i in range(365)]
+    news = [{"id": f"newticker:N{i}", "kind": "newticker", "sev": "watch", "ticker": f"N{i}"} for i in range(100)]
+    fin = lambda i, sev, kind="missing": {"id": f"fin:F{i}:{kind}:x", "area": "Financials", "kind": kind, "sev": sev, "ticker": f"F{i}", "mcap": 1e9 - i}   # noqa: E731
+    items = [fin(i, "watch", "disagree") for i in range(500)] + [fin(900 + i, "error") for i in range(47)] + [fin(990, "stale", "stale")]
+    led = [{"id": "ledger:a:b", "kind": "ledger", "sev": "watch", "ticker": "PFE"}]
+    held = {"fin": [{"t": "RY"}]}
+    feed = mw.review_feed([mw.chk("health.x", "error", "Inputs", "X is missing")], {"items": items}, S, {}, now, ledger=led, people=ppl, holders=hold, news=news, held=held)
+    first, rest = feed["items"], feed["_rest"]["items"]
+    assert first[0]["id"] == "wrap:health.x:2026-12-30" and [x["sev"] for x in first[:49]] == ["error"] * 48 + ["stale"] and first[49]["id"] == "ledger:a:b"
+    assert [x["kind"] for x in first[50:50 + mw.FIN_FIRST]] == ["disagree"] * mw.FIN_FIRST and first[50 + mw.FIN_FIRST]["kind"] == "person"
+    assert len(first) == mw.REVIEW_MAX + 100 and [x["kind"] for x in first[-100:]] == ["newticker"] * 100
+    ids = [x["id"] for x in first + rest]
+    every = 1 + len(items) + len(led) + len(ppl) + len(hold) + len(news)
+    assert len(ids) == len(set(ids)) == every == feed["counts"]["total"] == feed["counts"]["open"] + feed["counts"]["rest"], (len(ids), every, feed["counts"])
+    assert sum(feed["counts"]["byKind"].values()) == every and feed["_rest"]["held"] == held and feed["counts"]["byKind"]["holder"] == 365
+    # what is answered leaves both files
+    gone = {rest[0]["id"]: "2026-12-30T21:00:00Z", first[1]["id"]: "2026-12-30T21:00:00Z"}
+    again = mw.review_feed([], {"items": items}, S, gone, now, people=ppl, holders=hold)
+    assert not set(gone) & {x["id"] for x in again["items"] + again["_rest"]["items"]}
+
+
+def test_z392_every_company_is_named_and_a_card_says_what_it_needs():
+    xs = [{"ticker": f"T{i}"} for i in range(40)] + [{"ticker": "T0"}]
+    assert mw._tickers(xs) == ", ".join(f"T{i}" for i in range(40))
+    au = _audit()
+    au["items"] += [{"id": f"fin:Q{i}:missing:x", "area": "Financials", "kind": "missing", "sev": "error", "ticker": f"Q{i}", "mcap": 1,
+                     "fields": [{"stmt": "income", "period": "2025-12-31", "field": "revenue", "label": "revenue"}]} for i in range(30)]
+    au["counts"]["items"] = len(au["items"]) + 7
+    c = {x["id"]: x for x in mw.fin_checks(au, au["items"], {}, datetime(2026, 12, 11, 15, 30, tzinfo=timezone.utc))}
+    assert all(f"Q{i}" in c["fin.missing"]["title"].split(": ")[1].split(", ") for i in range(30)) and "more" not in c["fin.missing"]["title"]
+    assert "7 are only counted" in c["fin.missing"]["detail"]
+    files = {"data/sec/ROST.json": {"periodic": {"form": "10-Q", "period": "2026-10-31", "filed": "2026-12-07", "url": "https://www.sec.gov/Archives/x.htm", "facts": {}}},
+             "data/fin/ROST.json": {"incomeQuarterly": [{"date": "2026-08-01", "netIncome": 851299000}, {"date": "2026-05-02", "netIncome": 1}, {"date": "2026-10-31", "revenue": 5}]},
+             "data/fin/BAM.json": {"balanceQuarterly": [{"date": "2026-09-30", "totalAssets": 27409, "totalLiabilities": 12680, "_src": {"totalAssets": "Assets"}}]},
+             "data/sec/BAM.json": {"periodic": {"form": "10-Q", "period": "2026-06-30", "url": "https://www.sec.gov/old.htm"}}}
+    names = mw.company_names({"nodes": {"ROST": {"name": "Ross Stores, Inc."}, "BAM": {}, "SKHY": {"name": "SK hynix Inc."}}})
+    a, b, n, h = mw.enrich([
+        {"id": "a", "area": "Financials", "kind": "missing", "ticker": "ROST", "fields": [{"stmt": "incomeQuarterly", "period": "2026-10-31", "field": "netIncome"},
+                                                                                         {"stmt": "incomeQuarterly", "period": "2026-10-31", "field": "revenue"}]},
+        {"id": "b", "area": "Financials", "kind": "identity", "ticker": "BAM", "period": "2026-09-30"},
+        {"id": "n", "kind": "newticker", "ticker": "SKHY", "name": "SK hynix Inc."}, {"id": "h", "kind": "holder", "ticker": "ROST", "name": "A Person"}],
+        lambda p: files.get(p), names)
+    assert a["co"] == "Ross Stores, Inc." and a["filing"]["url"].endswith("x.htm") and "facts" not in a["filing"]
+    assert a["fields"][0]["last"] == ["2026-08-01", 851299000] and "last" not in a["fields"][1], a["fields"]      # never its own period, never one it hasn't
+    assert "filing" not in b and b["parts"] == [["Total assets", 27409, "Assets"], ["Total liabilities", 12680, "SEC filing"]] and "co" not in b
+    assert "co" not in n and h["co"] == "Ross Stores, Inc." and h["name"] == "A Person"
+    broken = mw.enrich([{"id": "x", "area": "Financials", "kind": "missing", "ticker": "ROST", "fields": [None]}], lambda p: files.get(p), names)
+    assert broken[0]["id"] == "x"                                                      # a card without the extras is still a card
+
+
+def test_z392_what_is_held_back_says_why():
+    au = {"counts": {"items": 5}, "items": [{}, {}], "tickers": {
+        "RY": {"m": ["netIncome"], "w": "sec", "s": "gaps"}, "HOV": {"m": ["cashAndCashEquivalents"], "w": "books", "s": "gaps"},
+        "NEW": {"m": ["revenue"], "p": 1, "s": "gaps"}, "ALT": {"m": [], "na": ["costOfRevenue"], "s": "ok"}, "SAJ": {"s": "debt"}, "OK": {"m": [], "s": "ok"}}}
+    doc = {"items": {f"S{i}": {"state": "ask", "stories": [1], "n": 10 - i, "named": 1, "name": f"Co {i}"} for i in range(5)} | {"NO": {"state": "no", "stories": [1], "n": 99}}}
+    h = mw.held_back(au, doc, {"RY": "Royal Bank of Canada"}, shown_news=3)
+    assert [(x["t"], x["n"], x["fields"]) for x in h["fin"]] == [("HOV", "HOV", ["cash & equivalents"]), ("NEW", "NEW", ["revenue"]), ("RY", "Royal Bank of Canada", ["net income"])]
+    assert "isn't due yet" in h["fin"][2]["why"] and "Yahoo doesn't yet" in h["fin"][0]["why"] and "next SEC run builds them" in h["fin"][1]["why"]
+    assert h["notPresented"] == [{"t": "ALT", "n": "ALT", "fields": ["cost of revenue"]}] and h["listedDebt"] == [["SAJ", "SAJ"]] and h["auditCut"] == 3
+    assert [x[0] for x in h["news"]] == ["S3", "S4"], h["news"]
+    au["held"] = [{"ticker": "RY", "name": "Royal Bank", "wait": "sec", "fields": [{"stmt": "incomeQuarterly", "period": "2026-10-31", "field": "netIncome", "label": "net income"}]}]
+    assert mw.held_back(au, None, {})["fin"] == [{"t": "RY", "n": "Royal Bank", "why": mw.WAIT_WHY["sec"], "fields": ["net income, quarter ending 2026-10-31"]}]
+    assert mw.held_back(None, None, {}) == {"fin": [], "notPresented": [], "listedDebt": [], "news": []}
+
 if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)
     ok = fail = 0
     for name, fn in sorted((k, v) for k, v in dict(globals()).items() if k.startswith("test_") and callable(v)):

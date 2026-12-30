@@ -194,7 +194,7 @@ def test_z385_a_holder_taken_back_or_changed():
 
 
 def test_z276_holder_answers_recorded():
-    """'Is this 5 %+ holder management?' - yes / no / no answer (dismissed); a later answer replaces a dismissal; the
+    """What role does this 5 %+ holder have? Yes / no / no answer (dismissed); a later answer replaces a dismissal; the
     same-person answers are untouched."""
     xt = {"reviewResolved": {"holder:TSLA:elon-musk#yes": "2026-12-23T19:30:00Z", "holder:TSLA:elon-musk": "2026-12-23T19:30:00Z",
                              "holder:DELL:dell-michael": "2026-12-23T19:31:00Z", "holder:XYZ:some-one#no": "2026-12-23T19:32:00Z",
@@ -259,6 +259,21 @@ def test_z370_a_typed_role_never_makes_management():
     assert ans({"role": "Chairman", "status": "current"}) == "yes" and ans({"role": "Chairman"}) == "yes"
     assert ans({"role": "Founder", "status": "current"}) == "yes" and ans({"role": "Founder"}, "no") == "no", "a founder: his answer decides"
     assert ans({"role": "Chief of the archives"}) == "yes" and ans({"role": "Chairman", "to": "2199"}) == "yes"
+
+
+def test_z397_every_office_on_the_card_counts_while_it_is_held():
+    """The card lists the whole board and every chief officer (TRAPP2-Frontend datareview.js ROLE_LIST, the same names). Each counts with a yes
+    while it is held and never once it ended; a title that wasn't on the list before counted with a yes too, so no answer changes."""
+    assert len(pr.OFFICES) == len(set(pr.OFFICES)) == 33 and set(pr.ROLES) == set(pr.OFFICES) | {"Founder", "Family member", "Controlling holder"}
+    for t in ("Chairman", "Vice chairman", "Lead independent director", "CEO", "Co-CEO", "CTO", "CIO", "Chief legal officer", "President", "Executive vice president",
+              "Senior vice president", "General counsel", "Treasurer", "Secretary", "Director"):
+        assert t in pr.OFFICES, t
+    old = {"Chairman", "Executive chairman", "CEO", "CFO", "COO", "President", "Director", "Officer or director"}
+    for t in pr.OFFICES:
+        r = pr.public_role({"role": t})
+        assert r == {"title": t} and pr.counts_as("yes", r) == "yes" and pr.counts_as("no", r) == "no", t
+        assert pr.counts_as("yes", pr.public_role({"role": t, "status": "former"})) == "no" and pr.counts_as("yes", pr.public_role({"role": t, "to": "2018"})) == "no", t
+    assert old < set(pr.OFFICES) and pr.ROLES["Founder"] is None and pr.ROLES["Family member"] is False and pr.ROLES["Controlling holder"] is False
 
 
 def test_z370_only_what_may_be_public():

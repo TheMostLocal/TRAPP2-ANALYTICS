@@ -194,6 +194,11 @@ ENTITY_RX = re.compile(r"(?:\bL\.?\s?P\.?$|\bLLC\b|\bL\.L\.C\b|\bInc\b|\bCorp\b|
                        r"\bInvestments?\b|\bAdvisors?\b|\bN\.A\.|\bAG\b|\bS\.A\.|\bPLC\b|\bCompany\b|\bCo\.)", re.I)
 
 
+def _shown(doc, name):
+    """z394: a name in this company's file, first name first (person_names.py); as filed when that isn't settled."""
+    return ((doc.get("names") or {}).get("shown") or {}).get(str(name), name)
+
+
 def _person(name):
     """z275: a person, not a fund / company that reports as a director (a sponsor's seat) - only people count as management."""
     return bool(name) and not ENTITY_RX.search(str(name))
@@ -213,6 +218,8 @@ def _mgmt_names(doc):
     for p in ((doc.get("leadership") or {}).get("people") or {}).values():
         if any(r.get("kind") in ("officer", "director") for r in (p.get("roles") or [])):
             out.add(_name_key(p.get("name")))
+            out |= {_name_key(n) for n in p.get("aka") or [] if len(str(_name_key(n) or "").split("-")) > 1}     # z394: + the spellings Review
+            #                                merged into one person (PL's 13G says 'William Marshall', the Form 4 'William Spencer Marshall')
     for v in (doc.get("f4People") or {}).values():
         if isinstance(v, dict) and _insider_role(v.get("role")):
             out.add(_name_key(v.get("name")))
@@ -296,7 +303,7 @@ def ownership(doc, shares_out, today, decided=None):
         n = _num(t["after"])
         if n is None or n <= 0:
             continue
-        e = per.setdefault(who, {"name": t.get("owner"), "role": t.get("role"), "shares": 0.0, "date": t["date"], "acc": t.get("acc"),
+        e = per.setdefault(who, {"name": _shown(doc, t.get("owner")), "role": t.get("role"), "shares": 0.0, "date": t["date"], "acc": t.get("acc"),
                                  "src": "Form 4", "basis": "shares"})
         e["shares"] += n
         if t["date"] > e["date"]:
@@ -328,7 +335,7 @@ def ownership(doc, shares_out, today, decided=None):
                 newest[k] = dict(f, _nk=nk, _n=n, _pct=pct, _basis=basis)
         elif f.get("type") == "IN" and n > 0 and _person(f.get("name")) and nk and nk not in decided:
             if k not in individuals or str(f["event"]) >= individuals[k]["date"]:
-                individuals[k] = {"name": f.get("name"), "key": nk, "pct": None if pct is None else round(pct, 3),
+                individuals[k] = {"name": _shown(doc, f.get("name")), "asFiled": f.get("name"), "key": nk, "pct": None if pct is None else round(pct, 3),
                                   "date": str(f["event"])[:10], "kind": f.get("kind"), "acc": f.get("acc"),
                                   "basis": basis, "filed": f.get("pct"), "shares": round(n), "count": round(shares_out),
                                   "cls": re.sub(r"\s+", " ", str(f.get("cls") or "")).strip()[:80] or None}
@@ -343,7 +350,7 @@ def ownership(doc, shares_out, today, decided=None):
             if f["_pct"] is not None and f["_pct"] > (per[who]["pct"] or 0):
                 per[who].update(shares=f["_n"], src=lab, acc=f.get("acc"), pct=f["_pct"], basis=f["_basis"])
         elif f["_n"] > 0:
-            per[who] = {"name": f.get("name"), "role": "5 %+ holder on file", "shares": f["_n"], "date": str(f["event"])[:10],
+            per[who] = {"name": _shown(doc, f.get("name")), "role": "5 %+ holder on file", "shares": f["_n"], "date": str(f["event"])[:10],
                         "acc": f.get("acc"), "src": lab, "pct": f["_pct"], "basis": f["_basis"]}
     asked = sorted(individuals.values(), key=lambda x: (x["pct"] is not None, -(x["pct"] or 0)))[:5]
     unknown = sorted(e["name"] or "" for e in per.values() if e["pct"] is None)
@@ -570,7 +577,7 @@ def score_company(doc, today=None, shares_out=None, decided=None):
             mostly = n_plan * 2 >= len(who)
             add("insiders", PTS["sell_cluster_plan" if mostly else "sell_cluster"],
                 f"{len(who)} officers / directors sold in the open market within 30 days (${val/1e6:,.1f}M): "
-                + ", ".join(who[:4]) + ("…" if len(who) > 4 else "")
+                + ", ".join(_shown(doc, w) for w in who[:4]) + ("…" if len(who) > 4 else "")
                 + (f" - {n_plan} of them under Rule 10b5-1 plans (pre-arranged)" if n_plan else ""),
                 win[-1]["date"], win[-1].get("acc"), cap="sell_cluster")
             done_until = d0 + timedelta(days=30)
@@ -594,7 +601,7 @@ def score_company(doc, today=None, shares_out=None, decided=None):
                     first = s
                     break
             if first:
-                add("insiders", PTS["sale_after_plan"], f"{p.get('name')} sold {int((_d(first['date']) - a0).days)} days after adopting a Rule 10b5-1 plan "
+                add("insiders", PTS["sale_after_plan"], f"{_shown(doc, p.get('name'))} sold {int((_d(first['date']) - a0).days)} days after adopting a Rule 10b5-1 plan "
                     f"({p['adopted']}; officers' cooling-off is 90 days)", first["date"], first.get("acc"), cap="sale_after_plan")
         n_evidence += len(f144)
     buys = [t for t in tx if t.get("code") == "P" and _is_officer_role(t.get("role"))]
@@ -602,10 +609,10 @@ def score_company(doc, today=None, shares_out=None, decided=None):
     for b in buyers:
         last = max((t for t in buys if t.get("owner") == b), key=lambda t: t["date"])
         val = sum((t.get("shares") or 0) * (t.get("price") or 0) for t in buys if t.get("owner") == b)
-        add("insiders", PTS["buyer"], f"open-market buy by {b} ({last.get('role') or 'insider'}, ${val:,.0f})", last["date"], last.get("acc"), cap="buyer")
+        add("insiders", PTS["buyer"], f"open-market buy by {_shown(doc, b)} ({last.get('role') or 'insider'}, ${val:,.0f})", last["date"], last.get("acc"), cap="buyer")
     if any(_ceo_cfo(t.get("role"), doc, t.get("owner")) for t in buys):
         t = max((t for t in buys if _ceo_cfo(t.get("role"), doc, t.get("owner"))), key=lambda t: t["date"])
-        add("insiders", PTS["ceo_cfo_buy"], f"the CEO / CFO bought shares in the open market ({t.get('owner')})", t["date"], t.get("acc"))
+        add("insiders", PTS["ceo_cfo_buy"], f"the CEO / CFO bought shares in the open market ({_shown(doc, t.get('owner'))})", t["date"], t.get("acc"))
 
     # ---------------------------------------------------------------------- z275: ownership held (Form 4 holdings)
     own = ownership(doc, shares_out, today, decided)
@@ -766,9 +773,9 @@ def holder_decisions(path=None, today=None):
 def holder_help(doc, asked):
     """z370: what the records already hold that helps to answer 'what role does this holder have?' ->
     {"officers": [[name, title, source, date]] (who runs the company, by its own filings), "same": the same for people with
-    the holder's surname, per name key, "others": [[name, %, 13D | 13G, date, key]] (the other people with a stake)}."""
+    the holder's surname, per name key, "fits": those of them whose whole name fits (z394: likely the same person), "others": [[name, %, 13D | 13G, date, key]] (the other people with a stake)}."""
     rank = ("CEO", "Co-CEO", "Interim CEO", "Chair", "President", "CFO")
-    run, kin = [], {}
+    run, kin, fits, unsure = [], {}, {}, (doc.get("names") or {}).get("unsure") or {}
     for p in ((doc.get("leadership") or {}).get("people") or {}).values():
         live = [r for r in p.get("roles") or [] if r.get("status") != "former" and r.get("title")]
         if not live or not p.get("name"):
@@ -777,16 +784,20 @@ def holder_help(doc, asked):
         row = [p["name"], " / ".join(dict.fromkeys(r["title"] for r in live[:2])), live[0].get("source"), live[0].get("asOf") or live[0].get("start")]
         if live[0]["title"] in rank:
             run.append((rank.index(live[0]["title"]), row))
-        last = [w for w in re.sub(r"[^a-z ]", " ", str(p["name"]).lower()).split() if len(w) > 2 and w not in sm.SUFFIX][-1:]
+        last = str(p.get("last") or "").split()[-1:] or [w for w in re.sub(r"[^a-z ]", " ", str(p["name"]).lower()).split() if len(w) > 2 and w not in sm.SUFFIX][-1:]
         for x in asked:
             if last and last[0] in str(x.get("key") or "").split("-"):
                 kin.setdefault(x["key"], []).append(row)
+                why = sm.same_person_hint(x.get("name"), p["name"], "unsure" if x.get("key") in unsure else None, p.get("order"))
+                if why:                                          # z394: 'Daniel Peed' (13G) and 'R. Daniel Peed', director (Form 4)
+                    fits.setdefault(x["key"], []).append(row[:4] + [why])
     others = {}
     for f in doc.get("s13") or []:
         nk = _name_key(f.get("name")) if isinstance(f, dict) and f.get("type") == "IN" and _person(f.get("name")) else None
         if nk and _num(f.get("shares")) and str(f.get("event") or "") >= (others.get(nk) or ["", None, None, ""])[3]:
-            others[nk] = [f["name"], _num(f.get("pct")), f.get("kind"), str(f.get("event"))[:10], nk]
+            others[nk] = [_shown(doc, f["name"]), _num(f.get("pct")), f.get("kind"), str(f.get("event"))[:10], nk]
     return {"officers": [r for _k, r in sorted(run, key=lambda x: x[0])[:4]], "same": {k: v[:3] for k, v in kin.items()},
+            "fits": {k: v[:2] for k, v in fits.items()}, "unsure": sorted(unsure),
             "others": sorted(others.values(), key=lambda o: -(o[1] or 0))[:6]}
 
 
@@ -808,6 +819,8 @@ def holder_questions(scores, today=None, helps=None):
                   "basis": x.get("basis"), "filed": x.get("filed"), "shares": x.get("shares"), "count": x.get("count"), "cls": x.get("cls"),
                   "counted": own.get("pct"), "cik": h.get("cik"),
                   "officers": h.get("officers"), "same": (h.get("same") or {}).get(x["key"]),
+                  "fits": (h.get("fits") or {}).get(x["key"]), "order": "unsure" if x["key"] in (h.get("unsure") or []) else None,
+                  "asFiled": x.get("asFiled") if x.get("asFiled") != x.get("name") else None,
                   "others": [o[:4] for o in h.get("others") or [] if o[4] != x["key"]][:5]}
             if it["id"] in items and str(items[it["id"]]["date"]) >= str(it["date"]):
                 continue                                     # one person under two filer numbers: one question

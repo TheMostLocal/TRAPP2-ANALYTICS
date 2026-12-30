@@ -434,16 +434,16 @@ def test_z264_timeline_unit_heads_and_the_director_rule():
           {"owner": "Noel Timothy John", "role": "Chief Executive Officer,  UHC", "date": "2026-12-15"}]
     lead = sm.leadership_timeline([], f4, [], None, date(2026, 12, 22), entity=["UNITEDHEALTH GROUP INC"])
     roles = {p["name"]: [r["title"] for r in p["roles"]] for p in lead["people"].values()}
-    assert roles["Stephen J Hemsley"] == ["Director", "CEO"], roles                 # the director among the unit heads
+    assert roles["Stephen J. Hemsley"] == ["Director", "CEO"], roles                 # the director among the unit heads
     assert roles["Patrick Hugh Conway"] == ["CEO, Optum"] and roles["Timothy John Noel"] == ["CEO, UHC"], roles
-    hem = next(p for p in lead["people"].values() if p["name"] == "Stephen J Hemsley")
+    hem = next(p for p in lead["people"].values() if p["name"] == "Stephen J. Hemsley")
     assert next(r for r in hem["roles"] if r["title"] == "CEO")["unitAsFiled"] == "UHG"
     # Boeing: the plain CEO is there - the unit heads stay unit heads
     f4b = [{"owner": "Ortberg Robert Kelly", "role": "director, President & CEO", "date": "2026-12-01"},
            {"owner": "Pope Stephanie F", "role": "EVP, Pres. & CEO, BCA", "date": "2026-12-01"}]
     lead = sm.leadership_timeline([], f4b, [], None, date(2026, 12, 22), entity=["BOEING CO"])
     roles = {p["name"]: [r["title"] for r in p["roles"]] for p in lead["people"].values()}
-    assert roles == {"Robert Kelly Ortberg": ["Director", "President", "CEO"], "Stephanie F Pope": ["EVP", "President, BCA", "CEO, BCA"]}, roles
+    assert roles == {"Robert Kelly Ortberg": ["Director", "President", "CEO"], "Stephanie F. Pope": ["EVP", "President, BCA", "CEO, BCA"]}, roles
 
 
 def test_z264_an_8k_naming_a_unit_head():

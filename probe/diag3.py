@@ -30,9 +30,21 @@ def filing(t, per, pat, n=40, forms=("10-Q", "10-K", "20-F")):
     except Exception as e: print("   ", type(e).__name__, e); return
     got = sorted({(abs(v), x[:3], c, bool(s0), v, str([k[:28] + "=" + v for k, v in d.items()])) for x, c, u, s0, e, v, d in rows if e == per and v and len(d) <= 1 and re.search(pat, c)}, reverse=True)[:n]
     for _, x, c, s0, v, d in got: print(f"    {x}:{c} {'flow' if s0 else ''} {d if d != '[]' else ''} = {F(v)}")
-MZ = r"Temporary|Redeem|Mezz|^Liabilities|^StockholdersEquity|^Assets$|Convertible.*Pref|Minority"
-filing("BSM", "2026-09-30", MZ, 10); filing("JACS", "2025-12-31", MZ, 24); filing("ENHA", "2025-12-31", MZ, 24); filing("BHR", "2025-12-31", MZ, 24)
-filing("YSS", "2026-09-30", MZ, 24); filing("OI", "2026-09-30", MZ, 24); filing("CCM", "2025-12-31", r"Liabilities|Equity|ProfitLoss|Redem", 20); filing("AMTD", "2025-12-31", r"Equity|Noncontrol|Perpetual", 16)
-filing("ING", "2025-12-31", r"^Equity|Noncontrol|Undated|Subordinated", 16); filing("EARN", "2025-03-31", r"NetCash|NetIncome", 10)
-filing("RIO", "2025-12-31", r"^Cash|Restricted", 10); filing("RSG", "2025-12-31", r"^Revenue|Cash", 10); filing("OWLT", "2025-12-31", r"^NetIncome|ProfitLoss|IncomeLoss", 12)
+import sec_statements as sst, fetch_sec as fs
+def try_(t, at, ask=(), keys=("totalAssets", "totalLiabilities", "totalEquity", "totalStockholdersEquity", "temporaryEquity")):
+    c = CIK[t]; cf, _ = lib.facts(c); lib.add(cf, lib.plus(c)); fr = lambda u: (print("     GET", u[-60:]), rd(u))[1]
+    F = rep.Filings(cf, c, fr)
+    try:
+        d = sst.build(cf, fye=S[c]["fye"], ticker=t, facts_from=fs.facts_from, cik=c, fetch=fr, ask=ask)
+    except Exception as e: print("  build", type(e).__name__, e); return
+    print("== try", t, rep.reports_of(cf, at), "looked", d.get("looked"), "gross", d.get("gross"))
+    for b in ("balanceQuarterly", "balance"):
+        for r in d[b][:2]: print("    ", b, r["date"], {k: (r.get(k), str(r["_src"].get(k))[:80]) for k in keys if r.get(k) is not None})
+try_("AIV", "2026-09-30"); try_("JACS", "2025-12-31", ("totalLiabilities",)); try_("BHR", "2025-12-31", ("totalLiabilities",)); try_("NGL", "2026-09-30", ("totalLiabilities",)); try_("RSG", "2025-12-31", ("revenue",)); try_("INR", "2026-09-30")
+filing("BHR", "2025-12-31", r"Temporary|Redeem|^Liabilities|^StockholdersEquity|^Assets$|Convertible.*Pref|Minority", 24, ("10-Q", "10-K"))
+filing("NPWR", "2026-09-30", r"^StockholdersEquity|Minority|Noncontrol|^Liabilities$|^Assets$", 24)
+filing("WEC", "2026-09-30", r"^StockholdersEquity|Minority|Preferred|^Liabilities$|^Assets$", 24)
+def row(t, per, pat, n=16): table(t, per, pat, n)
+row("SKIL", "2026-01-31", "Cash"); row("CMS", "2026-09-30", "NetCashProvidedByUsedInOp|CashProvidedByUsedInOp|IncreaseDecrease.*Cash|PeriodIncrease"); row("DTE", "2026-09-30", "NetCashProvidedByUsedInOp|PeriodIncrease"); row("WS", "2026-08-31", "NetCashProvidedByUsedIn|CashProvidedByUsedIn|PeriodIncrease")
+row("DD", "2025-12-31", "NetCashProvidedByUsedIn|CashProvidedByUsedIn|PeriodIncrease|EffectOf"); row("KBR", "2026-01-02", "NetCashProvidedByUsedIn|CashProvidedByUsedIn|PeriodIncrease|EffectOf"); row("AHRT", "2025-12-31", "NetCashProvidedByUsedIn|CashProvidedByUsedIn|PeriodIncrease|EffectOf"); row("NREF", "2025-12-31", "^NetIncome|ProfitLoss|PreferredStockDiv|IncomeLossAttr|IncomeLossFromCont")
 print("files read", rd.read)

@@ -15,7 +15,8 @@
 # ============================================================
 import re
 
-ANSWER = re.compile(r"^((?:person|holder|newticker):.+)#(same|different|yes|no)$")
+# z394: + 'vague' (a last name alone: not specific enough) and a name's order (name:...#last-chen | #unsure)
+ANSWER = re.compile(r"^((?:person|holder|newticker|name):.+)#(same|different|vague|yes|no|unsure|last-[a-z-]+)$")
 
 
 def _items(r):

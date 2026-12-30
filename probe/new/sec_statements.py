@@ -349,6 +349,22 @@ def _cash(series, end, bucket):
     return (0, _src(zero)) if zero else None
 
 
+def _lender_costs(series, end, bucket):
+    """z389: a lender's expenses other than interest, where they are the whole of them -> value | None: "noninterest expense" of
+    a filer that never tags noninterest income (Angel Oak Mortgage), or "operating expenses" of one whose former reports tag a
+    net revenue equal to pre-tax income + those (Rithm Property Trust). Ladder's are one line of its costs: none."""
+    if (series.get("noninterestIncome") or {}).get("annual"):
+        return None
+    x = _pick(series, "nonintExpense", end, bucket)
+    if x and not (series.get("revenue") or {}).get("annual"):
+        return x.get("val")
+    for r in (series.get("revenue") or {}).get("annual") or []:
+        p, o = _pick(series, "pretax", r["end"], "annual"), _pick(series, "opex", r["end"], "annual")
+        if r.get("c") == "RevenuesNetOfInterestExpense" and p and o and r.get("val") and abs(p["val"] + o["val"] - r["val"]) <= 0.01 * abs(r["val"]):
+            return (_pick(series, "opex", end, bucket) or {}).get("val")
+    return None
+
+
 def _src(rec):
     if not rec:
         return None
@@ -399,8 +415,7 @@ def _row(series, end, bucket, fye):
         inc["revenue"] = nii + noni
         inc["_src"]["revenue"] = "derived: net interest income + noninterest income"
     elif nii is not None and not rr:                  # z389: a lender that tags neither: the same sum, from the bottom up (Angel Oak Mortgage)
-        pre, exp, prov = val_of("pretax"), val_of("nonintExpense"), val_of("provision") or 0
-        exp = exp if exp is not None else val_of("opex")
+        pre, exp, prov = val_of("pretax"), _lender_costs(series, end, bucket), val_of("provision") or 0
         if pre is not None and exp:
             inc["revenue"] = pre + exp + prov
             inc["_src"]["revenue"] = "derived: pre-tax income + expenses other than interest" + (" + the provision for credit losses" if prov else "")
@@ -609,6 +624,8 @@ def assemble(series, fye=None, ticker=None):
     has = lambda r: any(isinstance(v, (int, float)) and k not in ("date", "calendarYear", "period") for k, v in r.items())  # noqa: E731
     for k in ("income", "balance", "cashflow", "incomeQuarterly", "balanceQuarterly", "cashflowQuarterly"):
         doc[k] = [r for r in doc.get(k) or [] if has(r)]
+    for k in ("cashflow", "cashflowQuarterly"):       # z389: cash at the end alone is no cash flow statement (Ellington Credit's three-month 10-K)
+        doc[k] = [r for r in doc[k] if has({a: b for a, b in r.items() if a != "cashAtEndOfPeriod"})]
     doc["ttm"] = ttm_block(doc)
     # a bank's / insurer's balance sheet has no current assets / liabilities: say so (the app shows 'n/a', the audit
     # doesn't ask for them)
@@ -741,16 +758,16 @@ OTHER_OWNERS = ("NetIncomeLossAttributableToNoncontrollingInterest", "Comprehens
                 "RedeemableNoncontrollingInterestEquityPreferredCarryingAmount", "RedeemableNoncontrollingInterestEquityCommonCarryingAmount")
 
 
-def from_filings(doc, cf, cik=None, fetch=None, old=None, most=3):
+def from_filings(doc, cf, F, old=None, ask=()):
     """z389: what company facts drop because the filing gives it by class or by owner, or under a name of its own, looked up in
-    the filing itself (`fetch`; at most `most` filings a company; what a former build found or didn't find for the same sheet
-    is kept, `old`):
+    the filing itself (`F`, at most three filings a company; what a former build found or didn't find for the same sheet is
+    kept, `old`; `ask` = lines the last audit found more than 5 % from Yahoo's, looked up too):
       redeemable shares  a sheet that doesn't add up, or a SPAC's: the filing's figures that make up the gap (sec_reports.between)
       shareholders' equity  where only total equity is tagged and there are other owners (Southern Company, Brookfield)
       a line with a name of the company's own  (sec_reports.OWN_NAMES), in the newest periods
     Nothing is worked out from the gap: with no figures that add up to it, the sheet stays as it is and the audit raises it."""
-    F, seen = rep.Filings(cf, cik, fetch, most), {}
-    redeemable(doc, cf, F, old, seen)
+    seen = {}
+    redeemable(doc, cf, F, old, seen, ask)
     owners(doc, cf, F, old, seen)
     own_lines(doc, F, old, seen)
     if seen:
@@ -762,10 +779,12 @@ def _was(old, *keys):
     return {r.get("date"): r for k in keys for r in (old or {}).get(k) or []}
 
 
-def redeemable(doc, cf, F, old=None, seen=None):
+def redeemable(doc, cf, F, old=None, seen=None, ask=()):
     was, looked, seen = _was(old, "balance", "balanceQuarterly"), dict((old or {}).get("looked") or {}), {} if seen is None else seen
     done, us = {}, ((cf or {}).get("facts") or {}).get("us-gaap") or {}
-    held = {v.get("end") for c in TRUST for vals in ((us.get(c) or {}).get("units") or {}).values() for v in vals if v.get("val")}
+    held = any(v.get("val") for c in TRUST for vals in ((us.get(c) or {}).get("units") or {}).values() for v in vals)
+    # liabilities worked out as "what isn't equity" hold any class of redeemable shares only the filing names (NGL's class D)
+    mixed = "totalLiabilities" in ask or any(str((b.get("_src") or {}).get("temporaryEquity") or "").startswith("the filing") for b in was.values())
     for bucket in ("balanceQuarterly", "balance"):
         for r in doc.get(bucket) or []:
             g = lambda k: r.get(k) if isinstance(r.get(k), (int, float)) else None      # noqa: E731, B023
@@ -775,10 +794,11 @@ def redeemable(doc, cf, F, old=None, seen=None):
                 continue
             derived = str(r["_src"].get("totalLiabilities") or "").startswith("derived: liabilities and equity")
             gap = ta - tl - te
-            if abs(gap - tq) <= 0.001 * ta and not (derived and not tq and at in held):
+            inside = derived and (held and not tq or mixed)                    # the liabilities may hold the shares: take them out
+            if abs(gap - tq) <= 0.001 * ta and not inside:
                 continue
             hit = done.get(at)
-            if hit is None and derived and not tq and at in held:              # the liabilities hold the shares: take them out
+            if inside:
                 gap = None
             if hit is None:
                 hit = rep.between(gap, rep.fact_rows(cf, at), at) if gap else None
@@ -792,11 +812,17 @@ def redeemable(doc, cf, F, old=None, seen=None):
                     seen[at] = ta
                     if gap:
                         hit = rep.between(gap, rows, at)
-                    else:                                                      # the largest class figure that leaves room for the current liabilities
-                        c = sorted(((v, n, next(iter(d.values()), "")) for x, n, u, s, e, v, d in rows
-                                    if x == "us-gaap" and not s and e == at and v and v > 0 and len(d) <= 1 and not set(d) - rep.CLASS_AXES
-                                    and rep.MEZZANINE.match(n) and v <= tl - (g("totalCurrentLiabilities") or 0) + 1), reverse=True)
-                        hit = (c[0][0], c[0][1] + (f" ({c[0][2]})" if c[0][2] else "")) if c else None
+                    else:                                                      # every class of them, one figure each, that leaves room for the current liabilities
+                        c = {}
+                        for x, n, u, s, e, v, d in rows:
+                            if x == "us-gaap" and not s and e == at and v and v > 0 and v != tq and len(d) <= 1 and not set(d) - rep.CLASS_AXES \
+                                    and "ConsolidatedEntitiesAxis" not in d and "LegalEntityAxis" not in d and rep.MEZZANINE.match(n):
+                                c.setdefault(v, n + (f" ({next(iter(d.values()))})" if d else ""))
+                        room, hit = tl - (g("totalCurrentLiabilities") or 0) + 1, None
+                        if held:                                               # a SPAC has one class of them, sometimes under two names
+                            c = {v: c[v] for v in sorted((v for v in c if v <= room), reverse=True)[:1]}
+                        if c and sum(c) <= room:
+                            hit = (tq + sum(c), " + ".join(([str(r["_src"].get("temporaryEquity"))] if tq else []) + [c[v] for v in sorted(c, reverse=True)]))
                     if hit:
                         break
             if not hit:
@@ -805,8 +831,8 @@ def redeemable(doc, cf, F, old=None, seen=None):
             done[at] = hit
             r["temporaryEquity"], r["_src"]["temporaryEquity"] = hit[0], "the filing: " + hit[1]
             if gap is None:
-                r["totalLiabilities"] = tl - hit[0]
-                r["_src"]["totalLiabilities"] += " - temporary equity"
+                r["totalLiabilities"] = tl - (hit[0] - tq)
+                r["_src"]["totalLiabilities"] += "" if tq else " - temporary equity"
                 if g("totalCurrentLiabilities") is not None and str(r["_src"].get("totalNonCurrentLiabilities") or "").startswith("derived"):
                     r["totalNonCurrentLiabilities"] = r["totalLiabilities"] - r["totalCurrentLiabilities"]
 
@@ -882,19 +908,25 @@ def lost(old, new, named=()):
     return bool(gone) and bool(a - b) and max(a) >= max(b or {""})
 
 
-def build(cf, fye=None, ticker=None, facts_from=None, cik=None, fetch=None, old=None):
+def build(cf, fye=None, ticker=None, facts_from=None, cik=None, fetch=None, old=None, ask=()):
     """The whole step from a companyfacts JSON. facts_from = pipeline/fetch_sec.py's (passed in: no import cycle).
     z221: in the company's own taxonomy and currency (detect_basis).
     z389: cik + fetch (bytes of a sec.gov address): a sheet that doesn't add up is looked up in its own filing; old = the
-    statements on file."""
+    statements on file; ask = the lines the last audit found more than 5 % from Yahoo's."""
     tax, unit = detect_basis(cf)
+    F = rep.Filings(cf, cik, fetch)
+    gross = (old or {}).get("gross") or (rep.gross_revenue(cf, F) if "revenue" in ask and tax == "us-gaap" else None)
+    if gross:                                         # z389: its "Revenues" counts sales between its own segments
+        cf = rep.net_revenue(cf)
     concepts = CONCEPTS if tax == "us-gaap" else IFRS_CONCEPTS
     series = facts_from(cf, concepts, FLOW, INSTANT, KEEP, with_concept=True, taxonomy=tax, unit=unit)
     if not series.get("revenue") and not series.get("assets") and not series.get("netIncome"):
         return None
     doc = assemble(series, fye, ticker)
     if tax == "us-gaap":
-        from_filings(doc, cf, cik, fetch, old)
+        from_filings(doc, cf, F, old, ask)
+    if gross:
+        doc["gross"] = gross
     doc["currency"] = doc["financialCurrency"] = unit
     doc["taxonomy"] = tax
     nb = newest_periodic(cf)                          # z229: the facts hold a newer filing than was read?

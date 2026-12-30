@@ -203,7 +203,7 @@ MEZZANINE = re.compile(r"^(TemporaryEquityCarryingAmount(AttributableToParent|In
                        r"|RedeemableNoncontrollingInterestEquity(Common|Preferred|Other)?(CarryingAmount|FairValue)"
                        r"|SharesSubjectToMandatoryRedemptionSettlementTerms(Maximum)?Amount(Noncurrent)?)$")
 CLASS_AXES = {"StatementClassOfStockAxis", "ConsolidatedEntitiesAxis", "StatementEquityComponentsAxis", "DebtInstrumentAxis", "LegalEntityAxis",
-              "OwnershipAxis", "CapitalUnitsByClassAxis", "PartnerCapitalAccountClassAxis", "PartnerTypeOfPartnersCapitalAccountAxis"}
+              "OwnershipAxis", "CapitalUnitsByClassAxis", "LimitedPartnersCapitalAccountByClassAxis", "PartnerCapitalAccountClassAxis", "PartnerTypeOfPartnersCapitalAccountAxis"}
 
 
 def _scale(*vals):
@@ -300,6 +300,40 @@ def own_name(rows, field, at, days=None):
             if not days or days[0] <= (date.fromisoformat(end) - date.fromisoformat(start)).days <= days[1]:
                 return val, c
     return None
+
+
+CONTRACT = ("RevenueFromContractWithCustomerExcludingAssessedTax", "RevenueFromContractWithCustomerIncludingAssessedTax")
+
+
+def _span(v):
+    return (date.fromisoformat(v["end"]) - date.fromisoformat(v["start"])).days if v.get("start") and v.get("end") else 0
+
+
+def gross_revenue(cf, filings):
+    """A filing whose "Revenues" adds up its segments before their sales to each other, while its income statement's revenue is
+    the contract figure (Republic Services, 2025: 19,027M - 2,436M = 16,591M). Proven by the elimination in the newest filing
+    that gives all three -> 'Revenues 19,027M less 2,436M between its own segments = RevenueFromContract...' | None."""
+    us = ((cf or {}).get("facts") or {}).get("us-gaap") or {}
+    pts = lambda c: {(v.get("start"), v.get("end")): v["val"] for vals in ((us.get(c) or {}).get("units") or {}).values() for v in vals if v.get("start") and v.get("val")}      # noqa: E731
+    rev = pts("Revenues")
+    both = sorted(((e, s, rev[(s, e)], v, c) for c in CONTRACT for (s, e), v in pts(c).items() if rev.get((s, e), 0) > v * 1.03 > 0), reverse=True)
+    for e in list(dict.fromkeys(x[0] for x in both))[:2]:
+        for rows in filings.rows(e):
+            for _, s, g, net, c in (x for x in both if x[0] == e):
+                for tax, name, unit, start, end, val, dims in rows:
+                    if name == "Revenues" and (start, end) == (s, e) and val and list(dims) == ["ConsolidationItemsAxis"] \
+                            and "IntersegmentElimination" in dims["ConsolidationItemsAxis"] and abs(g - abs(val) - net) <= 0.001 * g:
+                        return f"Revenues {g:,.0f} less {abs(val):,.0f} between its own segments = {c} {net:,.0f} ({s} to {e})"
+    return None
+
+
+def net_revenue(cf):
+    """The same facts without the "Revenues" of the periods that a contract figure is given for (see gross_revenue)."""
+    us = dict(((cf or {}).get("facts") or {}).get("us-gaap") or {})
+    have = {(v.get("start"), v.get("end")) for c in CONTRACT for vals in ((us.get(c) or {}).get("units") or {}).values() for v in vals if v.get("val")}
+    if "Revenues" in us:
+        us["Revenues"] = dict(us["Revenues"], units={u: [v for v in vals if (v.get("start"), v.get("end")) not in have] for u, vals in (us["Revenues"].get("units") or {}).items()})
+    return dict(cf, facts=dict(cf["facts"], **{"us-gaap": us}))
 
 
 def parents(rows, at, total):

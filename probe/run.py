@@ -8,6 +8,7 @@ if STAGE == "build":                                  # build <pipeline dir> <ou
     import lib, fetch_sec as fs, sec_statements as sst
     from multiprocessing import Pool
     if new: import sec_reports as rep, sec_bulk as sb
+    ASK = json.loads((R / "probe/asks.json").read_text())
     S = lib.subs()["subs"]; out.mkdir(parents=True, exist_ok=True)
     PL = json.loads((R / "plus.json").read_text()) if new and (R / "plus.json").exists() else {}
     def one(c):
@@ -27,7 +28,7 @@ if STAGE == "build":                                  # build <pipeline dir> <ou
             f = lambda u: rd(u)
         for t in s["tickers"]:
             try:
-                st = sst.build(cf, fye=s["fye"], ticker=t, facts_from=fs.facts_from, **({"cik": c, "fetch": f} if new else {}))
+                st = sst.build(cf, fye=s["fye"], ticker=t, facts_from=fs.facts_from, **({"cik": c, "fetch": f, "ask": ASK.get(s["tickers"][0]) or ()} if new else {}))
             except Exception as e:
                 return ("fail", t, f"{type(e).__name__}: {e}")
             if st:

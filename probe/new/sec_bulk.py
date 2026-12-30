@@ -126,12 +126,23 @@ class Reader:
             time.sleep(2)
 
 
+def asked(audit):
+    """z389: {ticker: the lines the last audit found more than 5 % from Yahoo's}: their filing is looked into for a cause the
+    filing itself proves (sec_statements.from_filings, sec_reports.gross_revenue); with none, nothing changes."""
+    out = {}
+    for x in (audit or {}).get("items") or []:
+        if x.get("kind") == "disagree" and x.get("ticker") and x.get("field"):
+            out.setdefault(x["ticker"], set()).add(x["field"])
+    return out
+
+
 def build_all(zip_path, uni, fin_dir=FIN_DIR, fetch=None, reports=None, held=None):
     """Every company of `uni` found in the zip -> its statements, written. -> counts.
     z389: reports = {cik: [(filed, accession, form, document)]} filed in the last year (sec_reports.known), fetch = bytes of a
     sec.gov address; held = accession numbers known to be a parent's combined report (added to)."""
     c = Counter()
     c["universe"] = len(uni)
+    asks = asked(_read(Path(fin_dir) / "audit.json"))
     basis = Counter()
     reports, held, unread = reports or {}, held if held is not None else {}, {}
     with zipfile.ZipFile(zip_path) as z:
@@ -159,7 +170,7 @@ def build_all(zip_path, uni, fin_dir=FIN_DIR, fetch=None, reports=None, held=Non
                         unread[f"{tickers[0][0]} {acc}"] = why
             try:
                 st = sst.build(cf, fye=tickers[0][1], ticker=tickers[0][0], facts_from=fs.facts_from, cik=cik, fetch=fetch,
-                               old=_read(Path(fin_dir) / f"{tickers[0][0]}.json"))
+                               old=_read(Path(fin_dir) / f"{tickers[0][0]}.json"), ask=asks.get(tickers[0][0]) or ())
             except Exception as e:                       # noqa: BLE001 - one company never stops the run
                 c["failed"] += 1
                 log(f"{tickers[0][0]}: statements {type(e).__name__}: {e}")

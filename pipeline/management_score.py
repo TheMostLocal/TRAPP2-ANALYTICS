@@ -614,8 +614,8 @@ def score_company(doc, today=None, shares_out=None, decided=None):
         top = "; ".join(f"{h['name']} ({h.get('role') or 'insider'}; {h.get('src') or 'Form 4'}) {h['pct']:.2f}%" for h in counted[:3])
         more = len(counted) - 3
         filed = [h for h in counted if h.get("basis") == "filing"]            # z370: their share count and ours don't fit
-        said = (f" - the % is the filing's own for {'these stakes' if len(filed) > 1 else 'this stake' if len(counted) == 1 else filed[0]['name']}: "
-                "its share count doesn't fit ours (another kind of share, a split, or a later count)" if filed else "")
+        said = (f" - the % is the filing's own for {'these stakes' if len(filed) > 1 else 'this stake' if len(counted) == 1 else filed[0]['name']}, "
+                "whose share count doesn't fit ours (another kind of share, a split, or a later count)" if filed else "")
         if own.get("joint"):
             said += f" - {own['joint']} people's stakes add up to over 100%, so they report some of the same shares: only the largest counts"
         strong = own["pct"] >= 100 * OWN_STRONG

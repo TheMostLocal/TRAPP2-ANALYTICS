@@ -60,7 +60,7 @@ HOLD_ID = re.compile(r"^holder:([A-Z0-9][A-Z0-9.\-]*):([a-z][a-z\-]*)(?:#(yes|no
 
 # z370: the card's list. True: an office - counts while current; False: a stake or a tie, never an office by itself.
 ROLES = {"Chairman": True, "Executive chairman": True, "CEO": True, "CFO": True, "COO": True, "President": True, "Director": True,
-         "Other officer": True, "Founder": None, "Family member": False, "Controlling holder": False}      # None: the answer decides
+         "Officer or director": True, "Founder": None, "Family member": False, "Controlling holder": False}      # None: the answer decides
 PRIVATE_HOSTS = re.compile(r"(?:^|\.)(?:docs\.google\.com|drive\.google\.com|mail\.google\.com|sheets\.google\.com|calendar\.google\.com|"
                            r"photos\.google\.com|outlook\.[a-z.]+|sharepoint\.com|onedrive\.live\.com|1drv\.ms|dropbox\.com|box\.com|icloud\.com|"
                            r"notion\.(?:so|site)|slack\.com|discord\.(?:com|gg)|claude\.ai|chatgpt\.com|supabase\.(?:co|com)|"

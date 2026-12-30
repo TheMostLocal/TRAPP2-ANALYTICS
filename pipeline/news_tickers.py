@@ -13,6 +13,8 @@
 #           not Cooper Companies: the words in front must be the company's as the SEC (a fund: Yahoo) writes it
 #    cash   $CTAS, when the text also names the company ($SKY is a token, and Champion Homes)
 #    linked Yahoo's own list of tickers on the story, the ones outside the books
+#  A coin's symbol (z383): 'Ethereum (ETH)' and Yahoo's ETH mean the coin, which a book has as ETH-USD, not Grayscale's fund
+#  under the same letters. For those (every X-USD of the books, and config coins) only an exchange in front counts: (NYSE: ETH).
 #  WHAT IS KEPT: a separate story counts once (two sites with one headline are one story). A symbol is asked about when a
 #  story's text names it (a fund: two stories), or Yahoo links it to two or more stories, and it is a real US listing: on the
 #  SEC's ticker map with an exchange, or priced by Yahoo on a US exchange (most ETFs are not on the SEC's map). An
@@ -50,7 +52,7 @@ sys.path.insert(0, str(HERE))
 import news_names  # noqa: E402
 import symbols  # noqa: E402
 
-BUILD = "z376"
+BUILD = "z383"
 SCHEMA = "valuatio-news-tickers/v1"
 DECISIONS_SCHEMA = "valuatio-ticker-decisions/v1"
 OUT = ROOT / "data" / "intake"
@@ -96,7 +98,7 @@ def read(p, default=None):
 
 
 def config(path=None):
-    c = {"book": "TRAPP2-3", "atOnce": 100, "otcMinCap": 1e9, "ignore": []}
+    c = {"book": "TRAPP2-3", "atOnce": 100, "otcMinCap": 1e9, "ignore": [], "coins": []}
     c.update({k: v for k, v in (read(path or CONFIG, {}) or {}).items() if k in c})
     return c
 
@@ -170,7 +172,12 @@ def story_key(head):
 RANK = {"tag": 0, "named": 0, "cash": 0, "linked": 1}
 
 
-def scan(items, cands, books, sec, ignore=()):
+def coin_symbols(books, conf):
+    """The letters a coin goes by: BTC where a book has BTC-USD, and config coins for the ones no book has."""
+    return {t[:-4] for t in books if t.endswith("-USD")} | {str(t).upper() for t in conf.get("coins") or []}
+
+
+def scan(items, cands, books, sec, ignore=(), coins=()):
     """Stories -> the candidates they name, added to cands in place. -> (stories read, new story mentions)."""
     n = hits = 0
     for a in items:
@@ -185,7 +192,7 @@ def scan(items, cands, books, sec, ignore=()):
                 found.setdefault(s, {"how": "linked"})
         key = story_key(head)
         for s, f in found.items():
-            if s in books or symbols.forms(s) & books or s in ignore:
+            if s in books or symbols.forms(s) & books or s in ignore or (s in coins and f["how"] != "tag"):
                 continue
             c = cands.setdefault(s, {"n": 0, "named": 0, "k": [], "stories": []})
             if key in c["k"]:
@@ -278,8 +285,10 @@ def money(v):
 def settle(cands, sec, reg, books, listed, conf, decided=(), lookup=None, today=None, limit=LOOKUPS):
     """Every candidate judged, Yahoo asked where its answer is missing. In place. -> look-ups made."""
     today = today or datetime.now(timezone.utc).date().isoformat()
-    for s in [s for s in cands if s in books or symbols.forms(s) & books or s in decided or s in conf["ignore"]]:
-        del cands[s]                                                 # a book has it now, or it is answered
+    coins = coin_symbols(books, conf)
+    for s in [s for s in cands if s in books or symbols.forms(s) & books or s in decided or s in conf["ignore"]
+              or (s in coins and all(x["how"] != "tag" for x in cands[s]["stories"]))]:
+        del cands[s]                                                 # a book has it now, it is answered, or it is a coin
     old = lambda days: (datetime.fromisoformat(today) - timedelta(days=days)).date().isoformat()   # noqa: E731
     for s in [s for s, c in cands.items() if (c.get("last") or today)[:10] < old(KEEP_DAYS if c.get("state") == "ask" else KEEP_ONCE_DAYS)]:
         del cands[s]
@@ -430,7 +439,7 @@ def run(dump, *, sec, reg, listed, resolved, prev, dec, conf, stored=None, looku
     first = not (prev or {}).get("filled")
     stories = hits = 0
     for batch in ([stored] if first and stored else []) + [dump.get("items") or []]:
-        a, b = scan(batch, cands, books, sec, set(conf["ignore"]))
+        a, b = scan(batch, cands, books, sec, set(conf["ignore"]), coin_symbols(books, conf))
         stories, hits = stories + a, hits + b
     dec, changed = record(dec, resolved, cands, listed, conf, now) if resolved is not None else (dec, 0)
     calls = settle(cands, sec, reg, books, listed, conf, decided=set((dec or {}).get("decisions") or {}), lookup=lookup, today=now[:10])

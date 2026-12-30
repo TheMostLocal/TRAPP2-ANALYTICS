@@ -147,6 +147,17 @@ def _title_set(titles):
     return out
 
 
+def _titles_502(c, doc):
+    """z348: (the titles of a 5.02 line, from the person's Form 4s?) - a departure that names none ('Julia Brau Donnelly will
+    depart from the Company': Pinterest's CFO) takes the title the person's own Form 4s give."""
+    ts = c.get("titles") or []
+    if ts or c.get("action") not in ("resigned", "terminated"):
+        return ts, False
+    p = ((doc.get("leadership") or {}).get("people") or {}).get(c.get("key")) or {}
+    f4 = [t for t in (p.get("form4") or {}).get("titles") or [] if t]
+    return f4, bool(f4)
+
+
 def _is_officer_role(role):
     r = (role or "").lower()
     return bool(r) and ("director" in r or "officer" in r or "chief" in r or "ceo" in r or "cfo" in r or "president" in r
@@ -325,9 +336,13 @@ def score_company(doc, today=None, shares_out=None, decided=None):
     ceo_out, left = [], {}
     for c in sorted(k502, key=lambda x: x.get("effective") or x.get("filed") or ""):
         n_evidence += 1
-        ts, act = _title_set(c.get("titles")), c.get("action")
+        tl, from_f4 = _titles_502(c, doc)
+        act = c.get("action")
+        if act in ("resigned", "terminated", "not standing"):      # z348: an interim CEO making way for the permanent one is no departure
+            tl = [x for x in tl if not str(x).startswith(("Interim", "Acting"))]
+        ts = _title_set(tl)
         when = c.get("effective") or c.get("filed")
-        who = f"{c.get('name')} ({', '.join(c.get('titles') or []) or 'officer'})"
+        who = f"{c.get('name')} ({', '.join(tl) or 'officer'}{' on their Form 4' if from_f4 else ''})"
         # z348: one departure told in two filings is one departure (Ameresco's CFO: the notice of 08-19 and the 09-10 filing on
         # his successor, both 'effective 09-25', took 12 points)
         role0, who_k, d_k = next((x for x in ("CEO", "CFO", "Chair") if x in ts), None), _name_key(c.get("name")), _d(when)
@@ -346,10 +361,17 @@ def score_company(doc, today=None, shares_out=None, decided=None):
             if ("CEO" in ts or "CFO" in ts) and act != "not standing":
                 role = "CEO" if "CEO" in ts else "CFO"
                 d0 = _d(when)
-                named = any(role in _title_set(o.get("titles")) and o.get("action") in ("appointed", "elected")
-                            and d0 and _d(o.get("filed") or o.get("effective")) and
-                            abs((_d(o.get("filed") or o.get("effective")) - d0).days) <= 60 for o in k502)
-                if not named and d0 and (today - d0).days > 60:
+                # z348: a successor counts from 90 days before the departure was filed (most are named with it, months ahead of the
+                # day) to 60 days after it takes effect; an interim is not the permanent one
+                f0 = _d(c.get("filed")) or d0
+                lo, hi = (min(d0, f0) - timedelta(days=90), max(d0, f0) + timedelta(days=60)) if d0 else (None, None)
+                named = bool(d0) and any(
+                    o.get("action") in ("appointed", "elected", "reinstated") and
+                    role in _title_set([x for x in o.get("titles") or [] if not str(x).startswith(("Interim", "Acting"))]) and
+                    any(x and lo <= x <= hi for x in (_d(o.get("filed")), _d(o.get("effective")))) for o in k502)
+                # z348: said only once the filing itself was read by today's 5.02 reader - an older one missed appointments
+                read_now = "k502PaySeen" not in doc or ((doc.get("k502Ver") or 1) >= sm.K502_VER and c.get("acc") in doc["k502PaySeen"])
+                if not named and read_now and d0 and (today - d0).days > 60:
                     add("turnover", PTS["no_successor"], f"no permanent {role} named within 60 days of {c.get('name')}'s departure (in the 8-Ks read)",
                         when, c.get("acc"), cap="turnover")
         if act in ("appointed", "elected") and c.get("interim"):
@@ -410,8 +432,9 @@ def score_company(doc, today=None, shares_out=None, decided=None):
         return f"\u201c{x[:n]}{'…' if len(x) > n else ''}\u201d"
     pay = [p for p in (doc.get("k502Pay") or []) if (p_day(p) or "") >= c24 and sm.pay_entry_ok(p)]   # z280: older reads checked again
     pay_seen = doc.get("k502PaySeen") or {}
+    pay_have = {p.get("acc") for p in doc.get("k502Pay") or []}
     for r in doc.get("k502Review") or []:              # a 5.02 not re-read for pay yet: its excerpt, read the same way
-        if r.get("acc") in pay_seen or (r.get("eventDate") or r.get("filed") or "") < c24:
+        if r.get("acc") in pay_seen or r.get("acc") in pay_have or (r.get("eventDate") or r.get("filed") or "") < c24:
             continue
         pay += [dict(x, acc=r.get("acc"), filed=r.get("filed"), eventDate=r.get("eventDate"))
                 for x in sm.pay_502(r.get("excerpt") or "", item=False)]
@@ -446,7 +469,7 @@ def score_company(doc, today=None, shares_out=None, decided=None):
             add("pay", PTS["forfeit_waived"], f"a forfeiture waived after the conduct / restatement on file (8-K 5.02): {quote(p)}",
                 p_day(p), p.get("acc"), cap="pay")
     # retention money after turmoil: a retention / stay / special award within 180 days after a CEO / CFO departure
-    outs = ceo_out + [c for c in k502 if "CFO" in _title_set(c.get("titles")) and c.get("action") in ("resigned", "terminated")]
+    outs = ceo_out + [c for c in k502 if "CFO" in _title_set(_titles_502(c, doc)[0]) and c.get("action") in ("resigned", "terminated")]
     for p in pay:
         if p.get("kind") != "retention":
             continue

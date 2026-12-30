@@ -61,6 +61,22 @@ check("told twice is not a revolving door", not any("CEO departures in 24 months
 r = ms.score_company(dict(base, k502=[two("2025-08-19", "2025-09-25"), two("2026-09-10", "2026-09-25", nm="Dee Oh", acc="0000320193-26-000021")]), TODAY)
 check("two people, two departures", sum(x["text"].startswith("CFO left") for x in r["reasons"]) == 2, r["reasons"])
 
+# 4c. z348: a successor named months ahead, with the departure, is a successor; an interim is not; an interim's own exit is no
+# departure; a departure that names no title takes the one the person's Form 4s give; 'no successor' waits for today's reader
+ev = lambda nm, act, ti, eff, filed, acc="0000320193-26-000030": {"name": nm, "key": nm.lower().replace(" ", "-"), "action": act, "titles": ti, "effective": eff, "filed": filed, "acc": acc,  # noqa: E731
+                                                                "interim": ti[:1] == ["Interim CEO"], "sentence": "x."}
+r = ms.score_company(dict(base, k502=[ev("Al Man", "resigned", ["CEO"], "2026-09-30", "2026-03-24"), ev("Jim Min", "appointed", ["CEO"], "2026-10-01", "2026-03-24")]), TODAY)
+check("named with the departure, six months ahead", r["score"] == 60 - 8, r["reasons"])
+r = ms.score_company(dict(base, k502=[ev("Al Man", "resigned", ["CEO"], "2026-09-30", "2026-09-30"), ev("Jo Int", "appointed", ["Interim CEO"], "2026-09-30", "2026-09-30")]), TODAY)
+check("an interim is not the successor", any("no permanent CEO named" in x["text"] for x in r["reasons"]) and r["score"] == 60 - 8 - 5 - 6, (r["score"], r["reasons"]))
+r = ms.score_company(dict(base, k502=[ev("Jo Int", "resigned", ["Interim CEO"], "2026-09-30", "2026-09-30")]), TODAY)
+check("an interim making way is no departure", r["score"] == 60 and not r["reasons"], r["reasons"])
+lead = {"people": {"julia-don": {"name": "Julia Don", "roles": [], "form4": {"titles": ["CFO"]}}}}
+r = ms.score_company(dict(base, leadership=lead, k502=[ev("Julia Don", "resigned", [], "2026-12-01", "2026-10-05")]), TODAY)
+check("the title from the Form 4s", r["score"] == 60 - 6 and "Julia Don (CFO on their Form 4)" in r["reasons"][0]["text"], r["reasons"])
+old = dict(base, k502PaySeen={"0000320193-26-000030": "2026-06-02"}, k502=[ev("Al Man", "resigned", ["CEO"], "2026-06-01", "2026-06-02")])
+check("read by an older reader: no word on a successor", ms.score_company(old, TODAY)["score"] == 60 - 8 and ms.score_company(dict(old, k502Ver=ms.sm.K502_VER), TODAY)["score"] == 60 - 8 - 5)
+
 # 5. a 5.02 sentence citing cause -> conduct, the sentence kept
 d2 = {"ticker": "DDD", "cik": 4, "k502Seen": {}, "events": [], "insiderTx": [],
       "k502": [{"name": "Ed Fox", "action": "terminated", "titles": ["CFO"], "effective": "2026-09-01", "filed": "2026-09-02", "acc": "0000000004-26-000001",

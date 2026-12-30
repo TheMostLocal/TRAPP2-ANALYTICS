@@ -135,7 +135,7 @@ K502_DOCS = int(os.environ.get("SEC_K502_DOCS", "400"))                # z219: 8
 K502_OLD_DOCS = int(os.environ.get("SEC_K502_OLD_DOCS", "150")) if K502_DOCS else 0
 K502_NEW_DAYS = 120
 K502_DAYS = 1100                     # ~3 years of leadership history from the 8-Ks (the submissions' recent window)
-K502_PAY_DOCS = int(os.environ.get("SEC_K502_PAY_DOCS", "300"))        # z277: 5.02s read before z277, read again for their pay sentences
+K502_PAY_DOCS = int(os.environ.get("SEC_K502_PAY_DOCS", "600"))        # z277: 5.02s read by an older reader, read again (z348: 300 -> 600, ~3 min a run)
 K502_PAY_DAYS = 730                  # z277: ... the last 24 months of them (what the management score reads)
 PERIODIC_DOCS = int(os.environ.get("SEC_PERIODIC_DOCS", "150"))        # z219: 10-Q / 10-K XBRL instances read per run (z289: 80 -> 150)
 PERIODIC_REREAD = int(os.environ.get("SEC_PERIODIC_REREAD", "60"))     # z289: the same filing read again for its labels / segments
@@ -1167,6 +1167,11 @@ def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=No
         for p in old:
             pay_seen.pop(p.get("acc"), None)
         new = True
+    # z348: the 5.02s an older reader read, read once more - the persons too: from 12-23 a second function of the same name
+    # stood in for its sentence splitter and a title broken across two lines was lost (101 of 347 departures had none)
+    if seen and (doc.get("k502Ver") or 1) < sm.K502_VER:
+        pay_seen, new = {}, True
+    doc["k502Ver"] = sm.K502_VER
     pay_cut = (today - timedelta(days=K502_PAY_DAYS)).isoformat()
     ev_by_acc = {}
     for e in evs:
@@ -1192,17 +1197,17 @@ def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=No
         try:
             text = sm.html_text(fetch(f"{arch}/{acc.replace('-', '')}/{pdoc.split('/')[-1]}"))
             ed = rd or sm.report_date(text)
-            if not again:
-                ev, ok = sm.parse_502(text, filed=fd, acc=acc, event_date=ed, company=company, entity=entity)
-                evs += [dict(e, acc=acc, filed=fd, eventDate=ed) for e in ev]
-                if not ok:
-                    review.append({"acc": acc, "filed": fd, "eventDate": ed, "excerpt": (sm.item502_text(text) or text[:600])[:900]})
+            ev, ok = sm.parse_502(text, filed=fd, acc=acc, event_date=ed, company=company, entity=entity)
+            evs = [e for e in evs if e.get("acc") != acc] + [dict(e, acc=acc, filed=fd, eventDate=ed) for e in ev]
+            review = [r for r in review if r.get("acc") != acc]
+            if not ok:
+                review.append({"acc": acc, "filed": fd, "eventDate": ed, "excerpt": (sm.item502_text(text) or text[:600])[:900]})
             pay = [p for p in pay if p.get("acc") != acc] + [dict(p, acc=acc, filed=fd, eventDate=ed) for p in sm.pay_502(text)]
             new = True
         except Exception as e:
             log(f"{t}: 8-K {acc} {type(e).__name__}")
+            ask_again(doc, acc, pay_seen if again else seen)
             if not again:
-                ask_again(doc, acc, seen)
                 pay_seen.pop(acc, None)
             new = True                                               # the count of failed reads, or the re-read marked done, is saved
     doc["k502Seen"] = seen
@@ -1365,23 +1370,39 @@ def rebuild_leadership(doc, today, entity=None, decided=None):
     sends only what changed); the version moves either way (the caller writes the file when it writes anyway)."""
     k502_changed = False
     if doc.get("leadershipV") != LEADERSHIP_V:
-        k502 = []
+        k502, have, more = [], {(c.get("acc"), c.get("key"), c.get("action")) for c in doc.get("k502") or []}, []
         for c in doc.get("k502") or []:
             c = dict(c)
-            if not sm._ok_name(sm._clean_name(c.get("name"))):        # z348: 'Her decision not to stand' is not a person
+            nm = re.sub(r"\s+", " ", str(c.get("name") or "")).strip()     # z348: 'J. Michael\nHansen'
+            if nm != c.get("name"):
+                c["name"], k502_changed = nm, True
+            if not sm._ok_name(sm._clean_name(nm)):                   # z348: 'Her decision not to stand' is not a person
                 k502_changed = True
                 continue
-            if c.get("sentence") and len(c["sentence"]) < 400:     # a sentence cut at 400 characters keeps its titles
+            cut = len(c.get("sentence") or "") >= 400              # a sentence cut at 400 characters keeps the titles it has
+            if c.get("sentence"):
                 try:
                     ev, _ = sm.parse_502(c["sentence"], filed=c.get("filed"), acc=c.get("acc"), event_date=c.get("effective"),
                                          entity=entity)
                     hit = next((e for e in ev if e.get("key") == c.get("key") and e.get("action") == c.get("action")), None)
-                    if hit and hit["titles"] and (hit["titles"] != c.get("titles") or bool(hit["interim"]) != bool(c.get("interim"))):
+                    if hit and hit["titles"] and (not cut or not c.get("titles")) and (
+                            hit["titles"] != c.get("titles") or bool(hit["interim"]) != bool(c.get("interim"))):
                         c["titles"], c["interim"] = hit["titles"], hit["interim"]
                         k502_changed = True
+                    elif not hit and not cut and not any(e.get("key") == c.get("key") for e in ev) and (
+                            not c.get("titles") or sm._COMMITTEE.search(c["sentence"])):
+                        k502_changed = True                        # z348: a committee seat ('Chair of the Audit Committee'), or a
+                        continue                                   # new director's past job - not a change of office here
+                    for e in ev if not cut else []:                # z348: 'each of Peter Kight and Scott Wagner': both
+                        k = (c.get("acc"), e["key"], e["action"])
+                        if k not in have and c.get("acc"):
+                            have.add(k)
+                            more.append(dict(e, acc=c["acc"], filed=c.get("filed"), eventDate=c.get("eventDate")))
+                            k502_changed = True
                 except Exception:                            # noqa: BLE001 - the titles as they were
                     pass
             k502.append(c)
+        k502 = sorted(k502 + more, key=lambda e: (e.get("effective") or "", e.get("acc") or ""))
         if k502_changed:
             doc["k502"] = k502
     f4 = [{"owner": v["name"], "ownerCik": v.get("cik"), "role": v.get("role"), "date": v.get("last")}

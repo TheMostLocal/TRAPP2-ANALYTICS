@@ -138,7 +138,7 @@ TITLE_MAP = [  # (regex, canonical) - first match wins per fragment
     (r"\bvice[\s-]*chair(?:man|woman|person)?\b|\bv\.?\s*chair(?:man|woman|person)?\b", "Vice Chair"),   # z264: not the Chair
     (r"\b(?:executive\s+)?chair(?:man|woman|person)?(?:\s+of\s+the\s+board)?\b", "Chair"),
     (r"\blead independent director\b", "Lead Independent Director"),
-    (r"\bmember of the (?:company's\s+)?boards?\b|\bdirector\b|\bboard of directors\b|\bboards?\b", "Director"),
+    (r"\bmember of the (?:company's\s+)?boards?\b|\bdirectors?\b|\bboard of directors\b|\bboards?\b|\btrustees?\b", "Director"),   # z348: + a REIT's trustee
     (r"\bpres(?:ident)?\b", "President"),                         # z264: + 'Pres.' (Form 4: 'EVP, Pres. & CEO, BDS')
     (r"\bchief of staff\b|^cos\.?$", "Chief of Staff"),             # z264: 'SVP, COS to the Chairman & CEO' (MSI)
     (r"\btreasurer\b", "Treasurer"),
@@ -263,7 +263,12 @@ def _unit_label(q, entity=None, cased=True):
 
 def _frag_title(raw):
     """(title, match) for one fragment of a title string - the z219 rules; (None, None) when it names no title."""
+    raw = re.sub(r"^(?:designated\s+(?:him|her)\s+)?(?:as\s+)?(?:(?:the\s+)?company['’]s\s+|the\s+|its\s+|our\s+|an?\s+)?(?:new\s+)?(?=\S)", "", raw, flags=re.I)      # z348
+    raw = re.sub(r"\s+on\s+an?\s+(?:interim|acting|permanent)\s+basis\b.*$", "", raw, flags=re.I)
+    raw = re.sub(r"^successor\s+to\s+assume\s+(?:the\s+)?(.+?)\s+role$", r"\1", raw, flags=re.I)
     f = raw.lower()
+    if re.fullmatch(r"(?:named\s+)?executive\s+officer(?:\s+of\s+.*)?", f):
+        return None, None                                          # z348: a status, not an office
     if re.search(_VP, f) and not re.search(_VP_NOT, f):
         got = re.sub(r"^(?:as|the|its|our)\s+", "", raw.strip("."), flags=re.I)
         got = got[:1].upper() + got[1:]
@@ -274,8 +279,8 @@ def _frag_title(raw):
             if c == "Director" and re.search(r"\b(?:non-)?executive vice president|" + _VP, f):
                 break
             return c, m
-    if re.search(r"vice president|\bevp\b|\bsvp\b|officer|head of|controller", f):
-        return raw.strip(".").title().replace("Evp", "EVP").replace("Svp", "SVP"), None
+    if len(raw) <= 70 and re.search(r"vice president|\bevp\b|\bsvp\b|officer|head of|controller|comptroller", f):       # z348: longer is a run-on
+        return re.sub(r"['’]S\b", "’s", raw.strip(".").title()).replace(" + ", " and ").replace(" Of ", " of ").replace(" And ", " and ").replace("Evp", "EVP").replace("Svp", "SVP"), None
     return None, None
 
 
@@ -287,7 +292,9 @@ def canon_titles(title, entity=None):
     if not t:
         return []
     t = _STAFF_TO.sub(lambda m: m.group(1), t).strip(" ,.;")      # z264: 'COS to the Chairman & CEO' -> 'COS'
+    t = re.sub(r"\s+of\s+(?:the|our)\s+(?:Company|Corporation|Registrant)\b(?!['’])", "", t, flags=re.I)       # z348
     cased = t != t.lower()
+    t = re.sub(r"\b(Chief\s+[A-Z][a-z]+)\s+(?:and|&)\s+((?:[A-Z][a-z]+\s+){1,2}Officer)\b", r"\1 + \2", t)    # z348: 'Chief Legal and Policy Officer'
     out, pending = [], []          # pending: the previous group's unit-qualifiable titles without a unit (indices in out)
     for grp in re.split(r"[,;]", t):
         parts = re.split(r"(\band\b|&|/)", grp, flags=re.I)
@@ -324,6 +331,10 @@ def canon_titles(title, entity=None):
                     unit = _unit_label(before, entity, cased)    # 'Hilltop Securities CEO', 'PrimeLending President'
                 if unit and unit != "Group" and got in _SHARE:
                     shared = shared or unit
+            if m is None:                                         # z348: 'Chief Sales Officer of Equinix' at Equinix
+                of = re.match(r"(.+?)\s+(?:of|at)\s+(.+)$", got, re.I)
+                if of and (_SELF.match(of.group(2)) or _is_own_name(of.group(2), sum(_entity(entity), []))):
+                    got = of.group(1)
             got = ("Interim " + got) if interim and not got.startswith("Interim") else got
             if unit:
                 got = f"{got}, {unit}"
@@ -345,6 +356,8 @@ def canon_titles(title, entity=None):
                     if re.sub(r", Group$", "", base_title(out[ix])) in _SHARE:
                         out[ix] = f"{re.sub(r', Group$', '', out[ix])}, {shared}"
             pending = [ix for ix in added if re.sub(r", Group$", "", base_title(out[ix])) in _UNITABLE | {"Chair"}]
+    if re.search(r"\b(?:interim|acting)\s+(?:president|ceo|chief\s+executive\s+officer)\s*(?:,|and|&)\s*(?:president|ceo|chief\s+executive\s+officer)\b", t, re.I):
+        out = ["Interim " + x if x in ("President", "CEO") else x for x in out]      # z348: 'Interim President and Chief Executive Officer'
     return out
 
 
@@ -434,28 +447,66 @@ def item502_text(text):
 # z348: a particle is a whole word - 'Her decision not to stand' was filed as a director named 'Her de' (54 of 1,389 rows)
 _NM = r"(?:(?:Mr|Ms|Mrs|Dr)\.?\s+)?((?:[A-Z][a-zA-Z'’\-]+|[A-Z]\.)(?:\s+(?:[A-Z]\.|[A-Z][a-zA-Z'’\-]+|(?:de|van|von|der|den|da|del|la|du|di|dos|ter|ten)\b)){1,4}(?:,?\s+(?:Jr|Sr|II|III|IV)\.?)?)"
 _AGE = r"(?:,\s*(?:age\s*)?\d{2}(?:\s*years old)?,?)?"
-_OF = r"(?:as\s+|to\s+(?!the\s+Board)(?=[A-Z]|the\s+|its\s+|interim|acting)|to\s+serve\s+as\s+|to\s+the\s+(?:position|role|office)s?\s+of\s+|to\s+the\s+positions?\s+of\s+|to\s+be\s+(?:the\s+)?)"
-_POSS = r"(?:the\s+Company's\s+|its\s+|our\s+|the\s+|[A-Z][A-Za-z&.\-]+(?:\s+[A-Z][A-Za-z&.\-]+)?(?:'s|’s)\s+)?"
-_TITLE = r"((?:interim\s+|acting\s+)?[A-Za-z][A-Za-z ,&'’.\-]{2,160}?)(?=,?\s+(?:effective|upon|with\s+effect|as\s+of|following|while|until|subject|pending|replacing|succeeding|to\s+succeed|which|who|in\s+(?:connection|addition)|on\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)|from\s+which)\b|(?<!\b[A-Z])\.|[;:(]|$)"
+_OF = (r"(?:as\s+|to\s+serve\s+as\s+(?!the\s+successor)|to\s+the\s+(?:newly[\s-]+created\s+)?(?:position|role|office)s?\s+of\s+|to\s+be\s+(?:the\s+)?|"
+       r"to\s+(?!the\s+Board)(?=[A-Z]|the\s+|its\s+|interim|acting))")
+# z348: 'the Company’s new Chief Executive Officer', 'Cintas’ …': whose title it is, and 'new' / 'current' before it
+_POSS = (r"(?:(?:the\s+)?[A-Z][A-Za-z&.\-]*(?:\s+[A-Z][A-Za-z&.\-]*){0,4}(?:'s|’s|s’)\s+|its\s+|our\s+|the\s+|an?\s+)?"
+         r"(?:(?:new|next|current|first|permanent)\s+)?")
+_TITLE = (r"((?:interim\s+|acting\s+)?[A-Za-z][A-Za-z0-9 ,&'’.\-–—]{2,160}?)(?=,?\s+(?:effective|upon|with\s+(?:effect|expanded|such|the\s|a\s)|as\s+of|following|while|until|"
+          r"subject|pending|replacing|succeeding|to\s+succeed|which|who|in\s+(?:connection|addition|the|order|early|late|mid|[A-Z][a-z]+)|"
+          r"on\s+(?:or|the|[A-Z][a-z]+)|from\s+which|but|no\s+later|by\s+the|at\s+(?:the|its)|prior\s+to|after|during|due\s+to|pursuant|for\s+personal|"
+          r"to\s+(?:be|pursue|become|take|focus|join|devote|spend|fill|hold|serve|replace|assume|lead)|and\s+(?:will|has|he|she|his|her|to|transition\w*|that|from|continue\w*)|"
+          r"beginning|immediately|without|reporting|(?:has|have)\s+|notified|informed)\b|"
+          r",?\s+(?:and\s+)?(?:(?:Mr|Ms|Mrs|Dr)\.\s+)?[A-Z][a-z]+(?:\s+[A-Z]\.)?\s+[A-Z][\w’'\-]+\s+(?:resigned|retired|was|were|will|has|stepped|departed)\b|"
+          r"(?<!\b[A-Z])(?<!\bInc)(?<!\bCorp)(?<!\bCo)(?<!\bLtd)(?<!\bNo)\.|[;:(“]|$)")
 _NEXT_PERSON = re.compile(r"\s+and\s+(?:(?:Mr|Ms|Mrs|Dr)\.\s+)?(?!(?:Chief|Executive|Senior|Vice|President|Chair|Director|"
                           r"Interim|Acting|General|Principal|Co-|Group|Global|Head|Treasurer|Secretary)\b)[A-Z][a-zA-Z'’\-]+"
                           r"(?:\s+(?:[A-Z]\.|[A-Z][a-zA-Z'’\-]+)){0,3}\s+(?:to|as)\s+.*$")    # z264: a second appointee's clause
-NOT_NAME = re.compile(r"\b(Board|Company|Corporation|Inc|Committee|Chief|Officer|President|Director|Directors|Executive|Vice|Item|Form|Exhibit|Section|Plan|Agreement|Report|Securities|Exchange|Compensation|Nominating|Governance|Audit|Annual|Meeting|Shareholders|Stockholders|The|On|In|As|Effective|Pursuant|Following)\b")
+NOT_NAME = re.compile(r"\b(Board|Company|Corporation|Inc|Committee|Chief|Officers?|President|Director|Directors|Executive|Vice|Item|Form|Exhibit|Section|Plan|Agreement|Report|Securities|Exchange|Compensation|Nominating|Governance|Audit|Annual|Meeting|Shareholders|Stockholders|The|On|In|As|Effective|Pursuant|Following|"
+                      r"Services|Solutions|Division|Department|Operations|Holdings|Business|Engineering|Certain|Consulting|LLC|Bank|Trust|Partners|Capital|"
+                      r"University|Insurance|Technologies|Systems|Pharmaceuticals|Association|Group|Foundation)\b")   # z348: 'Data Center Solutions Business Group'
 WORDS = r"(?:the\s+)?(?:resignation|retirement|departure|notice\s+of\s+(?:resignation|retirement))"
+# z348: what a filing puts between 'resigned' and the title - when, why, 'from his current role as' - and the ways it ends:
+# as a TITLE, from the Board, ', a member of the Board,'
+_WHEN = (r"(?:,?\s+(?:voluntarily|effective\s+(?:immediately|(?:as\s+of\s+)?(?:[A-Z][a-z]+\s+\d{1,2},?\s+\d{4}|the\s+[^,;]{3,60}))|for\s+personal\s+reasons|"
+         r"with(?:out)?\s+cause|for\s+cause|from\s+the\s+Company|immediately),?)*")
+_ROLE = (r"(?:(?:from\s+)?(?:his|her|their|the)\s+(?:(?:current|previous|full-time|executive|officer|respective)\s+)*"
+         r"(?:positions?|roles?|offices?|duties|service|employment)\s+(?:(?:with|at)\s+[^,.;]{2,40}?\s+)?(?:as|of)\s+|"
+         r"from\s+service\s+(?:as|on)\s+|from\s+that\s+(?:position|role)\s+and\s+as\s+)")
+_BOARD = r"((?:[Tt]he\s+|[Ii]ts\s+|[Oo]ur\s+)?(?:[A-Z][\w’'&.,]*\s+(?:\([^)]{1,30}\)\s+)?){0,6}[Bb]oard(?:\s+of\s+[Dd]irectors|\s+of\s+[Tt]rustees)?)"
+_FROM_TO = rf"{_WHEN},?\s+(?:from\s+{_BOARD}\b|(?:{_ROLE}|as\s+){_POSS}{_TITLE})"
+# ', a member of the Board,', ', the Company’s President and Chief Executive Officer, effective …', ', Chief Revenue Officer, effective …'
+_MEMBER = (r",\s+((?:a\s+member\s+of\s+(?:the|its|our)\s+Board(?:\s+of\s+Directors)?|a\s+director|(?:(?:the\s+)?[A-Z][\w&.]*['’]s\s+|the\s+|our\s+|its\s+)?[A-Z][A-Za-z ,&\-–—]{3,130}?))"
+           r"(?=,?\s+(?:effective|to\s+be|with\s+such|who|which|each)\b|,\s+(?:(?:Mr|Ms|Mrs|Dr)\.|and\s+[A-Z][a-z]+\s+[A-Z])|\s*[(.;]|$)")
+_LEAVE = r"(?:resign|retire|step\s+down|depart|leave)(?:\s+(?:and|or)\s+(?:resign|retire|step\s+down|depart|leave))?"
+_SAID = rf"(?:informed|notified|advised)\s+[^.]{{0,170}}?(?:decision|intention|intent|plans?)\s+to\s+{_LEAVE}"
+K502_VER = 2           # z348: the 5.02 reader's version - fetch_sec reads the filings an older one read once more (persons and pay)
 PATTERNS = [   # (regex, action) - checked on each sentence; the name group 1, the title group 2 when present
-    (rf"(?:accepted|received|announced)\s+{WORDS}\s+of\s+{_NM}{_AGE}(?:\s+(?:as|from\s+(?:his|her|their)\s+(?:position|role)s?\s+as)\s+{_POSS}{_TITLE})?", "resigned"),
-    (rf"{_NM}{_AGE}(?:\s+(?:informed|notified|advised)\s+[^.]{{0,120}}?(?:of\s+(?:his|her|their)\s+)?(?:decision|intention|intent|plan)\s+to)\s+(?:resign|retire|step\s+down|depart|leave)(?:\s+(?:from\s+(?:his|her|their)\s+(?:position|role)s?\s+)?as\s+{_POSS}{_TITLE})?", "resigned"),
-    (rf"{_NM}{_AGE}\s+(?:has\s+|have\s+)?(?:resigned|retired|stepped\s+down|departed|will\s+(?:resign|retire|step\s+down|depart))(?:\s+(?:from\s+(?:his|her|their)\s+(?:position|role|positions|roles)\s+)?(?:as|from)\s+{_POSS}{_TITLE})?", "resigned"),
-    (rf"(?:terminated\s+the\s+employment\s+of|removed)\s+{_NM}{_AGE}(?:\s+as\s+{_POSS}{_TITLE})?", "terminated"),
-    (rf"{_NM}{_AGE}\s+(?:was|has\s+been)\s+(?:terminated|removed)(?:\s+as\s+{_POSS}{_TITLE})?", "terminated"),
+    (rf"(?:accepted|received|announced)\s+{WORDS}\s+of\s+{_NM}{_AGE}(?:{_MEMBER}|{_FROM_TO})?", "resigned"),
+    (rf"{_NM}{_AGE}\s+{_SAID}(?:{_FROM_TO})?", "resigned"),
+    (rf"{_NM}{_AGE}\s+(?:each\s+)?(?:has\s+|have\s+|had\s+)?(?:resigned|retired|stepped\s+down|departed|will\s+(?:resign|retire|step\s+down|depart))(?:{_FROM_TO})?", "resigned"),
+    (rf"{_NM}{_AGE},\s+{_POSS}((?:[A-Z]|interim|acting)[A-Za-z ,&'’.\-–—]{{4,140}}?),?\s+(?:has\s+|have\s+)?(?:resigned|retired|stepped\s+down|departed|will\s+(?:resign|retire|step\s+down|depart)|{_SAID})\b", "resigned"),
+    (rf"(?:terminated\s+the\s+employment\s+of|removed)\s+{_NM}{_AGE}(?:{_MEMBER}|{_FROM_TO})?", "terminated"),
+    (rf"terminated\s+(?!the\b|his\b|her\b|their\b){_NM}{_AGE}\s+as\s+{_POSS}{_TITLE}", "terminated"),
+    (rf"{_NM}{_AGE}\s+(?:was|were|has\s+been|have\s+been)\s+(?:terminated|removed)(?:{_FROM_TO})?", "terminated"),
     (rf"(?:not\s+to\s+stand|will\s+not\s+stand|did\s+not\s+stand)\s+for\s+re-?election[^.]{{0,60}}", "not standing"),
     (rf"reinstated\s+{_NM}{_AGE}\s+(?:as|to)\s+{_POSS}{_TITLE}", "reinstated"),
-    (rf"(?:appointed|named|promoted|hired|designated)\s+{_NM}{_AGE}\s*{_OF}{_POSS}{_TITLE}", "appointed"),
-    (rf"{_NM}{_AGE}\s+(?:was|has\s+been|will\s+be|is)\s+(?:appointed|named|promoted|hired|designated)\s+(?:{_OF})?{_POSS}{_TITLE}", "appointed"),
+    (rf"(?:appointed|named|promoted|hired|designated)\s+{_NM}{_AGE}\s*(?:to\s+(?:serve\s+as\s+the\s+successor\s+to|succeed)\s+(?:Mr|Ms|Mrs|Dr)\.\s+[\w’'\-]+\s+)?{_OF}{_POSS}{_TITLE}", "appointed"),
+    (rf"{_NM}{_AGE}\s+(?:was|were|has\s+been|have\s+been|will\s+be|is|had\s+been)\s+(?:each\s+)?(?:appointed|named|promoted|hired|designated)\s+(?:by\s+the\s+(?:Company|Board)\s+)?"
+     rf"(?:to\s+(?:serve\s+as\s+the\s+successor\s+to|succeed)\s+(?:Mr|Ms|Mrs|Dr)\.\s+[\w’'\-]+\s+)?(?:{_OF})?{_POSS}{_TITLE}", "appointed"),
+    (rf"(?:appointed|named)\s+{_NM}{_AGE}\s+to\s+(?:serve\s+on\s+)?{_BOARD}(?!\w)", "elected"),
+    (rf"{_NM}{_AGE}\s+(?:was|were|has\s+been|have\s+been|will\s+be)\s+(?:each\s+)?(?:appointed|named)\s+to\s+(?:serve\s+on\s+)?{_BOARD}(?!\w)", "elected"),
     (rf"elected\s+{_NM}{_AGE}\s+(?:as\s+a\s+(?:member|director)\s+of\s+|to\s+(?:serve\s+on\s+)?)(?:the\s+|its\s+)?(Board(?:\s+of\s+Directors)?)", "elected"),
-    (rf"{_NM}{_AGE}\s+(?:was|has\s+been|will\s+be)\s+elected\s+(?:as\s+a\s+(?:member|director)\s+of\s+|to\s+(?:serve\s+on\s+)?)(?:the\s+|its\s+)?(Board(?:\s+of\s+Directors)?)", "elected"),
+    (rf"{_NM}{_AGE}\s+(?:was|were|has\s+been|have\s+been|will\s+be)\s+(?:each\s+)?elected\s+(?:as\s+a\s+(?:member|director)\s+of\s+|to\s+(?:serve\s+on\s+)?)(?:the\s+|its\s+)?(Board(?:\s+of\s+Directors)?)", "elected"),
     (rf"elected\s+{_NM}{_AGE}\s+(?:as|to\s+serve\s+as)\s+{_POSS}{_TITLE}", "elected"),
 ]
+_NAMES = re.compile(rf"{_NM}{_AGE}(?:,\s+{_NM}{_AGE})*,?\s+and\s+{_NM}{_AGE}(?=[\s,.;])".replace("(" + _NM.split("?((", 1)[1][:0], "("))
+_ALSO_ROLE = re.compile(rf"(?:\s+of\s+[^,;(]{{2,60}}?)?(?:\s*\([^)]*\))?\s+and\s+(?:from\s+)?(?:(?:his|her|the)\s+)?(?:roles?|positions?)\s+(?:of|as)\s+{_POSS}{_TITLE}")
+_ALSO_BOARD = re.compile(r"[^.;]{0,170}?\band\s+(?:as|from)\s+(?:a\s+|the\s+|its\s+|our\s+)?(?:[A-Z]\S*\s+){0,4}?(?:director|member\s+of\s+(?:the|its|our)\s+[Bb]oard|[Bb]oard)\b(?!\s+[Cc]ommittee)")
+_FROM_BOARD = re.compile(r"\b(?:resign|retire|step\s+down)\w*\s+from\s+(?:the|its|our)\s+(?:[\w’'&.]+\s+){0,4}?[Bb]oard\b(?!\s+[Cc]ommittee)")
+_COMMITTEE = re.compile(r"\bcommittees?\b", re.I)
+_A_POST = re.compile(r"\b(?:board|directors?|trustees?|officers?|president|chair\w*|secretary|treasurer|controller|comptroller|counsel|head|manager|partner|"
+                     r"economist|founder|C[A-Z]{1,3}O|[ESA]?VP)\b", re.I)
 
 
 def _sentences(t):
@@ -487,12 +538,42 @@ def _ok_name(n):
     return 2 <= len(toks) <= 6 and sum(1 for w in toks if len(w.strip(".")) > 1) >= 2
 
 
+def _no_committee(title):
+    """A title without its committee seats: 'the Board and its Compensation Committee' -> 'the Board and its'."""
+    x = re.sub(r"(?:\b(?:[Aa]\s+)?(?:[Mm]ember|[Cc]hair\w*)\s+of\s+)?(?:the\s+|its\s+)?(?:[A-Z][\w&’'\-]*,?\s+|and\s+|,\s*)*\b[Cc]ommittees?\b"
+               r"(?:\s+of\s+(?:the|its|our)\s+Board(?:\s+of\s+Directors)?)?", " ", title)
+    return re.sub(r"(?:[\s,]+(?:and|&|its|the|a|as))+\s*$", "", x).strip()
+
+
+def _one_by_one(s):
+    """z348: 'each of Peter Kight and Scott Wagner notified the Board …' -> the sentence once per person; only the last of
+    them was read. A list of anything but people leaves the sentence as it is."""
+    for m in _NAMES.finditer(s):
+        ppl = [x for x in re.split(r",?\s+and\s+|,\s+(?=(?:(?:Mr|Ms|Mrs|Dr)\.\s+)?[A-Z][a-z])", m.group(0)) if x]
+        if 2 <= len(ppl) <= 8 and all(_ok_name(_clean_name(re.sub(_AGE + "$", "", x))) for x in ppl):
+            return [s[:m.start()] + x + s[m.end():] for x in ppl]
+    return [s]
+
+
+def _elsewhere(tail, names, sec):
+    """z348: 'retired from Cravath’s Litigation Department' - a new director's past, not a change here. tail: the text after
+    the verb; the company's own names, and the short name the filing defines for it (“Farmer Mac”), are here."""
+    m = re.match(r"\s+from\s+(?!the\b|his\b|her\b|their\b|its\b|our\b|such\b|that\b|each\b|all\b|employment\b|service\b|active\b)((?:[A-Z][\w&.\-]*\s*){1,4})", tail)
+    if not m:
+        return False
+    x = re.sub(r"['’]s?$", "", m.group(1).strip(" .,"))
+    return not (_is_own_name(x, names) or re.search(r"[“\"]\s*(?:the\s+)?" + re.escape(x.split()[0]), sec))
+
+
 def parse_502(text, filed=None, acc=None, event_date=None, company=None, entity=None):
     """The changes an Item 5.02 announces -> ([{name, key, action, titles[], interim, effective, sentence}], recognised?).
     action: appointed / elected / reinstated / resigned / terminated / not standing. Compensation-only 5.02 (5.02(e))
-    -> no changes and recognised True (nothing to change in the leadership table, the text is kept by the caller)."""
-    out, seen = [], set()
+    -> no changes and recognised True (nothing to change in the leadership table, the text is kept by the caller).
+    z348: a seat on a committee alone is not a change of office, and a new director's past jobs aren't changes here."""
+    out = []
     sec = item502_text(text) or text or ""
+    cur, former = _entity(entity)
+    names = cur + former + ([company] if company else [])
     for s in _sentences(sec):
         if re.match(r"Item\s*5\.02", s, re.I) and len(s) < 200:
             continue
@@ -502,31 +583,58 @@ def parse_502(text, filed=None, acc=None, event_date=None, company=None, entity=
         d = _long_date(re.search(r"effective\s+(?:as\s+of\s+)?((?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s+\d{4})", s, re.I).group(1)) \
             if re.search(r"effective\s+(?:as\s+of\s+)?(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d", s, re.I) else None
         eff = d or eff or event_date or filed
-        for rx, action in PATTERNS:
-            for m in re.finditer(rx, s, re.I if action == "not standing" else 0):
+        for rx, action, s1 in ((rx, a, x) for x in _one_by_one(s) for rx, a in PATTERNS):
+            for m in re.finditer(rx, s1, re.I if action == "not standing" else 0):
                 if action == "not standing":
-                    nms = [_clean_name(x.group(1)) for x in re.finditer(_NM, s[:m.start()][-160:])]
+                    nms = [_clean_name(x.group(1)) for x in re.finditer(_NM, s1[:m.start()][-160:])]
                     nm, title = next((x for x in nms if _ok_name(x)), None), "Director"      # z348: 'On March 3, 2026, Jane Roe …'
                     if not nm:
                         continue
                 else:
                     nm = _clean_name(m.group(1))
-                    title = (m.group(2) if m.lastindex and m.lastindex >= 2 else None) or ""
+                    title = next((g for g in m.groups()[1:] if g), "").strip(" ,")
                 if company and nm and nm.lower().startswith(company.lower()[:6]):
                     continue
                 if not _ok_name(nm):
                     continue
+                tail = s1[m.end():]
                 title = _NEXT_PERSON.split(title, 1)[0]            # z264: '... and Sandeep Bharathi to President, Data Center Group'
-                titles = canon_titles(title, entity)              # z264: a unit head keeps the unit
-                if not titles and action in ("elected",):
-                    titles = ["Director"]
-                k = (name_key(nm), action, tuple(titles))
-                if k in seen:
+                if _COMMITTEE.search(title) or (not title and re.match(r"\s+(?:therefrom|(?:from|to|as)\s+(?:(?!\b[Bb]oard\b)[^.,;]){0,70}?\b[Cc]ommittees?)\b", tail)):
+                    title = _no_committee(title)
+                    if not _A_POST.search(title):
+                        if action != "resigned" or not _ALSO_BOARD.match(tail):
+                            continue                               # z348: 'has resigned from the Committee'
+                        title = "Director"                         # 'as Chair of the Audit Committee …, and as a Class II director'
+                if title and not _A_POST.search(title) and rx.endswith(")?"):
+                    title = ""                                     # ', a global reinsurer': an apposition that names no office
+                if not title and action == "resigned" and _FROM_BOARD.search(tail[:200]):
+                    title = "Director"                             # 'accepted the resignation of X who notified it that she will resign from the Board'
+                if not title and _elsewhere(tail, names, sec):
                     continue
-                seen.add(k)
+                titles = canon_titles(title, entity)              # z264: a unit head keeps the unit
+                if titles and action == "resigned" and "Director" not in titles and _ALSO_BOARD.match(tail[:120]):
+                    titles.append("Director")                      # 'as CEO of the Company and from the Company's board of directors'
+                more = _ALSO_ROLE.match(tail) if titles == ["Director"] else None
+                for x in canon_titles(more.group(1), entity) if more else []:         # 'from the Board and from the role of Chairman'
+                    titles += [x] if x not in titles else []
+                if action == "elected":
+                    titles = titles or ["Director"]
+                if m.re.groups >= 2 and rx.startswith(f"{_NM}{_AGE},") and not titles:
+                    continue                                       # an apposition that names no office
+                old = next((o for o in out if o["key"] == name_key(nm) and o["action"] == action and (not o["titles"] or not titles or o["sentence"] == s[:400])), None)
+                if old:                                            # one change, told twice: its titles together
+                    old["titles"] += [x for x in titles if x not in old["titles"]]
+                    old["interim"] = any(x.startswith("Interim") for x in old["titles"])
+                    if titles and old["effective"] in (event_date, filed) and eff:
+                        old["effective"] = eff
+                    continue
+                if any(o["key"] == name_key(nm) and o["action"] == action and o["titles"] == titles for o in out):
+                    continue
                 out.append({"name": nm, "key": name_key(nm), "action": action, "titles": titles,
-                            "interim": any(t.startswith("Interim") for t in titles), "effective": eff,
+                            "interim": any(x.startswith("Interim") for x in titles), "effective": eff,
                             "sentence": s[:400]})
+    titled = {(o["key"], o["sentence"]) for o in out if o["titles"]}      # 'was appointed to the SoFi Technologies board': read once
+    out = [o for o in out if o["titles"] or (o["key"], o["sentence"]) not in titled]
     # a name both resigning and being appointed in one sentence keeps both (CFO -> CEO moves are two events)
     comp_only = bool(re.search(r"5\.02\s*\(e\)|compensatory arrangement|retention (?:award|grant|rsu)|base salary|equity award", sec, re.I))
     return out, bool(out) or comp_only
@@ -638,19 +746,49 @@ def _pay_units(sec):
     return out
 
 
+# z348: WHAT HAPPENED, not what could. The guard above took a conduct word that wasn't negated or under an 'if' for an event;
+# of the 24 findings it scored on 12-29 (-20 each), 4 were: Accenture, Braemar, NVIDIA, FrontView. The rest were terms ('Upon
+# termination of employment by Alphabet for cause, all unvested equity will be forfeited'), an agreement's definitions,
+# a plan's eligibility rule, a new director's audit background - and Mr. Patel leaving Trump Media's board for the
+# Federal Bureau of Investigation. A finding now needs a person and one of these said as done.
+_LET_GO = (r"(?:(?:was|were|has\s+been|have\s+been|had\s+been)\s+(?:terminated|dismissed|discharged|removed)|"
+           r"(?<!is\s)(?<!be\s)(?<!are\s)\b(?:terminated|dismissed|discharged|removed)\s+(?:the\s+employment\s+of\s+|(?:Mr|Ms|Mrs|Dr)\.\s|[A-Z][\w’'\-]+\s+[A-Z]))")
+CONDUCT_FACT = [re.compile(x) for x in (
+    rf"{_LET_GO}{_GAP}{{0,260}}?\bfor\s+[“\"]?[Cc]ause\b",                                        # let go for cause
+    rf"\b(?:due\s+to|because\s+of|(?:as\s+a|is\s+the|was\s+the)\s+result\s+of|resulting\s+from|[Ff]ollowing|in\s+light\s+of|for|after)\s+{_GAP}{{0,110}}?"
+    r"\b(?:violat(?:ion|ions|ing)\b|misconduct\b|inappropriate\b|wrongdoing\b|harassment\b|fraudulent\b)",
+    rf"\b(?:determined|found|concluded|revealed|confirmed|substantiated|established|identified|acknowledged|admitted)\b{_GAP}{{0,220}}?"
+    r"\b(?:violated\b|violations?\s+of\b|misconduct\b|inappropriate\b|wrongdoing\b|harassment\b|fraud(?:ulent)?\b|undisclosed\s+(?:personal\s+)?relationship)",
+    rf"\b(?:Mr|Ms|Mrs|Dr)\.\s+[A-Z][\w’'\-]+\s+(?:has\s+|had\s+)?(?:violated|engaged\s+in\s+{_GAP}{{0,60}}?(?:misconduct|inappropriate|violation))\b",
+    rf"\b(?:pending|[Ff]ollowing|after|(?:results?|findings|conclusion|outcome)\s+of|based\s+on|in\s+light\s+of|subject\s+of)\s+{_GAP}{{0,90}}?\binvestigation\b",
+    r"\binvestigation\s+(?:found|determined|concluded|revealed|identified|being\s+conducted|is\s+ongoing|remains\s+ongoing)\b",
+)]
+_NOT_DONE = re.compile(r"\b(?:means?|meaning|shall|eligib\w+|ineligib\w+|entitled|cooperat\w+|covenants?|participants?|at\s+any\s+time|earlier\s+(?:date|of)|"
+                       r"will\s+(?:be|receive|forfeit)|includ(?:es|ing)\s+(?:termination|a\s+termination))\b", re.I)
+
+
 def conduct_hit(s):
     """z277: the first conduct word in sentence s that is said, not denied or supposed -> the match, else None.
     'not the result of any violation' (negated), 'if terminated for cause' (a term) and 'an investigation, which found
-    no wrongdoing' (exonerated) are not conduct."""
-    s = re.sub(r"\s+", " ", s or "")
+    no wrongdoing' (exonerated) are not conduct. z348: and only when it is said of a person, as something that happened
+    (CONDUCT_FACT); a piece of a list ('… ; fraud, theft, dishonesty') says nothing of anyone."""
+    s = re.sub(r"\s+", " ", s or "").replace("Bureau of Investigation", "").strip()
+    if not _PERSON_RX.search(s) and not re.search(rf"{_LET_GO}", s):
+        return None
+    if re.match(r"[•\-–a-z]", s) and not re.match(r"(?:following|after|as|in|on)\b", s):
+        return None
     exonerated = bool(_EXONERATE_RX.search(s))
-    for m in CONDUCT_RX.finditer(s):
-        before = _clause_before(s, m.start(), 90)
-        if _NEG_RX.search(before) or _TERM_RX.search(s[:m.start()]):       # z280: a term anywhere before it
-            continue
-        if exonerated and m.group(1).lower().startswith("investigat"):
-            continue
-        return m
+    for rx in CONDUCT_FACT:
+        for f in rx.finditer(s):
+            word = next((m for m in CONDUCT_RX.finditer(s) if f.start() <= m.start() < f.end() or f.start() <= m.end() - 1 < f.end()), None) or f
+            if _NEG_RX.search(_clause_before(s, word.start(), 90)) or (
+                    _NEG_RX.search(_clause_before(s, f.start(), 60)) and not re.search(r"\bbut\b", s[f.start():word.start()])):
+                continue
+            if _TERM_RX.search(s[:word.start()]) or _NOT_DONE.search(s[:f.end()]):              # z280: a term anywhere before it
+                continue
+            if exonerated and "investigation" in f.group(0).lower():
+                continue
+            return word
     return None
 
 
@@ -1840,8 +1978,10 @@ def _nn(tok):
     return x in _NOT_NAME
 
 
-def _sentences(t):
-    """Sentences of a filing's text - a period after Inc. / Corp. / Co. / Ltd. / U.S. / No. / an initial doesn't end one."""
+def _sentences_10k(t):
+    """z348: its own name - as a second '_sentences' (z288, 12-23) it replaced the 5.02 reader's, which joins wrapped lines:
+    every title broken across a line was lost (101 of 347 departures had none, NVIDIA's CEO among them).
+    Sentences of a filing's text - a period after Inc. / Corp. / Co. / Ltd. / U.S. / No. / an initial doesn't end one."""
     out, a = [], 0
     for m in re.finditer(r"[.!?](?=\s+[A-Z(“\"\d]|\s*$)", t):
         pre = t[max(a, m.start() - 6):m.start()]
@@ -1874,7 +2014,7 @@ def customers_10k(text, company=None, names=None, known=None, tickers=None, stri
             if len(w) >= 5 and w.lower() not in _CORE_DROP and w.lower() not in _NOT_NAME and (lower is None or w.lower() not in lower):
                 me_tokens.add(w.lower())
     prev_sent = ""
-    for sent in _sentences(t):
+    for sent in _sentences_10k(t):
         ctx, prev_sent = prev_sent, sent
         if len(sent) > 900 or not re.search(r"\d\s*%|percent|substantially all|nearly all|majority", sent, re.I) or not _COF.search(sent):
             continue
@@ -2195,7 +2335,7 @@ def business_profile(text, company=None, names=None):
     if w[max(0, start - 4):start].lower() == "the ":
         start -= 4
     out = []
-    for snt in _sentences(w[start:start + 2400])[:10]:
+    for snt in _sentences_10k(w[start:start + 2400])[:10]:
         snt = snt.strip()
         if (len(snt) < 30 or _NOT_DESC.search(snt) or re.match(r"(?:References|Unless|In\s+this|As\s+used|This\s+Annual|See)\b", snt)
                 or not profile_ok(snt)):                                   # z293: not a contents line, definition or identity only
@@ -2233,7 +2373,7 @@ def k10_refresh(k, known=None, tickers=None, company=None, names=None):
     out = dict(k, customers=sorted(best.values(), key=lambda c: (c["kind"] != "revenue", -(c["pct"] or c.get("together") or 0)))[:16],
                madeOver=K10_VER)
     keep = []
-    for snt in _sentences(str(k.get("profile") or "")):
+    for snt in _sentences_10k(str(k.get("profile") or "")):
         if not profile_ok(snt):
             break                                           # the opening up to its first contents line / definition
         keep.append(snt)

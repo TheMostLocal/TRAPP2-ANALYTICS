@@ -166,7 +166,7 @@ def main():
                                 "revEst": num(rep.get("revenueEstimate")), "revAct": num(rep.get("revenueActual")), "revSurprisePct": num(rep.get("revenueSurprisePct")), **({"ccy": ccy} if ccy else {})})
             elif nxt.get("date") and today <= nxt["date"] <= q["to"]:
                 upcoming.append({"ticker": m["ticker"], "name": m.get("name"), "sector": m.get("sector"), "date": nxt["date"], "time": nxt.get("time"), "est": est_next,
-                                 "st": next_row(nxt)["st"]})     # z316: "c" = the company set the date
+                                 "st": next_row(nxt)["st"], **({"ccy": ccy} if ccy else {})})     # z316: "c" = the company set the date
         sectors = {}
         for _, names in GROUPS:
             for s in names:

@@ -437,20 +437,23 @@ def _usd(v):
     return f"${v / 1e9:.1f}bn" if v >= 1e9 else f"${v / 1e6:.0f}M"
 
 
-def f13_edges(f13, cusip_by, ciks, books, edges, curated=(), shares=None):
+def f13_edges(f13, cusip_by, ciks, books, edges, curated=(), shares=None, doubt=None):
     """z199: corporate 13F holdings -> 'owns' edges with confidence 'filing' (kind13 '13F'): every listed equity a
     company in the universe reports holding at quarter end, mapped from CUSIP to ticker (data/sec/cusips.json), its value
     and shares, and an approximate % of the issuer (shares / the issuer's latest diluted count; ≈). A holding the web
     already links (curated or a 13D / 13G edge) gets the 13F figures attached (`f13`) instead of a second edge. Left
     out: institutions (INSTITUTIONAL industries - client money), options, unmapped CUSIPs, and for financial-sector
     holders (Berkshire, insurers' float portfolios) positions under ~1 % of the issuer and under $1 bn.
+    z348: a doubtful CUSIP (fetch_sec.class_book: one filer's number against the others') only when the names agree.
     -> (new edges, attached)"""
     by_cik = _pick_by_cik(ciks, set(curated), set(books))
+    first = lambda v: (v[0] if v else None) if isinstance(v, list) else v       # noqa: E731
 
-    def tick(cu):
-        t = (cusip_by or {}).get(cu)
-        if isinstance(t, list):
-            t = t[0] if t else None
+    def tick(h):
+        t = first((cusip_by or {}).get(h.get("cusip")))
+        if not t:
+            t = first((doubt or {}).get(h.get("cusip")))
+            t = t if t and _sm.same_company(h.get("name"), (books.get(t) or {}).get("name"), t) else None
         if not t:
             return None
         return by_cik.get(ciks.get(t), t) if ciks.get(t) else t
@@ -466,7 +469,7 @@ def f13_edges(f13, cusip_by, ciks, books, edges, curated=(), shares=None):
         for h in f.get("holdings") or []:
             if h.get("putCall"):
                 continue
-            t = tick(h.get("cusip"))
+            t = tick(h)
             if not t or t == owner:
                 continue
             so = (shares or {}).get(t)
@@ -848,8 +851,9 @@ def build(today=None, books=None, sec_dir=None, universe=None, ratings=None, fun
     f_edges, f_confirmed = filing_edges(holders, ciks, edges, books, curated_names, stakes)
     edges += f_edges
     # z199: corporate 13F holdings, CUSIPs mapped with the map the SEC run builds from the same filings
-    cus = (_read(Path(sec_dir or DATA / "sec") / "cusips.json", {}) or {}).get("byCusip") or {}
-    f13e, f13_att = f13_edges(so["f13"], cus, ciks, books, edges, curated_names, so["shares"])
+    cu_map = _read(Path(sec_dir or DATA / "sec") / "cusips.json", {}) or {}
+    cus = cu_map.get("byCusip") or {}
+    f13e, f13_att = f13_edges(so["f13"], cus, ciks, books, edges, curated_names, so["shares"], cu_map.get("doubt"))
     edges += f13e
     one_class = _pick_by_cik(ciks, curated_names, set(books))         # z200: GOOG / GOOGL - one carries the holder summary
     # z288: who buys from whom, named in the 10-Ks
@@ -877,7 +881,9 @@ def build(today=None, books=None, sec_dir=None, universe=None, ratings=None, fun
     for t in sorted(tickers):
         b = books.get(t) or {}
         ent = ents.get(t) or {}
-        n = {"name": b.get("name") or ent.get("name") or t, "sector": b.get("sector") or ent.get("sector"),
+        nm = b.get("name") or ent.get("name")                      # z348: 'CDNS', 'FITB' … outside the books had no name: the SEC's
+        nm = nm if nm and nm.upper() != t else _sm.company_display(so["secNames"].get(t)) or nm
+        n = {"name": nm or t, "sector": b.get("sector") or ent.get("sector"),
              "industry": b.get("industry") or ent.get("industry"), "book": b.get("book"), "kind": ent.get("kind") or ("fund" if b.get("isEtf") else "public" if b else "outside the books")}
         if b.get("mc"):
             n["mc"] = b["mc"]

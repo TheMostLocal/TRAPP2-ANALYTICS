@@ -120,6 +120,9 @@ SCHED13_FORMS = {"SCHEDULE 13D", "SCHEDULE 13D/A", "SCHEDULE 13G", "SCHEDULE 13G
 SCHED13_MASS = 60                    # a company that files more of its own than this is an institution reporting its portfolio
 SCHED13_ROWS = 15                    # holders / stakes kept per company (the card shows 15)
 SCHED13_KEEP = 40                    # filings kept per company and side (s13 / s13out), newest
+CUSIP_TAGS = ("issuerCusip", "issuerCUSIP", "issuerCusipNumber")      # z348: since EDGAR Release 26.1 (2026-03-16) a schedule lists
+SCHED13_LIST_FROM = "2026-03-16"     # up to 20 CUSIPs (<issuerCusips><issuerCusipNumber>); every filing after that day was read without one
+HOLDERS_V = 2                        # z348: holders / stakes by holder and class (current13) - a doc on an older version is rebuilt once
 F13_DOCS = int(os.environ.get("SEC_F13_DOCS", "60"))                   # z199: corporate 13F reads per run (3 requests each)
 F13_MAX_ROWS = 300                   # a longer information table is an institution's client portfolio - not read
 F13_KEEP = 120                       # holdings kept per filer (largest by value)
@@ -343,7 +346,8 @@ def parse_sched13(xml_bytes):
     rules = sorted({re.sub(r"(?i)^rule\s*", "", (x.text or "").strip()) for x in root.iter()
                     if _ln(x.tag) == "designateRulePursuantThisScheduleFiled" and (x.text or "").strip()})
     return {"kind": kind, "amendment": form.endswith("/A"), "issuerCik": int(ic) if ic and ic.isdigit() else None,
-            "issuerName": _xfirst(root, "issuerName"), "cusip": _xfirst(root, "issuerCusip", "issuerCUSIP"),
+            "issuerName": _xfirst(root, "issuerName"),
+            "cusip": " ".join(dict.fromkeys((x.text or "").strip() for x in root.iter() if _ln(x.tag) in CUSIP_TAGS and (x.text or "").strip())) or None,
             "cls": (_xfirst(root, "securitiesClassTitle", "titleOfClassOfSecurities") or "")[:60] or None,
             "event": _mdy(_xfirst(root, "eventDateRequiresFilingThisStatement", "dateOfEvent")),
             "filerCik": int(filer) if filer and filer.isdigit() else None, "persons": persons,
@@ -399,37 +403,6 @@ def queue13(sub, today, cik, seen):
     return [[fd, acc, pdoc, form] for fd, acc, pdoc, form in rows if acc not in seen][:SCHED13_PER_CO], mass
 
 
-def holders_from(records):
-    """z199: the current 5 %+ holders from the 13D / 13G filings on file: one row per holder and class (Alphabet's A and C
-    shares are filed separately), its latest filing wins (an amendment to below 5 % keeps the holder at its new, lower
-    stake - the exit is information too). -> rows by stake."""
-    best = {}
-    for r in records or []:
-        if not r or not r.get("name"):
-            continue
-        key = (r.get("filerCik") or r.get("cik") or r["name"].upper(), r.get("cusip") or "")
-        prev = best.get(key)
-        if prev is None or (r.get("filed") or "") > (prev.get("filed") or ""):
-            best[key] = r
-    return sorted(({k: v for k, v in r.items() if k not in ("amend", "filerCik") and v is not None} for r in best.values()),
-                  key=lambda x: -(x.get("pct") or 0))[:SCHED13_ROWS]
-
-
-def stakes_from(records):
-    """z199: the 5 %+ stakes this company holds in OTHER companies - the schedules it filed (its own submissions list
-    them as well as the ones filed about it): one row per issuer and class, the latest filing wins. -> rows by stake."""
-    best = {}
-    for r in records or []:
-        if not r or not r.get("issuerCik"):
-            continue
-        key = (r["issuerCik"], r.get("cusip") or "")
-        prev = best.get(key)
-        if prev is None or (r.get("filed") or "") > (prev.get("filed") or ""):
-            best[key] = r
-    return sorted(({k: v for k, v in r.items() if k not in ("amend", "filerCik") and v is not None} for r in best.values()),
-                  key=lambda x: -(x.get("pct") or 0))[:SCHED13_ROWS]
-
-
 def _cusips(v):
     """The 9-character CUSIPs in a filing's CUSIP field (some list two classes, some add spaces or dashes)."""
     v = str(v or "").upper()
@@ -439,29 +412,216 @@ def _cusips(v):
     return sorted({x for x in re.split(r"[^0-9A-Z]+", v) if len(x) == 9})
 
 
+def cusip_ok(c):
+    """z348: the ninth character is a check digit - a mistyped number (or a broker's own: 'CIB882000') fails it."""
+    tot = 0
+    for i, ch in enumerate(c[:8]):
+        v = int(ch) if ch.isdigit() else ord(ch) - 55
+        v *= 1 + i % 2
+        tot += v // 10 + v % 10
+    return c[8:] == str((10 - tot % 10) % 10)
+
+
+def _name13(r):
+    return re.sub(r"[^A-Z0-9]+", " ", str(r.get("name") or "").upper()).strip()
+
+
+def _label13(r):
+    """The class a schedule's title names: 'Class A Common Stock' -> 'A', 'Series B Preferred' -> 'PB', 'Common Stock' -> ''.
+    A SPAC's units ('Units, each consisting of one Class A share …') are read as the shares in them."""
+    s = re.sub(r"[^A-Z0-9]+", " ", str(r.get("cls") or "").upper()).strip()
+    if s.startswith("UNIT"):
+        return ""
+    if s.startswith("WARRANT"):
+        return "W"
+    m = re.search(r"\b(?:CLASS|SERIES) ([A-Z0-9])\b", s)
+    return ("P" if "PREFERRED" in s or "PREFERENCE" in s else "") + (m.group(1) if m else "")
+
+
+def _unit13(r):
+    return str(r.get("cls") or "").upper().strip().startswith("UNIT")
+
+
+def _own_cusips(r):
+    return [] if _unit13(r) else [c for c in _cusips(r.get("cusip")) if cusip_ok(c)]
+
+
+def by_holder(records):
+    """z348: one issuer's schedules by who filed: the same filer, the same lead person or the same name is one holder (Embraer's
+    stake in Eve was filed once by the parent and once by the subsidiary). -> [[records]]"""
+    groups, at = [], {}
+    for r in records:
+        ks = [k for k in (("f", r.get("filerCik")), ("p", r.get("cik")), ("n", _name13(r))) if k[1]]
+        hit = sorted({at[k] for k in ks if k in at})
+        g = hit[0] if hit else len(groups)
+        if not hit:
+            groups.append([])
+        groups[g].append(r)
+        for o in hit[1:]:                                    # two groups meet in this record
+            groups[g] += groups[o]
+            groups[o] = []
+            at.update({k: g for k, v in at.items() if v == o})
+        at.update({k: g for k in ks})
+    return [g for g in groups if g]
+
+
+def class_book(records):
+    """z348: the CUSIPs of one issuer's schedules -> {cusip: the live CUSIP of its class, or None: doubtful}. Two things a
+    filing's own number can't say:
+      - doubtful: one filer alone gave it, it starts with other six characters than the number two or more filers use, and
+        that one was still being filed on after it - usually another company's, typed by mistake (Duolingo's 13G of 2025-08
+        carries Denali Therapeutics' CUSIP, a Tempus AI one Personalis'), sometimes the ADS (BTI);
+      - replaced (a reverse split, a move of the home country): every filing on it is older than every filing on the next one,
+        or a holder went from it to the next one between two reports - and nobody filed on both within a month."""
+    use = {}
+    for g in by_holder([r for r in records or [] if r and r.get("name")]):
+        for r in g:
+            for c in _own_cusips(r):
+                use.setdefault(c, []).append((r.get("filed") or "", id(g), _label13(r)))
+    if not use:
+        return {}
+    filers = {c: {w for _, w, _ in v} for c, v in use.items()}
+    first, last = {c: min(v)[0] for c, v in use.items()}, {c: max(v)[0] for c, v in use.items()}
+    labels = {c: {x for _, _, x in v} for c, v in use.items()}
+    top = max(use, key=lambda c: (len(filers[c]), last[c], c))
+    canon = {c: None if (c[:6] != top[:6] and len(filers[c]) == 1 and len(filers[top]) >= 2 and last[top] >= last[c]) else c for c in use}
+
+    def days(c, w):
+        return [d for d, x, _ in use[c] if x == w]
+
+    def replaced(c, n):
+        if not labels[c] & labels[n]:
+            return False                                     # two classes by their titles
+        both = filers[c] & filers[n]
+        if any((date.fromisoformat(min(days(n, w))) - date.fromisoformat(max(days(c, w)))).days < 30 for w in both):
+            return False                                     # one holder filed on both within a month: two classes
+        return last[c] < first[n] or (bool(both) and last[c] < last[n])
+    live = sorted((c for c in canon if canon[c]), key=lambda c: (first[c], c))
+    for i, c in enumerate(live):
+        canon[c] = next((n for n in live[i + 1:] if replaced(c, n)), c)
+    for c in live:                                           # A -> B -> C: straight to the newest
+        while canon[canon[c]] != canon[c]:
+            canon[c] = canon[canon[c]]
+    return canon
+
+
+def current13(records, vague=None):
+    """z348: one issuer's schedules -> the current ones: each holder's newest filing per share class. The class is the
+    CUSIP's (class_book); a filing without one takes it from the holder's own filings under the same class title, then from
+    anyone's, then from the only class there is. When none of that settles it (State Street's 'Common Stock' on both of Fox's
+    classes), its newest day of such filings stands and the older ones go. Without this every filing since 2026-03-16 (no
+    CUSIP read) stood BESIDE the holder's earlier one: 1,234 of 2,059 companies listed a holder twice (Apple: The Vanguard
+    Group at 9.47 % and, after it left, at 0 %). An exit (0 %) is a row only when the holder has nothing else on file.
+    vague: a list that gets the filings (acc) whose class couldn't be told - recusip13 reads those first."""
+    recs = [r for r in records or [] if r and r.get("name")]
+    canon = class_book(recs)
+    groups = by_holder(recs)
+    own, anyone = {}, {}
+    for g in groups:
+        for r in g:
+            for k in {canon.get(c) for c in _own_cusips(r)} - {None}:
+                own.setdefault((id(g), _label13(r)), set()).add(k)
+                anyone.setdefault(_label13(r), set()).add(k)
+    every = {k for k in canon.values() if k}
+
+    def cls_of(g, r):                                        # -> the classes a filing is about, or None: can't be told
+        ks = {canon.get(c) for c in _own_cusips(r)} - {None}
+        la = _label13(r)
+        if ks:
+            return ks
+        for hit in (own.get((id(g), la)), anyone.get(la)):
+            if hit:
+                return hit if len(hit) == 1 else None
+        if len(every) == 1 and (not la or not any(anyone)):
+            return every
+        return None if every and not la else {"class " + la}
+
+    out = []
+    for g in groups:
+        rows = sorted(g, key=lambda r: (r.get("filed") or "", str(r.get("acc") or "")), reverse=True)
+        named = {_label13(r) for r in rows} - {""}
+        kept = []
+        for r in rows:
+            c, la, fd = cls_of(g, r), _label13(r), r.get("filed") or ""
+            if c is None and vague is not None:
+                vague.append(r.get("acc"))
+
+            def same(k):
+                kr, kc, kl, kd = k
+                if c and kc and c & kc:
+                    return True
+                if kd == fd:                                 # the same day: one filing sent twice, or two classes
+                    return r.get("pct") == kr.get("pct") and r.get("shares") == kr.get("shares") and la == kl
+                if la and la == kl:
+                    return True
+                if la == kl and (c is None or kc is None):
+                    return True
+                return not every and len(named) == 1 and "" in (la, kl)     # no CUSIP on file: 'Common Stock' is the one class named
+            if not any(same(k) for k in kept):
+                kept.append((r, c, la, fd))
+        if any((k[0].get("pct") or 0) > 0 for k in kept):
+            kept = [k for k in kept if (k[0].get("pct") or 0) > 0 or k[0].get("pct") is None]
+        for r, c, _, _ in kept:
+            k = sorted(c)[0] if c else ""
+            out.append(dict(r, cusip=k) if len(c or ()) == 1 and len(k) == 9 else dict(r))
+    return out
+
+
+def holders_from(records):
+    """z199: the current 5 %+ holders from the 13D / 13G filings on file: one row per holder and class (Alphabet's A and C
+    shares are filed separately), its latest filing wins (an amendment to below 5 % keeps the holder at its new, lower
+    stake - the exit is information too). -> rows by stake. z348: current13 says which filings are current."""
+    return sorted(({k: v for k, v in r.items() if k not in ("amend", "filerCik", "cu0", "cuTry") and v is not None} for r in current13(records)),
+                  key=lambda x: -(x.get("pct") or 0))[:SCHED13_ROWS]
+
+
+def stakes_from(records):
+    """z199: the 5 %+ stakes this company holds in OTHER companies - the schedules it filed (its own submissions list
+    them as well as the ones filed about it): one row per issuer and class, the latest filing wins. -> rows by stake."""
+    by = {}
+    for r in records or []:
+        if r and r.get("issuerCik"):
+            by.setdefault(r["issuerCik"], []).append(r)
+    return sorted(({k: v for k, v in r.items() if k not in ("amend", "filerCik", "cu0", "cuTry") and v is not None}
+                   for rows in by.values() for r in current13(rows)),
+                  key=lambda x: -(x.get("pct") or 0))[:SCHED13_ROWS]
+
+
 def cusip_map(docs, cik):
     """z199: CUSIP <-> ticker from the schedules - every 13D / 13G names its issuer's CIK and CUSIP, so the companies
     with a 5 % holder on file get their CUSIPs for free (what 13F holdings are keyed by; TRAPP2-1's 13F index has CUSIPs
-    and no tickers). A CIK with two listed classes (GOOG / GOOGL) maps to both - the class title says which.
-    -> {"byCusip": {cusip: ticker | [tickers]}, "byTicker": {ticker: [cusips]}, "classes": {cusip: title}}"""
+    and no tickers). A CIK with two listed classes (GOOG / GOOGL) maps to both - the class title says which. z348: a doubtful
+    number (class_book) goes to 'doubt', to be used only where the holding's own name agrees - Denali's shares counted as
+    Duolingo's in the funds; a number that fails its check digit is a typing error and is left out.
+    -> {"byCusip": {cusip: ticker | [tickers]}, "byTicker": {ticker: [cusips]}, "classes": {cusip: title}, "doubt": {cusip: ticker | [tickers]}}"""
     by_cik = {}
     for t, c in (cik or {}).items():
         by_cik.setdefault(c, set()).add(t)
-    by, cls = {}, {}
+    issuer = {}                                              # every schedule about one issuer, from both sides, once
     for t, d in docs.items():
         for side, key in (("s13", None), ("s13out", "issuerCik")):
             for r in d.get(side) or []:
                 ts = by_cik.get(r.get(key)) if key else (by_cik.get(cik.get(t)) or {t})
-                for cu in _cusips(r.get("cusip")) if ts else ():
-                    by.setdefault(cu, set()).update(ts)
-                    if r.get("cls"):
-                        cls[cu] = r["cls"]
+                if ts:
+                    issuer.setdefault(frozenset(ts), {})[r.get("acc") or id(r)] = r
+    by, cls, doubt = {}, {}, {}
+    for ts, recs in issuer.items():
+        canon = class_book(recs.values())
+        for r in recs.values():
+            for cu in _cusips(r.get("cusip")):
+                if not cusip_ok(cu):
+                    continue
+                (doubt if canon.get(cu, cu) is None else by).setdefault(cu, set()).update(ts)
+                if r.get("cls"):
+                    cls[cu] = r["cls"]
+    doubt = {cu: ts for cu, ts in doubt.items() if cu not in by}
     by_t = {}
     for cu, ts in by.items():
         for t in ts:
             by_t.setdefault(t, set()).add(cu)
-    return {"byCusip": {cu: (sorted(ts)[0] if len(ts) == 1 else sorted(ts)) for cu, ts in sorted(by.items())},
-            "byTicker": {t: sorted(v) for t, v in sorted(by_t.items())}, "classes": dict(sorted(cls.items()))}
+    one = lambda m: {cu: (sorted(ts)[0] if len(ts) == 1 else sorted(ts)) for cu, ts in sorted(m.items())}      # noqa: E731
+    return {"byCusip": one(by), "byTicker": {t: sorted(v) for t, v in sorted(by_t.items())}, "classes": dict(sorted(cls.items())),
+            "doubt": one(doubt)}
 
 
 def profile_from(sub):
@@ -675,7 +835,7 @@ def read_sched13(pend, docs, cik, today, prio, budget, fetch=None):
     fetch = fetch or (lambda url: get(url, raw=True))
     q = sorted((t not in prio, k, -int(fd.replace("-", "")), t, fd, acc, pdoc, form)
                for t, rows in pend.items() for k, (fd, acc, pdoc, form) in enumerate(sorted(rows, reverse=True)) if fd)
-    n, touched, got, empty = 0, set(), {}, 0
+    n, touched, got, empty, lost = 0, set(), {}, 0, set()
     for _, _, _, t, fd, acc, pdoc, form in q:
         doc = docs.get(t)
         if doc is None:
@@ -692,6 +852,8 @@ def read_sched13(pend, docs, cik, today, prio, budget, fetch=None):
             except Exception as e:
                 log(f"{t}: {form} {acc}: {type(e).__name__}")
                 got[acc] = (None, None, None)                # unreadable once = skipped next time
+                if isinstance(e, OSError):                   # z348: not served - asked for again (three times at most)
+                    lost.add(acc)
             n += 1
         ic, iname, r = got[acc]
         if r and ic and c and ic != c:                       # filed BY this company about another: a stake it holds
@@ -700,6 +862,8 @@ def read_sched13(pend, docs, cik, today, prio, budget, fetch=None):
         elif r and not any(x.get("acc") == acc for x in doc.get("s13") or []):
             doc.setdefault("s13", []).append(dict(r))
         doc.setdefault("s13Seen", {})[acc] = fd
+        if acc in lost:
+            ask_again(doc, acc, doc["s13Seen"])
         touched.add(t)
     cut = (today - timedelta(days=SCHED13_DAYS)).isoformat()
     for t in touched:
@@ -707,14 +871,76 @@ def read_sched13(pend, docs, cik, today, prio, budget, fetch=None):
         doc["s13Seen"] = {k: v for k, v in doc.get("s13Seen", {}).items() if v >= cut}
         doc["s13Pend"] = [x for x in doc.get("s13Pend") or [] if x[1] not in doc["s13Seen"] and x[0] >= cut]
         doc["s13"] = sorted([r for r in doc.get("s13") or [] if (r.get("filed") or "") >= cut], key=lambda r: r.get("filed") or "")[-SCHED13_KEEP:]
-        doc["holders"] = holders_from(doc["s13"])
         if doc.get("s13out") is not None:
             doc["s13out"] = sorted([r for r in doc["s13out"] if (r.get("filed") or "") >= cut], key=lambda r: r.get("filed") or "")[-SCHED13_KEEP:]
-            doc["stakes"] = stakes_from(doc["s13out"])
+        refold13(doc)
         doc["holdersAt"] = now_iso()
         write(OUT / f"{t}.json", doc)
     if empty:                                                # a schema change shows here, not as silently empty holders
         log(f"13D/13G: {empty} of {n} filings read had no reporting persons - check the XML element names")
+    bare = sum(1 for x in got.values() if x[2] and not x[2].get("cusip"))
+    if bare >= 5 and bare * 2 > len(got):                    # z348: the change of 2026-03-16 went unseen for nine months
+        log(f"::warning::13D/13G: {bare} of {len(got)} filings read had no CUSIP - the form carries one always: check the XML element names")
+    return n
+
+
+def refold13(doc):
+    """The company's current holders and stakes from its filings on file (HOLDERS_V says by which rule)."""
+    doc["holders"] = holders_from(doc.get("s13"))
+    if doc.get("s13out") is not None:
+        doc["stakes"] = stakes_from(doc["s13out"])
+    doc["holdersV"] = HOLDERS_V
+
+
+def recusip13(docs, cik, prio, budget, fetch=None):
+    """z348: the filings read without a CUSIP (every one since 2026-03-16, see CUSIP_TAGS) read once more for the number -
+    with what the run's 13D / 13G budget has left. First those whose share class can't be told, then companies with no
+    number on file at all (two filers each: one can be mistyped), then the newest filing of every company (a number that
+    changed since). The rest take their class from these. -> number read"""
+    fetch = fetch or (lambda url: get(url, raw=True))
+    at, want = {}, {}                                        # acc -> its records; acc -> (order, ticker, filed)
+    for t, doc in docs.items():
+        for side in ("s13", "s13out"):
+            for r in doc.get(side) or []:
+                if r.get("acc") and not r.get("cusip") and not r.get("cu0") and (r.get("filed") or "") >= SCHED13_LIST_FROM:
+                    at.setdefault(r["acc"], []).append((t, r))
+    for t, doc in docs.items():
+        unclear, by = [], {}
+        current13(doc.get("s13"), unclear)
+        for r in doc.get("s13out") or []:
+            by.setdefault(r.get("issuerCik"), []).append(r)
+        for rows in by.values():
+            current13(rows, unclear)
+        rows = sorted((r for r in doc.get("s13") or [] if r.get("acc") in at), key=lambda r: r.get("filed") or "", reverse=True)
+        known = [r.get("filed") or "" for r in doc.get("s13") or [] if _own_cusips(r)]
+        two = []
+        for r in rows:
+            if len(two) < 2 and (r.get("filerCik") or _name13(r)) not in [x.get("filerCik") or _name13(x) for x in two]:
+                two.append(r)
+        order = [(0, a) for a in unclear if a in at] + [(1, r["acc"]) for r in two if not known]
+        if rows and known and max(known) < SCHED13_LIST_FROM:
+            order.append((2, rows[0]["acc"]))
+        for k, a in order:
+            want[a] = min(want.get(a, (9,)), (k, t not in prio, t))
+    n, touched, down = 0, set(), 0
+    for a, (_, _, t) in sorted(want.items(), key=lambda x: (x[1], x[0])):
+        if n >= budget or down >= 8:                         # eight in a row not served: the SEC is turning this run away
+            break
+        n += 1
+        cu, out_of_reach = None, False
+        try:
+            cu = parse_sched13(fetch(f"https://www.sec.gov/Archives/edgar/data/{cik.get(t)}/{a.replace('-', '')}/primary_doc.xml")).get("cusip")
+        except Exception as e:                               # noqa: BLE001
+            log(f"{t}: {a} read again for its CUSIP: {type(e).__name__}")
+            out_of_reach = isinstance(e, OSError)
+        down = down + 1 if out_of_reach else 0
+        for t2, r in at[a]:
+            tries = (r.pop("cuTry", 0) + 1) if out_of_reach else 0
+            r.update({"cusip": cu} if cu else {"cuTry": tries} if 0 < tries < 3 else {"cu0": 1})
+            touched.add(t2)
+    for t in touched:
+        refold13(docs[t])
+        write(OUT / f"{t}.json", docs[t])
     return n
 
 
@@ -1371,6 +1597,16 @@ def main():
     except Exception as e:                                   # never let the ownership read stop the index
         log(f"13D/13G read failed: {type(e).__name__}: {e}")
         read13 = 0
+    if SCHED13_DOCS > 0:                                     # z348 (0: the reader's self-test failed - nothing here is touched)
+        try:
+            read_cu = recusip13(old, cik, web_priority(), SCHED13_DOCS - read13)
+            stale = [t for t, d in old.items() if (d.get("s13") or d.get("s13out")) and (d.get("holdersV") or 0) < HOLDERS_V]
+            for t in stale:
+                refold13(old[t])
+                write(OUT / f"{t}.json", old[t])
+            log(f"z348: {read_cu} schedule(s) read again for their CUSIP; holders put together again at {len(stale)} compan(y/ies)")
+        except Exception as e:                               # noqa: BLE001
+            log(f"z348 CUSIP re-read failed: {type(e).__name__}: {e}")
     try:                                                     # z199: corporate 13F holdings
         read_f13n = read_f13(f13pend, old, cik, web_priority(), F13_DOCS)
     except Exception as e:

@@ -322,13 +322,20 @@ def score_company(doc, today=None, shares_out=None, decided=None):
     read502 = "k502Seen" in doc or "leadership" in doc
     conduct_accs, bad_days = set(), []        # z277: filings already counted as conduct; days of conduct / a restatement
     k502 = [c for c in (doc.get("k502") or []) if (c.get("effective") or c.get("filed") or "") >= c24]
-    ceo_out = []
+    ceo_out, left = [], {}
     for c in sorted(k502, key=lambda x: x.get("effective") or x.get("filed") or ""):
         n_evidence += 1
         ts, act = _title_set(c.get("titles")), c.get("action")
         when = c.get("effective") or c.get("filed")
         who = f"{c.get('name')} ({', '.join(c.get('titles') or []) or 'officer'})"
-        if act in ("resigned", "terminated", "not standing"):
+        # z348: one departure told in two filings is one departure (Ameresco's CFO: the notice of 08-19 and the 09-10 filing on
+        # his successor, both 'effective 09-25', took 12 points)
+        role0, who_k, d_k = next((x for x in ("CEO", "CFO", "Chair") if x in ts), None), _name_key(c.get("name")), _d(when)
+        told = act in ("resigned", "terminated", "not standing") and role0 and who_k and d_k
+        again = bool(told) and any(abs((d_k - d).days) <= 120 for d in left.get((who_k, role0), ()))
+        if told:
+            left.setdefault((who_k, role0), []).append(d_k)
+        if act in ("resigned", "terminated", "not standing") and not again:
             if "CEO" in ts:
                 ceo_out.append(c)
                 add("turnover", PTS["ceo_left"], f"CEO left: {who} - {act}", when, c.get("acc"), cap="turnover")

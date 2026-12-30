@@ -2015,6 +2015,41 @@ def name_core(s):
     return "".join(w)
 
 
+_NOT_A_NAME = _CORE_DROP | {"the", "and", "of", "de", "new", "adr", "ads", "class", "holding", "holdings", "group", "international", "global", "company",
+                            "companies", "corporation", "incorporated", "limited", "ordinary", "common", "shares", "trust", "industries"}
+
+
+def same_company(a, b, ticker=None):
+    """z348: can two spellings be one company's? True: a distinctive word in common ('British American Tobacco PLC' and
+    '… p.l.c.'), or one's first word begins the other's ('Jinko Holdings', 'JinkoSolar'). False: nothing in common ('Airbus SE'
+    and 'AAR Corp.'). None: nothing to compare - a name is missing, or the books only have the ticker for one."""
+    if ticker and str(b or "").upper() == str(ticker).upper():
+        return None
+    A, B = ([w for w in re.split(r"[^a-z0-9]+", str(x or "").lower()) if len(w) > 1 and w not in _NOT_A_NAME] for x in (a, b))
+    if not A or not B:
+        return None
+    if set(A) & set(B):
+        return True
+    x, y = sorted((A[0], B[0]), key=len)
+    return len(x) >= 4 and y.startswith(x)
+
+
+def company_display(name):
+    """z348: an SEC registrant name for display: 'HUNTINGTON BANCSHARES INC /MD/' -> 'Huntington Bancshares Inc'; one already in
+    mixed case stays as it is."""
+    s = re.sub(r"\s*/[A-Z]{2,4}/?\s*$", "", str(name or "")).strip()
+    if not s or s != s.upper():
+        return s or None
+    keep = {"LP", "LLC", "PLC", "USA", "US", "NV", "SA", "AG", "SE", "II", "III", "IV"}
+
+    def word(m):
+        w = m.group(0)
+        if w in keep or "&" in w or (w != "LTD" and len(w) <= 4 and not re.search("[AEIOUY]", w)):
+            return w                                         # 'AT&T', 'LVMH', 'MGM'
+        return w.capitalize()
+    return re.sub(r"[A-Z][A-Z'&]*", word, s)
+
+
 def _is_self(n, me):
     c = name_core(n)
     return bool(c) and any(c == m or (len(m) >= 5 and c.startswith(m)) for m in me)

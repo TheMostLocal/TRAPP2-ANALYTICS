@@ -369,6 +369,18 @@ def test_f13_edges_corporate_holdings_mapped_and_attached():
     assert got[("NVDA", "ARM")]["pct"] is None and got[("NVDA", "ARM")]["pctApprox"] is False
 
 
+def test_z348_a_doubtful_cusip_needs_the_name():
+    """24823R105 is Denali Therapeutics', given once on a 13G about Duolingo; 110448107 is BTI's own ADS, given by one filer."""
+    books = {"NVDA": {"industry": "Semiconductors", "name": "NVIDIA"}, "DUOL": {"name": "Duolingo, Inc."}, "BTI": {"name": "British American Tobacco p.l.c."}}
+    f13 = {"NVDA": {"period": "2026-09-30", "acc": "a", "holdings": [{"cusip": "24823R105", "name": "DENALI THERAPEUTICS INC", "value": 1e8, "shares": 1e6},
+                                                                    {"cusip": "110448107", "name": "BRITISH AMERN TOB PLC", "value": 1e8, "shares": 1e6}]}}
+    new, _ = wb.f13_edges(f13, {}, {}, books, [], doubt={"24823R105": "DUOL", "110448107": "BTI"})
+    assert [(e["from"], e["to"]) for e in new] == [("NVDA", "BTI")]
+    # a company the books don't carry is shown by its SEC name, not by its ticker
+    assert wb._sm.company_display("HUNTINGTON BANCSHARES INC /MD/") == "Huntington Bancshares Inc" and wb._sm.company_display("AT&T INC.") == "AT&T Inc."
+    assert wb._sm.company_display("FLEX LTD.") == "Flex Ltd." and wb._sm.company_display("CDW Corp") == "CDW Corp" and wb._sm.company_display("") is None
+
+
 def test_build_maps_13f_with_the_cusip_file():
     with tempfile.TemporaryDirectory() as d:
         Path(d, "NVDA.json").write_text(json.dumps({"ticker": "NVDA", "cik": 1045810, "f13": {"period": "2026-09-30", "acc": "a", "n": 1, "total": 1.5e8,

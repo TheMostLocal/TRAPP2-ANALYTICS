@@ -49,6 +49,18 @@ d["k502"].append({"name": "Cy Dee", "action": "appointed", "titles": ["CEO"], "e
 r = ms.score_company(d, TODAY)
 check("successor named", not any("no permanent CEO" in x["text"] for x in r["reasons"]), r["reasons"])
 
+# 4b. z348: one departure told in two filings (the notice, then the filing that names the successor) is scored once; a second
+# departure years apart, or another person's, still counts
+two = lambda filed, eff, nm="Mark Chi", ti="CFO", acc="0000320193-26-000020": {"name": nm, "action": "resigned", "titles": [ti], "effective": eff,  # noqa: E731
+                                                                              "filed": filed, "acc": acc, "sentence": "He will step down."}
+base = {"ticker": "CC2", "cik": 320193, "k502Seen": {}, "events": [], "insiderTx": []}
+r = ms.score_company(dict(base, k502=[two("2026-08-19", "2026-09-25"), two("2026-09-10", "2026-09-25", acc="0000320193-26-000021")]), TODAY)
+check("one departure, two filings", sum(x["text"].startswith("CFO left") for x in r["reasons"]) == 1 and r["score"] == 60 - 6 - 5, (r["score"], r["reasons"]))
+r = ms.score_company(dict(base, k502=[two("2026-08-19", "2026-09-25", ti="CEO"), two("2026-09-10", "2026-09-25", ti="CEO", acc="0000320193-26-000021")]), TODAY)
+check("told twice is not a revolving door", not any("CEO departures in 24 months" in x["text"] for x in r["reasons"]), r["reasons"])
+r = ms.score_company(dict(base, k502=[two("2025-08-19", "2025-09-25"), two("2026-09-10", "2026-09-25", nm="Dee Oh", acc="0000320193-26-000021")]), TODAY)
+check("two people, two departures", sum(x["text"].startswith("CFO left") for x in r["reasons"]) == 2, r["reasons"])
+
 # 5. a 5.02 sentence citing cause -> conduct, the sentence kept
 d2 = {"ticker": "DDD", "cik": 4, "k502Seen": {}, "events": [], "insiderTx": [],
       "k502": [{"name": "Ed Fox", "action": "terminated", "titles": ["CFO"], "effective": "2026-09-01", "filed": "2026-09-02", "acc": "0000000004-26-000001",

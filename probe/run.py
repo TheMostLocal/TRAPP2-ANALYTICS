@@ -1,83 +1,56 @@
-# SCRATCH (z389): the new statements + audit against today's, every company. Prints only.
-import json, os, subprocess, sys, time
-from pathlib import Path
-R = Path.cwd(); STAGE = sys.argv[1] if len(sys.argv) > 1 else "main"
-if STAGE == "build":                                  # build <pipeline dir> <out dir> <new 0/1>
-    pipe, out, new = sys.argv[2], Path(sys.argv[3]), sys.argv[4] == "1"
-    sys.path.insert(0, pipe); sys.path.insert(1, str(R / "probe"))
-    import lib, fetch_sec as fs, sec_statements as sst
-    from multiprocessing import Pool
-    if new: import sec_reports as rep, sec_bulk as sb
-    S = lib.subs()["subs"]; out.mkdir(parents=True, exist_ok=True)
-    PL = json.loads((R / "plus.json").read_text()) if new and (R / "plus.json").exists() else {}
-    def one(c):
-        s = S[c]
-        if not s: return None
-        cf, _ = lib.facts(c)
-        if not cf["facts"]: return ("nofacts", s["tickers"][0])
-        added = []
-        if new:
-            mine = {a for a, w in (PL.get(str(c)) or {}).items() if w == "ok"} if PL else None
-            P = [r for r in lib.plus(c) if mine is None or r[2] in mine]
-            added = lib.add(cf, P, since="2025-11-25")
-        info = []
-        f = None
-        if new:
-            rd = sb.Reader(os.environ["SEC_USER_AGENT"].strip(), 12, 0.5)
-            f = lambda u: rd(u)
-        for t in s["tickers"]:
-            try:
-                st = sst.build(cf, fye=s["fye"], ticker=t, facts_from=fs.facts_from, **({"cik": c, "fetch": f} if new else {}))
-            except Exception as e:
-                return ("fail", t, f"{type(e).__name__}: {e}")
-            if st:
-                st["cik"] = int(c)
-                if added: st["plus"] = added
-                (out / f"{t}.json").write_text(json.dumps(dict(st, updated="x")))
-        return ("read", s["tickers"][0], rd.read) if new and rd.read else None
-    with Pool(4) as p: res = [r for r in p.map(one, sorted(S, key=int), chunksize=8) if r]
-    from collections import Counter
-    print("  build", out.name, Counter(r[0] for r in res), [r for r in res if r[0] == "fail"][:10], "filings read for sheets:", [(r[1], r[2]) for r in res if r[0] == "read"])
-    sys.exit()
-if STAGE == "net":                                     # the real step over the network: index files + every left-out report
-    sys.path.insert(0, sys.argv[2]); sys.path.insert(1, str(R / "probe"))
-    import lib, sec_reports as rep, sec_bulk as sb
-    from datetime import date
-    S = lib.subs()["subs"]; f = sb.Reader(os.environ["SEC_USER_AGENT"].strip(), 1500); t0 = time.time()
-    kn, q = rep.known({int(c) for c in S}, date(2026, 12, 30), f)
-    print(f"index: {q} files, {sum(map(len, kn.values()))} reports, {len(kn)} companies, {time.time() - t0:.0f}s", flush=True)
-    miss = [(c, s["tickers"][0]) for c, s in S.items() if s and {r[2] for r in s["rows"] if r[0] in rep.FORMS and r[1] >= "2025-11-25"} - {a for _, a, _, _ in kn.get(int(c), [])}]
-    print("companies with a report the index lacks:", len(miss), miss[:12])
-    out, why = {}, {}
-    for c in sorted(kn):
-        cf, _ = lib.facts(str(c)); n0 = {k: 0 for k in ()}
-        a, l = rep.complete(cf, c, kn[c], f)
-        if a or l: out[str(c)] = {**{k: "ok" for k in a}, **l}
-        for k, w in l.items(): why[(S[str(c)] or {"tickers": ["?"]})["tickers"][0] + " " + k] = w
-    (R / "plus.json").write_text(json.dumps(out))
-    from collections import Counter
-    print(f"added {sum(v == 'ok' for d in out.values() for v in d.values())} reports of {sum(any(v == 'ok' for v in d.values()) for d in out.values())} companies; {f.read} files read, {f.left} left; {time.time() - t0:.0f}s")
-    print("not added:", Counter(w.split(' of ')[0] for w in why.values())); [print("   ", k, w) for k, w in list(why.items())[:60]]
-    sys.exit()
-if STAGE == "audit":
-    pipe, fin, dst = sys.argv[2:5]; sys.path.insert(0, pipe)
-    import fin_audit as fa
-    fa.MAX_ITEMS = 10**6
-    d = R / ("ad_" + Path(fin).name); d.mkdir(exist_ok=True)
-    for n, tgt in (("fin", R / fin), ("sec", R / "data" / "sec")):
-        if not (d / n).exists(): (d / n).symlink_to(Path(tgt).resolve())
-    a = fa.run(str(R / "books"), d, {}, now="2026-12-30T21:00:00Z"); a.pop("_manual", None)
-    Path(dst).write_text(json.dumps(a)); c = a["counts"]
-    print("  audit", fin, {k: c.get(k) for k in ("equities", "withSec", "ok", "gaps", "stale", "check", "items", "heldBack", "headline", "explained", "notReported")}, a["byKind"])
-    sys.exit()
-env = dict(os.environ)
-run = lambda *a: subprocess.run([sys.executable, "probe/run.py", *a], check=True, env=env)
-sys.path.insert(0, "probe"); import lib; lib.unpack()
-(R / "data/fin/_bulk.json").exists()
-if os.environ.get("NET") == "1": run("net", "probe/new")
-P = [subprocess.Popen([sys.executable, "probe/run.py", "build", *a], env=env) for a in (("pipeline", "fin_old", "0"), ("probe/new", "fin_new", "1"))]
-[p.wait() for p in P]
-for d in ("fin_old", "fin_new"): (R / d / "_bulk.json").write_text("{}")
-P = [subprocess.Popen([sys.executable, "probe/run.py", "audit", *a], env=env) for a in (("pipeline", "fin_old", "a_old.json"), ("probe/new", "fin_new", "a_new.json"))]
-[p.wait() for p in P]
-subprocess.run([sys.executable, "probe/compare.py"], check=True)
+import json, os, re, sys, time, urllib.request
+sys.path.insert(0, "probe/new"); sys.path.insert(1, "probe")
+import lib, sec_reports as rep, sec_bulk as sb
+from datetime import date
+S = lib.subs()["subs"]; CIK = {t: c for c, s in S.items() if s for t in s["tickers"]}
+dd = lambda a, b: abs((date.fromisoformat(a) - date.fromisoformat(b)).days)
+lib.unpack()
+rd = sb.Reader(os.environ["SEC_USER_AGENT"].strip(), 200)
+F = lambda v: f"{v:,.2f}" if abs(v) < 1e4 else f"{v / 1e6:,.1f}M"
+def table(t, per, pat, n=30, spans=("i", "q", "y")):
+    cf, _ = lib.facts(CIK[t]); lib.add(cf, lib.plus(CIK[t])); out = {}
+    for tax, cs in cf["facts"].items():
+        for c, d in cs.items():
+            if not re.search(pat, c): continue
+            for u, rs in d["units"].items():
+                for r in rs:
+                    if not r.get("end") or dd(r["end"], per) > 8: continue
+                    k = dd(r["start"], r["end"]) if r.get("start") else 0
+                    sp = "i" if not k else "q" if 80 <= k <= 100 else "y" if 330 <= k <= 400 else f"{round(k / 30.4)}m"
+                    p = out.get((c, sp, u))
+                    if p is None or r["filed"] >= p[1]: out[(c, sp, u)] = (r["val"], r["filed"], r.get("form"))
+    rows = sorted(((abs(v), c, sp, u, v, fd, fm) for (c, sp, u), (v, fd, fm) in out.items() if v and sp in spans), reverse=True)[:n]
+    print(f"== {t} {per} /{pat}/ {len(out)}")
+    for _, c, sp, u, v, fd, fm in rows: print(f"    {c} [{sp}] = {F(v)} {u if u != 'USD' else ''} {fm} {fd}")
+def filing(t, per, pat, n=40, forms=("10-Q", "10-K", "20-F")):
+    s = S[CIK[t]]; r = next((r for r in s["rows"] if r[4] == per and r[0].split("/")[0] in forms), None)
+    print(f"== {t} {per} the filing itself:", r and r[:4])
+    if not r: return
+    try: rows, who = rep.numbers(rep.instance(f"https://www.sec.gov/Archives/edgar/data/{int(CIK[t])}/{r[2].replace('-', '')}", rd, r[3], r[0]))
+    except Exception as e: print("   ", type(e).__name__, e); return
+    got = sorted({(abs(v), x[:3], c, bool(s0), v, str(list(d.values()))) for x, c, u, s0, e, v, d in rows if e == per and v and len(d) <= 1 and re.search(pat, c)}, reverse=True)[:n]
+    for _, x, c, s0, v, d in got: print(f"    {x}:{c} {'flow' if s0 else ''} {d if d != '[]' else ''} = {F(v)}")
+R1 = r"^(Revenue|Sales|Interest|Noninterest|Royalt|Operating|Costs|Gain|Income|Voyage|TimeCharter|Other.*Income|Net)"
+filing("BSM", "2026-09-30", r"Preferred|Temporary|Mezz|Redeem|PartnersCapital|^Liabilities|Equity")
+filing("NGL", "2026-09-30", r"Preferred|Temporary|Mezz|Redeem|PartnersCapital|^Liabilities|Equity")
+filing("SO", "2026-09-30", r"Noncontrolling|Minority|^StockholdersEquity", 25)
+filing("AIV", "2026-09-30", r".", 40)
+filing("FMX", "2025-12-31", r"^ProfitLoss|Noncontrolling|^Income", 30)
+filing("BAM", "2026-09-30", r"Equity|Noncontrolling|Interest|Preferred|Temporary", 30)
+filing("DEO", "2026-06-30", r"Revenue|Excise|Sales", 20)
+filing("EC", "2025-12-31", r"Cash(?!Flow)", 20)
+filing("VIST", "2025-12-31", r"Cash(?!Flow)", 20)
+filing("HAFN", "2025-12-31", r"Cash(?!Flow)", 20)
+filing("BMA", "2025-12-31", r"Revenue|Interest|Income|Fee|Commission", 40)
+filing("DLNG", "2025-12-31", r"Revenue|Voyage|Charter|Payments|Purchase|Income|Sales", 30)
+filing("AVAL", "2025-12-31", r"Revenue|InterestIncome|^ProfitLoss", 15)
+table("AOMN", "2026-09-30", R1, 24); table("AOMN", "2025-12-31", R1, 24)
+table("RPT", "2026-09-30", R1, 24); table("RPT", "2025-12-31", R1, 24)
+table("EARN", "2026-03-31", ".", 40); table("EARN", "2025-03-31", R1, 30); table("EARN", "2024-12-31", R1, 30)
+table("EVTL", "2025-12-31", r"Revenue|Income|Grant|ProfitLoss|Expense", 30)
+table("TVC", "2026-09-30", r"Liabilit|Equity|Proprietary|Capital(?!i)|Retained|Assets$|Debt", 45, ("i",))
+filing("TVC", "2026-09-30", r"Liabilit|Equity|Proprietary|Retained|^Assets", 45)
+table("DLR", "2025-06-30", r"OperatingIncome|OperatingExpen|Revenues", 10); table("SR", "2025-09-30", r"OperatingIncome", 10); table("SXI", "2025-12-31", r"^Assets$|Liabilities|Equity", 14)
+table("THO", "2026-10-31", r"OperatingIncome|GrossProfit|SellingGen|IncomeLossFromCont|AmortizationOf|OtherNon|InterestExp", 14)
+table("PBT", "2026-09-30", ".", 14); table("NMM", "2025-12-31", r"Equity|Capital|^Liab|^Assets", 14); table("SMFG", "2026-03-31", r"^Equity|^Liab|^Assets$|ProfitLoss", 14)
+print("files read", rd.read)

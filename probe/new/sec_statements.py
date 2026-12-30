@@ -95,6 +95,8 @@ CONCEPTS = {
     "cash": ["CashAndCashEquivalentsAtCarryingValue"],
     "cashAll": ["CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"],
     "cashOnly": ["Cash"],
+    "cashFair": ["CashAndCashEquivalentsFairValueDisclosure"],
+    "cashWithSold": ["CashAndCashEquivalentsAtCarryingValueIncludingDiscontinuedOperations"],
     "restricted": ["RestrictedCash", "RestrictedCashAndCashEquivalents"],
     "restrictedCurrent": ["RestrictedCashCurrent", "RestrictedCashAndCashEquivalentsAtCarryingValue"],
     "restrictedNoncurrent": ["RestrictedCashNoncurrent", "RestrictedCashAndCashEquivalentsNoncurrent"],
@@ -231,7 +233,7 @@ INSTANT = {"cash", "stInvest", "receivables", "inventory", "assetsCurrent", "ppe
            "debtCurrent", "shortBorrow", "deferredRevenue", "liabilitiesCurrent", "longTermDebt", "liabilities",
            "liabilitiesAndEquity", "equity", "equityTotal", "nci", "retainedEarnings", "temporaryEquity", "tempEquityParent", "redeemableNci",
            "noncurrentAssets", "noncurrentLiabilities", "commonStock", "ltInvest", "cashEnd", "ltBonds", "ltLoans",
-           "cashAll", "cashOnly", "restricted", "restrictedCurrent", "restrictedNoncurrent", "redeemableNciCommon", "redeemableNciPreferred",
+           "cashAll", "cashOnly", "cashFair", "cashWithSold", "restricted", "restrictedCurrent", "restrictedNoncurrent", "redeemableNciCommon", "redeemableNciPreferred",
            "redeemableNciOther"}
 KEEP = {k: (7, 14) for k in set(CONCEPTS) | set(IFRS_CONCEPTS)}   # records kept per item before assembly: 5 years / 8 quarters + room
 N_ANNUAL, N_QUARTER = 5, 8
@@ -319,24 +321,29 @@ def _pick(series, key, end, bucket):
 
 def _cash(series, end, bucket):
     """z389: cash as the balance sheet has it -> (value, source) | None. Where the filing doesn't tag that line: the total the
-    cash-flow statement ends on less the restricted cash in it (Chevron 13,919M - 1,115M = 12,804M, American Airlines, Sunrun;
-    23 companies showed the total), that total itself when no restricted cash is given, or the plain "Cash"."""
+    cash-flow statement ends on, less the restricted cash in it when another figure of the filing confirms the rest (Chevron
+    13,919M - 1,115M = the 12.8 billion of its fair-value note; American Airlines' and Sunrun's "Cash"). Not without: General
+    Electric's and JPMorgan's balance sheets carry the total itself."""
     g = lambda k: _pick(series, k, end, bucket)                      # noqa: E731
     line, tot, only = g("cash"), g("cashAll"), g("cashOnly")
     if line and line.get("val"):
         return line["val"], _src(line)
     if tot and tot.get("val"):
         whole, parts = g("restricted"), [x for x in (g("restrictedCurrent"), g("restrictedNoncurrent")) if x and x.get("val")]
-        held = [whole] if whole and whole.get("val") else parts
-        rest = tot["val"] - sum(x["val"] for x in held)
-        if held and rest > 0:
-            if only and only.get("val") and abs(only["val"] - rest) <= 0.01 * rest:
-                return only["val"], _src(only)
-            return rest, "derived: " + tot["c"] + "".join(f" - {x['c']}" for x in held)
+        for held in ([whole] if whole and whole.get("val") else []), parts, parts[:1], parts[1:]:
+            rest = tot["val"] - sum(x["val"] for x in held)
+            if held and rest > 0:
+                for k, x in (("cashOnly", only), ("cashWithSold", g("cashWithSold")), ("cashFair", g("cashFair"))):
+                    if x and x.get("val") and abs(x["val"] - rest) <= 0.01 * rest and x["val"] < tot["val"]:
+                        return (rest, "derived: " + tot["c"] + "".join(f" - {h['c']}" for h in held)) if k == "cashFair" else (x["val"], _src(x))
+        if only and only.get("val") and 0.95 * tot["val"] <= only["val"] < tot["val"]:
+            return only["val"], _src(only)
         return tot["val"], _src(tot)
     if only and only.get("val"):
         return only["val"], _src(only)
-    zero = line or only                                               # an empty line; a total of 0 alone is no balance sheet's cash
+    if tot and not line and not any(_pick(series, "ocf", end, b) for b in ("annual", "quarterly")):
+        tot = None                                    # the parent alone's 0 in a note: this filing's cash flow statement isn't tagged for the group (Cinemark)
+    zero = line or tot or only
     return (0, _src(zero)) if zero else None
 
 
@@ -377,6 +384,9 @@ def _row(series, end, bucket, fye):
     val_of = lambda k: (_pick(series, k, end, bucket) or {}).get("val")      # noqa: E731
     bal.pop("cashAndCashEquivalents", None)
     bal["_src"].pop("cashAndCashEquivalents", None)
+    if v(bal, "totalStockholdersEquity") == 0 and bal["_src"].get("totalStockholdersEquity") != "StockholdersEquity" and val_of("equityTotal"):
+        bal.pop("totalStockholdersEquity")            # z389: an emptied partners' account beside the company's equity (Pershing Square)
+        bal["_src"].pop("totalStockholdersEquity")
     c = _cash(series, end, bucket)                    # z389
     if c:
         bal["cashAndCashEquivalents"], bal["_src"]["cashAndCashEquivalents"] = c
@@ -388,6 +398,8 @@ def _row(series, end, bucket, fye):
         inc["_src"]["revenue"] = "derived: net interest income + noninterest income"
     # income
     rev, cogs, gp = v(inc, "revenue"), v(inc, "costOfRevenue"), v(inc, "grossProfit")
+    if cogs is not None and cogs < 0 and rev and (gp is None or abs(rev + cogs - gp) <= 0.01 * abs(rev)):      # z389: tagged as a deduction (IRSA)
+        cogs = inc["costOfRevenue"] = -cogs
     derive(inc, "grossProfit", rev - cogs if rev is not None and cogs is not None else None, "revenue - cost of revenue")
     derive(inc, "costOfRevenue", rev - gp if rev is not None and gp is not None and cogs is None else None, "revenue - gross profit")
     if rev is None and cogs is None and gp is None:
@@ -713,10 +725,11 @@ TRUST = ("AssetsHeldInTrustNoncurrent", "AssetsHeldInTrust", "AssetsHeldInTrustC
 def redeemable(doc, cf, cik=None, fetch=None, old=None, most=3):
     """z389: a balance sheet that doesn't add up, or a SPAC's, whose redeemable shares company facts dropped because the filing
     gives them by class: found among the filing's own figures (sec_reports.between), first in company facts, then in the filing
-    itself (`fetch`; at most `most` filings). What a former build found for the same sheet is kept (`old`). Nothing is worked
+    itself (`fetch`; at most `most` filings, none twice). What a former build found for the same sheet is kept (`old`). Nothing is worked
     out from the gap: with no figures that add up to it, the sheet stays as it is and the audit raises it."""
     was = {r.get("date"): r for k in ("balance", "balanceQuarterly") for r in (old or {}).get(k) or []}
-    read, done, us = {}, {}, ((cf or {}).get("facts") or {}).get("us-gaap") or {}
+    looked = dict((old or {}).get("looked") or {})                             # {date: total assets}: read before, nothing adds up
+    seen, read, done, us = {}, {}, {}, ((cf or {}).get("facts") or {}).get("us-gaap") or {}
     held = {v.get("end") for c in TRUST for vals in ((us.get(c) or {}).get("units") or {}).values() for v in vals if v.get("val")}
     for bucket in ("balanceQuarterly", "balance"):
         for r in doc.get(bucket) or []:
@@ -737,7 +750,9 @@ def redeemable(doc, cf, cik=None, fetch=None, old=None, most=3):
             b = was.get(at) or {}
             if hit is None and str((b.get("_src") or {}).get("temporaryEquity") or "").startswith("the filing") and b.get("totalAssets") == ta:
                 hit = (b["temporaryEquity"], b["_src"]["temporaryEquity"][len("the filing: "):])
-            if hit is None and fetch and cik:
+            if hit is None and looked.get(at) == ta:
+                seen[at] = ta
+            elif hit is None and fetch and cik and (gap is None or gap > 0.005 * ta):
                 acc, form = rep.report_of(cf, at)
                 if acc and acc not in read and len(read) < most:
                     try:
@@ -752,6 +767,8 @@ def redeemable(doc, cf, cik=None, fetch=None, old=None, most=3):
                                 if x == "us-gaap" and not s and e == at and v and v > 0 and len(d) <= 1 and not set(d) - rep.CLASS_AXES
                                 and rep.MEZZANINE.match(n) and v <= tl - (g("totalCurrentLiabilities") or 0) + 1), reverse=True)
                     hit = (c[0][0], c[0][1] + (f" ({c[0][2]})" if c[0][2] else "")) if c else None
+                if rows and not hit:
+                    seen[at] = ta
             if not hit:
                 continue
             done[at] = hit
@@ -761,6 +778,8 @@ def redeemable(doc, cf, cik=None, fetch=None, old=None, most=3):
                 r["_src"]["totalLiabilities"] += " - temporary equity"
                 if g("totalCurrentLiabilities") is not None and str(r["_src"].get("totalNonCurrentLiabilities") or "").startswith("derived"):
                     r["totalNonCurrentLiabilities"] = r["totalLiabilities"] - r["totalCurrentLiabilities"]
+    if seen:
+        doc["looked"] = seen
     return doc
 
 

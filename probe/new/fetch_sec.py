@@ -937,8 +937,9 @@ def followed(us, key, have, at, unit="USD"):
 
 
 def flows(us, names, unit="USD"):
-    """z389: {'annual': {end: value}, 'quarterly': {end: value}} of a flow line, the first of `names` a company gives for each."""
-    out = {"annual": {}, "quarterly": {}}
+    """z389: {'annual': {end: value}, 'quarterly': {end: value}} of a flow line, the first of `names` a company gives for each;
+    'filed': the same shape, the day of the newest report that gives it."""
+    out = {"annual": {}, "quarterly": {}, "filed": {"annual": {}, "quarterly": {}}}
     for n in names:
         pts = _concept_points(us, n, unit)
         mine = {"annual": {}, "quarterly": {}}
@@ -948,14 +949,15 @@ def flows(us, names, unit="USD"):
             except ValueError:
                 continue
             if 330 <= days <= 400 and is_annual(form):
-                mine["annual"][end] = val
+                mine["annual"][end] = (val, filed)
             elif 80 <= days <= 100:
-                mine["quarterly"][end] = val
-        for e, (v, _, _) in solve_quarters([(p[0], p[1], p[2], p[6]) for p in pts if p[0]]).items():
-            mine["quarterly"].setdefault(e, v)
-        for b in out:
-            for e, v in mine[b].items():
-                out[b].setdefault(e, v)
+                mine["quarterly"][end] = (val, filed)
+        for e, (v, filed, _) in solve_quarters([(p[0], p[1], p[2], p[6]) for p in pts if p[0]]).items():
+            mine["quarterly"].setdefault(e, (v, filed))
+        for b in mine:
+            for e, (v, filed) in mine[b].items():
+                if e not in out[b]:
+                    out[b][e], out["filed"][b][e] = v, filed
     return out
 
 
@@ -963,19 +965,45 @@ NCI_NAMES = ["NetIncomeLossAttributableToNoncontrollingInterest", "ProfitLossAtt
 NCI_RED = ["NetIncomeLossAttributableToRedeemableNoncontrollingInterest"]
 NCI_HELD = ["MinorityInterest", "MinorityInterestInOperatingPartnerships", "NoncontrollingInterests", "PartnersCapitalAttributableToNoncontrollingInterest",
             "RedeemableNoncontrollingInterestEquityCarryingAmount", "RedeemableNoncontrollingInterestEquityCommonCarryingAmount"]
-PARENT = {"NetIncomeLoss", "ProfitLossAttributableToOwnersOfParent"}      # the company's own share, as filed
+PARENT = ["NetIncomeLoss", "ProfitLossAttributableToOwnersOfParent"]      # the company's own share, as filed
 COMMON = ["NetIncomeLossAvailableToCommonStockholdersBasic", "ProfitLossAttributableToOrdinaryEquityHoldersOfParentEntity"]
+PREFERRED = ["PreferredStockDividendsAndOtherAdjustments", "PreferredStockDividendsIncomeStatementImpact", "DividendsPreferredStock", "DividendsPreferredStockCash"]
 CONTRACT = ["RevenueFromContractWithCustomerExcludingAssessedTax", "RevenueFromContractWithCustomerIncludingAssessedTax"]
+
+
+def own_income(p, n, r, c, pref, held, eps):
+    """z389: the company's own share of net income where the filing doesn't tag it. p = consolidated, n / r = the noncontrolling
+    owners' and the redeemable noncontrolling owners' share, c = what is left for the common shares, pref = preferred dividends,
+    held = other owners on the balance sheet, eps = EPS x average shares. -> (value, how, the name it is filed under | None)"""
+    less = [p - (n or 0) - (r or 0)] + ([p - n] if n is not None and r else []) if n is not None or r is not None else []
+    HOW = "consolidated net income - the noncontrolling owners' share"
+    if c is None:
+        if not less or eps and abs(p - eps) <= 0.002 * abs(p) < abs(less[0] - eps) * 2:      # Mastercard: its shares earn the whole
+            return p, "consolidated net income", "ProfitLoss"
+        return less[0], HOW, None
+    t = c + (pref or 0)
+    near = [x for x in less + [p] if abs(x - t) <= 0.03 * abs(t)]
+    if near:
+        v = min(near, key=lambda x: abs(x - t))
+        return (v, HOW, None) if v in less else (v, "consolidated net income", "ProfitLoss")
+    if pref:                                                # a share of the other owners the filing gives only in parts (Highwoods, Empire State Realty)
+        return t, "net income for the common shares + preferred dividends", None
+    if less and abs(min(less, key=lambda x: abs(x - c)) - c) > 0.05 * abs(c):
+        return min(less, key=lambda x: abs(x - c)), HOW, None
+    if not less and not held:
+        return p, "consolidated net income (no other owners)", "ProfitLoss"
+    return c, "net income for the common shares", None
 
 
 def fix_line(us, key, unit, buckets, tag=False):
     """z389: the periods where the first name a filing uses is not the line it stands for, put right from the filing's own
     other figures (`buckets` = {'annual': {end: record}, 'quarterly': ...}, changed in place):
-      netIncome   a filing without NetIncomeLoss: the consolidated profit less the noncontrolling owners' share (PNC, Oxy,
-                  Invesco stood at what is left after preferred dividends; Hagerty at 149 million, 100 of them other owners')
-      cash flow   "continuing operations" only: plus the discontinued ones = the statement's own total (Dollar Tree, Teleflex)
-      revenue     a "Revenues" that is one part of it (Xponential 11.1 of 314.9 million, Autohome), and of two contract figures
-                  the one its cost and gross profit come from (Molson Coors: 13.0 billion before excise taxes, 11.1 after)"""
+      netIncome   a filing without NetIncomeLoss: own_income() (PNC, Oxy, Invesco stood at what is left after preferred
+                  dividends; Hagerty at 149 million, 100 of them other owners')
+      cash flow   "continuing operations" only: plus the discontinued ones where the statement's own change in cash proves that
+                  the first leaves them out (Dollar Tree, Teleflex, Fidelity National Information Services)
+      revenue     a "Revenues" that is one small part of it (Xponential 11.1 of 314.9 million, Autohome), and of two contract
+                  figures the one its cost and gross profit come from (Molson Coors: 13.0 billion before excise taxes, 11.1 after)"""
     def put(rec, val, how, c=None):
         rec["val"] = val
         if tag:
@@ -985,50 +1013,67 @@ def fix_line(us, key, unit, buckets, tag=False):
                 rec["c"] = c
             else:
                 rec.pop("c", None)
+    F = lambda *names: flows(us, list(names), unit)      # noqa: E731
     if key == "netIncome":
-        cons, com, nci, red = flows(us, ["ProfitLoss"], unit), flows(us, COMMON, unit), flows(us, NCI_NAMES, unit), flows(us, NCI_RED, unit)
-        own = flows(us, sorted(PARENT), unit)
-        held = {e: v for n in NCI_HELD for _, e, v, *_ in _concept_points(us, n, unit) if v}
+        own, cons = F(*PARENT), F("ProfitLoss")
+        if not any(e in cons[b] and e not in own[b] for b, recs in buckets.items() for e in recs):
+            return
+        com, nci, red, pref = F(*COMMON), F(*NCI_NAMES), F(*NCI_RED), F(*PREFERRED)
+        eps, sh = F("EarningsPerShareBasic", "BasicEarningsLossPerShare"), F("WeightedAverageNumberOfSharesOutstandingBasic", "WeightedAverageShares")
+        held = {e for n in NCI_HELD for _, e, v, *_ in _concept_points(us, n, unit) if v}
         for b, recs in buckets.items():
             for e, rec in recs.items():
                 if e in own[b] or e not in cons[b]:
                     continue
-                p, n, r, c = cons[b][e], nci[b].get(e), red[b].get(e), com[b].get(e)
-                if n is None and r is None:
-                    if any(abs(_days(x, e)) <= 5 for x in held):
-                        if c is not None and rec["val"] != c:
-                            put(rec, c, "what is left for the common shares (the filing gives no share of the other owners)", None)
-                        continue                                # other owners it doesn't put a figure on: not worked out
-                    if rec["val"] != p:
-                        put(rec, p, "consolidated net income (no other owners)", "ProfitLoss")
-                    continue
-                cands = [p - (n or 0)] if not r else [p - (n or 0) - r, p - (n or 0)] if n is not None else [p - r]
-                v = min(cands, key=lambda x: abs(x - c)) if c is not None else cands[0]
+                x = eps[b][e] * sh[b][e] if eps[b].get(e) and sh[b].get(e) else None
+                v, how, c = own_income(cons[b][e], nci[b].get(e), red[b].get(e), com[b].get(e), pref[b].get(e), any(abs(_days(h, e)) <= 5 for h in held), x)
                 if rec["val"] != v:
-                    put(rec, v, "consolidated net income - the noncontrolling owners' share")
+                    put(rec, v, how, c)
     elif key in ("ocf", "operatingCashFlow"):
-        total = flows(us, ["NetCashProvidedByUsedInOperatingActivities"], unit)
-        cont = flows(us, ["NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"], unit)
-        disc = flows(us, ["CashProvidedByUsedInOperatingActivitiesDiscontinuedOperations"], unit)
+        disc = F("CashProvidedByUsedInOperatingActivitiesDiscontinuedOperations")
+        if not disc["annual"] and not disc["quarterly"]:
+            return
+        total, cont = F("NetCashProvidedByUsedInOperatingActivities"), F("NetCashProvidedByUsedInOperatingActivitiesContinuingOperations")
+        I = [F(f"NetCashProvidedByUsedIn{k}Activities{s}") for k in ("Investing", "Financing") for s in ("", "ContinuingOperations")]      # noqa: E741
+        D = [F(f"CashProvidedByUsedIn{k}ActivitiesDiscontinuedOperations") for k in ("Investing", "Financing")]
+        fx = F("EffectOfExchangeRateOnCashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+               "EffectOfExchangeRateOnCashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsIncludingDisposalGroupAndDiscontinuedOperations",
+               "EffectOfExchangeRateOnCashAndCashEquivalents")
+        moved = [F(n) for n in ("CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsPeriodIncreaseDecreaseIncludingExchangeRateEffect",
+                                "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsPeriodIncreaseDecreaseExcludingExchangeRateEffect",
+                                "CashAndCashEquivalentsPeriodIncreaseDecrease")]
         for b, recs in buckets.items():
             for e, rec in recs.items():
-                if e not in total[b] and disc[b].get(e) and cont[b].get(e) == rec["val"]:
-                    put(rec, rec["val"] + disc[b][e], "continuing + discontinued operations")
+                d = disc[b].get(e)
+                if e in total[b] or not d or cont[b].get(e) != rec["val"]:
+                    continue
+                inv, fin = (next((x[b][e] for x in I[i:i + 2] if e in x[b]), None) for i in (0, 2))
+                delta = [x[b][e] for x in moved if e in x[b]]
+                if inv is None or fin is None or not delta:
+                    continue
+                rest = [inv + fin + a + c for a in {0, fx[b].get(e, 0)} for c in {0, sum(x[b].get(e, 0) for x in D), D[0][b].get(e, 0), D[1][b].get(e, 0)}]
+                proves = lambda v: any(abs(v + r - m) <= max(0.002 * abs(v), 1) for r in rest for m in delta)      # noqa: E731, B023
+                if proves(rec["val"] + d) and not proves(rec["val"]):
+                    put(rec, rec["val"] + d, "continuing + discontinued operations")
     elif key == "revenue":
-        part = {n: flows(us, [n], unit) for n in ["Revenues"] + CONTRACT}
-        gp, cost = flows(us, ["GrossProfit"], unit), flows(us, ["CostOfRevenue", "CostOfGoodsAndServicesSold"], unit)
-        oi, allc = flows(us, ["OperatingIncomeLoss"], unit), flows(us, ["CostsAndExpenses"], unit)
+        part = {n: F(n) for n in ["Revenues"] + CONTRACT}
+        gp, cost = F("GrossProfit"), F("CostOfRevenue", "CostOfGoodsAndServicesSold")
         for b, recs in buckets.items():
             for e, rec in recs.items():
                 now, alt = rec["val"], {n: part[n][b][e] for n in part if part[n][b].get(e)}
-                if not now or not any(v != now for v in alt.values()):
+                mine = next((n for n, v in alt.items() if v == now), None)
+                if not now or not mine or len(set(alt.values())) < 2:
                     continue
-                def fits(v, e=e, b=b):
-                    near = lambda x: abs(v - x) <= 0.002 * abs(v)      # noqa: E731
-                    return bool((e in gp[b] and e in cost[b] and near(gp[b][e] + cost[b][e])) or (e in oi[b] and e in allc[b] and near(oi[b][e] + allc[b][e])))
-                best = next((n for n, v in alt.items() if v != now and (fits(v) and not fits(now) or v >= 5 * now > 0 and not fits(now))), None)
-                if best:
-                    put(rec, alt[best], "the figure its costs and profit come from" if fits(alt[best]) else "the filing's \"Revenues\" is one part of it", best)
+                fits = lambda v: e in gp[b] and e in cost[b] and abs(v - gp[b][e] - cost[b][e]) <= 0.002 * abs(v)      # noqa: E731, B023
+                for n, v in alt.items():
+                    if n == mine or v == now or part[n]["filed"][b].get(e, "") < part[mine]["filed"][b].get(e, ""):
+                        continue                              # an older report's figure, before a restatement (Array Digital)
+                    if mine in CONTRACT and n in CONTRACT and fits(v) and not fits(now):
+                        put(rec, v, "the figure its costs and profit come from", n)
+                        break
+                    if v >= 5 * now > 0 and not fits(now):
+                        put(rec, v, 'the filing\'s "Revenues" is one part of it', n)
+                        break
 
 
 def facts_from(cf, concepts=None, flow=None, instant=None, keep=None, with_concept=False, taxonomy="us-gaap", unit="USD"):

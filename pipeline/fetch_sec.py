@@ -125,7 +125,12 @@ F13_MAX_ROWS = 300                   # a longer information table is an institut
 F13_KEEP = 120                       # holdings kept per filer (largest by value)
 F144_DOCS = int(os.environ.get("SEC_F144_DOCS", "500"))                # z219: Form 144 notices read per run
 F144_DAYS = 365
-K502_DOCS = int(os.environ.get("SEC_K502_DOCS", "250"))                # z219: 8-K Item 5.02 documents read per run
+K502_DOCS = int(os.environ.get("SEC_K502_DOCS", "400"))                # z219: 8-K Item 5.02 documents read per run - z348: the new ones only
+# z348 (Claude Duet's data check, STATUS §1r entry 153): 193 of the 634 leadership 8-Ks filed since Oct 1 had been read. One
+# budget served both the day's filings and three years of history, company by company, so a few long histories used it up
+# and a CEO change filed last week waited. A filing's first K502_NEW_DAYS days have their own budget; history gets the other.
+K502_OLD_DOCS = int(os.environ.get("SEC_K502_OLD_DOCS", "150")) if K502_DOCS else 0
+K502_NEW_DAYS = 120
 K502_DAYS = 1100                     # ~3 years of leadership history from the 8-Ks (the submissions' recent window)
 K502_PAY_DOCS = int(os.environ.get("SEC_K502_PAY_DOCS", "300"))        # z277: 5.02s read before z277, read again for their pay sentences
 K502_PAY_DAYS = 730                  # z277: ... the last 24 months of them (what the management score reads)
@@ -877,6 +882,20 @@ def k502_list(sub, today, days=K502_DAYS):
     return sorted(rows, reverse=True)
 
 
+def ask_again(doc, acc, seen, tries=3):
+    """z348: a filing that couldn't be fetched was marked read all the same, and lost. It is asked for again on the next
+    runs, three times at most (doc.secTries: accession -> failed reads)."""
+    n = dict(doc.get("secTries") or {})
+    n[acc] = n.get(acc, 0) + 1
+    if n[acc] < tries:
+        seen.pop(acc, None)
+    else:
+        n.pop(acc)
+    doc.pop("secTries", None)
+    if n:
+        doc["secTries"] = n
+
+
 def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=None, decided=None, known=None, tickers=None):
     """z219: Form 144s, 8-K 5.02s and the newest 10-Q / 10-K for one company, each filing read once; then its
     leadership timeline. budget: {"f144", "k502", "periodic"} counters, decremented (+ "k502pay" z277, "proxy" z285 - the
@@ -900,6 +919,8 @@ def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=No
             rows.append(dict(x, filed=fd, acc=acc))
             new = True
         except Exception as e:
+            ask_again(doc, acc, seen)
+            new = True
             log(f"{t}: Form 144 {acc} {type(e).__name__}")
     doc["f144Seen"] = {k: v for k, v in seen.items() if v >= (today - timedelta(days=F144_DAYS)).isoformat()}
     doc["form144"] = sorted(rows, key=lambda x: (x.get("filed") or "", x.get("acc") or ""), reverse=True)[:80]
@@ -924,7 +945,7 @@ def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=No
     ev_by_acc = {}
     for e in evs:
         ev_by_acc.setdefault(e.get("acc"), []).append(e.get("action"))
-    todo = []
+    todo, new_cut = [], (today - timedelta(days=K502_NEW_DAYS)).isoformat()
     for fd, acc, pdoc, rd in k502_list(sub, today):
         if acc not in seen:
             todo.append((0, fd, acc, pdoc, rd, False))
@@ -935,7 +956,7 @@ def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=No
     todo.sort(key=lambda x: x[1], reverse=True)                      # newest first ...
     todo.sort(key=lambda x: x[0])                                     # ... within: new filings, then re-reads by rank
     for rank, fd, acc, pdoc, rd, again in todo:
-        key = "k502pay" if again else "k502"
+        key = "k502pay" if again else "k502" if fd >= new_cut else "k502old"
         if budget.get(key, 0) <= 0:
             continue
         budget[key] -= 1
@@ -954,7 +975,10 @@ def read_more(t, c, sub, doc, today, budget, fetch=None, company=None, entity=No
             new = True
         except Exception as e:
             log(f"{t}: 8-K {acc} {type(e).__name__}")
-            new = new or again                                       # the re-read is marked done: saved with the record
+            if not again:
+                ask_again(doc, acc, seen)
+                pay_seen.pop(acc, None)
+            new = True                                               # the count of failed reads, or the re-read marked done, is saved
     doc["k502Seen"] = seen
     doc["k502"] = sorted(evs, key=lambda e: (e.get("effective") or "", e.get("acc") or ""))[-200:]
     doc["k502Review"] = review[-30:]
@@ -1229,6 +1253,7 @@ def main():
     log(f"{len(tick)} companies with a CIK · {len(first)} with new 8-K / Form 4 filings first · {len(order)} this run")
     f4_budget, facts_budget = FORM4_DOCS, FACTS_PER_RUN
     more = {"f144": F144_DOCS, "k502": K502_DOCS, "periodic": PERIODIC_DOCS,          # z219
+            "k502old": K502_OLD_DOCS,                                                  # z348: leadership 8-Ks over 120 days old
             "periodicRe": PERIODIC_REREAD,                                             # z289: labels / segments re-read
             "k502pay": K502_PAY_DOCS,                                                  # z277: the pay re-read
             "proxy": PROXY_DOCS,                                                       # z285: the board (DEF 14A)

@@ -1448,6 +1448,41 @@ def test_z293_read_order_and_k10_reread_budget():
     assert (doc["k10"]["ver"], budget["k10Re"], budget["k10"]) == (sm.K10_VER, 0, 0)
     assert [(c["name"], c["pct"]) for c in doc["k10"]["customers"]] == [("Walmart Stores, Inc", 27.0)]
 
+def test_z348_new_leadership_filings_do_not_wait_behind_history():
+    """193 of the 634 leadership 8-Ks filed since Oct 1 had been read on 12-29: one budget, company by company, went to three
+    years of history first. New filings have their own budget now, and a filing that failed to load is asked for again."""
+    import fetch_sec as fs
+    today = date(2026, 12, 29)
+
+    def sub(co, dates):
+        return {"name": co, "filings": {"recent": {"form": ["8-K"] * len(dates), "filingDate": dates, "reportDate": dates,
+                "accessionNumber": [f"000{co}-{d[2:4]}-{d[5:7]}{d[8:]}00" for d in dates], "primaryDocument": [f"{co}-{d}.htm" for d in dates], "items": ["5.02"] * len(dates)}}}
+    asked, down = [], set()
+
+    def fetch(u):
+        f = u.split("/")[-1][:-4]
+        if f in down:
+            raise OSError("503")
+        asked.append(f)
+        return b"<html><body>Item 5.02 Departure of Directors. On the date above, Jane Roe resigned as Chief Financial Officer.</body></html>"
+    budget = {"f144": 0, "k502": 3, "periodic": 0, "k502old": 2}
+    a, b = {"ticker": "AAA"}, {"ticker": "BBB"}
+    hist = ["2026-12-01", "2026-06-01", "2025-11-01", "2025-05-01", "2024-09-01"]
+    fs.read_more("AAA", 1, sub("AAA", hist), a, today, budget, fetch=fetch, company="AAA")
+    assert asked == ["AAA-2026-12-01", "AAA-2026-06-01", "AAA-2025-11-01"], asked       # its new one, then two of its history
+    fs.read_more("BBB", 2, sub("BBB", ["2026-12-20", "2026-10-05", "2025-01-10"]), b, today, budget, fetch=fetch, company="BBB")
+    assert asked[3:] == ["BBB-2026-12-20", "BBB-2026-10-05"] and budget["k502"] == 0 and budget["k502old"] == 0, asked
+    # one that can't be fetched is asked for three times, then left
+    c = {"ticker": "CCC"}
+    down.add("CCC-2026-12-02")
+    for n in (1, 2, 3, 4):
+        bud = {"f144": 0, "k502": 5, "periodic": 0}
+        fs.read_more("CCC", 3, sub("CCC", ["2026-12-02"]), c, today, bud, fetch=fetch, company="CCC")
+        assert bud["k502"] == (4 if n <= 3 else 5), (n, bud, c.get("secTries"))
+        assert len(c.get("k502Seen") or {}) == (0 if n < 3 else 1) and bool(c.get("secTries")) == (n < 3), (n, c)
+    assert fs.K502_OLD_DOCS > 0 and fs.K502_NEW_DAYS == 120
+
+
 if __name__ == "__main__":
     fails = 0
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]

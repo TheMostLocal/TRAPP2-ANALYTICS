@@ -147,6 +147,7 @@ def buyer(text, own=None):
         for m in re.finditer(rf"\(\s*(?:collectively,?\s*)?(?:the\s+)?[“\"](?:{term})[”\"][^)]{{0,60}}\)", t):
             x = _TAIL.sub("", t[max(0, m.start() - 300):m.start()].strip()).strip(" ,")
             x = _LEAD.sub("", x).strip(" ,")
+            x = re.sub(r"^.*\b(?:19|20)\d\d(?:\s*\([^)]*\))?\s*,\s+", "", x)                        # 'On July 6, 2026, Vertex ...'
             x = re.sub(r"^(?:(?:and|the|by|with|among)\s+)+", "", x)
             x = re.sub(r"^Company\s*(?:,\s*(?:and\s+)?|and\s+)", "", x)
             if own and x.lower().startswith(flat(own).lower().rstrip(".") ):

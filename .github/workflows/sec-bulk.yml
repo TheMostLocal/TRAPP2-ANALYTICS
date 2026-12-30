@@ -9,6 +9,8 @@
 #  of them with the books' Yahoo files -> data/fin/audit.json (the Market Wrap and Review read it).
 #  sec.yml keeps reading companies one at a time between nights (a 10-Q filed today is in that run); a file it wrote
 #  from a newer filing than the zip has is kept. No new secrets: SEC_USER_AGENT (already set for sec.yml).
+#  z389: the SEC's file leaves out whole reports (215 companies on 12-30); the build reads those from the filings themselves
+#  (pipeline/sec_reports.py: about 420 reports, 4 to 6 minutes at the SEC's pace).
 #  The run skips the build when the SEC hasn't republished since the last one (Run workflow + SEC_BULK_FORCE to force).
 # ============================================================
 name: SEC statements (bulk)
@@ -41,7 +43,7 @@ jobs:
       - name: Self-test - the statements + the bulk reader (offline, < 3 s; a failure skips the build, not the job)
         id: st
         run: |
-          if python tests/test_sec_statements.py > /tmp/st.txt 2>&1 && python tests/test_eps_history.py >> /tmp/st.txt 2>&1 && python tests/test_sec_bulk.py >> /tmp/st.txt 2>&1; then
+          if python tests/test_sec_statements.py > /tmp/st.txt 2>&1 && python tests/test_eps_history.py >> /tmp/st.txt 2>&1 && python tests/test_sec_reports.py >> /tmp/st.txt 2>&1 && python tests/test_sec_bulk.py >> /tmp/st.txt 2>&1; then
             echo "ok=1" >> "$GITHUB_OUTPUT"; tail -2 /tmp/st.txt
           else
             tail -30 /tmp/st.txt; echo "::warning::statements self-test failed - the bulk build is skipped this run"
@@ -76,6 +78,8 @@ jobs:
       - name: Financial statements audit (self-test first - never blocks the commit)
         continue-on-error: true
         timeout-minutes: 10
+        env:
+          PRIVATE_READ_TOKEN: ${{ secrets.PRIVATE_READ_TOKEN }}      # z389: XTRAPP is private: without it none of the owner's values, fixes and answers counted here
         run: |
           if python tests/test_fin_audit.py > /tmp/fin_audit_tests.txt 2>&1; then
             FIN_BOOKS_DIR=books python pipeline/fin_audit.py || echo "::warning::fin_audit.py failed - data/fin/audit.json kept as it was"

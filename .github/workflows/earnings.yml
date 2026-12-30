@@ -7,7 +7,7 @@
 #  earnings on its Valuation page). Runs after the morning reports (0900 ET), after the
 #  after-close reports (1730 ET) and late (2100 ET). GitHub cron is UTC: each run is listed for
 #  EDT and EST and the gate keeps the one that lands on the Eastern time. Members refresh weekly
-#  (Monday's first run) or when missing.
+#  (Monday's first run) or while one of the five has no list.
 # ============================================================
 name: Earnings (members, reports, season)
 
@@ -89,9 +89,7 @@ jobs:
 
       - name: Index members (weekly, or when missing)
         run: |
-          if [ ! -f data/earnings/universe.json ] || { [ "$(TZ=America/New_York date +%u)" = "1" ] && [ "$(TZ=America/New_York date +%H)" -lt 12 ]; }; then
-            python pipeline/fetch_index_members.py
-          else echo "members: kept (refreshed on Mondays)"; fi
+          python pipeline/fetch_index_members.py --if-due      # z348: Mondays before noon, or while an index has no list
         continue-on-error: true
 
       - name: Self-test (offline, < 1 s)

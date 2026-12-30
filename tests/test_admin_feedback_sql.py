@@ -69,6 +69,18 @@ def main():
     check(ok, "the service key files a note")
     ok, rows = as_role(c, "authenticated", OWNER, sql="select status, filed_path from public.admin_feedback", fetch=True)
     check(rows == [("filed", "FIX/2026-12-29-1-x.md")], f"the owner sees it filed ({rows})")
+    # z348: the protection self-check (keep_forever.sql, read by data_health every 30 minutes) knows this table - from the day
+    # it was made it reported 'authenticated may INSERT admin_feedback' as a missing protection
+    cur = c.cursor()
+    for f in ("theses_owner_only.sql", "keep_forever.sql"):
+        cur.execute((SQL / f).read_text())
+    c.commit()
+    probs = lambda: [p for p in (as_role(c, "postgres", sql="select public.integrity_selfcheck()", fetch=True)[1][0][0].get("problems") or []) if "admin_feedback" in p]
+    check(probs() == [], f"the self-check accepts the owner's notes ({probs()})")
+    cur = c.cursor()
+    cur.execute("create policy evil on public.admin_feedback for select to anon using (true)")
+    c.commit()
+    check(any("evil" in p for p in probs()), f"… and still reports a policy that would show them to visitors ({probs()})")
     c.close()
     admin.cursor().execute("drop database if exists z335")
     print("ALL PASS" if not kf.FAILS else f"{len(kf.FAILS)} FAILED")

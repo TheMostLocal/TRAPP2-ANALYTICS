@@ -255,6 +255,20 @@ class RicherTables(unittest.TestCase):
         obs2 = {"obs": [[d, 4.0 + 0.02 * i] for i, d in enumerate(self.weekdays("2026-01-05", 30))]}
         self.assertEqual(tr.ten_year_sequence(obs2)[-1][1], "rising")                         # +0.42 pt
 
+    def test_overlapping_predictions_are_one_test(self):
+        """z348: 40 daily predictions a quarter ahead are not 40 tests of the forecast."""
+        from datetime import date, timedelta
+        day = lambda i: (date(2026, 9, 1) + timedelta(days=i)).isoformat()      # noqa: E731
+        o = {"hit": True, "brier": 0.1, "persistence": {"hit": True, "brier": 0.2}, "baseRates": {"brier": 0.3}}
+        far = [({"subject": "credit.hy", "horizon": 63, "step": "session", "asOf": day(i)}, o) for i in range(40)]
+        near = [({"subject": "credit.hy", "horizon": 1, "step": "session", "asOf": day(i)}, o) for i in range(40)]
+        ten = [({"subject": "rates.10y", "horizon": 1, "step": "session", "asOf": day(i)}, o) for i in range(62)]
+        self.assertEqual((tr.separate(far), tr.separate(near), tr.separate(ten)), (1, 40, 3))
+        a, b = tr._hit_stats(far)["hitRate95"], tr._hit_stats(near)["hitRate95"]
+        self.assertLess(a[0], 0.25)                                # one test: nearly nothing is known
+        self.assertGreater(b[0], 0.9)
+        self.assertEqual((tr.apart("rates.10y", 1), tr.apart("rates.10y", 63), tr.apart("sector.XLE", 5), tr.apart("credit.hy", 5)), (21, 63, 21, 5))
+
     def test_new_families_horizons_and_independent_outcomes(self):
         r = tr.run([], None, now=T(2026, 12, 22), series=self.series(), **self.paths)
         self.assertEqual(r["families"], ["credit.baa", "rates.10y", "rates.curve"])
@@ -265,7 +279,8 @@ class RicherTables(unittest.TestCase):
             for k, h in hs.items():
                 wf = h["walkForward"]
                 # every k-th overlapping window is independent, and a short test says so
-                self.assertEqual(wf["independent"], len(range(0, wf["tested"], int(k))))
+                # z348: a state read over a window (the 10-year's move over 21 sessions) needs that many sessions between tests
+                self.assertEqual(wf["independent"], len(range(0, wf["tested"], tr.apart(name, k))))
                 self.assertEqual(wf["thin"], wf["independent"] < tr.THIN_INDEPENDENT)
         self.assertTrue(doc["families"]["credit.baa"]["horizons"]["63"]["walkForward"]["thin"])   # ~540 sessions / 63
         self.assertFalse(doc["families"]["credit.baa"]["horizons"]["1"]["walkForward"]["thin"])

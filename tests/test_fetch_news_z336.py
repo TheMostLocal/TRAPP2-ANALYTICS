@@ -80,8 +80,8 @@ def main():
         read, changed = fn.rescore_store({"AAPL", "MSFT", "NVDA", "COST"}, {"AAPL": ["APPLE"], "MSFT": ["MICROSOFT"]})
         w = [r for m, p, b in got if m == "POST" for r in b]
         check(read == 2 and changed == 1, f"re-scored 2, changed 1 ({read}, {changed})")
-        check(w[0]["ticker"] == "" and w[0]["confident"] is False and w[0]["via"] == "yfinance·v2", f"Oracle (not in the book) under AAPL: no ticker claimed ({w[0]['ticker']!r})")
-        check(w[1]["ticker"] == "MSFT" and w[1]["via"] == "pipeline·v2" and "via.not.like.*v2" in got[0][1], "the right row kept and stamped; only unstamped rows are read")
+        check(w[0]["ticker"] == "" and w[0]["confident"] is False and w[0]["via"] == "yfinance·v3", f"Oracle (not in the book) under AAPL: no ticker claimed ({w[0]['ticker']!r})")
+        check(w[1]["ticker"] == "MSFT" and w[1]["via"] == "pipeline·v3" and "via.not.like.*v3" in got[0][1], "the right row kept and stamped; only unstamped rows are read")
 
         # the table isn't there yet: a warning, the run still succeeds
         def missing(*a, **k):

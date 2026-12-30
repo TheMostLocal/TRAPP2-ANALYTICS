@@ -125,7 +125,7 @@ def main():
     check(ne.rescore_row({"id": "y", "ticker": "WMT", "tickers": ["WMT"], "suggested": "WMT", "confident": True, "headline": "Walmart raises its dividend"}, uni2, names2, sym2, nh2) is None, "a right row: no change")
 
     r = ne.row_for_supabase(e)
-    check(r["id"] == e["id"] and r["published_at"] == "2026-12-29T13:00:00Z" and r["award_of"] == "COST" and r["time_check"] == "ok" and r["via"].endswith("·v2"), "a Supabase row, stamped with the rule")
+    check(r["id"] == e["id"] and r["published_at"] == "2026-12-29T13:00:00Z" and r["award_of"] == "COST" and r["time_check"] == "ok" and r["via"].endswith("·v3"), "a Supabase row, stamped with the rule")
     print("ALL PASS" if not FAILS else f"{len(FAILS)} FAILED")
     return 1 if FAILS else 0
 

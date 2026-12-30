@@ -348,14 +348,20 @@ _AWARD_SUBJ = re.compile(r"(?P<subj>[A-Z][\w&.'’-]*(?:\s+(?:[A-Z][\w&.'’-]*|
                          r"takes\s+home|took\s+home|clinch(?:es|ed)|secur(?:es|ed)|garner(?:s|ed))\b")
 
 
-def award_ticker(text, universe, names, symbol_hit, name_hit, prefer=None):
-    """The ticker in front of the award verb: one company only (prefer = the fetched ticker when it is one of them)."""
+def award_ticker(text, universe, names, symbol_hit, name_hit, prefer=None, index=None):
+    """The ticker in front of the award verb: one company only (prefer = the fetched ticker when it is one of them).
+    z348: with the name index, the companies it names there and the symbols written there."""
     for s in sentences(text):
         if not dict(TOPICS)["award"].search(s):
             continue
         for m in _AWARD_SUBJ.finditer(s):
             subj = m.group("subj")
-            hits = [t for t in universe if symbol_hit(t, subj) or any(name_hit(tok, subj) for tok in (names.get(t) or []))]
+            if index:
+                hits = sorted(t for t in index.named(subj) if index.kind[t] == "company")
+                hits += [t for t in set(re.findall(r"(?<![A-Za-z0-9])[A-Z]{1,5}(?![A-Za-z0-9])", subj)) if t in universe and t not in hits
+                         and index.symbol(t, subj, symbol_hit)]
+            else:
+                hits = [t for t in universe if symbol_hit(t, subj) or any(name_hit(tok, subj) for tok in (names.get(t) or []))]
             if prefer in hits:
                 return prefer
             if len(hits) == 1:
@@ -366,7 +372,15 @@ def award_ticker(text, universe, names, symbol_hit, name_hit, prefer=None):
 _EXPLICIT = re.compile(r"(?:\$|\((?:(?:NYSE|NASDAQ|Nasdaq|NYSEARCA|NYSE\s+American|AMEX|OTC|TSX|LSE)\s*:\s*)?)(?P<t>[A-Z]{1,5}(?:[.-][A-Z]{1,2})?)(?=\)|\b)")
 
 
-def tickers_about(primary, confident, related, text, universe):
+def _explicit(m, index=None):
+    """Is this match of _EXPLICIT a ticker the text gives as one? '(LNG)' after liquefied natural gas isn't (z348)."""
+    f = m.group(0)
+    if not (f.startswith("$") or ":" in f or f.startswith("(")):
+        return False
+    return not (index and m.group("t") in index.not_symbol and not (f.startswith("$") or ":" in f))
+
+
+def tickers_about(primary, confident, related, text, universe, index=None):
     """The fetched ticker when confident, the feed's own links that are in the book, and explicit ($X / (NYSE: X)) forms."""
     uni = universe if isinstance(universe, (set, frozenset, dict)) else set(universe)
     out = [primary] if primary and confident else []
@@ -375,13 +389,13 @@ def tickers_about(primary, confident, related, text, universe):
             out.append(t)
     for m in _EXPLICIT.finditer(str(text or "")):
         t = m.group("t")
-        if t in uni and t not in out and (m.group(0).startswith("$") or ":" in m.group(0) or m.group(0).startswith("(")):
+        if t in uni and t not in out and _explicit(m, index):
             out.append(t)
     return out[:8]
 
 
 # ---------------------------------------------------------------- the ticker a story is about (z342, SR-194)
-RULES = "v2"          # z342: stamped on the store's 'via' so stored rows can be re-scored once
+RULES = "v3"          # z342: stamped on the store's 'via' so stored rows can be re-scored once · v3 = z348, the name index
 
 
 def text_evidence(t, head, summ, names, symbol_hit, name_hit):
@@ -397,12 +411,14 @@ def text_evidence(t, head, summ, names, symbol_hit, name_hit):
     return 0
 
 
-def pick_primary(fetched, related, head, summ, universe, names, symbol_hit, name_hit):
+def pick_primary(fetched, related, head, summ, universe, names, symbol_hit, name_hit, index=None):
     """z342 (SR-194, Claude Duet's audit 12-29 18:23 ET): a story Yahoo links to several book tickers was filed under
     whichever feed reached it first - 'Oracle Will Be Hit By Tax Loss Selling' under WMT, 'Walmart (WMT) …' under AMZN.
     The main ticker is now the candidate the text names most plainly (headline symbol > headline name > summary), the
     fetched one on a tie; confident only when the text names it. Candidates: the fetched ticker, Yahoo's links that are
-    in the book, and explicit $X / (NYSE: X) forms in the text. -> (ticker, confident)"""
+    in the book, and explicit $X / (NYSE: X) forms in the text. -> (ticker, confident)
+    z348: with the name index (news_names.NameIndex) a company is matched by its name, not by any one word of it, and every
+    company the headline names is a candidate too, whoever's feed the story came in on."""
     uni = universe if isinstance(universe, (set, frozenset, dict)) else set(universe)
     cands = [fetched] if fetched else []
     for t in sorted(related or []):
@@ -410,8 +426,11 @@ def pick_primary(fetched, related, head, summ, universe, names, symbol_hit, name
             cands.append(t)
     for m in _EXPLICIT.finditer(f"{head} {summ}"):
         t = m.group("t")
-        if t in uni and t not in cands and (m.group(0).startswith("$") or ":" in m.group(0) or m.group(0).startswith("(")):
+        if t in uni and t not in cands and _explicit(m, index):
             cands.append(t)
+    if index:
+        t, ev = index.primary(fetched, cands, head, summ, symbol_hit)
+        return (t, True) if ev > 0 else (fetched or t, False)
     if not cands:
         return fetched or "", False
     best = max(cands, key=lambda t: (text_evidence(t, head, summ, names, symbol_hit, name_hit), t == fetched))
@@ -419,21 +438,34 @@ def pick_primary(fetched, related, head, summ, universe, names, symbol_hit, name
     return (best, True) if ev > 0 else (fetched or best, False)
 
 
-def rescore_row(row, universe, names, symbol_hit, name_hit):
-    """A stored news_articles row under the z342 rule: None when nothing changes, else the fields to write."""
+def rescore_row(row, universe, names, symbol_hit, name_hit, index=None):
+    """A stored news_articles row under the rule of the day: None when nothing changes, else the fields to write."""
     cands = [x for x in [row.get("ticker"), row.get("suggested")] + list(row.get("tickers") or []) if x]
     fetched = row.get("suggested") or row.get("ticker") or (cands[0] if cands else "")
-    t, conf = pick_primary(fetched, set(cands), row.get("headline") or "", row.get("summary") or "", universe, names, symbol_hit, name_hit)
+    t, conf = pick_primary(fetched, set(cands), row.get("headline") or "", row.get("summary") or "", universe, names, symbol_hit, name_hit, index)
     new_ticker = t if conf else ""
-    tick = [x for x in (row.get("tickers") or []) if x != new_ticker]
+    was = row.get("ticker") or ""                              # a wrong main ticker leaves the story's list too, unless Yahoo's
+    drop = {was} if index and was and was != new_ticker and was != fetched and not index.evidence(
+        was, row.get("headline") or "", row.get("summary") or "", symbol_hit, fetched) else set()
+    targets = [dict(x) for x in (row.get("targets") or []) if isinstance(x, dict)]
+    moved = {}
+    for x in targets if index else []:                         # z348: a target filed under a fund on the company, or another one
+        on = index.one_company(x["on"]) if x.get("on") else None
+        if on != x.get("ticker") and (on or index.kind.get(x.get("ticker")) == "fund"):
+            moved[x.get("ticker")] = on
+            x["ticker"] = on
+    tick = [x for x in (row.get("tickers") or []) if x != new_ticker and x not in drop and not (x in moved and x != fetched)]
+    tick += [x for x in moved.values() if x and x not in tick and x != new_ticker]
     new_tickers = ([new_ticker] if new_ticker else []) + tick
-    if new_ticker == (row.get("ticker") or "") and bool(conf) == bool(row.get("confident")) and new_tickers == list(row.get("tickers") or []):
+    if (not moved and new_ticker == (row.get("ticker") or "") and bool(conf) == bool(row.get("confident"))
+            and new_tickers == list(row.get("tickers") or [])):
         return None
-    return {"ticker": new_ticker, "confident": bool(conf), "tickers": new_tickers[:8], "suggested": t or row.get("suggested")}
+    out = {"ticker": new_ticker, "confident": bool(conf), "tickers": new_tickers[:8], "suggested": t or row.get("suggested")}
+    return dict(out, targets=targets) if moved else out
 
 
 # ---------------------------------------------------------------- all of it
-def enrich(item, related=None, universe=(), names=None, symbol_hit=None, name_hit=None, fetched_at=None):
+def enrich(item, related=None, universe=(), names=None, symbol_hit=None, name_hit=None, fetched_at=None, index=None):
     names = names or {}
     fetched = fetched_at or datetime.now(timezone.utc).isoformat(timespec="seconds")
     head, summ = item.get("headline") or "", item.get("summary") or ""
@@ -450,19 +482,21 @@ def enrich(item, related=None, universe=(), names=None, symbol_hit=None, name_hi
     uni = universe if isinstance(universe, (set, frozenset, dict)) else set(universe)
     for t in out["targets"]:
         on = t.pop("onSymbol", None)
-        if not (on and on in uni) and t.get("on") and name_hit:
+        if not (on and on in uni) and t.get("on") and index:
+            on = index.one_company(t["on"])                    # z348: the company named, never a fund on it (SNK = 2x short SpaceX)
+        elif not (on and on in uni) and t.get("on") and name_hit:
             hits = [x for x in uni if any(name_hit(tok, t["on"]) for tok in (names.get(x) or []))]
             on = hits[0] if len(hits) == 1 else None
         t["ticker"] = on if on in uni else None
     out["product"] = product_of(text) if "product" in out["topics"] else None
     out["awardOf"] = None
     if "award" in out["topics"] and symbol_hit and name_hit:
-        win = award_ticker(text, universe, names, symbol_hit, name_hit, prefer=item.get("_suggestedTicker") or item.get("ticker"))
+        win = award_ticker(text, universe, names, symbol_hit, name_hit, prefer=item.get("_suggestedTicker") or item.get("ticker"), index=index)
         out["awardOf"] = win
         if win and win != (item.get("ticker") or ""):
             out["_reassignedFrom"] = item.get("ticker") or item.get("_suggestedTicker") or ""
             out["ticker"], out["_tickerConfident"] = win, True
-    out["tickers"] = tickers_about(out.get("ticker"), out.get("_tickerConfident"), related, text, universe)
+    out["tickers"] = tickers_about(out.get("ticker"), out.get("_tickerConfident"), related, text, universe, index)
     if out["awardOf"] and out["awardOf"] not in out["tickers"]:
         out["tickers"].insert(0, out["awardOf"])
     for t in out["targets"]:

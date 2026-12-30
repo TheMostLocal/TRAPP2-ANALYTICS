@@ -20,6 +20,7 @@
 #                              origin), per-company circularity (who it funds that buys from it, and how much)
 #       data/web/chains.json  - every chain (the app merges the ones it doesn't have)
 #       data/web/ipo.json     - upcoming lock-up releases / quiet-period ends (the bot avoids new longs into big unlocks)
+#       data/web/geo.json     - z348: each filer's share of revenue from the United States, as filed (the valuation page)
 #  z199 - OWNERSHIP FROM THE FILINGS: data/sec/<T>.json now carries each company's 5 %+ holders (Schedule 13D / 13G) and
 #         its SEC profile. A holder that is itself a company in the universe (matched by CIK) becomes an 'owns' edge with
 #         confidence 'filing' - or confirms the curated edge it duplicates. Passive 13G stakes of asset managers, banks,
@@ -436,20 +437,23 @@ def _usd(v):
     return f"${v / 1e9:.1f}bn" if v >= 1e9 else f"${v / 1e6:.0f}M"
 
 
-def f13_edges(f13, cusip_by, ciks, books, edges, curated=(), shares=None):
+def f13_edges(f13, cusip_by, ciks, books, edges, curated=(), shares=None, doubt=None):
     """z199: corporate 13F holdings -> 'owns' edges with confidence 'filing' (kind13 '13F'): every listed equity a
     company in the universe reports holding at quarter end, mapped from CUSIP to ticker (data/sec/cusips.json), its value
     and shares, and an approximate % of the issuer (shares / the issuer's latest diluted count; ≈). A holding the web
     already links (curated or a 13D / 13G edge) gets the 13F figures attached (`f13`) instead of a second edge. Left
     out: institutions (INSTITUTIONAL industries - client money), options, unmapped CUSIPs, and for financial-sector
     holders (Berkshire, insurers' float portfolios) positions under ~1 % of the issuer and under $1 bn.
+    z348: a doubtful CUSIP (fetch_sec.class_book: one filer's number against the others') only when the names agree.
     -> (new edges, attached)"""
     by_cik = _pick_by_cik(ciks, set(curated), set(books))
+    first = lambda v: (v[0] if v else None) if isinstance(v, list) else v       # noqa: E731
 
-    def tick(cu):
-        t = (cusip_by or {}).get(cu)
-        if isinstance(t, list):
-            t = t[0] if t else None
+    def tick(h):
+        t = first((cusip_by or {}).get(h.get("cusip")))
+        if not t:
+            t = first((doubt or {}).get(h.get("cusip")))
+            t = t if t and _sm.same_company(h.get("name"), (books.get(t) or {}).get("name"), t) else None
         if not t:
             return None
         return by_cik.get(ciks.get(t), t) if ciks.get(t) else t
@@ -465,7 +469,7 @@ def f13_edges(f13, cusip_by, ciks, books, edges, curated=(), shares=None):
         for h in f.get("holdings") or []:
             if h.get("putCall"):
                 continue
-            t = tick(h.get("cusip"))
+            t = tick(h)
             if not t or t == owner:
                 continue
             so = (shares or {}).get(t)
@@ -847,8 +851,9 @@ def build(today=None, books=None, sec_dir=None, universe=None, ratings=None, fun
     f_edges, f_confirmed = filing_edges(holders, ciks, edges, books, curated_names, stakes)
     edges += f_edges
     # z199: corporate 13F holdings, CUSIPs mapped with the map the SEC run builds from the same filings
-    cus = (_read(Path(sec_dir or DATA / "sec") / "cusips.json", {}) or {}).get("byCusip") or {}
-    f13e, f13_att = f13_edges(so["f13"], cus, ciks, books, edges, curated_names, so["shares"])
+    cu_map = _read(Path(sec_dir or DATA / "sec") / "cusips.json", {}) or {}
+    cus = cu_map.get("byCusip") or {}
+    f13e, f13_att = f13_edges(so["f13"], cus, ciks, books, edges, curated_names, so["shares"], cu_map.get("doubt"))
     edges += f13e
     one_class = _pick_by_cik(ciks, curated_names, set(books))         # z200: GOOG / GOOGL - one carries the holder summary
     # z288: who buys from whom, named in the 10-Ks
@@ -876,7 +881,9 @@ def build(today=None, books=None, sec_dir=None, universe=None, ratings=None, fun
     for t in sorted(tickers):
         b = books.get(t) or {}
         ent = ents.get(t) or {}
-        n = {"name": b.get("name") or ent.get("name") or t, "sector": b.get("sector") or ent.get("sector"),
+        nm = b.get("name") or ent.get("name")                      # z348: 'CDNS', 'FITB' … outside the books had no name: the SEC's
+        nm = nm if nm and nm.upper() != t else _sm.company_display(so["secNames"].get(t)) or nm
+        n = {"name": nm or t, "sector": b.get("sector") or ent.get("sector"),
              "industry": b.get("industry") or ent.get("industry"), "book": b.get("book"), "kind": ent.get("kind") or ("fund" if b.get("isEtf") else "public" if b else "outside the books")}
         if b.get("mc"):
             n["mc"] = b["mc"]
@@ -984,6 +991,10 @@ def build(today=None, books=None, sec_dir=None, universe=None, ratings=None, fun
                                  "· etfPct: % of its shares the books' ETFs hold (N-PORT) · chains: supply chains it is in."),
                         "ctx": ctx},
             "money": money,
+            # z348: the share of revenue from the United States, as filed - a small file for the valuation page (z351), which
+            # took 30 % abroad for every company
+            "geo": {"asOf": asof, "build": BUILD, "note": "us: ticker -> [% of revenue from the United States, form, period] (newest 10-Q / 10-K that splits it)",
+                    "us": {t: [n["geo"]["us"]] + n["geoOf"][:2] for t, n in nodes.items() if (n.get("geo") or {}).get("us") is not None}},
             "chains": {"asOf": asof, "build": BUILD, "note": chains_doc.get("note"), "chains": chains},
             "ipo": {"asOf": asof, "build": BUILD, "note": ipo_cfg.get("note"), "events": ipos, "ipos": ipo_cfg.get("ipos") or {}},
             "stats": stats}
@@ -995,7 +1006,7 @@ def main():
     ratings = _get_json(f"{RAW}/TRAPP2-CREDIT/main/data/ratings.json")
     out = build(today, books, DATA / "sec", None, ratings, funds_dir=DATA / "funds")
     OUT.mkdir(parents=True, exist_ok=True)
-    for name in ("nodes", "money", "chains", "ipo", "context"):
+    for name in ("nodes", "money", "chains", "ipo", "context", "geo"):
         (OUT / f"{name}.json").write_text(json.dumps(out[name], separators=(",", ":"), default=str))
     n_about = write_about(out["about"], out["nodes"]["asOf"], OUT)                 # z288
     s = out["stats"]

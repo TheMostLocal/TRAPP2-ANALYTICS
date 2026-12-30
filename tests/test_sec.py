@@ -186,6 +186,103 @@ def test_holders_one_row_per_class():
     assert len(h) == 2 and h[0]["pct"] == 7.0
 
 
+def test_z348_the_cusip_list_of_the_2026_schema():
+    """EDGAR Release 26.1 (2026-03-16): <issuerCusips><issuerCusipNumber>…, up to 20 - both schedules."""
+    one = G13.replace(b"<issuerCusip>21873S108</issuerCusip>", b"<issuerCusips><issuerCusipNumber>21873S108</issuerCusipNumber></issuerCusips>")
+    assert one != G13 and fs.parse_sched13(one)["cusip"] == "21873S108"
+    two = G13.replace(b"<issuerCusip>21873S108</issuerCusip>", b"<issuerCusips><issuerCusipNumber>02079K305</issuerCusipNumber>"
+                      b"<issuerCusipNumber>02079K107</issuerCusipNumber></issuerCusips>")
+    assert fs._cusips(fs.parse_sched13(two)["cusip"]) == ["02079K107", "02079K305"]
+    d = D13.replace(b"<issuerCUSIP>123456789</issuerCUSIP>", b"<issuerCusips><issuerCusipNumber>123456789</issuerCusipNumber></issuerCusips>")
+    assert d != D13 and fs.parse_sched13(d)["cusip"] == "123456789"
+
+
+def test_z348_a_later_filing_without_a_cusip_replaces_the_holders_row():
+    """Apple: The Vanguard Group's 9.47 % of 2025 stood beside its 0 % of 2026-03; 1,234 companies had such pairs."""
+    A = "037833100"
+    h = fs.holders_from([R("The Vanguard Group", "2025-07-29", 9.47, filerCik=1, cusip=A, cls="Common Stock"),
+                         R("The Vanguard Group", "2026-03-26", 0.0, filerCik=1, cusip=None, cls="Common Stock"),
+                         R("Vanguard Capital Management", "2026-04-29", 7.48, filerCik=2, cusip=None, cls="Common Stock")])
+    assert [(x["name"], x["pct"], x["cusip"]) for x in h] == [("Vanguard Capital Management", 7.48, A), ("The Vanguard Group", 0.0, A)]
+    # no CUSIP on file at all: one row too, though the title gained 'Class A'
+    h = fs.holders_from([R("X", "2026-04-01", 5.5, filerCik=1, cusip=None, cls="Common Stock"),
+                         R("X", "2026-08-01", 6.1, filerCik=1, cusip=None, cls="Class A Common Stock, par value $0.01")])
+    assert [x["pct"] for x in h] == [6.1]
+
+
+def test_z348_two_classes_stay_two_rows():
+    A, B = "35137L105", "35137L204"                                      # Fox: State Street files both as 'COMMON STOCK'
+    rows = [R("STATE STREET", "2026-02-09", 7.9, filerCik=1, cusip=A, cls="COMMON STOCK"), R("STATE STREET", "2026-02-09", 5.9, filerCik=1, cusip=B, cls="COMMON STOCK"),
+            R("STATE STREET", "2026-08-07", 8.8, filerCik=1, cusip=None, cls="COMMON STOCK"),
+            dict(R("STATE STREET", "2026-11-10", 4.9, filerCik=1, cusip=None, cls="COMMON STOCK"), acc="n1"),
+            dict(R("STATE STREET", "2026-11-10", 7.3, filerCik=1, cusip=None, cls="COMMON STOCK"), acc="n2")]
+    unclear = []
+    assert sorted(x["pct"] for x in fs.current13(rows, unclear)) == [4.9, 7.3] and {"n1", "n2"} <= set(unclear)
+    # the class title settles it where the CUSIP isn't there (Under Armour: 'Class A Stock' and 'Common Stock')
+    ua = [R("BLK", "2026-01-08", 10.6, filerCik=1, cusip="904311107", cls="Class A Stock"), R("BLK", "2026-01-21", 8.3, filerCik=1, cusip="904311206", cls="Common Stock"),
+          R("BLK", "2026-07-08", 10.9, filerCik=1, cusip=None, cls="Common Stock"), R("BLK", "2026-07-30", 14.3, filerCik=1, cusip=None, cls="Class A Stock")]
+    assert [(x["pct"], x["cusip"]) for x in fs.holders_from(ua)] == [(14.3, "904311107"), (10.9, "904311206")]
+
+
+def test_z348_a_number_typed_for_another_company():
+    """Baillie Gifford's 13G on Duolingo of 2025-08 carries Denali Therapeutics' CUSIP; FMR and Capital World gave the right one."""
+    DU, DE = "26603R106", "24823R105"
+    rows = [R("BAILLIE GIFFORD & CO", "2025-08-08", 5.6, filerCik=1, cusip=DE, cls="Ordinary Shares"), R("FMR LLC", "2025-08-06", 7.0, filerCik=2, cusip=DU, cls="Class A"),
+            R("Capital World", "2025-08-13", 9.0, filerCik=3, cusip=DU, cls="Class A"), R("BAILLIE GIFFORD & CO", "2025-11-04", 12.4, filerCik=1, cusip=DU, cls="Common Stock")]
+    assert fs.class_book(rows)[DE] is None and fs.class_book(rows)[DU] == DU
+    assert [x["pct"] for x in fs.holders_from(rows)] == [12.4, 9.0, 7.0]
+    m = fs.cusip_map({"DUOL": {"s13": rows}}, {"DUOL": 5})
+    assert m["byCusip"] == {DU: "DUOL"} and m["doubt"] == {DE: "DUOL"}
+    # a typing error in the number itself fails the check digit; a replaced number is one class with the next
+    assert fs.cusip_ok(DU) and fs.cusip_ok("594918104") and not fs.cusip_ok("913320101") and not fs.cusip_ok("CIB882000")
+    split = [R("ICE", "2025-11-05", 33.6, filerCik=1, cusip="05759B107", cls="Class A Common Stock"), R("ICE", "2026-03-04", 27.0, filerCik=1, cusip="05759B305", cls="Class A Common Stock")]
+    assert [x["pct"] for x in fs.holders_from(split)] == [27.0]
+
+
+def test_z348_one_holder_under_two_filer_numbers():
+    h = fs.holders_from([R("Embraer Aircraft Holding", "2025-08-15", 81.9, filerCik=1, cik=9, cusip=None), R("EMBRAER AIRCRAFT HOLDING", "2025-10-01", 71.9, filerCik=2, cik=9, cusip=None)])
+    assert [x["pct"] for x in h] == [71.9]
+
+
+def test_z348_filings_without_a_cusip_are_read_once_more():
+    saved, fs.write = fs.write, lambda p, o: None
+    try:
+        docs = {"AAA": {"s13": [R("H1", "2025-08-01", 6, filerCik=1, cusip="037833100", cls="Common Stock"), R("H1", "2026-05-01", 7, filerCik=1, cusip=None, cls="Common Stock"),
+                                R("H2", "2026-04-01", 5, filerCik=2, cusip=None, cls="Common Stock")]},
+                "BBB": {"s13": [R("H3", "2026-05-02", 8, filerCik=3, cusip=None), R("H3", "2026-04-02", 8, filerCik=3, cusip=None), R("H4", "2026-04-03", 8, filerCik=4, cusip=None)]},
+                "OLD": {"s13": [R("H5", "2025-05-02", 8, filerCik=5, cusip=None)]}}
+        asked = []
+        new = G13.replace(b"<issuerCusip>21873S108</issuerCusip>", b"<issuerCusips><issuerCusipNumber>594918104</issuerCusipNumber></issuerCusips>")
+
+        def fetch(url):
+            asked.append(url)
+            return new if "H4" not in url else b"<html>"
+        n = fs.recusip13(docs, {"AAA": 1, "BBB": 2, "OLD": 3}, set(), 10, fetch)
+        assert n == 3 and [u.split("/")[-2] for u in asked] == ["accH320260502", "accH420260403", "accH120260501"], asked
+        assert docs["BBB"]["s13"][0]["cusip"] == "594918104" and docs["BBB"]["s13"][2]["cu0"] == 1 and docs["AAA"]["s13"][1]["cusip"] == "594918104"
+        assert docs["BBB"]["holdersV"] == fs.HOLDERS_V and "cu0" not in docs["BBB"]["holders"][-1]
+        assert fs.recusip13(docs, {"AAA": 1, "BBB": 2, "OLD": 3}, set(), 10, fetch) == 0, "each is asked once"
+        # not served: asked again on the next runs, three times at most; the SEC turning the run away ends it
+        lost = {"T%d" % i: {"s13": [R("H", "2026-05-0%d" % (i % 9 + 1), 6, filerCik=100 + i, cusip=None)]} for i in range(12)}
+        for i, d in enumerate(lost.values()):
+            d["s13"][0]["acc"] = "x-%02d" % i
+
+        def down(url):
+            raise OSError("403")
+        ck = {t: 1 for t in lost}
+        assert fs.recusip13(lost, ck, set(), 50, down) == 8 and sum(d["s13"][0].get("cuTry") == 1 for d in lost.values()) == 8
+        runs = 0
+        while fs.recusip13(lost, ck, set(), 50, down):
+            runs += 1
+        assert runs == 5 and all(d["s13"][0].get("cu0") and "cuTry" not in d["s13"][0] for d in lost.values()), runs       # 36 reads, 8 a run
+        # a schedule that wasn't served on the first read is read on the next run
+        doc = {"q": {"s13Pend": [("2026-10-01", "a-1", "x/primary_doc.xml", "SCHEDULE 13G")]}}
+        fs.read_sched13({"q": doc["q"]["s13Pend"]}, doc, {"q": 7}, date(2026, 12, 1), set(), 5, down)
+        assert "a-1" not in doc["q"]["s13Seen"] and doc["q"]["s13Pend"]
+    finally:
+        fs.write = saved
+
+
 def test_holders_capped_and_none_dropped():
     h = fs.holders_from([R(f"H{i}", "2026-01-01", i / 2, filerCik=i) for i in range(40)] + [None, {"name": None}])
     assert len(h) == fs.SCHED13_ROWS == 15 and h[0]["pct"] == 19.5
@@ -473,6 +570,14 @@ def test_profile_from_submissions():
 def test_budget_env_and_constants():
     assert fs.SCHED13_FORMS == {"SCHEDULE 13D", "SCHEDULE 13D/A", "SCHEDULE 13G", "SCHEDULE 13G/A"}
     assert fs.SCHED13_DOCS >= 0 and fs.SCHED13_PER_CO >= 1 and fs.SCHED13_DAYS >= 400
+
+
+def test_z348_rows_that_were_never_a_person_leave():
+    row = lambda n, a="not standing": {"name": n, "key": n.lower(), "action": a, "titles": ["Director"], "interim": False,      # noqa: E731
+                                       "effective": "2026-05-01", "filed": "2026-05-01", "acc": "1", "sentence": ""}
+    doc = {"leadershipV": 3, "k502": [row("Her de"), row("Neither Mr"), row("Jane Q. Roe")], "leadership": {}, "leadershipAt": "2026-05-02T00:00:00Z"}
+    assert fs.rebuild_leadership(doc, date(2026, 12, 29), {"names": ["ACME INC", "ACM"]}) is True
+    assert [c["name"] for c in doc["k502"]] == ["Jane Q. Roe"] and doc["leadershipV"] == fs.LEADERSHIP_V and "Her de" not in json.dumps(doc["leadership"])
 
 
 def test_z264_rebuild_leadership_offline():

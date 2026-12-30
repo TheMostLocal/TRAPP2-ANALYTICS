@@ -35,7 +35,7 @@ import sys
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from earnings_common import BOOKS, OUT, TICK, num, now_iso, read, read_book, write
+from earnings_common import BOOKS, OUT, TICK, num, now_iso, read, read_book, today_ny, write
 
 FULL = os.environ.get("EARNINGS_FULL", "").strip() not in ("", "0", "false")
 LIMIT = int(os.environ.get("EARNINGS_MAX", "700"))
@@ -110,7 +110,7 @@ def fetch_one(t):
                    "surprisePct": num(r.get("Surprise(%)"))}
             hist.append(row)
     hist.sort(key=lambda x: x["date"])
-    today = date.today().isoformat()
+    today = today_ny().isoformat()
     future = [h for h in hist if h["date"] >= today and h["epsActual"] is None]
     nxt = future[0] if future else None
     past = [h for h in hist if h["epsActual"] is not None]
@@ -324,7 +324,7 @@ def main():
     if not tickers:
         log("no universe yet (run fetch_index_members.py)")
         return 0
-    today = date.today()
+    today = today_ny()
     # z158: Finnhub's calendar first - the whole season (100 days back, 60 ahead) for every company in ~23
     # requests, with revenue. Yahoo, one call per ticker, then only deepens history (weekly) - or carries
     # everything, as before, if Finnhub is unreachable.

@@ -235,18 +235,21 @@ declare
     'portfolio_positions/authenticated/DELETE',
     'firms/authenticated/INSERT', 'firms/authenticated/UPDATE', 'analysts/authenticated/INSERT', 'analysts/authenticated/UPDATE',
     'analyst_firm_tenure/authenticated/INSERT', 'analyst_firm_tenure/authenticated/UPDATE',
-    'analyst_calls/authenticated/INSERT', 'analyst_calls/authenticated/UPDATE'];
+    'analyst_calls/authenticated/INSERT', 'analyst_calls/authenticated/UPDATE',
+    'admin_feedback/authenticated/INSERT'];                                               -- z348: his change notes (admin_feedback.sql)
   allow_policy constant text[] := array[
     'analytics_kv/analytics_kv_owner_insert', 'analytics_kv/analytics_kv_owner_update',   -- z318
     'portfolio_positions/portfolio_positions_owner_all',
     'firms/firms_owner_insert', 'firms/firms_owner_update', 'analysts/analysts_owner_insert', 'analysts/analysts_owner_update',
     'analyst_firm_tenure/analyst_firm_tenure_owner_insert', 'analyst_firm_tenure/analyst_firm_tenure_owner_update',
-    'analyst_calls/analyst_calls_owner_insert', 'analyst_calls/analyst_calls_owner_update'];
+    'analyst_calls/analyst_calls_owner_insert', 'analyst_calls/analyst_calls_owner_update',
+    'admin_feedback/admin_feedback_owner_insert'];                                        -- z348
   -- z318: who may read the tables that hold his own rows (theses, calls, portfolio, their kept versions)
-  private_tbl constant text[] := array['analytics_kv', 'portfolio_positions', 'kept_rows'];
+  private_tbl constant text[] := array['analytics_kv', 'portfolio_positions', 'kept_rows', 'admin_feedback'];
   allow_read constant text[] := array[
     'analytics_kv/analytics_kv_anon_read', 'analytics_kv/analytics_kv_owner_read',
-    'portfolio_positions/portfolio_positions_owner_all', 'kept_rows/kept_rows_owner_read'];
+    'portfolio_positions/portfolio_positions_owner_all', 'kept_rows/kept_rows_owner_read',
+    'admin_feedback/admin_feedback_owner_read'];                                          -- z348
   want_trig constant text[] := array[
     'analytics_kv/analytics_kv_keep_forever', 'portfolio_positions/portfolio_positions_keep_forever',
     'kept_rows/kept_rows_no_edit', 'kept_rows/kept_rows_no_truncate', 'analytics_kv/analytics_kv_no_stale_thesis'];

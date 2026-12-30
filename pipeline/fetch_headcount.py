@@ -25,6 +25,7 @@ try:                                   # z211: TRAPP2-1 (disabled on GitHub sinc
 except Exception:                      # the module not committed yet: GitHub only, as before
     _t21 = None
 import json
+import math
 import os
 import statistics
 import sys
@@ -420,16 +421,73 @@ def observe(obs, new_points, today):
     return sorted(idx.values(), key=lambda o: (o["date"], o["source"], o.get("firstSeen", "")))
 
 
+def misreads(pts):
+    """z348 (SR-167, SR-125): the points that can't belong to the series - 'approximately 8,200 employees are covered by …'
+    read as Deere's 2017 count (56,800 before, 74,000 after), Airbus's Wikidata counts under AAR Corp's symbol, 5 million
+    people at Banco Santander Chile. They stay in the file's observations. -> [points]
+      0. nobody employs more than 2.4 million (Walmart: 2.1)
+      1. Wikidata's points go when they are another company's: 2 or more, typically 2.2x off two or more filings of those years
+      2. the best chain through the rest: a point is worth its source (a filing 1, the newest one 2, Wikidata 0.8, today's quote
+         page 3 and always kept); a step costs nothing up to 2.2x (4x under 4,000 people) plus what the years allow, then more and more.
+         One wrong count needs two such steps and goes; a merger, a split or a sale needs one and stays
+      3. a point under 45 % of (or over 2.2x) both its neighbours when those are within 2x of each other"""
+    if len(pts) < 3:
+        return []
+    L = lambda x: math.log(max(x["employees"], 1))            # noqa: E731
+    days = lambda x, y: abs((d(y["date"]) - d(x["date"])).days)            # noqa: E731
+    gone = [p for p in pts if p["employees"] > 2_400_000]
+    pts = [p for p in pts if p not in gone]
+    own = [p for p in pts if p["source"] != "wikidata"]
+    gaps = []
+    for p in pts:
+        beside = [L(o) for o in own if days(o, p) <= 1100] if p["source"] == "wikidata" else []
+        if len(beside) >= 2:
+            gaps.append(abs(L(p) - statistics.median(beside)))
+    if len(gaps) >= 2 and statistics.median(gaps) > math.log(2.2):
+        gone, pts = gone + [p for p in pts if p["source"] == "wikidata"], own
+    if not pts:
+        return gone
+
+    def step(x, y):
+        r, hi = abs(L(y) - L(x)), max(x["employees"], y["employees"])
+        over = r - math.log(4.0 if hi < 4000 else 2.2) - 0.3 * min(days(x, y) / 365.25, 2)
+        return 0.55 + 1.2 * over + 0.5 * over * over if over > 0 else 0.0
+    best, back = [], []
+    for i, p in enumerate(pts):
+        w = {"profile": 3.0, "wikidata": 0.8}.get(p["source"], 2.0 if i == len(pts) - 1 else 1.0)
+        b = max([(w, -1)] + [(best[j] + w - step(pts[j], p), j) for j in range(i)])
+        best.append(b[0])
+        back.append(b[1])
+    i = len(pts) - 1 if pts[-1]["source"] == "profile" else max(range(len(pts)), key=lambda k: (best[k], k))
+    chain = []
+    while i >= 0:
+        chain.insert(0, i)
+        i = back[i]
+    gone += [p for k, p in enumerate(pts) if k not in chain]
+    kept = [pts[k] for k in chain]
+    for x, p, y in zip(kept, kept[1:], kept[2:]):
+        a, m, c = x["employees"], p["employees"], y["employees"]
+        if p["source"] != "profile" and max(a, c) <= 2 * min(a, c) and (m < 0.45 * min(a, c) or m > 2.2 * max(a, c)):
+            gone.append(p)
+    return gone
+
+
 def points_from(obs):
     """The series to show: per source and date the newest reading (a correction), then per 20-day cluster
-    the best source."""
+    the best source, less the counts that can't be the company's (misreads)."""
     latest = {}
     for o in obs:
         k = (o["source"], o["date"])
         if k not in latest or (o.get("lastSeen", ""), o.get("firstSeen", "")) >= (latest[k].get("lastSeen", ""), latest[k].get("firstSeen", "")):
             latest[k] = o
     cand = [{k2: v for k2, v in o.items() if k2 not in ("firstSeen", "lastSeen")} for o in sorted(latest.values(), key=lambda o: (o["date"], -PRIORITY[o["source"]]))]
-    return merge([], cand)
+    pts = merge([], cand)
+    out = [(p["date"], p["source"]) for p in misreads(pts)]
+    if out:                                                    # a better source's misread may have hidden a good count beside it
+        pts = merge([], [o for o in cand if (clean_date(o.get("date")), o.get("source")) not in out])
+        gone = [(p["date"], p["source"]) for p in misreads(pts)]
+        pts = [p for p in pts if (p["date"], p["source"]) not in gone]
+    return pts
 
 
 def merge(existing, adds):
@@ -608,6 +666,9 @@ def main():
         doc = {"ticker": t, "name": info.get("name"), "sector": info.get("sector"), "points": pts, "observations": obs, "updatedAt": now_iso(),
                "fmpAt": now_iso() if t in fmp else old[t].get("fmpAt"),
                "tenk": tk_seen.get(t, old[t].get("tenk") or {}), "tenkAt": now_iso() if t in tk_seen else old[t].get("tenkAt")}
+        left = misreads(merge([], [{k: v for k, v in o.items() if k not in ("firstSeen", "lastSeen")} for o in obs]))
+        if left:                                             # z348: what was left out of the series, for the page to say
+            doc["leftOut"] = [{"date": p["date"], "employees": p["employees"], "source": p["source"]} for p in left]
         doc["metrics"] = metrics(pts, fins.get(t), info)
         write(OUT / f"{t}.json", doc)
         docs[t] = doc

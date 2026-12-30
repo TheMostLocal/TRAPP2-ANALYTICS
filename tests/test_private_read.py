@@ -115,7 +115,8 @@ def test_workflows_pass_the_secret_only_where_xtrapp_is_read():
             ("analytics.yml", "Pull news corpus"), ("trends.yml", "Market wrap + discrepancy checks (z216 - never fails the job)"),
             ("sec.yml", "Financial statements audit (z220; self-test first - never blocks the commit)"),
             ("sec.yml", "People - Review's same-person answers from XTRAPP (z265; self-test first; never blocks the run)"),   # z273: z265's step
-            ("news.yml", "The whole book's news into Supabase")}   # z336: fetch_news.py applies XTRAPP's human article fixes
+            ("news.yml", "The whole book's news into Supabase"),   # z336: fetch_news.py applies XTRAPP's human article fixes
+            ("news.yml", "Tickers the news names that no book has (z376; self-test first - never fails the job)")}   # z376: Review's answers
     got = set()
     for f in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
         doc = yaml.safe_load(f.read_text())

@@ -1,7 +1,7 @@
 {
  "schema": "valuatio-symbols-detected/v1",
- "asOf": "2026-12-29T12:28:11+00:00",
- "note": "Append-only: SEC ticker-map changes confirmed on two runs (symbols.sec_diff).",
+ "asOf": "2026-12-30T23:48:09+00:00",
+ "note": "Append-only: SEC ticker-map changes confirmed on two runs (symbols.sec_diff) and what the filings say (company_changes, z372).",
  "events": [
   {
    "type": "reassigned",
@@ -34,6 +34,325 @@
    "detected": "2026-12-29",
    "source": "the SEC's ticker map (company_tickers_exchange.json), the same change on two runs",
    "checked": null
+  },
+  {
+   "symbol": "LVWR",
+   "date": "2026-12-23",
+   "name": "LiveWire Group, Inc.",
+   "cik": 1898795,
+   "detected": "2026-12-30",
+   "source": "https://www.sec.gov/Archives/edgar/data/1898795/000087666126001032/primary_doc.xml",
+   "checked": null,
+   "size": 17069874,
+   "type": "delisted",
+   "exchange": "NYSE",
+   "note": "struck from listing by the exchange (Form 25)"
+  },
+  {
+   "symbol": "CHMI",
+   "date": "2026-12-21",
+   "name": "Cherry Hill Mortgage Investment Corp",
+   "cik": 1571776,
+   "detected": "2026-12-30",
+   "source": "https://www.sec.gov/Archives/edgar/data/1571776/000114036126049043/ef20088250_8-k.htm",
+   "checked": null,
+   "size": 80545319,
+   "type": "acquired",
+   "unclear": "the filing gives more than one amount a share",
+   "said": "each share of common stock, par value $0.01 per share, of the Company (“CHMI Common Stock”) issued and outstanding immediately prior to the Company Merger Effective Time (other than Canceled Shares (as defined in the Merger Agreement)) was canceled and extinguished and automatically converted into t"
+  },
+  {
+   "symbol": "OPTU",
+   "date": "2026-12-12",
+   "name": "Optimum Communications, Inc.",
+   "cik": 1702780,
+   "detected": "2026-12-30",
+   "source": "https://www.sec.gov/Archives/edgar/data/1702780/000121390026130300/ea0315776-8k_optimum.htm",
+   "checked": null,
+   "size": 146965584,
+   "type": "bankruptcy",
+   "chapter": "11"
+  },
+  {
+   "symbol": "PLCE",
+   "date": "2026-12-16",
+   "name": "Childrens Place, Inc.",
+   "cik": 1041859,
+   "detected": "2026-12-30",
+   "source": "https://www.sec.gov/Archives/edgar/data/1041859/000135445726001201/primary_doc.xml",
+   "checked": null,
+   "size": 3335560,
+   "type": "delisted",
+   "exchange": "Nasdaq",
+   "note": "struck from listing by the exchange (Form 25)"
+  },
+  {
+   "symbol": "OGN",
+   "date": "2026-12-11",
+   "name": "Organon & Co.",
+   "cik": 1821825,
+   "detected": "2026-12-30",
+   "source": "https://www.sec.gov/Archives/edgar/data/1821825/000119312526493929/d269449d8k.htm",
+   "checked": null,
+   "size": 3660944896,
+   "type": "acquired",
+   "deal": {
+    "cash": 14.0,
+    "currency": "USD",
+    "basis": "filing",
+    "source": "https://www.sec.gov/Archives/edgar/data/1821825/000119312526493929/d269449d8k.htm"
+   },
+   "said": "each share of common stock, par value $0.01 per share, of the Company (the “ Company Common Stock ”) issued and outstanding immediately prior to the Effective Time (other than certain shares expressly set forth in the Merger Agreement) was converted into the right to receive $14.00 per share in cash"
+  },
+  {
+   "symbol": "LVWR",
+   "date": "2026-12-09",
+   "name": "LiveWire Group, Inc.",
+   "cik": 1898795,
+   "detected": "2026-12-30",
+   "source": "https://www.sec.gov/Archives/edgar/data/1898795/000189879526000141/lvwr-20261209.htm",
+   "checked": null,
+   "size": 17069874,
+   "type": "bankruptcy",
+   "chapter": "11"
+  },
+  {
+   "symbol": "BCAB",
+   "date": "2026-12-07",
+   "name": "BioAtla, Inc.",
+   "cik": 1826892,
+   "detected": "2026-12-30",
+   "source": "https://www.sec.gov/Archives/edgar/data/1826892/000135445726001138/primary_doc.xml",
+   "checked": null,
+   "size": 2713693,
+   "type": "delisted",
+   "exchange": "Nasdaq",
+   "note": "struck from listing by the exchange (Form 25)"
+  },
+  {
+   "symbol": "VAL",
+   "date": "2026-12-01",
+   "name": "Valaris Ltd",
+   "cik": 314808,
+   "detected": "2026-12-30",
+   "source": "https://www.sec.gov/Archives/edgar/data/314808/000114036126046401/ef20086777_8k.htm",
+   "checked": null,
+   "size": 5426280448,
+   "type": "acquired",
+   "deal": {
+    "ratio": 15.235,
+    "currency": "USD",
+    "basis": "filing",
+    "source": "https://www.sec.gov/Archives/edgar/data/314808/000114036126046401/ef20086777_8k.htm"
+   },
+   "said": "each Valaris Share issued and outstanding immediately prior to the Effective Time (other than Valaris Shares owned by (A) Valaris as treasury shares or by any subsidiary of Valaris or (B) Transocean or any subsidiary of Transocean, which were canceled for no consideration) was exchanged for 15.235 T"
+  },
+  {
+   "symbol": "DV",
+   "date": "2026-11-30",
+   "name": "DoubleVerify Holdings, Inc.",
+   "cik": 1819928,
+   "detected": "2026-12-30",
+   "source": "https://www.sec.gov/Archives/edgar/data/1819928/000110465926132642/tm2630612d1_8k.htm",
+   "checked": null,
+   "size": 2127595648,
+   "type": "acquired",
+   "deal": {
+    "cash": 13.6,
+    "currency": "USD",
+    "basis": "filing",
+    "source": "https://www.sec.gov/Archives/edgar/data/1819928/000110465926132642/tm2630612d1_8k.htm"
+   },
+   "said": "each, a “ Share ” and collectively, the “ Shares ”) was automatically canceled and converted into the right to receive $13.60 in cash, without interest and subject to deduction of any required tax withholding (the “ Merger Consideration ”), except for any Shares held (a) by the Company (including th"
+  },
+  {
+   "symbol": "ACH",
+   "date": "2026-11-18",
+   "name": "ACCENDRA HEALTH INC/VA/",
+   "cik": 75252,
+   "detected": "2026-12-30",
+   "source": "https://www.sec.gov/Archives/edgar/data/75252/000087666126000927/primary_doc.xml",
+   "checked": null,
+   "size": 178559514,
+   "type": "delisted",
+   "exchange": "NYSE",
+   "note": "struck from listing by the exchange (Form 25)"
+  },
+  {
+   "symbol": "ITGR",
+   "date": "2026-11-17",
+   "name": "Integer Holdings Corp",
+   "cik": 1114483,
+   "detected": "2026-12-30",
+   "source": "https://www.sec.gov/Archives/edgar/data/1114483/000095010326017597/dp256691_8k.htm",
+   "checked": null,
+   "size": 4316641792,
+   "type": "acquired",
+   "by": "Armstrong Parent, Inc.",
+   "deal": {
+    "cash": 127.0,
+    "currency": "USD",
+    "basis": "filing",
+    "source": "https://www.sec.gov/Archives/edgar/data/1114483/000095010326017597/dp256691_8k.htm"
+   },
+   "said": "each share of Company common stock, par value $0.001 per share (the “Company Common Shares”), outstanding immediately before the Effective Time (other than Company Common Shares owned by Parent, Merger Sub or any other subsidiary of Parent) was converted into the right to receive $127.00 in cash (th"
+  },
+  {
+   "symbol": "PLCE",
+   "date": "2026-11-03",
+   "name": "Childrens Place, Inc.",
+   "cik": 1041859,
+   "detected": "2026-12-30",
+   "source": "https://www.sec.gov/Archives/edgar/data/1041859/000110465926124175/tm2629319d1_8k.htm",
+   "checked": null,
+   "size": 3335560,
+   "type": "bankruptcy",
+   "chapter": "11"
+  },
+  {
+   "symbol": "KVUE",
+   "date": "2026-11-01",
+   "name": "Kenvue Inc.",
+   "cik": 1944048,
+   "detected": "2026-12-30",
+   "source": "https://www.sec.gov/Archives/edgar/data/1944048/000095015726001147/form8-k.htm",
+   "checked": null,
+   "type": "acquired",
+   "deal": {
+    "cash": 3.5,
+    "ratio": 0.14625,
+    "currency": "USD",
+    "basis": "filing",
+    "source": "https://www.sec.gov/Archives/edgar/data/1944048/000095015726001147/form8-k.htm"
+   },
+   "said": "each share of Kenvue common stock, par value $0.01 per share (the “ Kenvue Common Stock ”), issued and outstanding immediately prior to the First Effective Time (other than shares of Kenvue Common Stock that were owned by the Company or K-C or any wholly owned subsidiary of the Company or K-C (or we"
+  },
+  {
+   "symbol": "LXP",
+   "date": "2026-11-02",
+   "name": "LXP Industrial Trust",
+   "cik": 910108,
+   "detected": "2026-12-30",
+   "source": "https://www.sec.gov/Archives/edgar/data/910108/000110465926121376/tm2628722d1_8k.htm",
+   "checked": null,
+   "size": 3607254016,
+   "type": "acquired",
+   "deal": {
+    "cash": 61.2,
+    "currency": "USD",
+    "basis": "filing",
+    "source": "https://www.sec.gov/Archives/edgar/data/910108/000110465926121376/tm2628722d1_8k.htm"
+   },
+   "said": "each, a “ Company Common Share ”), or fraction thereof, that was issued and outstanding immediately prior to the Effective Time was automatically cancelled and converted into the right to receive an amount in cash equal to $61.20 per share, without interest (the “ Merger Consideration ”), and (ii) e"
+  },
+  {
+   "symbol": "ECHO",
+   "date": "2026-07-28",
+   "name": "EchoStar CORP",
+   "cik": 1415404,
+   "detected": "2026-12-30",
+   "source": "https://www.sec.gov/Archives/edgar/data/1415404/000141540426000038/sats-20260728x8k.htm",
+   "checked": null,
+   "type": "bankruptcy",
+   "chapter": "11"
+  },
+  {
+   "symbol": "LOCL",
+   "date": "2026-12-29",
+   "name": "Local Bounti Corporation/DE",
+   "cik": 1840780,
+   "detected": "2026-12-30",
+   "source": "https://www.sec.gov/Archives/edgar/data/1840780/000162828026081436/locl-20261224.htm",
+   "checked": null,
+   "size": 7974690,
+   "type": "delisted",
+   "exchange": "NYSE",
+   "otc": "LOCL"
+  },
+  {
+   "symbol": "CABO",
+   "date": "2026-12-23",
+   "name": "Cable One, Inc.",
+   "cik": 1632127,
+   "detected": "2026-12-30",
+   "source": "https://www.sec.gov/Archives/edgar/data/1632127/000095015726001383/form8-k.htm",
+   "checked": null,
+   "size": 3124242,
+   "type": "delisted",
+   "exchange": "NYSE"
+  },
+  {
+   "symbol": "STEM",
+   "date": "2026-12-11",
+   "name": "STEM, INC.",
+   "cik": 1758766,
+   "detected": "2026-12-30",
+   "source": "https://www.sec.gov/Archives/edgar/data/1758766/000175876626000100/stem-20261211.htm",
+   "checked": null,
+   "size": 6705013,
+   "type": "delisted",
+   "exchange": "NYSE"
+  },
+  {
+   "symbol": "GPMT",
+   "date": "2026-12-03",
+   "name": "Granite Point Mortgage Trust Inc.",
+   "cik": 1703644,
+   "detected": "2026-12-30",
+   "source": "https://www.sec.gov/Archives/edgar/data/1703644/000170364426000046/gpmt-20261203.htm",
+   "checked": null,
+   "size": 2183836,
+   "type": "delisted",
+   "exchange": "NYSE",
+   "otc": "GPMT"
+  },
+  {
+   "symbol": "SST",
+   "date": "2026-12-01",
+   "name": "System1, Inc.",
+   "cik": 1805833,
+   "detected": "2026-12-30",
+   "source": "https://www.sec.gov/Archives/edgar/data/1805833/000180583326000066/sst-20261201.htm",
+   "checked": null,
+   "size": 2725371,
+   "type": "delisted",
+   "exchange": "NYSE"
+  },
+  {
+   "symbol": "PSQH",
+   "date": "2026-11-09",
+   "name": "PSQ Holdings, Inc.",
+   "cik": 1847064,
+   "detected": "2026-12-30",
+   "source": "https://www.sec.gov/Archives/edgar/data/1847064/000110465926127048/tm2629135d3_8k.htm",
+   "checked": null,
+   "size": 1968987,
+   "type": "delisted",
+   "exchange": "NYSE",
+   "otc": "PSQH"
+  },
+  {
+   "symbol": "PARA",
+   "date": "2026-11-05",
+   "name": "Parabolic Technologies, Inc.",
+   "cik": 1826011,
+   "detected": "2026-12-30",
+   "source": "https://www.sec.gov/Archives/edgar/data/1826011/000143774926034210/para20261030_8k.htm",
+   "checked": null,
+   "type": "delisted",
+   "exchange": "Nasdaq"
+  },
+  {
+   "symbol": "BKSY",
+   "date": "2026-08-10",
+   "name": "BlackSky Technology Inc.",
+   "cik": 1753539,
+   "detected": "2026-12-30",
+   "source": "https://www.sec.gov/Archives/edgar/data/1753539/000175353926000128/bksy-20260807.htm",
+   "checked": null,
+   "size": 697154243,
+   "type": "delisted",
+   "exchange": "NYSE"
   }
  ]
 }

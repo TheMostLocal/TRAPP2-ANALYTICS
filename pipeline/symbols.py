@@ -76,6 +76,7 @@ UA = os.environ.get("SEC_USER_AGENT") or ""
 
 TYPES = {"renamed", "acquired", "merged", "delisted", "reassigned", "company-renamed", "form", "not-listed", "dropped", "otc", "bankruptcy", "returned"}
 NEEDS_TO = {"renamed", "merged", "form", "not-listed"}
+ENDED = {"renamed", "acquired", "merged", "delisted"}   # z386: it has stopped for good, whatever price a book still holds
 GONE = {"renamed", "acquired", "merged", "delisted", "dropped", "otc", "form", "not-listed"}   # the symbol no longer prices it
 ENDS = {"renamed", "acquired", "merged", "delisted"}                                               # z372: it stopped trading under the symbol that day
 TIE = {"bankruptcy": -1, "returned": 5, "delisted": 0, "acquired": 1, "merged": 1, "renamed": 1, "dropped": 1, "otc": 1, "reassigned": 2, "company-renamed": 3,
@@ -390,7 +391,10 @@ def classify(sym, priced, hist, sec, today, where, partial=False, looked=None):
             elif prev:
                 sug += f"; {prev.get('name')} no longer trades under {sym}"
             return {"status": "reassigned", "why": why, "suggest": sug, **_src(re_ev)}
-        return None
+        # z386: a company that ended is still 'priced': the book keeps its last price (AES, bought 12-02, still $15.04 on 12-30).
+        # Its line goes on the list all the same, once a source says it ended - a name only missing from the SEC's list waits
+        if not (last and last["type"] in ENDED and last.get("checked")):
+            return None
     if last:
         t = last["type"]
         if t in NEEDS_TO:
@@ -417,7 +421,8 @@ def classify(sym, priced, hist, sec, today, where, partial=False, looked=None):
         else:                                          # reassigned / company-renamed, and no book prices it (PARA today)
             sug = f"{sym} is {last.get('name')} now - keep the line only if that's the company you mean; no book prices it today"
             status = "reassigned"
-        why = describe(last) + "".join(f". Then {describe(e)}" for e in (later if t in NEEDS_TO else [])) + ("" if len(evs) < 2 else ". Earlier: " + "; ".join(describe(e) for e in evs[:-1][-2:]))
+        still = ". The book still shows its last price" if forms(sym) & set(priced) else ""          # z386
+        why = describe(last) + still + "".join(f". Then {describe(e)}" for e in (later if t in NEEDS_TO else [])) + ("" if len(evs) < 2 else ". Earlier: " + "; ".join(describe(e) for e in evs[:-1][-2:]))
         return {"status": status, "why": why, "suggest": sug, **_src(last)}
     hint = form_hint(sym, priced, today)
     if hint:

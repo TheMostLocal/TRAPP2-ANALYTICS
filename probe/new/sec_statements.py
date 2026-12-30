@@ -352,12 +352,11 @@ def _cash(series, end, bucket):
 
 def _lender_costs(series, end, bucket):
     """z389: a lender's expenses other than interest, where they are the whole of them -> value | None: "noninterest expense" of
-    a filer that tags neither noninterest income nor a provision (Angel Oak Mortgage), or "operating expenses" where the
+    a filer that tags neither noninterest income nor a provision around then (Angel Oak Mortgage), or "operating expenses" where the
     filing's own other income closes the sum (Rithm Property Trust). Ladder's are one line of its costs: none."""
-    if any((series.get(k) or {}).get(b) for k in ("noninterestIncome", "provision") for b in ("annual", "quarterly")):
-        return None
+    near = lambda k: any(abs((_d(r["end"]) - _d(end)).days) <= 400 for b in ("annual", "quarterly") for r in (series.get(k) or {}).get(b) or [])      # noqa: E731
     x = _pick(series, "nonintExpense", end, bucket)
-    if x:
+    if x and not near("noninterestIncome") and not near("provision"):
         return x.get("val")
     p, o, nii, other = ((_pick(series, k, end, bucket) or {}).get("val") for k in ("pretax", "opex", "netInterestIncome", "otherNonop"))
     if None not in (p, o, nii, other) and abs(p + o - nii - other) <= 0.02 * abs(p + o):

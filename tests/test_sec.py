@@ -734,20 +734,6 @@ def test_z359_the_whole_run_on_a_small_sec():
     assert ix["tickers"]["HLT"]["d13"] == [ago(40), "Pershing Square Capital Management, L.P.", 9.9, 1336528] and "d13" not in ix["tickers"]["NEE"], ix["tickers"]["HLT"]
 
 
-if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)
-    ok = fail = 0
-    for name, fn in sorted((k, v) for k, v in dict(globals()).items() if k.startswith("test_") and callable(v)):
-        try:
-            fn()
-            ok += 1
-            print(f"PASS {name}")
-        except Exception as ex:                  # noqa: BLE001
-            fail += 1
-            print(f"FAIL {name}: {type(ex).__name__} {ex}")
-    print(f"\n{ok} passed, {fail} failed")
-    sys.exit(1 if fail else 0)
-
-
 # z362: a Form 4 that a company files as the OWNER of another company's shares (Berkshire's purchases as a 10 % owner)
 # sits in its own list of filings but is a trade in the other company's stock - never insider buying in its own.
 def _f4(issuer_cik, owners, code="P", shares=100, price=80.0):
@@ -807,3 +793,17 @@ def test_z362_berkshire_page_counts_only_its_own_stock():
     assert doc["insider"]["buyers"] == 1 and doc["insider"]["sellers"] == 0 and doc["insider"]["buyValue"] == round(367 * 594.4)
     assert list(doc["f4People"]) == ["osullivan-michael"]
     assert fs.drop_other_issuers(doc, today) == 0                                      # once is enough
+
+
+if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)
+    ok = fail = 0
+    for name, fn in sorted((k, v) for k, v in dict(globals()).items() if k.startswith("test_") and callable(v)):
+        try:
+            fn()
+            ok += 1
+            print(f"PASS {name}")
+        except Exception as ex:                  # noqa: BLE001
+            fail += 1
+            print(f"FAIL {name}: {type(ex).__name__} {ex}")
+    print(f"\n{ok} passed, {fail} failed")
+    sys.exit(1 if fail else 0)

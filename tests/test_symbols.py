@@ -115,6 +115,17 @@ def test_reassigned_symbols():
     assert sy.classify("B", priced, h, {}, TODAY, {}) is None, "a priced symbol without a reassignment is fine"
 
 
+def test_z348_a_symbol_that_moved_twice():
+    """LTHM -> ALTM -> bought by Rio Tinto: the card said 'nothing to change the line to' and 'change the line to ALTM'."""
+    h = sy.by_symbol(sy.load_events(json.loads((ROOT / "config" / "symbol_events.json").read_text()))[0])
+    r = sy.classify("LTHM", {}, h, {}, TODAY, {})
+    assert r["suggest"] == "remove the line" and "acquired by Rio Tinto (RIO) on 2025-03-06 - $5.85 in cash per share" in r["why"], r
+    ev = [{"symbol": "AA1", "type": "renamed", "date": "2024-01-01", "to": "BB1", "name": "A"}, {"symbol": "BB1", "type": "renamed", "date": "2025-01-01", "to": "CC1", "name": "B"}]
+    r = sy.classify("AA1", {}, sy.by_symbol(ev), {}, TODAY, {"CC1": "TRAPP2-4"})
+    assert r["suggest"] == "change the line to CC1 (CC1 is already in TRAPP2-4 - or remove the line)", r
+    assert sy.follow({"to": "BB1", "date": "2024-01-01"}, sy.by_symbol(ev), "2024-06-01") == ("BB1", []), "a later change isn't there yet"
+
+
 def test_forms_expired_options_and_unknowns():
     h = hist()
     priced = sy.priced_rows(master("^GSPC", "LEN-B", "CL=F"))

@@ -130,6 +130,62 @@ def test_z276_holder_answers_recorded():
         assert json.loads(hd.read_text())["decisions"]["DELL"]["dell-michael"]["answer"] == "yes"
 
 
+def test_z370_a_role_goes_with_the_answer():
+    """Emilio Azcarraga Jean at TV: the role, the dates and the source he gives go into the public file, his note doesn't."""
+    tv, h = "holder:TV:azcarraga-emilio-fernando-jean", "2026-12-30T20:00:00Z"
+    more = {"role": "Chairman", "status": "current", "from": "1997", "source": "https://www.forbes.com/profile/x/?sh=abc#top",
+            "note": "took a leave in 2024, PRIVATE"}
+    hist = [{"id": tv, "at": "2026-12-01T00:00:00Z", "a": "no", "more": {"role": "Founder"}}, {"id": tv, "at": h, "k": "holder", "a": "yes", "more": more},
+            {"id": "holder:DELL:dell-michael", "at": h, "a": "no", "more": {"role": "CEO", "status": "former", "to": "2004-07"}},
+            {"id": "person:TV:a+b", "at": h, "a": "same"}, "junk", {"id": 5}]
+    res = {tv + "#yes": h, tv: h, "holder:DELL:dell-michael#no": h, "holder:XYZ:some-one#yes": h}
+    dec, n = pr.record_holders({}, res, [], now="N", history=hist)
+    d = dec["decisions"]
+    assert n == 3 and d["TV"]["azcarraga-emilio-fernando-jean"] == {"answer": "yes", "answeredAt": h, "recordedAt": "N", "role": {
+        "title": "Chairman", "status": "current", "from": "1997", "source": "https://www.forbes.com/profile/x/", "by": "entered", "at": h}}, d["TV"]
+    assert d["DELL"]["dell-michael"]["role"] == {"title": "CEO", "status": "former", "to": "2004-07", "by": "entered", "at": h}
+    assert "role" not in d["XYZ"]["some-one"], "a plain yes stays a plain yes"
+    assert "PRIVATE" not in json.dumps(dec) and "leave" not in json.dumps(dec), "the note never leaves XTRAPP"
+    # a role sent later is added to the plain answer; the answer recorded stays
+    dec2, n2 = pr.record_holders(dec, res, [], now="N2", history=hist + [{"id": "holder:XYZ:some-one", "at": h, "a": "yes", "more": {"role": "Director"}}])
+    assert n2 == 1 and dec2["decisions"]["XYZ"]["some-one"] == {"answer": "yes", "answeredAt": h, "recordedAt": "N",
+                                                                "role": {"title": "Director", "by": "entered", "at": h}}
+    assert pr.record_holders(dec2, res, [], history=hist)[1] == 0, "nothing new, nothing written"
+    assert pr.record_holders({}, res, [], now="N", history=None)[1] == 3, "no history in XTRAPP yet: the answers as before"
+
+
+def test_z370_a_typed_role_never_makes_management():
+    """A former officer, a family member or a controlling holder isn't management because a role was given with a yes."""
+    def ans(more, a="yes"):
+        dec, _ = pr.record_holders({}, {"holder:T:x-y#" + a: "2026-12-30T20:00:00Z"}, [], history=[
+            {"id": "holder:T:x-y", "at": "2026-12-30T20:00:00Z", "a": a, "more": more}])
+        return dec["decisions"]["T"]["x-y"]["answer"]
+    assert ans({"role": "CEO", "status": "former"}) == "no" and ans({"role": "CEO", "to": "2018"}) == "no"
+    assert ans({"role": "Controlling holder", "status": "current"}) == "no" and ans({"role": "Family member"}) == "no"
+    assert ans({"role": "Chairman", "status": "current"}) == "yes" and ans({"role": "Chairman"}) == "yes"
+    assert ans({"role": "Founder", "status": "current"}) == "yes" and ans({"role": "Founder"}, "no") == "no", "a founder: his answer decides"
+    assert ans({"role": "Chief of the archives"}) == "yes" and ans({"role": "Chairman", "to": "2199"}) == "yes"
+
+
+def test_z370_only_what_may_be_public():
+    f = pr.public_role
+    assert f({"role": "Vice chair of the board & co-founder"}) == {"title": "Vice chair of the board & co-founder"}
+    assert f({"role": "Présidente"}) == {"title": "Présidente"}
+    for bad in ("call me 555-0100", "a@b.com", "see https://x.com/y", "www.site.com", "x" * 61, "", None, "<b>CEO</b>", "ceo of forbes.com"):
+        assert f({"role": bad, "source": "https://a.com/"}) is None, bad
+    d = date(2026, 12, 30)
+    assert [pr.public_day(x, d) for x in ("1997", "1997-03", "1997-03-04", "1997-13", "97", "1700", "2999", "2023-02-29", "x", None, "2018-01-31 ")] == \
+        ["1997", "1997-03", "1997-03-04", None, None, None, None, None, None, None, "2018-01-31"]
+    ok = pr.public_link
+    assert ok("https://www.sec.gov/Archives/edgar/data/912892/x.htm?a=1#b") == "https://www.sec.gov/Archives/edgar/data/912892/x.htm"
+    assert ok("https://forbes.com") == "https://forbes.com/"
+    for bad in ("http://forbes.com/x", "https://user:pw@forbes.com/", "https://10.0.0.1/x", "https://localhost/x", "https://forbes.com:8443/x", "forbes.com",
+                "https://docs.google.com/document/d/abc", "https://drive.google.com/x", "https://team.slack.com/a", "https://claude.ai/chat/1",
+                "https://my.sharepoint.com/x", "https://nas.local/x", "https://a b.com/", "https://x.com/\"onload", "javascript:alert(1)", "", None,
+                "https://" + "a" * 300 + ".com"):
+        assert ok(bad) is None, bad
+
+
 def test_main_reads_xtrapp():
     xt = {"reviewResolved": {"person:CRL:birgit-girshick+girshick-ms#same": "2026-12-23T12:00:00Z",
                              "person:CRL:birgit-girshick+girshick-ms": "2026-12-23T12:00:00Z"}}
@@ -147,16 +203,18 @@ def test_main_reads_xtrapp():
         return R(json.dumps(xt).encode())
     with tempfile.TemporaryDirectory() as td:
         df, af = Path(td) / "decisions.json", Path(td) / "open.json"
-        assert pr.main(opener, df, af) == 0
+        hold = (Path(td) / "h" / "decisions.json", Path(td) / "h" / "open.json")                   # z370: never the repository's own files
+        assert pr.main(opener, df, af, *hold) == 0
+        assert json.loads(hold[0].read_text())["decisions"] == {}, "z370: there from the first run, empty: the app reads it"
         d = json.loads(df.read_text())
         assert d["decisions"]["CRL"]["birgit-girshick+girshick-ms"]["answer"] == "same" and d["_schema"] == pr.SCHEMA
         assert seen and "XTRAPP" in seen[0]
         mt = df.stat().st_mtime_ns
-        assert pr.main(opener, df, af) == 0 and df.stat().st_mtime_ns == mt                       # nothing new: not rewritten
+        assert pr.main(opener, df, af, *hold) == 0 and df.stat().st_mtime_ns == mt                       # nothing new: not rewritten
 
         def broken(req, timeout=None):
             raise OSError("no route")
-        assert pr.main(broken, df, af) == 0                                                         # never stops the run
+        assert pr.main(broken, df, af, *hold) == 0                                                         # never stops the run
 
 
 def test_nothing_merged_without_an_answer():

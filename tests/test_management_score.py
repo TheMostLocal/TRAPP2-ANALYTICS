@@ -251,6 +251,83 @@ with _tf.TemporaryDirectory() as td:
     n = ms.write_questions(b, Path(td, "holders", "open.json"))
     check("no question once answered", n == 0 and _json.loads(Path(td, "holders", "open.json").read_text())["items"] == [])
 
+# ------------------------------------------------------------------------------------------------------------- z370
+# A stake reads the filing's own % where its share count doesn't fit ours - Televisa's 13D counts its A, B, D and L shares
+# (79.0 bn), our count its ADSs (523 M): 22.3 %, not 15,099.6 %. Never over 100 %.
+def s13p(name, shares, pct, event="2026-06-03", typ="IN", cik=None, kind="13D", acc="0001999371-26-012228", cls="Series A Shares"):
+    return dict(s13(name, shares, event, typ, cik, kind), pct=pct, acc=acc, cls=cls)
+
+
+TV = 523_291_118
+tv = {"ticker": "TV", "cik": 912892, "events": [], "insiderTx": base_tx, "k502Seen": {},
+      "s13": [s13p("Emilio Fernando Azcarraga Jean", 67_417_116_707, 19.8, "2026-04-01"),
+              s13p("Emilio Fernando Azcarraga Jean", 79_015_058_897, 22.3), s13p("Eduardo Tricio Haro", 32_928_706_980, 9.4),
+              s13p("BlackRock, Inc.", 157_496_332, 5.2, "2026-06-30", typ="HC", kind="13G")]}
+r = ms.score_company(tv, TODAY, TV)
+q = ms.holder_questions({"TV": r})["items"]
+check("TV's stakes are the filings' own", [(i["name"], i["pct"], i["basis"], i["filed"]) for i in q] ==
+      [("Emilio Fernando Azcarraga Jean", 22.3, "filing", 22.3), ("Eduardo Tricio Haro", 9.4, "filing", 9.4)], q)
+eaj = q[0]["key"]
+r = ms.score_company(tv, TODAY, TV, {eaj: "yes"})
+o = [x for x in r["reasons"] if x["kind"] == "ownership"]
+check("a yes counts the filing's 22.3 % (it was over 100 % and counted for nothing)", [x["pts"] for x in o] == [6]
+      and "at least 22.30% of the shares" in o[0]["text"] and "the filing's own for this stake" in o[0]["text"]
+      and "79,015,058,897" not in o[0]["text"], o)
+check("stake_of: ours where the counts fit", ms.stake_of(10_000_000, 9.9, 100_000_000) == (10.0, "shares"))
+check("stake_of: a class's % (LEVI's Class A) isn't the company's", ms.stake_of(42_551_102, 30.2, 383_469_726) == (100 * 42_551_102 / 383_469_726, "shares"))
+check("stake_of: over 100 % with no % on the filing isn't known", ms.stake_of(5e9, None, 1e8) == (None, None) and ms.stake_of(5e9, 0, 1e8) == (None, None)
+      and ms.stake_of(5e9, 940, 1e8) == (None, None) and ms.stake_of(None, None, 1e8) == (None, None))
+check("stake_of: a later count (IEP: 104 % of ours) reads the filing", ms.stake_of(787_059_822, 88.92, 756_961_276) == (88.92, "filing"))
+nk = {"ticker": "NK", "cik": 41, "events": [], "insiderTx": base_tx, "s13": [s13("Some Holder", 5_000_000_000)]}
+q = ms.holder_questions({"NK": ms.score_company(nk, TODAY, 100_000_000)})["items"]
+check("a stake nothing gives is asked as not known, never over 100 %", len(q) == 1 and q[0]["pct"] is None, q)
+r = ms.score_company(nk, TODAY, 100_000_000, {q[0]["key"]: "yes"})
+check("and a yes to it counts nothing", not any(x["kind"] == "ownership" for x in r["reasons"]) and r["score"] == 60, r["reasons"])
+ads = {"ticker": "ADS", "cik": 42, "events": [], "insiderTx": base_tx + [htx("2026-08-01", "Zhang Jun", 16_420_000, role="director, CEO")],
+       "s13": [s13p("Fund One", 80_000_000, 13.5, "2026-06-30", typ="IA", kind="13G"), s13p("Fund Two", 48_000_000, 8.1, "2026-09-30", typ="IA", kind="13G")]}
+own = ms.ownership(ads, 236_094_000, TODAY)
+check("a Form 4 in other units isn't turned into a %", own is None and ms.units_differ(ads, 236_094_000, "2026-08-01"), own)
+split = dict(ads, s13=[s13p("Early", 79_822_406, 48.7, "2026-06-11"), s13p("Late", 1_370_000, 14.2, "2026-08-19", typ="IA")],
+             insiderTx=base_tx + [htx("2026-09-10", "Swenson Chris", 155_000, role="director")])
+own = ms.ownership(split, 8_598_829, TODAY)
+check("a reverse split since: a Form 4 beside a filing in today's units counts", own and own["pct"] == round(100 * 155_000 / 8_598_829, 3), own)
+jt = {"ticker": "JNT", "cik": 43, "events": [], "insiderTx": base_tx + [htx("2026-10-01", n, 56_000_000, role="director") for n in ("Zegna Paolo", "Zegna Anna")]}
+r = ms.score_company(jt, TODAY, 100_000_000)
+o = [x for x in r["reasons"] if x["kind"] == "ownership"]
+check("stakes that add up to over 100 % are partly the same shares: the largest counts", len(o) == 1 and "at least 56.00%" in o[0]["text"]
+      and "only the largest counts" in o[0]["text"], o)
+two = {"ticker": "TWO", "cik": 44, "events": [], "insiderTx": base_tx,
+       "s13": [s13p("WESLEY MENDONCA BATISTA", 53_000_000, 53.0, "2026-12-01", cik=1), s13p("Wesley Mendonca Batista", 50_000_000, 50.0, "2025-06-30", cik=2)],
+       "leadership": {"people": {"x": {"name": "Wesley Mendonca Batista", "roles": [{"title": "Director", "kind": "director", "status": "reported"}]}}}}
+own = ms.ownership(two, 100_000_000, TODAY)
+check("one name under two filer numbers is one person", own and own["pct"] == 53.0 and len(own["holders"]) == 1, own)
+gen = dict(two, s13=[s13p("Ernest C. Garcia, III", 19_000_000, 19.0, cik=1), s13p("ERNEST C. GARCIA II", 3_000_000, 3.0, cik=2)],
+           leadership={"people": {"x": {"name": "Ernest Garcia", "roles": [{"title": "CEO", "kind": "officer", "status": "reported"}]}}})
+check("a father and a son stay two people", ms.ownership(gen, 100_000_000, TODAY)["pct"] == 22.0)
+# what the records hold that helps to answer
+hd = dict(tv, leadership={"people": {
+    "a": {"name": "Alfonso Angoitia", "roles": [{"title": "Co-CEO", "kind": "officer", "status": "reported", "source": "Form 4", "asOf": "2026-11-23"}]},
+    "b": {"name": "Rosa Azcarraga", "roles": [{"title": "Director", "kind": "director", "status": "current", "source": "8-K", "start": "2025-02-01"}]},
+    "c": {"name": "Gone Person", "roles": [{"title": "CEO", "kind": "officer", "status": "former", "source": "8-K"}]}}})
+with _tf.TemporaryDirectory() as td:
+    Path(td, "TV.json").write_text(_json.dumps(hd))
+    Path(td, "shares.json").write_text(_json.dumps({"tickers": {"TV": {"s": TV}}}))
+    b = ms.build(TODAY, sec_dir=td)
+    ms.write_questions(b, Path(td, "holders", "open.json"))
+    i0 = _json.loads(Path(td, "holders", "open.json").read_text())["items"][0]
+    check("the card's help: who runs it, the surname, the other holders, the filing", i0["officers"] == [["Alfonso Angoitia", "Co-CEO", "Form 4", "2026-11-23"]]
+          and i0["same"] == [["Rosa Azcarraga", "Director", "8-K", "2025-02-01"]] and i0["others"] == [["Eduardo Tricio Haro", 9.4, "13D", "2026-06-03"]]
+          and i0["cik"] == 912892 and i0["acc"] == "0001999371-26-012228", i0)
+    ms.write(b, Path(td, "index.json"), Path(td, "shards"))
+    check("the help stays out of the score files", "helps" not in _json.loads(Path(td, "index.json").read_text()))
+    dj = Path(td, "decisions.json")
+    dj.write_text(_json.dumps({"decisions": {"TV": {"k1": {"answer": "yes", "role": {"title": "CEO", "status": "former"}},
+                                                    "k2": {"answer": "yes", "role": {"title": "Chairman", "to": "2026-11"}},
+                                                    "k3": {"answer": "yes", "role": {"title": "Chairman", "to": "2026"}},
+                                                    "k4": {"answer": "yes", "role": {"title": "Chairman", "from": "1997"}}, "k5": {"answer": "yes"}}}}))
+    check("a former role, or one that has ended since, no longer counts", ms.holder_decisions(dj, TODAY) ==
+          {"TV": {"k1": "no", "k2": "no", "k3": "yes", "k4": "yes", "k5": "yes"}}, ms.holder_decisions(dj, TODAY))
+
 # ------------------------------------------------------------------------------------------------------------- z277
 # The 5.02's pay sentences (sec_more.pay_502 -> doc.k502Pay) and the guarded conduct check, on NVIDIA's real 8-Ks
 # (tests/test_sec_more.py: K1111, K1122 and K1207_REAL - the 12-09 5.02(e) as it reads on EDGAR).

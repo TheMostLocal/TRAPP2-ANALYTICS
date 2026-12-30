@@ -102,7 +102,7 @@ if os.environ.get("WRAP_OFFLINE") != "1":
     except Exception:                             # noqa: BLE001 - GitHub only
         t21_mirror = None
 
-BUILD = "z317"                    # z276: Review asks 'is this 5 %+ holder management?' (data/sec/holders/open.json, kind 'holder'); z273: a book's quote sources row flagged watch (the fallback carried its last pass) is a Market Wrap card; z268: the symbol registry's per-book tickers.txt cards (data/symbols/registry.json) in Review + the report line; z265: the SEC leadership's same-person questions (data/sec/same_person/open.json) in Review; z259: a whole book missing is one card (Data Health booksDown); z250: no negative zero ("-0 bp"); z239 before
+BUILD = "z370"                    # z276: Review asks 'is this 5 %+ holder management?' (data/sec/holders/open.json, kind 'holder'); z273: a book's quote sources row flagged watch (the fallback carried its last pass) is a Market Wrap card; z268: the symbol registry's per-book tickers.txt cards (data/symbols/registry.json) in Review + the report line; z265: the SEC leadership's same-person questions (data/sec/same_person/open.json) in Review; z259: a whole book missing is one card (Data Health booksDown); z250: no negative zero ("-0 bp"); z239 before
 SCHEMA = "valuatio-market-wrap/v1"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -1628,26 +1628,33 @@ def people_cards(doc):
 
 
 
+HOLDER_KEEP = ("pct", "basis", "filed", "shares", "count", "cls", "counted", "date", "acc", "cik", "officers", "same", "others")
+
+
 def holder_cards(doc):
     """z276: 'Is <name> management at <T>?' - an individual's 13D / 13G stake the management score can't match to the
     company's officers / directors on file (management_score.holder_questions -> data/sec/holders/open.json). The hub
     answers Yes (the stake counts as ownership held) / No (an outside holder, never counted); the answer rides in XTRAPP
-    (reviewResolved 'holder:...#yes') and pipeline/people_review.py records it. Neither is asked again."""
+    (reviewResolved 'holder:...#yes') and pipeline/people_review.py records it. Neither is asked again.
+    z370: the answer may carry a role (chairman, founder, a former CEO ...), so the card also gets what the records hold
+    that helps: who runs the company, who shares the surname, the other holders, the filing itself (HOLDER_KEEP). A stake is
+    never shown over 100 %: 'not known' when nothing usable gives it."""
     out = []
     for q in ((doc or {}).get("items") or []):
         if not isinstance(q, dict) or not str(q.get("id", "")).startswith("holder:") or not q.get("name"):
             continue
-        pct = q.get("pct")
-        out.append({"id": q["id"], "type": "dataCheck", "source": "SEC filings", "area": "Leadership", "kind": "holder",
-                    "sev": "watch", "ticker": q.get("ticker"), "name": q.get("name"), "pct": pct,
-                    "label": f"{q.get('ticker')}: is {q.get('name')} management? ({q.get('kind') or '13D / 13G'} {q.get('date') or ''}, "
-                             f"{pct:.1f}% of the shares)" if isinstance(pct, (int, float)) else f"{q.get('ticker')}: is {q.get('name')} management?",
-                    "detail": (f"{q.get('name')} filed a {q.get('kind') or '13D / 13G'} stake in {q.get('ticker')} ({q.get('date')}), but no "
-                               "officer or director on file has that name (no Form 4 in the window the records keep). Yes - "
-                               "management: the management score counts the stake as ownership held (>= 1 % +3, >= 5 % +6). "
-                               "No - an outside holder (a family member, a fund's partner, an activist): never counted. Neither "
-                               "is asked again.")[:2000],
-                    "acc": q.get("acc")})
+        pct = q.get("pct") if isinstance(q.get("pct"), (int, float)) and 0 <= q["pct"] <= 100 else None
+        filed = f"{q.get('kind') or '13D / 13G'} {q.get('date') or ''}".strip()
+        stake = ("stake not known" if pct is None else f"{pct:.1f}%, by the filing" if q.get("basis") == "filing" else f"{pct:.1f}% of the shares")
+        card = {"id": q["id"], "type": "dataCheck", "source": "SEC filings", "area": "Leadership", "kind": "holder",
+                "sev": "watch", "ticker": q.get("ticker"), "name": q.get("name"), "form": q.get("kind"),
+                "label": f"{q.get('ticker')}: is {q.get('name')} management? ({filed}, {stake})",
+                "detail": ("No officer or director on file has that name (no Form 4 in the window the records keep). Yes - management: the "
+                           "management score counts the stake as ownership held (>= 1 % +3, >= 5 % +6). No - an outside holder: "
+                           "never counted. A role is optional. Neither is asked again.")}
+        card.update({k: q[k] for k in HOLDER_KEEP if q.get(k) not in (None, [], "")})
+        card["pct"] = pct
+        out.append(card)
     out.sort(key=lambda c: (-(c.get("pct") or 0), c["id"]))
     return out
 

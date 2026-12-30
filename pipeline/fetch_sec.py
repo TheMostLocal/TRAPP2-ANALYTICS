@@ -710,6 +710,8 @@ def parse_form4(xml_bytes):
     root = ET.fromstring(xml_bytes)
     owner = (root.findtext(".//reportingOwner/reportingOwnerId/rptOwnerName") or "").strip()
     ocik = (root.findtext(".//reportingOwner/reportingOwnerId/rptOwnerCik") or "").strip()
+    icik = (root.findtext(".//issuer/issuerCik") or "").strip()                                 # z362: whose shares
+    ocks = [int(x.strip()) for x in (e.text or "" for e in root.findall(".//reportingOwner/reportingOwnerId/rptOwnerCik")) if x.strip().isdigit()]
     plan = (root.findtext(".//aff10b5One") or "").strip().lower() in ("1", "true")                 # z219: the 10b5-1 box
     rel = root.find(".//reportingOwner/reportingOwnerRelationship")
     role = []
@@ -739,6 +741,10 @@ def parse_form4(xml_bytes):
             pass
         if ocik.isdigit():
             r["ownerCik"] = int(ocik)
+        if icik.isdigit():
+            r["issuerCik"] = int(icik)
+        if len(ocks) > 1:
+            r["ownerCiks"] = ocks
         if plan:
             r["plan"] = True
         if (t.findtext("ownershipNature/directOrIndirectOwnership/value") or "").strip() == "I":
@@ -756,6 +762,10 @@ def parse_form4(xml_bytes):
              "role": ", ".join(role), "deriv": (t.findtext("securityTitle/value") or "").strip()[:40]}
         if ocik.isdigit():
             r["ownerCik"] = int(ocik)
+        if icik.isdigit():
+            r["issuerCik"] = int(icik)
+        if len(ocks) > 1:
+            r["ownerCiks"] = ocks
         out.append(r)
     return out
 
@@ -772,6 +782,45 @@ def insider_summary(tx, today):
     return {"buyValue": round(bv), "sellValue": round(sv), "net": round(bv - sv), "buyers": len({t["owner"] for t in buys}),
             "sellers": len({t["owner"] for t in sells}), "cluster": len(recent_buyers) >= 3,
             "ceoCfoBuy": any(re.search(r"\b(CEO|Chief Executive|CFO|Chief Financial)\b", t["role"], re.I) for t in buys)}
+
+
+# z362: a company's own list of filings also holds the Form 4s it files as an OWNER of another company (Berkshire
+# buying another company's shares as its 10 % owner). Those trades are in the other company's stock, never insider
+# trades in its own: a filing counts only for its issuer. An issuer is never a reporting owner of its own stock, so a
+# row whose owner is the company itself is the other kind too (the rows read before z362 carry no issuer number).
+def _name_eq(a, b):
+    n = lambda s: re.sub(r"[^a-z0-9]+", "", str(s or "").lower())
+    return bool(n(a)) and n(a) == n(b)
+
+
+def is_own_stock(row, cik, sec_name=None):
+    """z362: True when a Form 4 row is a trade in this company's (cik) own shares."""
+    ic = row.get("issuerCik")
+    if ic:
+        return int(ic) == int(cik)
+    if row.get("ownerCik") is not None:
+        return int(row["ownerCik"]) != int(cik) and int(cik) not in (row.get("ownerCiks") or [])
+    return not (sec_name and _name_eq(row.get("owner"), sec_name))         # before z219: no owner number either
+
+
+def drop_other_issuers(doc, today):
+    """z362: take another company's Form 4 rows out of this company's insiders (insiderTx, f4People) and sum again.
+    -> how many rows left (0 = nothing changed)."""
+    c, nm = doc.get("cik"), doc.get("secName")
+    if not c:
+        return 0
+    tx = doc.get("insiderTx") or []
+    keep = [x for x in tx if is_own_stock(x, c, nm)]
+    n = len(tx) - len(keep)
+    f4p = doc.get("f4People") or {}
+    gone = [k for k, v in f4p.items() if isinstance(v, dict) and (v.get("cik") == c or (not v.get("cik") and nm and _name_eq(v.get("name"), nm)))]
+    if not n and not gone:
+        return 0
+    doc["insiderTx"] = keep
+    doc["insider"] = insider_summary(keep, today)
+    for k in gone:
+        f4p.pop(k, None)
+    return n + len(gone)
 
 
 def _days(a, b):
@@ -1715,6 +1764,13 @@ def main():
     tick = [t for t in uni if t in cik]
     hot = current_ciks("8-K") | current_ciks("4") | current_ciks("144") | current_ciks("10-Q")   # z219: + 144, 10-Q
     old = {t: read(OUT / f"{t}.json") or {} for t in tick}
+    cleaned = []
+    for t, d in old.items():                                     # z362: every company, once per run (cheap, no reads)
+        if d and drop_other_issuers(d, today):
+            write(OUT / f"{t}.json", d)
+            cleaned.append(t)
+    if cleaned:
+        log(f"z362: another company's Form 4s taken out of {len(cleaned)} companies' insiders: {', '.join(cleaned[:30])}")
     global SIB
     SIB = {}
     for t in tick:                                               # z265: one filer's tickers share Review's answers
@@ -1776,13 +1832,13 @@ def main():
             xml_name = pdoc.split("/")[-1]                          # the raw XML, not the xsl-rendered view
             try:
                 rows = parse_form4(get(f"https://www.sec.gov/Archives/edgar/data/{c}/{acc.replace('-', '')}/{xml_name}", raw=True))
-                tx += [dict(r, acc=acc) for r in rows]
+                tx += [dict(r, acc=acc) for r in rows if is_own_stock(r, c)]          # z362: never another issuer's
                 seen[acc] = fd
             except Exception:
                 seen[acc] = fd                                       # unreadable once = skipped next time
             f4_budget -= 1
         doc["form4Seen"] = {k: v for k, v in seen.items() if v >= (today - timedelta(days=120)).isoformat()}
-        doc["insiderTx"] = sorted(tx, key=lambda x: x.get("date", ""))[-80:]
+        doc["insiderTx"] = sorted([x for x in tx if is_own_stock(x, c, doc.get("secName"))], key=lambda x: x.get("date", ""))[-80:]
         doc["insider"] = insider_summary(doc["insiderTx"], today)
         try:                                                     # z219: Form 144, 8-K 5.02, 10-Q / 10-K, leadership
             got = bool(read_more(t, c, sub, doc, today, more, company=(sub.get("name") or "").split()[0] if sub.get("name") else None,

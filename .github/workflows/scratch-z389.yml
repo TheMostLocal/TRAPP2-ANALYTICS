@@ -1,20 +1,19 @@
-# SCRATCH (z389, Claude Duet): one read of the SEC for testing. Read only, never on main; this branch can be deleted.
-name: "scratch z389 - read the SEC for a test"
+# SCRATCH (z389, Claude Duet): the statements code tried on every company, on the read of run 52839960665. Read only: it prints, it writes nothing.
+name: "scratch z389 - test on every company"
 on:
   push:
     branches: ['claude/z389-scratch-read']
 permissions:
   contents: read
+  actions: read
 jobs:
-  read:
+  test:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - env:
-          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || vars.SEC_USER_AGENT }}
-        run: python probe/probe.py
-      - uses: actions/upload-artifact@v4
-        with: { name: z389-read, path: out/, retention-days: 3, compression-level: 0 }
+      - uses: actions/download-artifact@v4
+        with: { name: z389-read, path: got, run-id: 52839960665, github-token: "${{ github.token }}" }
+      - run: python probe/run.py

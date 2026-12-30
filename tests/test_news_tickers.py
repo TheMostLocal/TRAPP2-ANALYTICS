@@ -25,7 +25,8 @@ SEC = symbols.sec_index({"fields": ["cik", "name", "ticker", "exchange"], "data"
     [47710, "HITACHI LTD", "HTHIY", "OTC"], [2041610, "Skydance Corp", "SKYD", "NYSE"], [1402436, "SS&C Technologies Holdings Inc", "SSNC", "Nasdaq"],
     [1856437, "Victoria's Secret & Co.", "VSXY", "NYSE"], [811589, "FIRST BANCORP /NC/", "FBNC", "Nasdaq"], [2156068, "InoBat B.V.", "INBT", None],
     [1516912, "Origin Bancorp, Inc.", "OBK", "TXSE"], [1712184, "Liberty Latin America Ltd.", "LILA", "Nasdaq"], [1712184, "Liberty Latin America Ltd.", "LILAK", "Nasdaq"],
-    [73124, "NORTHERN TRUST CORP", "NTRS", "Nasdaq"], [1100663, "iShares Trust", "IWM", "NYSE"], [1100663, "iShares Trust", "IJH", "NYSE"]]})
+    [73124, "NORTHERN TRUST CORP", "NTRS", "Nasdaq"], [1100663, "iShares Trust", "IWM", "NYSE"], [1100663, "iShares Trust", "IJH", "NYSE"],
+    [2020455, "Grayscale Ethereum Mini Trust ETF", "ETH", "NYSE"], [2045872, "Bitwise XRP ETF", "XRP", "NYSE"]]})
 CONF = {"book": "TRAPP2-3", "atOnce": 60, "otcMinCap": 1e9, "ignore": []}
 NOW = "2026-12-30T20:00:00Z"
 
@@ -105,6 +106,20 @@ def test_who_is_asked_about():
     assert asked == []                                                                             # answered, or empty and not a week old
     run([], prev=doc, lookup=lookup, now="2027-01-09T20:00:00Z")
     assert set(asked) == {"INBT", "IMXI", "ADSK", "OBK", "CDNS"}, asked
+
+
+def test_a_coin_is_not_the_fund_under_its_letters():
+    """z383: the first live run asked about Grayscale's ETH, Bitwise's XRP and Grayscale's BTC because of stories on the coins."""
+    coins = [story("Is Bitmine Done Buying Ethereum (ETH)?", outside=["ETH", "XRP"]), story("XRP slides again", outside=["XRP", "ZEC"]),
+             story("Ethereum (ETH) falls", outside=["ETH"])]
+    before, _, _ = run(coins)                                         # no book has the coin and config doesn't know it: asked, as on 12-30
+    assert before["items"]["ETH"]["state"] == "ask" and before["items"]["XRP"]["state"] == "ask"
+    uni = ("NVDA", "ETH-USD", "XRP-USD")
+    after, _, _ = run([story("Autodesk (ADSK) CEO on AI")], universe=uni, prev=before, conf=dict(CONF, coins=["ZEC"]))
+    assert set(after["items"]) == {"ADSK"}, after["items"].keys()     # the ones already in the file go too
+    again, _, _ = run(coins + [story("Grayscale cuts the fee of its fund (NYSE Arca: ETH)"), story("Grayscale Ethereum Mini Trust ETF (NYSE: ETH) grows")], universe=uni)
+    assert again["items"]["ETH"]["n"] == 2 and again["items"]["ETH"]["state"] == "ask" and "XRP" not in again["items"]
+    assert nt.config()["coins"] and not {"SUI", "LTC", "SKY"} & set(nt.config()["coins"])       # companies in the books, or ones the news also means
 
 
 def test_two_classes_of_a_new_company_are_one_question():

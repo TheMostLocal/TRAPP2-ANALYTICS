@@ -279,6 +279,16 @@ def test_z372_funds_private_deals_pending_and_looked_for():
     assert k["status"] == "unknown" and "looked in the SEC's list and Nasdaq's directory on 2026-12-30" in k["why"] and k["checked"] == "2026-12-30"
 
 
+def test_z372_a_stock_that_left_its_exchange_and_still_trades():
+    """WM Technology left Nasdaq by choice in April 2026 and goes on as MAPS over the counter: said as that, no other ticker, still priced."""
+    evs, bad = sy.load_events(json.loads((ROOT / "config" / "symbol_events.json").read_text()))
+    e = [x for x in evs if x["symbol"] == "MAPS"]
+    assert not bad and len(e) == 1 and e[0]["type"] == "otc" and "None" not in sy.describe(e[0])
+    assert sy.describe(e[0]).startswith("WM Technology, Inc. left Nasdaq for the over-the-counter market on or before 2026-04-24")
+    x = sy.ending(e, 0, {"MAPS": e}, "2026-12-30", {})
+    assert x["type"] == "otc" and x["headline"] == "It left Nasdaq for the over-the-counter market." and "successor" not in x
+
+
 def test_z373_which_books_keep_a_dropped_tickers_files():
     """Taking a line out is safe only in a book whose archive is there (its z373 pull request is merged); the laptop's book takes
     the change from TRAPP2-CORE."""

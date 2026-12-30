@@ -274,7 +274,8 @@ def describe(e):
     elif t == "dropped":
         out = f"{n} (SEC company {e.get('cik')}) left the SEC's ticker list on or before {d}"
     elif t == "otc":
-        out = f"{n} (SEC company {e.get('cik')}) moved to the over-the-counter market on or before {d}"
+        cik = f" (SEC company {e['cik']})" if e.get("cik") else ""
+        out = f"{n}{cik} left {e.get('exchange') or 'its exchange'} for the over-the-counter market on or before {d}"
     else:
         out = f"{s}: {t} {d}"
     if e.get("note"):
@@ -311,7 +312,7 @@ def ending(evs, i, hist, today, where):
     elif t == "delisted":
         head = f"{e.get('exchange') or 'Its exchange'} stopped trading it" + (f". It went on over the counter as {e['otc']}." if e.get("otc") else ".")
     else:
-        head = "It left the SEC's list of traded companies. What happened is not on record yet." if t == "dropped" else "It left its exchange for the over-the-counter market."
+        head = "It left the SEC's list of traded companies. What happened is not on record yet." if t == "dropped" else f"It left {e.get('exchange') or 'its exchange'} for the over-the-counter market."
     bank = next((b for b in reversed(evs[:i]) if b["type"] == "bankruptcy"), None)
     if bank:
         head += f" It had filed for bankruptcy on {bank['date']}."

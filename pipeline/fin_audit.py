@@ -64,7 +64,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 BUILD = "z266"                   # z266: manual values - a history never deleted, expiry, the SEC-first recheck (§1r entry 45)
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
-BOOKS = ("TRAPP2", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4")
+BOOKS = ("TRAPP2", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4", "TRAPP2-5", "TRAPP2-6")
 STMTS = (("income", ""), ("balance", ""), ("cashflow", ""), ("income", "Quarterly"), ("balance", "Quarterly"), ("cashflow", "Quarterly"))
 CAP = {"": 5, "Quarterly": 8}
 WINDOW = 20                      # days: Yahoo dates quarters at the month end (NVDA 2026-01-31 = the SEC's 2026-01-25)

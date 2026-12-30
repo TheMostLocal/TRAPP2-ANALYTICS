@@ -78,7 +78,8 @@ def now_iso():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-BOOKS = ("TRAPP2", "TRAPP2-1", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4")   # z178: + TRAPP2-4
+BOOKS = ("TRAPP2", "TRAPP2-1", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4", "TRAPP2-5", "TRAPP2-6")   # z178: + TRAPP2-4
+NEW_BOOKS = ("TRAPP2-5", "TRAPP2-6")   # z377: TRAPP2-4 split over three repos - a 404 from one of these is a book not filled yet, not a lost one
 
 
 def read_book(book, waits=(5, 15, 40)):

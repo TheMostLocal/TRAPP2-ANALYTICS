@@ -62,7 +62,7 @@ import derived as dv  # noqa: E402
 
 BUILD = "z255"
 OUT = dv.DATA / "derived" / "factors.json"
-EQUITY_BOOKS = ("TRAPP2", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4")
+EQUITY_BOOKS = ("TRAPP2", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4", "TRAPP2-5", "TRAPP2-6")
 BENCHES = (("^GSPC", "TRAPP2-1"), ("SPY", "TRAPP2-1"), ("SPY", "TRAPP2"))   # the macro book first; SPY in TRAPP2 if it's out
 MIN_PX, MIN_DV, MIN_CAP, MIN_SESSIONS = 5.0, 5e6, 1e9, 260
 WINDOW = 252                     # sessions of factor history

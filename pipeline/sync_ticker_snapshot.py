@@ -50,6 +50,8 @@ MASTER_SOURCES = [
     (f"{RAW}/TRAPP2-1/main/data/master.json", "TRAPP2-1"),  # non-equities; 404 is fine
     (f"{RAW}/TRAPP2-3/main/data/master.json", "TRAPP2-3"),  # ~200 equities not in TRAPP2/-2
     (f"{RAW}/TRAPP2-4/main/data/master.json", "TRAPP2-4"),  # z178: ~1,600 NYSE equities that weren't in the app
+    (f"{RAW}/TRAPP2-5/main/data/master.json", "TRAPP2-5"),  # z377: TRAPP2-4 split over three repos
+    (f"{RAW}/TRAPP2-6/main/data/master.json", "TRAPP2-6"),  # z377
 ]
 GRADES_URL = f"{RAW}/TRAPP2-ANALYTICS/main/data/research_grades.json"
 SIGNALS_URL = f"{RAW}/TRAPP2/main/data/signals.json"
@@ -160,7 +162,8 @@ def _num(v):
 
 UNREAD = {}        # z327: url -> why, for the reads that stayed unread (filled by fetch_json)
 GONE = (401, 403, 404, 410, 451)                      # not there: asked once
-REQUIRED_BOOKS = ("TRAPP2", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4")   # z327: the equity books; TRAPP2-1 (non-equities) is optional
+NEW_BOOKS = ("TRAPP2-5", "TRAPP2-6")                 # z377: a 404 from one of these is a book not filled yet, not a lost one
+REQUIRED_BOOKS = ("TRAPP2", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4", "TRAPP2-5", "TRAPP2-6")   # z327: the equity books; TRAPP2-1 (non-equities) is optional
 GRADE_KEYS = ("grade", "grade_score", "coverage", "coverage_total", "ranks")
 SIGNAL_KEYS = ("signal_tier", "signal_confidence", "signal_note")
 
@@ -351,7 +354,8 @@ def upsert(rows):
 def lost_inputs():
     """z327: what this run couldn't read -> (equity books, grades lost?, signals lost?). A missing signals file (404) is
     no signals - their columns are cleared as before; a signals file that is there but unread is not."""
-    books = [repo for url, repo in MASTER_SOURCES if repo in REQUIRED_BOOKS and url in UNREAD]
+    books = [repo for url, repo in MASTER_SOURCES if repo in REQUIRED_BOOKS and url in UNREAD
+             and not (repo in NEW_BOOKS and UNREAD[url] == "HTTP 404")]
     grades = GRADES_URL in UNREAD
     sig = UNREAD.get(SIGNALS_URL)
     return books, grades, bool(sig) and sig != "HTTP 404"

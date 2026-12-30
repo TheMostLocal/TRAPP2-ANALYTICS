@@ -91,7 +91,7 @@ DATA = ROOT / "data"
 OUT = DATA / "trends"
 RAW = "https://raw.githubusercontent.com/TheMostLocal"
 MACRO_BOOK = "TRAPP2-1"
-BOOKS = ("TRAPP2", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4")
+BOOKS = ("TRAPP2", "TRAPP2-2", "TRAPP2-3", "TRAPP2-4", "TRAPP2-5", "TRAPP2-6")
 UA = {"User-Agent": "Mozilla/5.0 (valuatio trends)"}
 
 INDICES = [("^GSPC", "S&P 500"), ("^IXIC", "Nasdaq Composite"), ("^DJI", "Dow Jones Industrial Average"),

@@ -67,6 +67,12 @@ jobs:
       - uses: actions/checkout@v4
         continue-on-error: true
         with: { repository: "${{ github.repository_owner }}/TRAPP2-4", path: books/TRAPP2-4, sparse-checkout-cone-mode: false, sparse-checkout: "/data/financials/\n/data/master.json" }
+      - uses: actions/checkout@v4          # z377: TRAPP2-4 split over three repos
+        continue-on-error: true
+        with: { repository: "${{ github.repository_owner }}/TRAPP2-5", path: books/TRAPP2-5, sparse-checkout-cone-mode: false, sparse-checkout: "/data/financials/\n/data/master.json" }
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with: { repository: "${{ github.repository_owner }}/TRAPP2-6", path: books/TRAPP2-6, sparse-checkout-cone-mode: false, sparse-checkout: "/data/financials/\n/data/master.json" }
       - name: Financial statements audit (self-test first - never blocks the commit)
         continue-on-error: true
         timeout-minutes: 10

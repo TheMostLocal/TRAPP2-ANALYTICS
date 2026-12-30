@@ -26,7 +26,7 @@ import sys
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from earnings_common import BOOKS, GROUPS, OUT, SECTOR_ETF, TICK, fx_usd, now_iso, num, read, read_book, season_quarter, today_ny, write
+from earnings_common import BOOKS, GROUPS, NEW_BOOKS, OUT, SECTOR_ETF, TICK, fx_usd, now_iso, num, read, read_book, season_quarter, today_ny, write
 
 INDEX_LEVEL = {"SPY": "^GSPC", "QQQ": "^NDX", "DIA": "^DJI"}
 
@@ -83,6 +83,8 @@ def book_prices(get=read_book):
                 if t and p and p > 0 and t not in out and str(x.get("currency") or "USD").upper() == "USD":
                     out[t] = (p, c if c and c > 0 else None)
         except Exception as e:
+            if b in NEW_BOOKS and getattr(e, "code", None) == 404:      # z377: not filled yet - nothing was lost
+                continue
             missing.append(b)
             print(f"[season] {b} master unavailable ({e})")
     return out, missing

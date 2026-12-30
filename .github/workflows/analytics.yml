@@ -102,6 +102,12 @@ jobs:
         with: { repository: "${{ github.repository_owner }}/TRAPP2-3", path: books/TRAPP2-3 }
       - uses: actions/checkout@v4          # z178: the NYSE equities that weren't in the app
         with: { repository: "${{ github.repository_owner }}/TRAPP2-4", path: books/TRAPP2-4 }
+      - uses: actions/checkout@v4          # z377: TRAPP2-4 split over three repos (skipped until the repo is filled)
+        continue-on-error: true
+        with: { repository: "${{ github.repository_owner }}/TRAPP2-5", path: books/TRAPP2-5 }
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with: { repository: "${{ github.repository_owner }}/TRAPP2-6", path: books/TRAPP2-6 }
 
       - uses: actions/setup-python@v5
         with:

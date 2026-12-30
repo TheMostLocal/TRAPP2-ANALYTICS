@@ -1674,7 +1674,8 @@ def name_cards(doc):
         out.append({"id": q["id"], "type": "dataCheck", "source": "SEC filings", "area": "Leadership", "kind": "name", "sev": "watch", "ticker": t,
                     "label": f"{t}: which is the last name? '{q.get('name')}'", "name": q.get("name"), "cik": q.get("cik"), "choices": ch,
                     **({"also": q["also"]} if q.get("also") else {}),
-                    "detail": (f"Written {forms}. That form comes in either order, and both words are used as first and as last names. "
+                    "detail": (f"Written {forms}. " + ("That form comes in either order" if any(s != "Form 4" for _, s in q.get("forms") or []) else
+                               "A Form 4 should give the last name first, but this one reads the other way") + ", and both words are used as first and as last names. "
                                + (f"On file at {t}: {role}. " if role else "") + (f"Also at {', '.join(q['also'])}. " if q.get("also") else "")
                                + "Until you say, the name shows as filed. Your answer holds for every spelling of this person.")[:2000]})
     out.sort(key=lambda c: (str(c.get("ticker") or ""), c["id"]))
@@ -1960,7 +1961,13 @@ def review_feed(checks, audit, S, resolved, now, ledger=None, people=None, symbo
     resolved = resolved or {}
 
     def open_(x):                                            # z394: an answered card that is asked again is open until it is answered anew
-        return x["id"] not in resolved or bool(x.get("again") and str(resolved[x["id"]]) <= str(x["again"].get("at") or ""))
+        if x["id"] not in resolved:
+            return True
+        try:                                                 # the decision is stamped a moment after its answer: 5 s apart is one press
+            was, now_ = (datetime.fromisoformat(str(v).replace("Z", "+00:00")) for v in ((x.get("again") or {})["at"], resolved[x["id"]]))
+            return now_ <= was + timedelta(seconds=5)
+        except (KeyError, ValueError, TypeError):
+            return False
     items = []
     for c in checks:
         if c.get("sev") not in TO_REVIEW or c.get("area") == "Financials" or c.get("client") or c.get("id") == "bot.ledger":

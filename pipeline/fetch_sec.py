@@ -642,6 +642,17 @@ def current13(records, vague=None):
     return out
 
 
+def new_13d(records, since):
+    """z381: the newest Schedule 13D that opened a stake (not an amendment), filed on or after `since`: [filed, who, stake in %, the
+    holder's CIK], or None. A 13D is the form of a holder who may push for change; a 13G is passive. The stake is the filing's own -
+    under 5 % or the owner of the company included; what counts as an activist is the reader's call (TRAPP2-BOT trader_vance.py)."""
+    rows = [r for r in records or [] if r.get("kind") == "13D" and not r.get("amend") and str(r.get("filed") or "") >= since and r.get("pct") is not None]
+    if not rows:
+        return None
+    r = max(rows, key=lambda r: (str(r["filed"]), r["pct"], str(r.get("name") or "")))
+    return [str(r["filed"])[:10], str(r.get("name") or "")[:60], r["pct"], r.get("cik")]
+
+
 def holders_from(records):
     """z199: the current 5 %+ holders from the 13D / 13G filings on file: one row per holder and class (Alphabet's A and C
     shares are filed separately), its latest filing wins (an amendment to below 5 % keeps the holder at its new, lower
@@ -1958,7 +1969,7 @@ def main():
         log(f"cusip map failed: {type(e).__name__}: {e}")
         cm = {"byCusip": {}}
     idx = {}
-    c30 = (today - timedelta(days=30)).isoformat()
+    c30, c60 = (today - timedelta(days=30)).isoformat(), (today - timedelta(days=60)).isoformat()
     for t, doc in old.items():
         if not doc.get("secAt"):
             continue
@@ -1969,6 +1980,7 @@ def main():
                   "hasFacts": bool(doc.get("facts")), "secAt": doc.get("secAt"),
                   **{k: v for k, v in {"holders5": sum(1 for h in doc.get("holders") or [] if (h.get("pct") or 0) >= 5),
                                        "topHolder": (((doc.get("holders") or [{}])[0] or {}).get("name") or "")[:40],
+                                       "d13": new_13d(doc.get("s13"), c60),            # z381: a stake opened with a 13D in 60 days
                                        "stakes5": sum(1 for h in doc.get("stakes") or [] if (h.get("pct") or 0) >= 5),
                                        "f13n": len((doc.get("f13") or {}).get("holdings") or []),
                                        "sic": (doc.get("profile") or {}).get("sic"),

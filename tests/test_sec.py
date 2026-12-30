@@ -285,6 +285,15 @@ def test_z348_filings_without_a_cusip_are_read_once_more():
         fs.write = saved
 
 
+def test_z381_the_newest_13d_that_opened_a_stake():
+    d = lambda name, filed, pct, **kw: R(name, filed, pct, kind="13D", cik="77", **kw)      # noqa: E731
+    rows = [d("Old Fund", "2026-09-01", 8.0), d("Hill Fund", "2026-11-02", 7.5), d("Hill Fund", "2026-11-18", 9.0, amend=True), R("Index Co", "2026-11-19", 11.0)]
+    assert fs.new_13d(rows, "2026-09-21") == ["2026-11-02", "Hill Fund", 7.5, "77"]              # an amendment and a passive 13G open nothing
+    assert fs.new_13d(rows, "2026-11-03") is None and fs.new_13d([], "2026-01-01") is None and fs.new_13d(None, "2026-01-01") is None
+    two = [d("Small", "2026-11-10", 5.1), d("Big", "2026-11-10", 9.9), d("No stake read", "2026-11-12", None)]
+    assert fs.new_13d(two, "2026-09-21")[1:3] == ["Big", 9.9] and fs.new_13d(two[::-1], "2026-09-21")[1] == "Big"
+
+
 def test_holders_capped_and_none_dropped():
     h = fs.holders_from([R(f"H{i}", "2026-01-01", i / 2, filerCik=i) for i in range(40)] + [None, {"name": None}])
     assert len(h) == fs.SCHED13_ROWS == 15 and h[0]["pct"] == 19.5
@@ -675,8 +684,9 @@ def test_z359_the_whole_run_on_a_small_sec():
     r["items"] = [""] * len(r["form"])
     nee.update(name="NEXTERA ENERGY INC", fiscalYearEnd="1231", sic="4911")
     hlt = {"name": "Hilton Worldwide Holdings Inc.", "sic": "7011", "fiscalYearEnd": "1231", "filings": {"recent": {
-        "form": ["8-K", "SCHEDULE 13G", "4"], "filingDate": [ago(12), ago(30), ago(20)], "accessionNumber": ["0001-26-1", "0001-26-2", "0001-26-3"],
-        "reportDate": [ago(12), "", ago(21)], "items": ["3.01,7.01", "", ""], "primaryDocument": ["hlt-8k.htm", "xslSCHEDULE_13G_X01/primary_doc.xml", "xslF345X05/form4.xml"]}}}
+        "form": ["8-K", "SCHEDULE 13G", "4", "SCHEDULE 13D"], "filingDate": [ago(12), ago(30), ago(20), ago(40)], "accessionNumber": ["0001-26-1", "0001-26-2", "0001-26-3", "0001-26-4"],
+        "reportDate": [ago(12), "", ago(21), ""], "items": ["3.01,7.01", "", "", ""],
+        "primaryDocument": ["hlt-8k.htm", "xslSCHEDULE_13G_X01/primary_doc.xml", "xslF345X05/form4.xml", "xslSCHEDULE_13D_X01/primary_doc.xml"]}}}
     notice = ("<html><body><p>Item 3.01 Notice of Delisting or Failure to Satisfy a Continued Listing Rule or Standard; Transfer of Listing.</p><p>On this date, "
               "Hilton Worldwide Holdings Inc. (the Company) notified the New York Stock Exchange that it will voluntarily transfer the listing of its common "
               "stock from the NYSE to The Nasdaq Stock Market LLC (Nasdaq). The Company expects trading on Nasdaq to begin on January 4, 2027 under its current "
@@ -696,7 +706,7 @@ def test_z359_the_whole_run_on_a_small_sec():
         if url.endswith("hlt-8k.htm"):
             return notice
         if url.endswith("primary_doc.xml"):
-            return by_url(url)
+            return by_url(url, D13 if "000126" + "4" in url.replace("-", "") else None)
         raise OSError("not here")
 
     names = ("OUT", "FIN_OUT", "SAME_DIR", "DECIDED_FILE", "ASK_FILE", "UA", "get", "universe", "log", "web_priority", "date")
@@ -721,6 +731,7 @@ def test_z359_the_whole_run_on_a_small_sec():
     assert e["items"] == ["3.01", "7.01"] and "3.01" not in e["red"] and h["k301"]["0001-26-1"]["kind"] == "moves", e
     assert [x["name"] for x in h["holders"]] and h["factsErr"].startswith("OSError") and set(ix["tickers"]) == {"NEE", "HLT"}
     assert not ix["tickers"]["HLT"]["red30"], "a move is no red flag for the bot"
+    assert ix["tickers"]["HLT"]["d13"] == [ago(40), "Pershing Square Capital Management, L.P.", 9.9, 1336528] and "d13" not in ix["tickers"]["NEE"], ix["tickers"]["HLT"]
 
 
 if __name__ == "__main__":                       # plain-python runner (the workflow has no pytest)

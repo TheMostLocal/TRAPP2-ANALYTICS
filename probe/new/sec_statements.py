@@ -157,6 +157,7 @@ CONCEPTS = {
     "netInterestIncome": ["InterestIncomeExpenseNet"],
     "noninterestIncome": ["NoninterestIncome"],
     "nonintExpense": ["NoninterestExpense"],
+    "otherNonop": ["OtherNonoperatingIncomeExpense"],
     "provision": ["ProvisionForLoanLeaseAndOtherLosses", "ProvisionForLoanAndLeaseLosses", "ProvisionForLoanLossesExpensed"],
 }
 
@@ -230,7 +231,7 @@ TOTAL_CURRENT_DEBT = {"CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings"
 FLOW = {"revenue", "costOfRevenue", "grossProfit", "rnd", "sga", "opex", "costsAndExpenses", "operatingIncome", "interestExpense",
         "pretax", "incomeTax", "netIncome", "da", "ocf", "capex", "sbc", "dividendsPaid", "buybacks",
         "depr", "amort", "investingCF", "financingCF", "acquisitions", "investPurchases", "investSales", "debtRepay", "stockIssued",
-        "netChangeCash", "workingCapital", "netInterestIncome", "noninterestIncome", "nonintExpense", "provision"}
+        "netChangeCash", "workingCapital", "netInterestIncome", "noninterestIncome", "nonintExpense", "provision", "otherNonop"}
 INSTANT = {"cash", "stInvest", "receivables", "inventory", "assetsCurrent", "ppe", "goodwill", "intangibles", "assets", "payables",
            "debtCurrent", "shortBorrow", "deferredRevenue", "liabilitiesCurrent", "longTermDebt", "liabilities",
            "liabilitiesAndEquity", "equity", "equityTotal", "nci", "retainedEarnings", "temporaryEquity", "tempEquityParent", "redeemableNci",
@@ -351,17 +352,16 @@ def _cash(series, end, bucket):
 
 def _lender_costs(series, end, bucket):
     """z389: a lender's expenses other than interest, where they are the whole of them -> value | None: "noninterest expense" of
-    a filer that never tags noninterest income (Angel Oak Mortgage), or "operating expenses" of one whose former reports tag a
-    net revenue equal to pre-tax income + those (Rithm Property Trust). Ladder's are one line of its costs: none."""
-    if (series.get("noninterestIncome") or {}).get("annual"):
+    a filer that tags neither noninterest income nor a provision (Angel Oak Mortgage), or "operating expenses" where the
+    filing's own other income closes the sum (Rithm Property Trust). Ladder's are one line of its costs: none."""
+    if any((series.get(k) or {}).get(b) for k in ("noninterestIncome", "provision") for b in ("annual", "quarterly")):
         return None
     x = _pick(series, "nonintExpense", end, bucket)
-    if x and not (series.get("revenue") or {}).get("annual"):
+    if x:
         return x.get("val")
-    for r in (series.get("revenue") or {}).get("annual") or []:
-        p, o = _pick(series, "pretax", r["end"], "annual"), _pick(series, "opex", r["end"], "annual")
-        if r.get("c") == "RevenuesNetOfInterestExpense" and p and o and r.get("val") and abs(p["val"] + o["val"] - r["val"]) <= 0.01 * abs(r["val"]):
-            return (_pick(series, "opex", end, bucket) or {}).get("val")
+    p, o, nii, other = ((_pick(series, k, end, bucket) or {}).get("val") for k in ("pretax", "opex", "netInterestIncome", "otherNonop"))
+    if None not in (p, o, nii, other) and abs(p + o - nii - other) <= 0.02 * abs(p + o):
+        return o
     return None
 
 
@@ -891,8 +891,12 @@ def own_lines(doc, F, old=None, seen=None):
                         break
             if not days and got:                                              # a sheet's own totals count only where it adds up with them
                 L, E = (got.get(f, (r.get(f),))[0] for f in ("totalLiabilities", "totalEquity"))
-                if None in (L, E) or abs(mark - L - E - (r.get("temporaryEquity") or 0)) > 0.002 * mark:
+                off = mark - L - E if None not in (L, E) else None
+                if off is None or min(abs(off), abs(off - (r.get("temporaryEquity") or 0))) > 0.002 * mark:
                     continue
+                if abs(off) <= 0.002 * mark and r.get("temporaryEquity"):      # the sheet adds up without it: a figure from a note (Aimco)
+                    r.pop("temporaryEquity")
+                    r["_src"].pop("temporaryEquity", None)
             for f, (v, n) in got.items():
                 seen.pop(key, None)
                 if r.get(f) is None:

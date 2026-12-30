@@ -91,3 +91,28 @@ for (t, f), w in sorted(byt.items(), key=lambda kv: -len(kv[1]))[:150]:
 print("### EXPLAINED", Counter(x["why"].split(" of ")[0][:40] + ".." + x["why"][-40:] for x in n["explained"]).most_common(12))
 print("### ERRORS LEFT"); [print("  ", k, v[1][:170]) for k, v in sorted(B.items(), key=lambda kv: -(kv[1][2] or 0)) if v[0] == "error"]
 print("### WATCH LEFT"); [print("  ", k[0], k[1], k[2], k[3], k[4], "|", (v[1] if k[1] != "disagree" else v[1][-110:])[:150]) for k, v in sorted(B.items(), key=lambda kv: -(kv[1][2] or 0)) if v[0] == "watch"]
+
+fl, ex, newer = Counter(), defaultdict(list), Counter()
+for t in S:
+    a, b = rd("fin_old", t).get("_facts") or {}, rd("fin_new", t).get("_facts") or {}
+    for k in set(a) | set(b):
+        for bk in ("annual", "quarterly"):
+            x, y = (a.get(k) or {}).get(bk) or {}, (b.get(k) or {}).get(bk) or {}
+            if not x and not y: continue
+            ea, eb = max(x or {""}), max(y or {""})
+            if eb > ea: newer[k + " " + bk] += 1
+            elif ea and eb and x[ea] != y[eb] and abs(x[ea] - y[eb]) > 0.005 * max(abs(x[ea]), abs(y[eb])): fl[k + " " + bk] += 1; ex[k].append(t)
+            elif ea > eb: fl["LOST " + k + " " + bk] += 1; ex["LOST " + k].append(t)
+print("### BOT FACTS newer period", dict(newer)); print("### BOT FACTS other figure", dict(fl)); [print("  ", k, sorted(set(v))[:60]) for k, v in ex.items()]
+print("### ALL LEFT")
+for x in n["items"]:
+    if x["kind"] == "missing" and x.get("fields"):
+        for f in x["fields"]: print("@@M", x["ticker"], x["sev"], f["stmt"], f["period"], f["field"], "|", x.get("name"), "|", f.get("why"), sep="\t")
+    else:
+        w = rd("fin_new", x["ticker"]); src = ""
+        for st in (x.get("stmt") or "", (x.get("stmt") or "") + "Quarterly"):
+            r = next((r for r in w.get(st) or [] if r["date"] == x.get("period")), None)
+            if r: src = str((r.get("_src") or {}).get(x.get("field"))); break
+        print("@@D", x["ticker"], x["kind"], x.get("stmt"), x.get("period"), x.get("field"), "|", x.get("name"), "|", x["label"], "|", src[:110], sep="\t")
+for h in n["held"]: print("@@H", h["ticker"], h.get("name"), h["wait"], json.dumps(h.get("fields"))[:300], sep="\t")
+for h in n["explained"]: print("@@E", h.get("ticker"), h.get("field"), h.get("why"), sep="\t")

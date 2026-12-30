@@ -878,12 +878,24 @@ def _day_before(d):
     return (date.fromisoformat(d) - timedelta(days=1)).isoformat()
 
 
-def solve_quarters(pts):
+def _vintages(us, n, unit="USD"):
+    """z389: {(start, end): [(filed, val)]} - every report's own figure for a period, first to last."""
+    units, out = (us.get(n) or {}).get("units") or {}, {}
+    for v in units.get(unit) or units.get(unit + "/shares") or units.get("shares") or []:
+        if v.get("start") and v.get("end") and v.get("val") is not None and (v.get("form") or "").startswith(PERIODIC_FORMS):
+            out.setdefault((v["start"], v["end"]), []).append((v.get("filed") or "", v["val"]))
+    return {k: sorted(x) for k, x in out.items()}
+
+
+def solve_quarters(pts, vintages=None):
     """z354: one concept's quarters from what its filings give - three-month figures and year-to-date ones, both ways:
     Q2 = H1 - Q1, and Q1 = H1 - Q2 where the first quarter's own 10-Q isn't in the SEC's company facts (Molson Coors, NNN,
     Kroger, CAVA, United Rentals, Dow: 16 companies stood at a year-old total for it). pts = [(start, end, value, filed)]
     of 80 to 400 days -> {end: (value, filed, how)} of the quarters no filing gives by themselves (how: None = one
-    year-to-date figure less another)."""
+    year-to-date figure less another).
+    z389: `vintages` (_vintages): of two year-to-date figures the shorter one is taken as it stood when the longer one was
+    filed: Digital Realty's nine months of 2025, restated in 2026 to hold a gain of 932 million, less the 10-K's year without
+    it made a fourth quarter of -840 million."""
     span = {}
     for s, e, v, filed in pts:
         try:
@@ -910,7 +922,10 @@ def solve_quarters(pts):
         for a, b in zip(ends, ends[1:]):
             if 80 <= _days(a, b) <= 100 and b not in given:
                 how = None if {a, b} <= filed_as else "FY - Q1..Q3" if _days(start, b) >= 330 else "the year to date less the other quarters"
-                out.setdefault(b, (cum[b][0] - cum[a][0], max(cum[a][1], cum[b][1]), how))
+                less = cum[a][0]
+                if how is None and cum[a][1] > cum[b][1]:
+                    less = next((v for f, v in reversed((vintages or {}).get((start, a)) or []) if f <= cum[b][1]), less)
+                out.setdefault(b, (cum[b][0] - less, max(cum[a][1], cum[b][1]), how))
     return out
 
 
@@ -968,7 +983,7 @@ def flows(us, names, unit="USD"):
                 mine["annual"][end] = (val, filed)
             elif 80 <= days <= 100:
                 mine["quarterly"][end] = (val, filed)
-        for e, (v, filed, _) in solve_quarters([(p[0], p[1], p[2], p[6]) for p in pts if p[0]]).items():
+        for e, (v, filed, _) in solve_quarters([(p[0], p[1], p[2], p[6]) for p in pts if p[0]], _vintages(us, n, unit)).items():
             mine["quarterly"].setdefault(e, (v, filed))
         for b in mine:
             for e, (v, filed) in mine[b].items():
@@ -999,7 +1014,8 @@ def own_income(p, n, r, c, pref, held, eps):
             return p, "consolidated net income", "ProfitLoss"
         return less[0], HOW, None
     t = c + (pref or 0)
-    near = [x for x in less + [p] if abs(x - t) <= 0.03 * abs(t)]
+    whole = [p] if pref and abs(p - t) <= 0.005 * abs(t) else []         # other owners and no share of theirs: the common figure stands (Ameren)
+    near = [x for x in less if abs(x - t) <= 0.03 * abs(t)] + whole
     if near:
         v = min(near, key=lambda x: abs(x - t))
         return (v, HOW, None) if v in less else (v, "consolidated net income", "ProfitLoss")
@@ -1010,6 +1026,10 @@ def own_income(p, n, r, c, pref, held, eps):
     if not less and not held:
         return p, "consolidated net income (no other owners)", "ProfitLoss"
     return c, "net income for the common shares", None
+
+
+def _held_any(us, names):
+    return any(v.get("val") for n in names for vals in ((us.get(n) or {}).get("units") or {}).values() for v in vals)
 
 
 def fix_line(us, key, unit, buckets, tag=False):
@@ -1075,20 +1095,23 @@ def fix_line(us, key, unit, buckets, tag=False):
     elif key == "revenue":
         part = {n: F(n) for n in ["Revenues"] + CONTRACT}
         gp, cost = F("GrossProfit"), F("CostOfRevenue", "CostOfGoodsAndServicesSold")
+        oi, costs = F("OperatingIncomeLoss"), F("CostsAndExpenses")
+        hedged = _held_any(us, ("GainLossOnDerivativeInstrumentsNetPretax", "DerivativeGainLossOnDerivativeNet", "UnrealizedGainLossOnDerivativesAndCommodityContracts",
+                                "DerivativeInstrumentsNotDesignatedAsHedgingInstrumentsGainLossNet"))
         for b, recs in buckets.items():
             for e, rec in recs.items():
                 now, alt = rec["val"], {n: part[n][b][e] for n in part if part[n][b].get(e)}
                 mine = next((n for n, v in alt.items() if v == now), None)
                 if not now or not mine or len(set(alt.values())) < 2:
                     continue
-                fits = lambda v: e in gp[b] and e in cost[b] and abs(v - gp[b][e] - cost[b][e]) <= 0.002 * abs(v)      # noqa: E731, B023
+                fits = lambda v: any(e in x[b] and e in y[b] and abs(v - x[b][e] - y[b][e]) <= 0.002 * abs(v) for x, y in ((gp, cost), (oi, costs)))      # noqa: E731, B023
                 for n, v in alt.items():
                     if n == mine or v == now or part[n]["filed"][b].get(e, "") < part[mine]["filed"][b].get(e, ""):
                         continue                              # an older report's figure, before a restatement (Array Digital)
                     if mine in CONTRACT and n in CONTRACT and fits(v) and not fits(now):
                         put(rec, v, "the figure its costs and profit come from", n)
                         break
-                    if v >= 5 * now > 0 and not fits(now):
+                    if v >= 5 * now > 0 and not fits(now) and (fits(v) or not hedged):      # California Resources: 119 is the total, a hedging loss in it
                         put(rec, v, 'the filing\'s "Revenues" is one part of it', n)
                         break
 
@@ -1117,7 +1140,7 @@ def facts_from(cf, concepts=None, flow=None, instant=None, keep=None, with_conce
         for rank, n in enumerate(names):
             pts = _concept_points(us, n, unit)
             if key in FLOW_USD:
-                for e, vf in solve_quarters([(p[0], p[1], p[2], p[6]) for p in pts if p[0]]).items():
+                for e, vf in solve_quarters([(p[0], p[1], p[2], p[6]) for p in pts if p[0]], _vintages(us, n, unit)).items():
                     if e not in solved or not solved[e][0] and vf[0]:
                         solved[e] = (*vf, n)
             if key in FLOW_USD or key in PER_SHARE:

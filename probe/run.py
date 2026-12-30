@@ -32,6 +32,10 @@ if STAGE == "build":                                  # build <pipeline dir> <ou
             except Exception as e:
                 return ("fail", t, f"{type(e).__name__}: {e}")
             if st:
+                try:
+                    fx = fs.facts_from(rep.net_revenue(cf) if new and st.get("gross") else cf)
+                    st["_facts"] = {k: {b: {r["end"]: r["val"] for r in (v.get(b) or [])[-5:]} for b in ("annual", "quarterly") if isinstance(v, dict)} for k, v in fx.items() if isinstance(v, dict)}
+                except Exception as e: st["_facts"] = {"err": str(e)}
                 st["cik"] = int(c)
                 if added: st["plus"] = added
                 (out / f"{t}.json").write_text(json.dumps(dict(st, updated="x")))

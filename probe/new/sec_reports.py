@@ -343,8 +343,8 @@ def parents(rows, at, total):
         if tax == "us-gaap" and not start and end == at and val is not None and len(dims) == 1 \
                 and c in ("StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest", "PartnersCapitalIncludingPortionAttributableToNoncontrollingInterest"):
             who.setdefault(dims.get("StatementEquityComponentsAxis"), (val, c))
-    if "ParentMember" in who and 0 < abs(who["ParentMember"][0]) and who["ParentMember"][0] != total:
-        return who["ParentMember"][0], who["ParentMember"][1] + " (Parent)"
+    if (who.get("ParentMember") or (0,))[0]:                             # equal to the total: the other owners' part is redeemable, beside it (NET Power)
+        return (who["ParentMember"][0], who["ParentMember"][1] + " (Parent)") if who["ParentMember"][0] != total else None
     if (who.get("NoncontrollingInterestMember") or (0,))[0]:
         return total - who["NoncontrollingInterestMember"][0], who["NoncontrollingInterestMember"][1] + " less its Noncontrolling Interest part"
     return None

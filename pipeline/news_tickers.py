@@ -52,7 +52,7 @@ sys.path.insert(0, str(HERE))
 import news_names  # noqa: E402
 import symbols  # noqa: E402
 
-BUILD = "z383"
+BUILD = "z387"
 SCHEMA = "valuatio-news-tickers/v1"
 DECISIONS_SCHEMA = "valuatio-ticker-decisions/v1"
 OUT = ROOT / "data" / "intake"
@@ -387,10 +387,12 @@ def cards(doc, conf=None):
     for s, c in ask[:conf["atOnce"]]:
         n, st = c["n"], c["stories"]
         kind = "fund" if c.get("type") == "ETF" else "company"
-        said = (f"Named in {n} separate stories" if n > 1 else "Named in one story") if st[0]["how"] != "linked" else f"Yahoo links it to {n} stories, none of which names it in its text"
+        named, more = c["named"], n - c["named"]                         # z387: SKHY read 'Named in 26 stories'; 3 name it, Yahoo links the rest
+        said = ((f"Named in {named} separate stories" if named > 1 else "Named in one story") + (f", and Yahoo links it to {more} more" if more else "")
+                if named else f"Yahoo links it to {n} stories, none of which names it in its text")
         out.append({"id": f"newticker:{s}", "type": "dataCheck", "source": "News", "area": "News", "kind": "newticker", "sev": "watch",
                     "ticker": s, "name": c.get("name") or s, "exchange": c.get("exchange"), "secType": c.get("type") or "Stock",
-                    "mcap": c.get("cap"), "n": n, "book": conf["book"],
+                    "mcap": c.get("cap"), "n": named or n, "book": conf["book"],
                     "label": f"{s}: add {c.get('name') or 'it'} to the app? The news names this {kind}, and no book has it",
                     "detail": (f"{c.get('exchange')} {'ETF' if kind == 'fund' else 'stock'}" + (f", {money(c.get('cap'))}" if c.get("cap") else "")
                                + f". {said}: \"{st[0]['h']}\""

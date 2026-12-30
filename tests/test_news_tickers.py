@@ -160,6 +160,11 @@ def test_cards_and_the_review_feed():
     c = by["ADSK"]
     assert c["id"] == "newticker:ADSK" and c["kind"] == "newticker" and c["book"] == "TRAPP2-3" and c["mcap"] == 6.42e10 and c["n"] == 1
     assert c["detail"] == 'Nasdaq stock, $64.2B. Named in one story: "Autodesk (ADSK) CEO on AI" (Investing.com)', c["detail"]
+    # z387: a story that only Yahoo links is not one that names it (the page reads n: 'Named in n separate stories')
+    more, _, _ = run([story("Cintas (CTAS) beats"), story("Cintas (CTAS) raises"), story("Uniform demand", outside=["CTAS"]), story("Staffing", outside=["CTAS"])])
+    c = nt.cards(more, CONF)[0]
+    assert "Named in 2 separate stories, and Yahoo links it to 2 more:" in c["detail"] and c["n"] == 2 and more["items"]["CTAS"]["n"] == 4, c["detail"]
+    assert by["CDNS"]["n"] == 2
     assert "Yahoo links it to 2 stories" in by["CDNS"]["detail"] and "check that it means this one" in by["DKNG"]["detail"]
     assert len(nt.cards(doc, dict(CONF, atOnce=2))) == 2 and nt.cards(None) == [] and nt.cards({"schema": "x", "items": {}}) == []
     # the feed's own cap (400) is full of people questions: these come on top, and an answered one stays away

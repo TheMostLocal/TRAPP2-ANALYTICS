@@ -1,7 +1,7 @@
 {
  "schema": "valuatio-symbols/v1",
  "build": "z372",
- "asOf": "2026-12-31T12:34:23+00:00",
+ "asOf": "2026-12-31T23:47:05+00:00",
  "date": "2026-12-31",
  "rule": "A listed line is flagged when no book prices it, or when its symbol now belongs to another company than the one it named. Why comes from config/symbol_events.json (dated and sourced; 'not checked' when general knowledge), the SEC's ticker map compared run to run (a change confirmed on two runs), or a rule (index names, coins without -USD, TradingView's continuous futures, expired options, a share class without its separator). The suggestion is the line to write - Collin's tickers.txt files are never edited here.",
  "counts": {
@@ -20,11 +20,11 @@
   "symbols": 132,
   "events": 125,
   "detected": 26,
-  "priced": 2485
+  "priced": 2585
  },
  "secMap": {
   "read": true,
-  "tickers": 10315
+  "tickers": 9390
  },
  "partial": [],
  "errors": [],
@@ -67,6 +67,17 @@
    "text": "a buyer agreed to buy Accelerant Holdings for $20.25 in cash a share",
    "source": "https://www.sec.gov/Archives/edgar/data/1997350/000119312526349973/d147575d8k.htm",
    "size": 4370259870
+  },
+  {
+   "symbol": "SGRY",
+   "name": "Surgery Partners, Inc.",
+   "by": "Spyglass Topco, LLC",
+   "cash": 23.5,
+   "announced": "2026-10-26",
+   "private": true,
+   "text": "Spyglass Topco, LLC agreed to buy Surgery Partners, Inc. for $23.5 in cash a share",
+   "source": "https://www.sec.gov/Archives/edgar/data/1638833/000110465926118643/tm2628254d1_8k.htm",
+   "size": 3624101065
   },
   {
    "symbol": "ASH",
@@ -153,6 +164,17 @@
    "text": "Sandlot Partners NS Parent LLC agreed to buy NU SKIN ENTERPRISES, INC. for $5.3 in cash a share",
    "source": "https://www.sec.gov/Archives/edgar/data/1021561/000114036126047532/ef20087423_8k.htm",
    "size": 251665555
+  },
+  {
+   "symbol": "GPRO",
+   "name": "GoPro, Inc.",
+   "by": "Action Acquisitions LLC",
+   "cash": 1.14,
+   "ratio": 0.1,
+   "announced": "2026-09-01",
+   "text": "Action Acquisitions LLC agreed to buy GoPro, Inc. for $1.14 in cash and 0.1 of its shares a share",
+   "source": "https://www.sec.gov/Archives/edgar/data/1500435/000162828026060181/gpro-20260901.htm",
+   "size": 153482197
   },
   {
    "symbol": "LITE",
@@ -260,11 +282,10 @@
   "ENPH",
   "EW",
   "EXPD",
+  "FMC",
   "HII",
-  "IBB",
   "IDXX",
   "INTC",
-  "IPAR",
   "JETS",
   "KO",
   "MOS",
@@ -380,7 +401,7 @@
    ],
    "now": "ACCENDRA HEALTH INC/VA/: NYSE suspended it on 2026-11-18; struck from listing by the exchange (Form 25)",
    "nowType": "delisted",
-   "size": 178559439,
+   "size": 178559184,
    "gone": true,
    "expired": {
     "on": "2026-11-18",
@@ -622,7 +643,7 @@
    ],
    "now": "BioAtla, Inc.: Nasdaq suspended it on 2026-12-07; struck from listing by the exchange (Form 25)",
    "nowType": "delisted",
-   "size": 891363,
+   "size": 749911,
    "gone": true,
    "expired": {
     "on": "2026-12-07",
@@ -655,7 +676,7 @@
    ],
    "now": "Brookfield Renewable Partners L.P. renamed itself Brookfield Renewable Partners Inc. on 2026-12-24 (the symbol stayed BEP); BEP and BEPC became one company on 2026-12-22, one share for each unit or share; the ticker stayed BEP",
    "nowType": "company-renamed",
-   "size": 25294274096,
+   "size": 25225911194,
    "formerly": [
     {
      "symbol": "BEPC",
@@ -762,7 +783,7 @@
    ],
    "now": "BlackSky Technology Inc.: NYSE suspended it on 2026-08-10",
    "nowType": "delisted",
-   "size": 697154243,
+   "size": 688046527,
    "gone": true,
    "expired": {
     "on": "2026-08-10",
@@ -871,7 +892,7 @@
    ],
    "now": "Cable One, Inc.: NYSE suspended it on 2026-12-23",
    "nowType": "delisted",
-   "size": 3311697,
+   "size": 2726611,
    "gone": true,
    "expired": {
     "on": "2026-12-23",
@@ -1043,7 +1064,7 @@
     "successor": {
      "symbol": "FITB",
      "name": "Fifth Third Bancorp",
-     "book": null
+     "book": "TRAPP2-4"
     },
     "note": "the merger closed 2026-02-01; CMA delisted from the NYSE before the open on 2026-02-02",
     "source": "https://www.nasdaq.com/press-release/fifth-third-completes-merger-comerica-become-9th-largest-us-bank-2026-02-02",
@@ -1605,7 +1626,7 @@
    ],
    "now": "GOLD is Gold.com, Inc. since 2025-12-02 (it was AMRK); A-Mark Precious Metals renamed itself Gold.com and took the GOLD symbol at the open on 2025-12-02 (S&P Capital IQ lists the ticker change 12-03)",
    "nowType": "reassigned",
-   "size": 1006220045,
+   "size": 1007094765,
    "sameCompanySince": "2025-12-02",
    "was": [
     {
@@ -1655,7 +1676,7 @@
    ],
    "now": "Granite Point Mortgage Trust Inc.: NYSE suspended it on 2026-12-03, then over the counter as GPMT",
    "nowType": "delisted",
-   "size": 2183836,
+   "size": 2458624,
    "gone": true,
    "expired": {
     "on": "2026-12-03",
@@ -2588,7 +2609,7 @@
    ],
    "now": "WM Technology, Inc. left Nasdaq for the over-the-counter market on or before 2026-04-24; the company chose to leave Nasdaq, its last day there set for about 2026-04-24; it trades as MAPS on the OTCQX market",
    "nowType": "otc",
-   "size": 30774581,
+   "size": 33222553,
    "gone": true,
    "expired": {
     "on": "2026-04-24",
@@ -2600,7 +2621,7 @@
     "source": "https://www.businesswire.com/news/home/20260407763560/en/WM-Technology-Inc.-Announces-Voluntary-Delisting-From-Nasdaq",
     "checked": "2026-12-30",
     "sure": true,
-    "size": 30774581
+    "size": 33222553
    }
   },
   "MAXN": {
@@ -2674,7 +2695,7 @@
    ],
    "now": "MarketAxess Holdings Inc. was acquired by Intercontinental Exchange, Inc. (ICE) on 2026-12-18 - $167.00 in cash a share",
    "nowType": "acquired",
-   "size": 5883405110,
+   "size": 5883405256,
    "gone": true,
    "expired": {
     "on": "2026-12-18",
@@ -2692,7 +2713,7 @@
     "source": "https://www.sec.gov/Archives/edgar/data/1278021/000119312526502190/d192178d8k.htm",
     "checked": "2026-12-30",
     "sure": true,
-    "size": 5883405110
+    "size": 5883405256
    }
   },
   "MNMD": {
@@ -3052,7 +3073,7 @@
    ],
    "now": "Optimum Communications, Inc. filed for Chapter 11 bankruptcy on 2026-12-16; its plan cancels the existing shares",
    "nowType": "bankruptcy",
-   "size": 146965584,
+   "size": 142502832,
    "bankrupt": {
     "date": "2026-12-16",
     "chapter": "11",
@@ -3330,7 +3351,7 @@
    ],
    "now": "PSQ Holdings, Inc.: NYSE suspended it on 2026-11-09, then over the counter as PSQH",
    "nowType": "delisted",
-   "size": 1968987,
+   "size": 1881477,
    "gone": true,
    "expired": {
     "on": "2026-11-09",
@@ -3760,7 +3781,7 @@
    ],
    "now": "STEM, INC.: NYSE suspended it on 2026-12-11",
    "nowType": "delisted",
-   "size": 6657391,
+   "size": 5617477,
    "gone": true,
    "expired": {
     "on": "2026-12-11",
@@ -5317,7 +5338,7 @@
      "symbol": "CMA",
      "status": "acquired",
      "why": "Comerica Incorporated was acquired by Fifth Third Bancorp (FITB) on 2026-02-02 - 1.8663 FITB shares a share; the merger closed 2026-02-01; CMA delisted from the NYSE before the open on 2026-02-02",
-     "suggest": "remove the line (Fifth Third Bancorp trades as FITB)",
+     "suggest": "remove the line (Fifth Third Bancorp is FITB, already in TRAPP2-4)",
      "source": "https://www.nasdaq.com/press-release/fifth-third-completes-merger-comerica-become-9th-largest-us-bank-2026-02-02",
      "checked": "2026-12-23"
     },
@@ -5755,7 +5776,7 @@
    "keeps": true
   },
   "TRAPP2-4": {
-   "listed": 497,
+   "listed": 515,
    "flagged": 3,
    "byStatus": {
     "acquired": 3
@@ -5795,7 +5816,7 @@
    "keeps": true
   },
   "TRAPP2-5": {
-   "listed": 563,
+   "listed": 585,
    "flagged": 3,
    "byStatus": {
     "merged": 1,
@@ -5836,7 +5857,7 @@
    "keeps": true
   },
   "TRAPP2-6": {
-   "listed": 517,
+   "listed": 577,
    "flagged": 6,
    "byStatus": {
     "acquired": 5,

@@ -1,7 +1,7 @@
 {
  "schema": "valuatio-news-tickers/v1",
  "build": "z406",
- "asOf": "2026-12-31T18:19:24Z",
+ "asOf": "2026-12-31T19:51:39Z",
  "filled": true,
  "book": "TRAPP2-6",
  "states": {
@@ -17,12 +17,12 @@
   "wait": "not looked up yet"
  },
  "counts": {
-  "ask": 576,
+  "ask": 578,
   "class": 9,
   "gone": 3,
   "not-stock": 8,
   "old-symbol": 3,
-  "once": 710,
+  "once": 712,
   "otc": 34,
   "unlisted": 15
  },
@@ -1942,12 +1942,20 @@
    "book": "TRAPP2-6"
   },
   "ALLO": {
-   "n": 1,
+   "n": 2,
    "named": 0,
    "k": [
-    "8dc21b96be"
+    "8dc21b96be",
+    "30d38617e0"
    ],
    "stories": [
+    {
+     "h": "Sector Update: Healthcare Stocks Softer Thursday Afternoon",
+     "u": "https://finance.yahoo.com/healthcare/articles/sector-healthcare-stocks-softer-thursday-182448679.html",
+     "s": "MT Newswires",
+     "at": "2026-12-31T18:24:48",
+     "how": "linked"
+    },
     {
      "h": "Sector Update: Healthcare Stocks Down Premarket Thursday",
      "u": "https://finance.yahoo.com/healthcare/articles/sector-healthcare-stocks-down-premarket-140615026.html",
@@ -1957,12 +1965,21 @@
     }
    ],
    "first": "2026-12-31T14:06:15",
-   "last": "2026-12-31T14:06:15",
-   "state": "once",
+   "last": "2026-12-31T18:24:48",
+   "tried": "2026-12-31",
+   "y": {
+    "name": "Allogene Therapeutics, Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 243000000.0,
+    "sector": "Healthcare"
+   },
+   "state": "ask",
    "name": "Allogene Therapeutics, Inc.",
    "exchange": "Nasdaq",
    "type": "Stock",
-   "why": "linked to one story by Yahoo, not named in its text"
+   "cap": 243000000.0,
+   "book": "TRAPP2-6"
   },
   "ALM": {
    "n": 2,
@@ -3012,7 +3029,7 @@
    "book": "TRAPP2-5"
   },
   "ARCC": {
-   "n": 17,
+   "n": 18,
    "named": 0,
    "k": [
     "6942743fe5",
@@ -3031,9 +3048,17 @@
     "cd4bcddb6c",
     "9fddfc1242",
     "cc503147d5",
-    "a07cbcc302"
+    "a07cbcc302",
+    "9a6ef4dc65"
    ],
    "stories": [
+    {
+     "h": "Retirees With $500,000 in These 2 Pipeline Stocks Could Collect Over $2,000 a Month in Passive Income",
+     "u": "https://247wallst.com/investing/2026/12/31/retirees-with-500000-in-these-2-pipeline-stocks-could-collect-over-2000-a-month-in-passive-income/",
+     "s": "24/7 Wall St.",
+     "at": "2026-12-31T18:47:08",
+     "how": "linked"
+    },
     {
      "h": "Main Street Capital Is Down 8% From Its High. Is Its Dividend Yield a Bargain Now?",
      "u": "https://www.tikr.com/blog/main-street-capital-is-down-7-from-its-high-is-its-dividend-yield-a-bargain-now?ref=yahoofinancedividend&tlnk=yf-261230-9g48qv72",
@@ -3047,17 +3072,10 @@
      "s": "24/7 Wall St.",
      "at": "2026-12-30T18:47:28",
      "how": "linked"
-    },
-    {
-     "h": "Ares Capital Is Down 11% in 2026. Is Its Dividend Yield a Bargain Now?",
-     "u": "https://www.tikr.com/blog/ares-capital-is-down-9-in-2026-is-its-dividend-yield-a-bargain-now?ref=yahoofinancedividend&tlnk=yf-261230-pm722jhj",
-     "s": "TIKR",
-     "at": "2026-12-30T17:09:18",
-     "how": "linked"
     }
    ],
    "first": "2026-11-23T13:39:00",
-   "last": "2026-12-30T19:07:48",
+   "last": "2026-12-31T18:47:08",
    "tried": "2026-12-31",
    "y": {
     "name": "Ares Capital Corporation",
@@ -6110,13 +6128,21 @@
    "book": "TRAPP2-4"
   },
   "BYDDF": {
-   "n": 2,
-   "named": 0,
+   "n": 3,
+   "named": 1,
    "k": [
     "002e6c2113",
-    "2e1ad24948"
+    "2e1ad24948",
+    "2c85a23068"
    ],
    "stories": [
+    {
+     "h": "Trump Signs 15-Year U.S. Ban on Chinese Cars, yet BYD and NIO Stocks Show Little Stress",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/trump-signs-15-u-ban-190649589.html",
+     "s": "TipRanks",
+     "at": "2026-12-31T19:06:49",
+     "how": "named"
+    },
     {
      "h": "Top EV and AV Bets to Turbocharge Your Portfolio in 2027",
      "u": "https://finance.yahoo.com/technology/articles/top-ev-av-bets-turbocharge-121000456.html",
@@ -6133,7 +6159,7 @@
     }
    ],
    "first": "2026-09-22T15:06:00",
-   "last": "2026-12-31T12:10:00",
+   "last": "2026-12-31T19:06:49",
    "tried": "2026-12-31",
    "y": {
     "name": "BYD Company Limited",
@@ -9878,8 +9904,8 @@
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "CTAS": {
-   "n": 13,
-   "named": 1,
+   "n": 14,
+   "named": 2,
    "k": [
     "0458eedff9",
     "48951b2428",
@@ -9893,9 +9919,17 @@
     "3c302d9e3d",
     "b5320fead3",
     "2207a058d8",
-    "a2a3b8dcdc"
+    "a2a3b8dcdc",
+    "d9bab8f403"
    ],
    "stories": [
+    {
+     "h": "Cross-Selling Ancillary Services and New Verticals Expand Cintas Corporation (CTAS) Revenue Base",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/cross-selling-ancillary-services-verticals-181314376.html",
+     "s": "Insider Monkey",
+     "at": "2026-12-31T18:13:14",
+     "how": "named"
+    },
     {
      "h": "What Is Cintas (CTAS) Telling Investors With Record Q2 Sales And Deal Defense?",
      "u": "https://finance.yahoo.com/markets/stocks/articles/cintas-ctas-telling-investors-record-131217920.html",
@@ -9909,17 +9943,10 @@
      "s": "TIKR",
      "at": "2026-12-31T01:20:24",
      "how": "linked"
-    },
-    {
-     "h": "HCSG Stock Rises 29.5% in Three Months: Should You Buy, Hold or Sell?",
-     "u": "https://finance.yahoo.com/markets/stocks/articles/hcsg-stock-rises-29-5-152300157.html",
-     "s": "Zacks",
-     "at": "2026-12-30T15:23:00",
-     "how": "linked"
     }
    ],
    "first": "2026-12-04T04:41:47",
-   "last": "2026-12-31T01:20:24",
+   "last": "2026-12-31T18:13:14",
    "tried": "2026-12-31",
    "y": {
     "name": "Cintas Corporation",
@@ -9956,7 +9983,7 @@
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "CTSH": {
-   "n": 13,
+   "n": 14,
    "named": 0,
    "k": [
     "834dc595d0",
@@ -9971,9 +9998,17 @@
     "8c348c908e",
     "605606ec5a",
     "e62357d240",
-    "c8e0334d6c"
+    "c8e0334d6c",
+    "4ddf99705a"
    ],
    "stories": [
+    {
+     "h": "A $1.8 Billion Fund Bought These 3 Dividend Stocks Last Quarter",
+     "u": "https://www.tikr.com/blog/a-1-8-billion-fund-bought-these-3-dividend-stocks-last-quarter-2?ref=yahoofinancedividend&tlnk=yf-261231-w688vx7p",
+     "s": "TIKR",
+     "at": "2026-12-31T17:21:51",
+     "how": "linked"
+    },
     {
      "h": "A White House Memo Targets Jobs Sent Overseas. 7% Of Accenture's Sales Could Be At Risk",
      "u": "https://www.trefis.com/stock/acn/articles/638502/a-white-house-memo-targets-jobs-sent-overseas-7-of-accenture-s-sales-could-be-at-risk/2026-12-31",
@@ -9987,17 +10022,10 @@
      "s": "Trefis",
      "at": "2026-12-31T11:23:37",
      "how": "linked"
-    },
-    {
-     "h": "Will AI Security Demand Change Palo Alto Networks Stock Narrative",
-     "u": "https://finance.yahoo.com/technology/ai/articles/ai-security-demand-change-palo-190659613.html",
-     "s": "Simply Wall St.",
-     "at": "2026-12-30T19:06:59",
-     "how": "linked"
     }
    ],
    "first": "2026-12-04T22:41:31",
-   "last": "2026-12-31T12:15:26",
+   "last": "2026-12-31T17:21:51",
    "tried": "2026-12-31",
    "y": {
     "name": "Cognizant Technology Solutions Corporation",
@@ -10532,6 +10560,26 @@
    "state": "once",
    "why": "linked to one story by Yahoo, not named in its text"
   },
+  "DBN": {
+   "n": 1,
+   "named": 0,
+   "k": [
+    "2c85a23068"
+   ],
+   "stories": [
+    {
+     "h": "Trump Signs 15-Year U.S. Ban on Chinese Cars, yet BYD and NIO Stocks Show Little Stress",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/trump-signs-15-u-ban-190649589.html",
+     "s": "TipRanks",
+     "at": "2026-12-31T19:06:49",
+     "how": "linked"
+    }
+   ],
+   "first": "2026-12-31T19:06:49",
+   "last": "2026-12-31T19:06:49",
+   "state": "once",
+   "why": "linked to one story by Yahoo, not named in its text"
+  },
   "DBVT": {
    "n": 3,
    "named": 0,
@@ -11047,6 +11095,26 @@
    "name": "Dogness (International) Corp",
    "exchange": "Nasdaq",
    "type": "Stock",
+   "why": "linked to one story by Yahoo, not named in its text"
+  },
+  "DON": {
+   "n": 1,
+   "named": 0,
+   "k": [
+    "2c85a23068"
+   ],
+   "stories": [
+    {
+     "h": "Trump Signs 15-Year U.S. Ban on Chinese Cars, yet BYD and NIO Stocks Show Little Stress",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/trump-signs-15-u-ban-190649589.html",
+     "s": "TipRanks",
+     "at": "2026-12-31T19:06:49",
+     "how": "linked"
+    }
+   ],
+   "first": "2026-12-31T19:06:49",
+   "last": "2026-12-31T19:06:49",
+   "state": "once",
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "DORM": {
@@ -13605,12 +13673,13 @@
    "book": "TRAPP2-4"
   },
   "FCEL": {
-   "n": 3,
+   "n": 4,
    "named": 1,
    "k": [
     "a570cdc67a",
     "aed2383435",
-    "885acbb64e"
+    "885acbb64e",
+    "4e58b28150"
    ],
    "stories": [
     {
@@ -13621,22 +13690,22 @@
      "how": "tag"
     },
     {
+     "h": "Plug Power Is Sliding 5% Today and Has Lost 49% in 2026 as It Hovers Near $1. What Will It Take to Get PLUG Stock Back to $1.50?",
+     "u": "https://247wallst.com/investing/2026/12/31/plug-power-is-sliding-5-today-and-has-lost-49-in-2026-as-it-hovers-near-1-what-will-it-take-to-get-plug-stock-back-to-1-50/",
+     "s": "24/7 Wall St.",
+     "at": "2026-12-31T18:58:11",
+     "how": "linked"
+    },
+    {
      "h": "Bloom Energy's Cash, Not Its Price, Is The Warning",
      "u": "https://www.trefis.com/stock/be/articles/640388/bloom-energy-s-cash-not-its-price-is-the-warning/2026-12-30",
      "s": "Trefis",
      "at": "2026-12-30T15:00:13",
      "how": "linked"
-    },
-    {
-     "h": "What Needs To Be True To Buy Bloom Energy Stock?",
-     "u": "https://www.trefis.com/stock/be/articles/637912/what-needs-to-be-true-to-buy-bloom-energy-stock/2026-12-23",
-     "s": "Trefis",
-     "at": "2026-12-23T22:00:56",
-     "how": "linked"
     }
    ],
    "first": "2026-12-23T22:00:56",
-   "last": "2026-12-31T16:02:26",
+   "last": "2026-12-31T18:58:11",
    "tried": "2026-12-31",
    "y": {
     "name": "FuelCell Energy, Inc.",
@@ -13885,13 +13954,21 @@
    "book": "TRAPP2-4"
   },
   "FFIV": {
-   "n": 2,
+   "n": 3,
    "named": 0,
    "k": [
     "fb5c2261c1",
-    "6a2e34b8d6"
+    "6a2e34b8d6",
+    "95fec24433"
    ],
    "stories": [
+    {
+     "h": "Datadog stock hit after a reported breach, as hackers come for the cybersecurity watchdogs",
+     "u": "https://finance.yahoo.com/markets/article/datadog-stock-hit-after-a-reported-breach-as-hackers-come-for-the-cybersecurity-watchdogs-190936936.html",
+     "s": "Yahoo Finance",
+     "at": "2026-12-31T19:09:36",
+     "how": "linked"
+    },
     {
      "h": "Cisco Stock Leads a Surprising Wall Street Shift for 2027",
      "u": "https://finance.yahoo.com/markets/stocks/articles/cisco-stock-leads-surprising-wall-153232546.html",
@@ -13908,7 +13985,7 @@
     }
    ],
    "first": "2026-12-26T17:08:47",
-   "last": "2026-12-30T15:32:32",
+   "last": "2026-12-31T19:09:36",
    "tried": "2026-12-31",
    "y": {
     "name": "F5, Inc.",
@@ -16774,7 +16851,7 @@
    "book": "TRAPP2-4"
   },
   "GLXY": {
-   "n": 6,
+   "n": 7,
    "named": 2,
    "k": [
     "1d0749494c",
@@ -16782,7 +16859,8 @@
     "e705effafc",
     "2ed6f0a35b",
     "67f3977450",
-    "47db53e6aa"
+    "47db53e6aa",
+    "700eea9889"
    ],
    "stories": [
     {
@@ -16800,15 +16878,15 @@
      "how": "tag"
     },
     {
-     "h": "Strategy Is Down 21% in a Month. What Will It Take to Get MSTR Stock Back to $80?",
-     "u": "https://www.tikr.com/blog/strategy-is-down-23-in-a-month-what-will-it-take-to-get-mstr-stock-back-to-80?ref=yahoofinance&tlnk=yf-261230-6365wj92",
+     "h": "Texas’s Governor-Elect Vows to Block Data Center Permits. That’s a Risk for SpaceX’s $24 Billion Starbase Campus",
+     "u": "https://www.tikr.com/blog/texass-governor-elect-vows-to-block-data-center-permits-thats-a-risk-for-spacexs-24-billion-starbase-campus?ref=yahoofinance&tlnk=yf-261231-662jm8wp",
      "s": "TIKR",
-     "at": "2026-12-30T16:40:41",
+     "at": "2026-12-31T18:36:39",
      "how": "linked"
     }
    ],
    "first": "2026-11-25T12:01:00",
-   "last": "2026-12-30T16:40:41",
+   "last": "2026-12-31T18:36:39",
    "tried": "2026-12-31",
    "y": {
     "name": "Galaxy Digital",
@@ -17031,64 +17109,9 @@
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "GOOGN": {
-   "n": 358,
+   "n": 413,
    "named": 0,
    "k": [
-    "aeec2d43c6",
-    "049d6d3e57",
-    "030cfb8a5e",
-    "448d699b32",
-    "6e8f80c65d",
-    "55c6a190d1",
-    "8eb062cbd6",
-    "19351c158a",
-    "0fa457e2a8",
-    "495a54af02",
-    "bf322e6ddf",
-    "6c449b479a",
-    "5a05c82307",
-    "81591ecdfd",
-    "7aa9286129",
-    "75fd39d263",
-    "80de14be3c",
-    "ee1a1bb94e",
-    "fa2ba8cc09",
-    "65a714ac2e",
-    "7dac1d1fe8",
-    "242f40fb06",
-    "ca1db67f87",
-    "5dbbaf0824",
-    "7284dc5beb",
-    "d8670bfb71",
-    "dc02dd546f",
-    "6553b90f3f",
-    "7a3201f989",
-    "9b73c48a4a",
-    "5d9e4c9e85",
-    "1bd9711948",
-    "3c01a68c40",
-    "4b5f8630e9",
-    "af369c3a1e",
-    "988b1820fd",
-    "7ed3f5ca5b",
-    "96ba9c2400",
-    "63d3fe0eb6",
-    "cb583bfffd",
-    "1545384e09",
-    "4a2d61b871",
-    "64794442f2",
-    "e5246d98d6",
-    "dcac947f14",
-    "d022978482",
-    "a6a4af2ba1",
-    "13fb28963a",
-    "8d7da9f5de",
-    "a83357d3ad",
-    "7b313003e2",
-    "18ebed5a9e",
-    "f71d3e2b71",
-    "d443fc116d",
-    "94fd3b13ff",
     "88cb696aa2",
     "a43f63b4fb",
     "78845ceca7",
@@ -17113,33 +17136,88 @@
     "d8cbd09ddf",
     "302398b4f2",
     "f676f32053",
-    "d5f72a0721"
+    "d5f72a0721",
+    "de0d5edd40",
+    "95fec24433",
+    "aca59bde94",
+    "814971e242",
+    "4f3fe83b69",
+    "2f0486f9dc",
+    "ed90aaa509",
+    "628d6ca3fb",
+    "aeec2d43c6",
+    "049d6d3e57",
+    "030cfb8a5e",
+    "448d699b32",
+    "6e8f80c65d",
+    "55c6a190d1",
+    "8eb062cbd6",
+    "19351c158a",
+    "0fa457e2a8",
+    "495a54af02",
+    "bf322e6ddf",
+    "5a05c82307",
+    "81591ecdfd",
+    "7aa9286129",
+    "75fd39d263",
+    "80de14be3c",
+    "ee1a1bb94e",
+    "fa2ba8cc09",
+    "65a714ac2e",
+    "7dac1d1fe8",
+    "242f40fb06",
+    "ca1db67f87",
+    "5dbbaf0824",
+    "7284dc5beb",
+    "d8670bfb71",
+    "dc02dd546f",
+    "6553b90f3f",
+    "7a3201f989",
+    "9b73c48a4a",
+    "5d9e4c9e85",
+    "3c01a68c40",
+    "4b5f8630e9",
+    "af369c3a1e",
+    "988b1820fd",
+    "7ed3f5ca5b",
+    "96ba9c2400",
+    "63d3fe0eb6",
+    "cb583bfffd",
+    "1545384e09",
+    "4a2d61b871",
+    "64794442f2",
+    "e5246d98d6",
+    "dcac947f14",
+    "a6a4af2ba1",
+    "13fb28963a",
+    "8d7da9f5de",
+    "a83357d3ad"
    ],
    "stories": [
     {
-     "h": "Sector Update: Tech Stocks Fall Thursday Afternoon",
-     "u": "https://finance.yahoo.com/markets/stocks/articles/sector-tech-stocks-fall-thursday-180957041.html",
-     "s": "MT Newswires",
-     "at": "2026-12-31T18:09:57",
+     "h": "What Moved BlackBerry Stock On Wednesday?",
+     "u": "https://www.trefis.com/stock/bb/articles/640807/what-moved-blackberry-stock-on-wednesday/2026-12-31",
+     "s": "Trefis",
+     "at": "2026-12-31T19:25:02",
      "how": "linked"
     },
     {
-     "h": "Not Nvidia. Not Alphabet. This Stock Is My Top Holding for the AI Era",
-     "u": "https://www.fool.com/investing/2026/12/31/not-nvidia-not-alphabet-this-stock-is-my-top-holding-for-the-ai-era/",
-     "s": "Motley Fool",
-     "at": "2026-12-31T17:30:02",
+     "h": "Datadog stock hit after a reported breach, as hackers come for the cybersecurity watchdogs",
+     "u": "https://finance.yahoo.com/markets/article/datadog-stock-hit-after-a-reported-breach-as-hackers-come-for-the-cybersecurity-watchdogs-190936936.html",
+     "s": "Yahoo Finance",
+     "at": "2026-12-31T19:09:36",
      "how": "linked"
     },
     {
-     "h": "Alphabet (GOOGL) Position Trimmed to Fund Higher-Conviction Portfolio Ideas",
-     "u": "https://finance.yahoo.com/markets/stocks/articles/alphabet-googl-position-trimmed-fund-163442353.html",
-     "s": "Insider Monkey",
-     "at": "2026-12-31T16:34:42",
+     "h": "Big Tech’s $1.2 Trillion Spending Bill for 2027 Beats the Rest of the S&P 500 Put Together",
+     "u": "https://247wallst.com/investing/2026/12/31/big-techs-1-2-trillion-spending-bill-for-2027-beats-the-rest-of-the-sp-500-put-together/",
+     "s": "24/7 Wall St.",
+     "at": "2026-12-31T19:02:05",
      "how": "linked"
     }
    ],
    "first": "2026-11-13T14:49:35",
-   "last": "2026-12-31T18:09:57",
+   "last": "2026-12-31T19:25:02",
    "state": "class",
    "name": "Alphabet Inc.",
    "why": "another share class of a company the books have as GOOG"
@@ -19916,6 +19994,29 @@
    "type": "Stock",
    "why": "linked to one story by Yahoo, not named in its text"
   },
+  "INBS": {
+   "n": 1,
+   "named": 0,
+   "k": [
+    "30d38617e0"
+   ],
+   "stories": [
+    {
+     "h": "Sector Update: Healthcare Stocks Softer Thursday Afternoon",
+     "u": "https://finance.yahoo.com/healthcare/articles/sector-healthcare-stocks-softer-thursday-182448679.html",
+     "s": "MT Newswires",
+     "at": "2026-12-31T18:24:48",
+     "how": "linked"
+    }
+   ],
+   "first": "2026-12-31T18:24:48",
+   "last": "2026-12-31T18:24:48",
+   "state": "once",
+   "name": "INTELLIGENT BIO SOLUTIONS INC.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "why": "linked to one story by Yahoo, not named in its text"
+  },
   "INDB": {
    "n": 2,
    "named": 0,
@@ -20448,15 +20549,23 @@
    "book": "TRAPP2-6"
   },
   "IREN": {
-   "n": 4,
+   "n": 5,
    "named": 0,
    "k": [
     "644f2c59bd",
     "dddaf388ef",
     "5a4a2fe72b",
-    "dab69643ea"
+    "dab69643ea",
+    "700eea9889"
    ],
    "stories": [
+    {
+     "h": "Texas’s Governor-Elect Vows to Block Data Center Permits. That’s a Risk for SpaceX’s $24 Billion Starbase Campus",
+     "u": "https://www.tikr.com/blog/texass-governor-elect-vows-to-block-data-center-permits-thats-a-risk-for-spacexs-24-billion-starbase-campus?ref=yahoofinance&tlnk=yf-261231-662jm8wp",
+     "s": "TIKR",
+     "at": "2026-12-31T18:36:39",
+     "how": "linked"
+    },
     {
      "h": "IREN Co-CEO Touts Microsoft, Nvidia Wins As Bitcoin Mining Era Winds Down — So Why Are Investors Still Worried?",
      "u": "https://stocktwits.com/news-articles/markets/equity/iren-ceo-touts-microsoft-nvidia-wins-bitcoin-mining-era-winds-down-investors-worried/cN3GwOMRaXj",
@@ -20470,17 +20579,10 @@
      "s": "Associated Press",
      "at": "2026-12-30T15:30:16",
      "how": "linked"
-    },
-    {
-     "h": "What Blue Owl Technology Finance (OTF) Said on Its Q3 Earnings Call",
-     "u": "https://www.marketbeat.com/instant-alerts/transcript-what-blue-owl-technology-finance-otf-said-on-its-q3-earnings-call-2026-11-07/?utm_source=yahoofinance&utm_medium=yahoofinance",
-     "s": "MarketBeat",
-     "at": "2026-11-07T21:14:12",
-     "how": "linked"
     }
    ],
    "first": "2026-10-21T18:09:15",
-   "last": "2026-12-31T05:29:48",
+   "last": "2026-12-31T18:36:39",
    "tried": "2026-12-31",
    "y": {
     "name": "IREN Limited",
@@ -20704,7 +20806,7 @@
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "ISRG": {
-   "n": 16,
+   "n": 18,
    "named": 0,
    "k": [
     "b8a5e1b6f6",
@@ -20722,33 +20824,35 @@
     "d6e571e240",
     "19635443fc",
     "b7777d2aca",
-    "6e856e1995"
+    "6e856e1995",
+    "cc18e3d961",
+    "ae3b7581a7"
    ],
    "stories": [
+    {
+     "h": "Tesla’s (TSLA) Global EV and Charging Infrastructure Supports Its Competitive Position",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/tesla-tsla-global-ev-charging-181104800.html",
+     "s": "Insider Monkey",
+     "at": "2026-12-31T18:11:04",
+     "how": "linked"
+    },
+    {
+     "h": "Fund Highlights Nvidia’s (NVDA) Unappreciated Free Cash Flow Growth Potential",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/fund-highlights-nvidia-nvda-unappreciated-180716424.html",
+     "s": "Insider Monkey",
+     "at": "2026-12-31T18:07:16",
+     "how": "linked"
+    },
     {
      "h": "Meta Platforms’ (META) New AI Agent Muse Is Reinforcing Investor Confidence in Its AI Strategy",
      "u": "https://finance.yahoo.com/markets/stocks/articles/meta-platforms-meta-ai-agent-180220372.html",
      "s": "Insider Monkey",
      "at": "2026-12-31T18:02:20",
      "how": "linked"
-    },
-    {
-     "h": "Microsoft Corporation (MSFT) Beats Expectations, Powered by Cloud Momentum",
-     "u": "https://finance.yahoo.com/markets/stocks/articles/microsoft-corporation-msft-beats-expectations-175837091.html",
-     "s": "Insider Monkey",
-     "at": "2026-12-31T17:58:37",
-     "how": "linked"
-    },
-    {
-     "h": "$10,000 In Intuitive Surgical Could Lose $3,100",
-     "u": "https://www.trefis.com/stock/isrg/articles/640746/10-000-in-intuitive-surgical-could-lose-3-100/2026-12-31",
-     "s": "Trefis",
-     "at": "2026-12-31T13:05:15",
-     "how": "linked"
     }
    ],
    "first": "2026-12-03T15:39:00",
-   "last": "2026-12-31T18:02:20",
+   "last": "2026-12-31T18:11:04",
    "tried": "2026-12-31",
    "y": {
     "name": "Intuitive Surgical, Inc.",
@@ -22991,7 +23095,7 @@
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "LITE": {
-   "n": 24,
+   "n": 25,
    "named": 3,
    "k": [
     "d278449eb7",
@@ -23017,7 +23121,8 @@
     "d443fc116d",
     "35be30b805",
     "5cd27e0f9a",
-    "abedbac7dd"
+    "abedbac7dd",
+    "32c6ba256c"
    ],
    "stories": [
     {
@@ -23043,7 +23148,7 @@
     }
    ],
    "first": "2026-11-02T15:00:44",
-   "last": "2026-12-31T17:33:47",
+   "last": "2026-12-31T18:33:02",
    "tried": "2026-12-31",
    "y": {
     "name": "Lumentum Holdings Inc.",
@@ -25133,38 +25238,40 @@
    "book": "TRAPP2-6"
   },
   "MNST": {
-   "n": 3,
+   "n": 5,
    "named": 0,
    "k": [
     "556d6c1507",
     "b7777d2aca",
-    "6e856e1995"
+    "6e856e1995",
+    "cc18e3d961",
+    "ae3b7581a7"
    ],
    "stories": [
+    {
+     "h": "Tesla’s (TSLA) Global EV and Charging Infrastructure Supports Its Competitive Position",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/tesla-tsla-global-ev-charging-181104800.html",
+     "s": "Insider Monkey",
+     "at": "2026-12-31T18:11:04",
+     "how": "linked"
+    },
+    {
+     "h": "Fund Highlights Nvidia’s (NVDA) Unappreciated Free Cash Flow Growth Potential",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/fund-highlights-nvidia-nvda-unappreciated-180716424.html",
+     "s": "Insider Monkey",
+     "at": "2026-12-31T18:07:16",
+     "how": "linked"
+    },
     {
      "h": "Meta Platforms’ (META) New AI Agent Muse Is Reinforcing Investor Confidence in Its AI Strategy",
      "u": "https://finance.yahoo.com/markets/stocks/articles/meta-platforms-meta-ai-agent-180220372.html",
      "s": "Insider Monkey",
      "at": "2026-12-31T18:02:20",
      "how": "linked"
-    },
-    {
-     "h": "Microsoft Corporation (MSFT) Beats Expectations, Powered by Cloud Momentum",
-     "u": "https://finance.yahoo.com/markets/stocks/articles/microsoft-corporation-msft-beats-expectations-175837091.html",
-     "s": "Insider Monkey",
-     "at": "2026-12-31T17:58:37",
-     "how": "linked"
-    },
-    {
-     "h": "Wayfair upgraded, Hasbro downgraded: Wall Street's top analyst calls",
-     "u": "https://finance.yahoo.com/markets/stocks/articles/wayfair-upgraded-hasbro-downgraded-wall-143806077.html",
-     "s": "The Fly",
-     "at": "2026-12-18T14:38:06",
-     "how": "linked"
     }
    ],
    "first": "2026-12-18T14:38:06",
-   "last": "2026-12-31T18:02:20",
+   "last": "2026-12-31T18:11:04",
    "tried": "2026-12-31",
    "y": {
     "name": "Monster Beverage Corporation",
@@ -29676,12 +29783,20 @@
    "book": "TRAPP2-6"
   },
   "PONY": {
-   "n": 1,
+   "n": 2,
    "named": 0,
    "k": [
-    "b0a8b74c07"
+    "b0a8b74c07",
+    "a99736441b"
    ],
    "stories": [
+    {
+     "h": "Musk Calls Cybercab “a Gamechanger.” Gary Marcus’s No Highways and 50 MPH Cap Say It’s Still Early",
+     "u": "https://www.tikr.com/blog/musk-calls-cybercab-a-gamechanger-gary-marcuss-no-highways-and-50-mph-cap-say-its-still-early?ref=yahoofinance&tlnk=yf-261231-g632g7g7",
+     "s": "TIKR",
+     "at": "2026-12-31T18:20:04",
+     "how": "linked"
+    },
     {
      "h": "3 Top Penny Stocks With At Least 3 Years Of Cash Runway",
      "u": "https://finance.yahoo.com/markets/stocks/articles/3-top-penny-stocks-least-151225243.html",
@@ -29691,12 +29806,21 @@
     }
    ],
    "first": "2026-12-09T15:12:25",
-   "last": "2026-12-09T15:12:25",
-   "state": "once",
+   "last": "2026-12-31T18:20:04",
+   "tried": "2026-12-31",
+   "y": {
+    "name": "Pony AI Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 1230000000.0,
+    "sector": "Technology"
+   },
+   "state": "ask",
    "name": "Pony AI Inc.",
    "exchange": "Nasdaq",
    "type": "Stock",
-   "why": "linked to one story by Yahoo, not named in its text"
+   "cap": 1230000000.0,
+   "book": "TRAPP2-6"
   },
   "POWL": {
    "n": 6,
@@ -30160,14 +30284,22 @@
    "book": "TRAPP2-5"
   },
   "PSNY": {
-   "n": 3,
+   "n": 4,
    "named": 0,
    "k": [
     "04d2455157",
     "1c1e9af630",
-    "b5212c6307"
+    "b5212c6307",
+    "2c85a23068"
    ],
    "stories": [
+    {
+     "h": "Trump Signs 15-Year U.S. Ban on Chinese Cars, yet BYD and NIO Stocks Show Little Stress",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/trump-signs-15-u-ban-190649589.html",
+     "s": "TipRanks",
+     "at": "2026-12-31T19:06:49",
+     "how": "linked"
+    },
     {
      "h": "Zacks Industry Outlook Highlights Yamaha, Li Auto, Nissan Motor and Polestar Automotive",
      "u": "https://finance.yahoo.com/markets/stocks/articles/zacks-industry-outlook-highlights-yamaha-075900812.html",
@@ -30181,17 +30313,10 @@
      "s": "Zacks",
      "at": "2026-12-29T12:21:00",
      "how": "linked"
-    },
-    {
-     "h": "3 Beaten-Down Penny Auto Stocks of 2026 to Buy for 2027",
-     "u": "https://finance.yahoo.com/markets/stocks/articles/3-beaten-down-penny-auto-113900085.html",
-     "s": "Zacks",
-     "at": "2026-12-29T11:39:00",
-     "how": "linked"
     }
    ],
    "first": "2026-12-29T11:39:00",
-   "last": "2026-12-30T07:59:00",
+   "last": "2026-12-31T19:06:49",
    "tried": "2026-12-31",
    "y": {
     "name": "Polestar Automotive Holding UK PLC",
@@ -39854,7 +39979,7 @@
    "why": "Yahoo calls it mutualfund"
   },
   "VFFSX": {
-   "n": 13,
+   "n": 14,
    "named": 0,
    "k": [
     "f10b54e391",
@@ -39869,9 +39994,17 @@
     "cfa4f755a1",
     "24d86e0485",
     "6a96e5f886",
-    "d84b687877"
+    "d84b687877",
+    "506aa517ae"
    ],
    "stories": [
+    {
+     "h": "My Wife Wants to Put All $800,000 of Our Savings in 10-Year Treasuries and Live on the $40,000 a Year. I Want to Keep Half in Stocks. We’re 67. Is She Too Careful, or Am I Too Greedy?",
+     "u": "https://247wallst.com/personal-finance/2026/12/31/my-wife-wants-to-put-all-800000-of-our-savings-in-10-year-treasuries-and-live-on-the-40000-a-year-i-want-to-keep-half-in-stocks-were-67-is-she-too-careful-or-am-i-too-greedy/",
+     "s": "24/7 Wall St.",
+     "at": "2026-12-31T19:04:11",
+     "how": "linked"
+    },
     {
      "h": "Retiring Before Medicare? One Extra Dollar Can Cost $25,000",
      "u": "https://www.trefis.com/stock/voo/articles/640552/retiring-before-medicare-one-extra-dollar-can-cost-25-000/2026-12-31",
@@ -39885,17 +40018,10 @@
      "s": "Trefis",
      "at": "2026-12-31T11:30:42",
      "how": "linked"
-    },
-    {
-     "h": "These 2 S&P 500 ETFs Could Be Better Buys Than VOO Heading Into 2027",
-     "u": "https://247wallst.com/investing/etf/2026/12/31/these-2-sp-500-etfs-could-be-better-buys-than-voo-heading-into-2027/",
-     "s": "24/7 Wall St.",
-     "at": "2026-12-31T10:27:35",
-     "how": "linked"
     }
    ],
    "first": "2026-11-13T13:57:00",
-   "last": "2026-12-31T12:10:46",
+   "last": "2026-12-31T19:04:11",
    "tried": "2026-12-30",
    "y": {
     "name": "Vanguard 500 Index Institutional Select",
@@ -42066,12 +42192,13 @@
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "WRD": {
-   "n": 3,
+   "n": 4,
    "named": 1,
    "k": [
     "db9641fe5b",
     "7b5647ea1b",
-    "01f5703650"
+    "01f5703650",
+    "a99736441b"
    ],
    "stories": [
     {
@@ -42082,22 +42209,22 @@
      "how": "named"
     },
     {
+     "h": "Musk Calls Cybercab “a Gamechanger.” Gary Marcus’s No Highways and 50 MPH Cap Say It’s Still Early",
+     "u": "https://www.tikr.com/blog/musk-calls-cybercab-a-gamechanger-gary-marcuss-no-highways-and-50-mph-cap-say-its-still-early?ref=yahoofinance&tlnk=yf-261231-g632g7g7",
+     "s": "TIKR",
+     "at": "2026-12-31T18:20:04",
+     "how": "linked"
+    },
+    {
      "h": "Asian Equities Traded in the US as American Depositary Receipts Edge Higher in Wednesday Trading",
      "u": "https://finance.yahoo.com/markets/world-indices/articles/asian-equities-traded-us-american-155403147.html",
      "s": "MT Newswires",
      "at": "2026-12-30T15:54:03",
      "how": "linked"
-    },
-    {
-     "h": "Asian Equities Traded in the US as American Depositary Receipts Edge Lower in Friday Trading",
-     "u": "https://finance.yahoo.com/markets/world-indices/articles/asian-equities-traded-us-american-154108043.html",
-     "s": "MT Newswires",
-     "at": "2026-12-18T15:41:08",
-     "how": "linked"
     }
    ],
    "first": "2026-12-18T15:41:08",
-   "last": "2026-12-30T15:54:03",
+   "last": "2026-12-31T18:20:04",
    "tried": "2026-12-31",
    "y": {
     "name": "WeRide Inc.",
@@ -43016,6 +43143,26 @@
    "name": "XP Inc.",
    "exchange": "Nasdaq",
    "type": "Stock",
+   "why": "linked to one story by Yahoo, not named in its text"
+  },
+  "XPEVN": {
+   "n": 1,
+   "named": 0,
+   "k": [
+    "2c85a23068"
+   ],
+   "stories": [
+    {
+     "h": "Trump Signs 15-Year U.S. Ban on Chinese Cars, yet BYD and NIO Stocks Show Little Stress",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/trump-signs-15-u-ban-190649589.html",
+     "s": "TipRanks",
+     "at": "2026-12-31T19:06:49",
+     "how": "linked"
+    }
+   ],
+   "first": "2026-12-31T19:06:49",
+   "last": "2026-12-31T19:06:49",
+   "state": "once",
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "XQQU-U": {

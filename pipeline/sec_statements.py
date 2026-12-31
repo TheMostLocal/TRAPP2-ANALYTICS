@@ -412,7 +412,7 @@ def _row(series, end, bucket, fye):
     nii, noni, rr = val_of("netInterestIncome"), val_of("noninterestIncome"), _pick(series, "revenue", end, bucket)
     if nii is not None and noni is not None and (not rr or str(rr.get("c") or "").startswith("RevenueFromContract")) and nii + noni > (v(inc, "revenue") or 0):
         inc["revenue"] = nii + noni
-        inc["_src"]["revenue"] = "derived: net interest income + noninterest income"
+        inc["_src"]["revenue"] = BANK_SUM
     elif nii is not None and not rr:                  # z389: a lender that tags neither: the same sum, from the bottom up (Angel Oak Mortgage)
         pre, exp, prov = val_of("pretax"), _lender_costs(series, end, bucket), val_of("provision") or 0
         if pre is not None and exp:
@@ -648,6 +648,9 @@ Q4_CASH = ("operatingCashFlow", "stockBasedCompensation", "depreciationAndAmorti
            "netChangeInCash", "changeInWorkingCapital")
 
 
+BANK_SUM = "derived: net interest income + noninterest income"
+
+
 def _q4_fill(doc):
     """The fourth quarter, which a 10-K doesn't report: FY - (Q1 + Q2 + Q3) for every flow still missing (the facts
     already derive it from year-to-date figures when the 10-Qs carry them); EPS the same way, marked approximate."""
@@ -661,6 +664,8 @@ def _q4_fill(doc):
             prev = [x for x in q[i + 1:i + 4] if x.get("calendarYear") == r.get("calendarYear") and x.get("period") in ("Q1", "Q2", "Q3")]
             if len(prev) != 3:
                 continue
+            if qk == "incomeQuarterly":
+                _q4_revenue(r, fy, prev)
             for f in fields + (("epsdiluted", "eps") if qk == "incomeQuarterly" else ()):
                 if r.get(f) is not None or fy.get(f) is None or not all(isinstance(x.get(f), (int, float)) for x in prev):
                     continue
@@ -668,6 +673,26 @@ def _q4_fill(doc):
                 r[f] = round(v, 4) if f in ("epsdiluted", "eps") else v
                 r["_src"][f] = ("derived: FY - Q1..Q3 (approximate - share counts differ by quarter)" if f in ("epsdiluted", "eps")
                                 else "derived: FY - Q1..Q3")
+
+
+def _q4_revenue(r, fy, prev):
+    """z415: a bank's first three quarters are net interest income + noninterest income, and its fourth was the fees alone (SoFi: 170
+    million for 1.03 billion, Northern Trust 1.31 for 2.12): the year less those three. So is a figure that can't be the quarter
+    (sec_reports.fourth). What was worked out from the old figure is worked out again."""
+    got, three, year = r.get("revenue"), [x.get("revenue") for x in prev], fy.get("revenue")
+    bank = all((x.get("_src") or {}).get("revenue") == BANK_SUM for x in prev) and (r.get("_src") or {}).get("revenue") != BANK_SUM
+    rest = year - sum(three) if bank and None not in (got, year, *three) and year - sum(three) > got else rep.fourth(year, three, got)
+    if rest is None:
+        return
+    src, how = r["_src"], "derived: FY - Q1..Q3 (the figure on file for the quarter doesn't fit the year)"
+    r["revenue"], src["revenue"] = rest, how
+    v = lambda k: r.get(k) if isinstance(r.get(k), (int, float)) else None      # noqa: E731
+    if str(src.get("grossProfit", "")).startswith("derived: revenue - cost") and v("costOfRevenue") is not None:
+        r["grossProfit"] = rest - r["costOfRevenue"]
+    elif str(src.get("costOfRevenue", "")).startswith("derived: revenue - gross") and v("grossProfit") is not None:
+        r["costOfRevenue"] = rest - r["grossProfit"]
+    if str(src.get("operatingExpenses", "")).startswith("derived: gross profit") and None not in (v("grossProfit"), v("operatingIncome")):
+        r["operatingExpenses"] = r["grossProfit"] - r["operatingIncome"]
 
 
 def ttm_block(doc):

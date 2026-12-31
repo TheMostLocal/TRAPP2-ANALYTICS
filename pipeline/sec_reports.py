@@ -34,6 +34,21 @@ INDEX = "https://www.sec.gov/Archives/edgar/full-index/{y}/QTR{q}/form.gz"
 _NS = (("/us-gaap/", "us-gaap"), ("/ifrs/", "ifrs-full"), ("ifrs-full", "ifrs-full"), ("/dei/", "dei"))
 
 
+def fourth(year, three, given):
+    """z415: a fourth quarter's own figure that can't be the quarter: it is the whole year's (NiSource's 10-K gives 6.52 billion under the
+    quarter's dates, 1.89 is the quarter), or it is under half of what the year's other quarters were and the year less those three looks
+    like them (Teva's 1.50 billion for 4.71). -> that rest, or None when the figure stands. A figure that merely doesn't add up stands:
+    there it is as often one of the other three that was restated (Honeywell, Waters)."""
+    if not year or given is None or len(three) != 3 or any(x is None for x in three) or year < 0:
+        return None
+    rest, usual = year - sum(three), sum(three) / 3
+    if usual <= 0 or rest <= 0:
+        return None
+    whole = abs(given - year) <= 0.001 * year and rest <= 0.6 * year
+    part = 0 <= given < 0.5 * usual and 0.7 <= rest / usual <= 1.3 and rest - given > 0.05 * year
+    return rest if whole or part else None
+
+
 def _ln(tag):
     return tag.split("}")[-1]
 

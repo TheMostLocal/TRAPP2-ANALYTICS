@@ -332,13 +332,31 @@ def _is_about(ticker, name_toks, text, related):
         return True
     return any(_name_hit(tok, text) for tok in (name_toks or []))
 
+def fix_tickers(f):
+    """(main ticker or "", every ticker with the main one first) of one fix, by the app's own rule (app.js articleFixTickers, z411).
+    'confirmed' is "All correct" on what the card said, so the main ticker is the one the story had (main, or originalTicker in
+    fixes made before 12-31), and none stays none. Until z411 a general story he confirmed got the first of its other tickers
+    as its main one, here and in the app. 'noticker' = general news; its tickers are the ones he left on it."""
+    every = [str(t).upper() for t in f.get("tickers") or [] if t]
+    v = f.get("verdict")
+    if v == "noticker":
+        main = ""
+    elif f.get("main"):
+        main = str(f["main"]).upper()
+    elif v == "confirmed" and "originalTicker" in f:
+        main = str(f["originalTicker"] or "").upper()
+    else:
+        main = every[0] if every else ""
+    return main, ([main] + [t for t in every if t != main]) if main else every
+
+
 def apply_xtrapp_fixes(items):
     """XTRAPP is the system override (z90): every human article fix made in the
     app's Review / news editor is applied to the pipeline corpus, so the
     backend (bot research, analytics) sees the same truth the app shows.
       bad      -> article dropped
       fixed / confirmed -> ticker + tickers from the fix
-      noticker -> general news (blank ticker, no tickers)
+      noticker -> general news (no main ticker; the other tickers he left on it, z411)
       headline / summary / sentiment / impact overrides -> applied
     Keyed like the app: url, else id, else "TICKER:headline".
     -> (items, stats)"""
@@ -366,13 +384,12 @@ def apply_xtrapp_fixes(items):
         if v == "bad":
             stats["dropped"] += 1
             continue
-        if v in ("fixed", "confirmed") and isinstance(f.get("tickers"), list) and f["tickers"]:
-            a["ticker"] = str(f["tickers"][0]).upper()
-            a["tickers"] = [str(t).upper() for t in f["tickers"]]
-            a["_tickerConfident"] = True
+        main, every = fix_tickers(f)
+        if v in ("fixed", "confirmed") and main:
+            a["ticker"], a["tickers"], a["_tickerConfident"] = main, every, True
             stats["retagged"] += 1
-        elif v == "noticker":
-            a["ticker"], a["tickers"], a["_noTicker"], a["_tickerConfident"] = "", [], True, False
+        elif v in ("confirmed", "noticker"):
+            a["ticker"], a["tickers"], a["_noTicker"], a["_tickerConfident"] = "", every, True, False
             stats["untagged"] += 1
         edited = False
         for src, dst in (("fixHeadline", "headline"), ("fixSummary", "summary"), ("sentiment", "sentiment"), ("impact", "impact")):

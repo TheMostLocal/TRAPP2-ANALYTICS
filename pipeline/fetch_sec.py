@@ -1234,6 +1234,14 @@ def facts_from(cf, concepts=None, flow=None, instant=None, keep=None, with_conce
         if not (ann or qtr):
             continue
         fix_line(us, key, unit, {"annual": ann, "quarterly": qtr}, with_concept)
+        if key == "revenue":                                                   # z415
+            for e, y in ann.items():
+                r = qtr.get(e)
+                three = [x["val"] for d, x in qtr.items() if 60 <= _days(d, e) <= 300]
+                rest = rep.fourth(y["val"], three, r["val"]) if r and is_annual(r["form"]) else None
+                if rest is not None:
+                    qtr[e] = {"end": e, "val": rest, "fy": None, "fp": None, "form": "derived (FY - Q1..Q3)", "filed": y["filed"], "derived": True,
+                              **({"c": "derived", "how": "FY - Q1..Q3 (the report's own figure for the quarter doesn't fit the year)"} if with_concept else {})}
         ka, kq = KEEP.get(key, (10, 12))
         a = sorted(ann.values(), key=lambda x: x["end"])[-ka:]
         q = sorted(qtr.values(), key=lambda x: x["end"])[-kq:]

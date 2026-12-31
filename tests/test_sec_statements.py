@@ -293,6 +293,52 @@ def test_q4_from_year_to_date_figures():
     assert d["ttm"]["revenue"] == (81610 + 96221 + 115844 + 68127) * M
 
 
+def test_z415_a_fourth_quarter_that_cant_be_one():
+    import sec_reports as rep
+    f = rep.fourth
+    near = lambda a, b: a is not None and abs(a - b) < 0.05      # noqa: E731
+    assert near(f(6522.8, [2149.5, 1246.5, 1240.2], 6522.8), 1886.6)      # NiSource: the whole year under the quarter's dates
+    assert near(f(17258.0, [3891.0, 4176.0, 4480.0], 1500.0), 4711.0)     # Teva: a part of it
+    assert f(400.0, [100.0, 100.0, 100.0], 100.0) is None                 # it adds up
+    assert f(37442.0, [8925.0, 9322.0, 4929.0], 9758.0) is None           # Honeywell: one of the other three was restated
+    assert f(3165.3, [771.3, 800.0, 799.9], 932.4) is None                # Waters: the 10-K's own quarter stands
+    assert f(15336.0, [3777.0, 3755.0, 3443.0], 5219.0) is None           # S&P Global: too much, not a part - z389 has its own answer
+    assert f(400.0, [180.0, 170.0, 10.0], 40.0) is None                   # a season: the quarter is small and the year agrees
+    assert f(400.0, [None, 100.0, 100.0], 10.0) is None and f(None, [1, 1, 1], 1) is None and f(-55.0, [-9.0, -3.0, 6.0], -49.0) is None
+
+
+def test_z415_a_banks_fourth_quarter_is_the_rest_of_its_year():
+    bank, fees = ss.BANK_SUM, "derived: from the year-to-date figures"
+    row = lambda d, p, rev, by, more=None, **k: dict({"date": d, "calendarYear": "2025", "period": p, "revenue": rev, "_src": {"revenue": by, **(more or {})}}, **k)      # noqa: E731
+    def doc(src=bank, q4=170.3):
+        return {"income": [row("2025-12-31", "FY", 3613.4, bank)], "cashflow": [], "cashflowQuarterly": [], "incomeQuarterly": [
+            row("2025-12-31", "Q4", q4, fees, costOfRevenue=20.0, grossProfit=q4 - 20.0, operatingIncome=50.0, operatingExpenses=q4 - 70.0,
+                more={"grossProfit": "derived: revenue - cost of revenue", "operatingExpenses": "derived: gross profit - operating income"}),
+            row("2025-09-30", "Q3", 961.6, src), row("2025-06-30", "Q2", 854.9, src), row("2025-03-31", "Q1", 771.8, src)]}
+    d = doc()
+    ss._q4_fill(d)
+    r = d["incomeQuarterly"][0]
+    assert abs(r["revenue"] - 1025.1) < 0.01 and "FY - Q1..Q3" in r["_src"]["revenue"], r
+    assert abs(r["grossProfit"] - 1005.1) < 0.01 and abs(r["operatingExpenses"] - 955.1) < 0.01, r
+    d = doc(src="Revenues", q4=700.0)                                        # not a bank's sum, and not a figure that can't be one: it stands
+    ss._q4_fill(d)
+    assert d["incomeQuarterly"][0]["revenue"] == 700.0
+    d = doc(q4=1200.0)                                                       # a bank whose own figure is more than the rest: not fees alone
+    ss._q4_fill(d)
+    assert d["incomeQuarterly"][0]["revenue"] == 1200.0
+
+
+def test_z415_the_facts_take_the_same_rest():
+    import fetch_sec as fs
+    rows = [("2025-01-01", "2025-03-31", 2149.5, "10-Q", "2025-05-01"), ("2025-04-01", "2025-06-30", 1246.5, "10-Q", "2025-08-01"), ("2025-07-01", "2025-09-30", 1240.2, "10-Q", "2025-11-01"),
+            ("2025-10-01", "2025-12-31", 6522.8, "10-K", "2026-02-11"), ("2025-01-01", "2025-12-31", 6522.8, "10-K", "2026-02-11"), ("2026-01-01", "2026-03-31", 2322.3, "10-Q", "2026-05-01")]
+    cf = {"facts": {"us-gaap": {"Revenues": {"units": {"USD": [{"start": a, "end": b, "val": v, "form": f, "filed": d, "fy": 2025, "fp": "FY" if f == "10-K" else "Q1", "accn": d} for a, b, v, f, d in rows]}}}}}
+    x = fs.facts_from(cf)["revenue"]
+    q = {r["end"]: r for r in x["quarterly"]}
+    assert abs(q["2025-12-31"]["val"] - 1886.6) < 0.01 and q["2025-12-31"]["derived"] is True, q["2025-12-31"]
+    assert abs(x["ttm"]["val"] - (1246.5 + 1240.2 + 1886.6 + 2322.3)) < 0.01, x["ttm"]
+
+
 def test_derivations_when_not_reported():
     d = build(ltd_total=True, no_liabilities=True)
     a = d["balance"][0]

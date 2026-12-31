@@ -1,8 +1,8 @@
 {
  "schema": "valuatio-symbols/v1",
  "build": "z372",
- "asOf": "2026-12-30T23:48:09+00:00",
- "date": "2026-12-30",
+ "asOf": "2026-12-31T12:34:23+00:00",
+ "date": "2026-12-31",
  "rule": "A listed line is flagged when no book prices it, or when its symbol now belongs to another company than the one it named. Why comes from config/symbol_events.json (dated and sourced; 'not checked' when general knowledge), the SEC's ticker map compared run to run (a change confirmed on two runs), or a rule (index names, coins without -USD, TradingView's continuous futures, expired options, a share class without its separator). The suggestion is the line to write - Collin's tickers.txt files are never edited here.",
  "counts": {
   "flagged": 135,
@@ -49,6 +49,16 @@
    "size": 5883405110
   },
   {
+   "symbol": "RXO",
+   "name": "RXO, Inc.",
+   "unclear": "holders could choose between cash and shares",
+   "announced": "2026-10-04",
+   "expected": "in the first half of 2027",
+   "text": "a buyer agreed to buy RXO, Inc.",
+   "source": "https://www.sec.gov/Archives/edgar/data/1929561/000114036126038548/ef20083265_8k.htm",
+   "size": 4887499789
+  },
+  {
    "symbol": "ARX",
    "name": "Accelerant Holdings",
    "cash": 20.25,
@@ -59,6 +69,51 @@
    "size": 4370259870
   },
   {
+   "symbol": "ASH",
+   "name": "ASHLAND INC.",
+   "cash": 74.0,
+   "announced": "2026-11-29",
+   "text": "a buyer agreed to buy ASHLAND INC. for $74 in cash a share",
+   "source": "https://www.sec.gov/Archives/edgar/data/1674862/000119312526481015/d181196d8k.htm",
+   "size": 3282165078
+  },
+  {
+   "symbol": "RNST",
+   "name": "RENASANT CORP",
+   "ratio": 0.8798,
+   "announced": "2026-10-27",
+   "text": "a buyer agreed to buy RENASANT CORP for 0.8798 of its shares a share",
+   "source": "https://www.sec.gov/Archives/edgar/data/715072/000119312526434444/d180138d8k.htm",
+   "size": 2932304921
+  },
+  {
+   "symbol": "DCOM",
+   "name": "Dime Commercial Bancshares, Inc. /NY/",
+   "unclear": "holders could choose between cash and shares",
+   "announced": "2026-10-19",
+   "text": "a buyer agreed to buy Dime Commercial Bancshares, Inc. /NY/",
+   "source": "https://www.sec.gov/Archives/edgar/data/846617/000110465926117199/tm2627821d1_8k.htm",
+   "size": 1453132913
+  },
+  {
+   "symbol": "SHLS",
+   "name": "Shoals Technologies Group, Inc.",
+   "ratio": 1.6931,
+   "announced": "2026-11-04",
+   "text": "a buyer agreed to buy Shoals Technologies Group, Inc. for 1.6931 of its shares a share",
+   "source": "https://www.sec.gov/Archives/edgar/data/1831651/000119312526446356/d130123d8k.htm",
+   "size": 1148136012
+  },
+  {
+   "symbol": "DCBG",
+   "name": "Dime Commercial Bancshares, Inc. /NY/",
+   "unclear": "holders could choose between cash and shares",
+   "announced": "2026-10-19",
+   "text": "a buyer agreed to buy Dime Commercial Bancshares, Inc. /NY/",
+   "source": "https://www.sec.gov/Archives/edgar/data/846617/000110465926117199/tm2627821d1_8k.htm",
+   "size": 1138280204
+  },
+  {
    "symbol": "BOW",
    "name": "Bowhead Specialty Holdings Inc.",
    "cash": 34.0,
@@ -67,6 +122,37 @@
    "text": "a buyer agreed to buy Bowhead Specialty Holdings Inc. for $34 in cash a share",
    "source": "https://www.sec.gov/Archives/edgar/data/2002473/000162828026051540/bow-20260802.htm",
    "size": 1121782656
+  },
+  {
+   "symbol": "HTB",
+   "name": "HomeTrust Bancshares, Inc.",
+   "ratio": 0.086,
+   "announced": "2026-08-16",
+   "expected": "in the first quarter of 2027",
+   "text": "a buyer agreed to buy HomeTrust Bancshares, Inc. for 0.086 of its shares a share",
+   "source": "https://www.sec.gov/Archives/edgar/data/1538263/000153826326000107/htbi-20260816.htm",
+   "size": 603079713
+  },
+  {
+   "symbol": "SMHI",
+   "name": "SEACOR Marine Holdings Inc.",
+   "by": "Britoil Offshore Services Pte Ltd",
+   "cash": 9.5,
+   "announced": "2026-12-14",
+   "expected": "in the first half of 2027",
+   "text": "Britoil Offshore Services Pte Ltd agreed to buy SEACOR Marine Holdings Inc. for $9.5 in cash a share",
+   "source": "https://www.sec.gov/Archives/edgar/data/1690334/000119312526501998/d211895d8k.htm",
+   "size": 252776946
+  },
+  {
+   "symbol": "NUS",
+   "name": "NU SKIN ENTERPRISES, INC.",
+   "by": "Sandlot Partners NS Parent LLC",
+   "cash": 5.3,
+   "announced": "2026-12-09",
+   "text": "Sandlot Partners NS Parent LLC agreed to buy NU SKIN ENTERPRISES, INC. for $5.3 in cash a share",
+   "source": "https://www.sec.gov/Archives/edgar/data/1021561/000114036126047532/ef20087423_8k.htm",
+   "size": 251665555
   },
   {
    "symbol": "LITE",
@@ -294,7 +380,7 @@
    ],
    "now": "ACCENDRA HEALTH INC/VA/: NYSE suspended it on 2026-11-18; struck from listing by the exchange (Form 25)",
    "nowType": "delisted",
-   "size": 178559514,
+   "size": 178559439,
    "gone": true,
    "expired": {
     "on": "2026-11-18",
@@ -536,7 +622,7 @@
    ],
    "now": "BioAtla, Inc.: Nasdaq suspended it on 2026-12-07; struck from listing by the exchange (Form 25)",
    "nowType": "delisted",
-   "size": 2713693,
+   "size": 891363,
    "gone": true,
    "expired": {
     "on": "2026-12-07",
@@ -569,7 +655,7 @@
    ],
    "now": "Brookfield Renewable Partners L.P. renamed itself Brookfield Renewable Partners Inc. on 2026-12-24 (the symbol stayed BEP); BEP and BEPC became one company on 2026-12-22, one share for each unit or share; the ticker stayed BEP",
    "nowType": "company-renamed",
-   "size": 25294273887,
+   "size": 25294274096,
    "formerly": [
     {
      "symbol": "BEPC",
@@ -785,7 +871,7 @@
    ],
    "now": "Cable One, Inc.: NYSE suspended it on 2026-12-23",
    "nowType": "delisted",
-   "size": 3124242,
+   "size": 3311697,
    "gone": true,
    "expired": {
     "on": "2026-12-23",
@@ -2502,7 +2588,7 @@
    ],
    "now": "WM Technology, Inc. left Nasdaq for the over-the-counter market on or before 2026-04-24; the company chose to leave Nasdaq, its last day there set for about 2026-04-24; it trades as MAPS on the OTCQX market",
    "nowType": "otc",
-   "size": 15713611,
+   "size": 30774581,
    "gone": true,
    "expired": {
     "on": "2026-04-24",
@@ -2514,7 +2600,7 @@
     "source": "https://www.businesswire.com/news/home/20260407763560/en/WM-Technology-Inc.-Announces-Voluntary-Delisting-From-Nasdaq",
     "checked": "2026-12-30",
     "sure": true,
-    "size": 15713611
+    "size": 30774581
    }
   },
   "MAXN": {
@@ -3674,7 +3760,7 @@
    ],
    "now": "STEM, INC.: NYSE suspended it on 2026-12-11",
    "nowType": "delisted",
-   "size": 6705013,
+   "size": 6657391,
    "gone": true,
    "expired": {
     "on": "2026-12-11",

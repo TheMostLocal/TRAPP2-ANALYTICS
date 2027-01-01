@@ -1,8 +1,8 @@
 {
  "schema": "valuatio-symbols/v1",
  "build": "z372",
- "asOf": "2026-12-31T23:47:05+00:00",
- "date": "2026-12-31",
+ "asOf": "2027-01-01T12:28:20+00:00",
+ "date": "2027-01-01",
  "rule": "A listed line is flagged when no book prices it, or when its symbol now belongs to another company than the one it named. Why comes from config/symbol_events.json (dated and sourced; 'not checked' when general knowledge), the SEC's ticker map compared run to run (a change confirmed on two runs), or a rule (index names, coins without -USD, TradingView's continuous futures, expired options, a share class without its separator). The suggestion is the line to write - Collin's tickers.txt files are never edited here.",
  "counts": {
   "flagged": 135,
@@ -19,7 +19,7 @@
   },
   "symbols": 132,
   "events": 125,
-  "detected": 26,
+  "detected": 27,
   "priced": 2585
  },
  "secMap": {
@@ -401,7 +401,7 @@
    ],
    "now": "ACCENDRA HEALTH INC/VA/: NYSE suspended it on 2026-11-18; struck from listing by the exchange (Form 25)",
    "nowType": "delisted",
-   "size": 178559184,
+   "size": 178559509,
    "gone": true,
    "expired": {
     "on": "2026-11-18",
@@ -643,7 +643,7 @@
    ],
    "now": "BioAtla, Inc.: Nasdaq suspended it on 2026-12-07; struck from listing by the exchange (Form 25)",
    "nowType": "delisted",
-   "size": 749911,
+   "size": 829717,
    "gone": true,
    "expired": {
     "on": "2026-12-07",
@@ -676,7 +676,7 @@
    ],
    "now": "Brookfield Renewable Partners L.P. renamed itself Brookfield Renewable Partners Inc. on 2026-12-24 (the symbol stayed BEP); BEP and BEPC became one company on 2026-12-22, one share for each unit or share; the ticker stayed BEP",
    "nowType": "company-renamed",
-   "size": 25225911194,
+   "size": 25225911996,
    "formerly": [
     {
      "symbol": "BEPC",
@@ -892,7 +892,7 @@
    ],
    "now": "Cable One, Inc.: NYSE suspended it on 2026-12-23",
    "nowType": "delisted",
-   "size": 2726611,
+   "size": 2567559,
    "gone": true,
    "expired": {
     "on": "2026-12-23",
@@ -1676,7 +1676,7 @@
    ],
    "now": "Granite Point Mortgage Trust Inc.: NYSE suspended it on 2026-12-03, then over the counter as GPMT",
    "nowType": "delisted",
-   "size": 2458624,
+   "size": 2395953,
    "gone": true,
    "expired": {
     "on": "2026-12-03",
@@ -2609,7 +2609,7 @@
    ],
    "now": "WM Technology, Inc. left Nasdaq for the over-the-counter market on or before 2026-04-24; the company chose to leave Nasdaq, its last day there set for about 2026-04-24; it trades as MAPS on the OTCQX market",
    "nowType": "otc",
-   "size": 33222553,
+   "size": 33222560,
    "gone": true,
    "expired": {
     "on": "2026-04-24",
@@ -2621,7 +2621,7 @@
     "source": "https://www.businesswire.com/news/home/20260407763560/en/WM-Technology-Inc.-Announces-Voluntary-Delisting-From-Nasdaq",
     "checked": "2026-12-30",
     "sure": true,
-    "size": 33222553
+    "size": 33222560
    }
   },
   "MAXN": {
@@ -3073,7 +3073,7 @@
    ],
    "now": "Optimum Communications, Inc. filed for Chapter 11 bankruptcy on 2026-12-16; its plan cancels the existing shares",
    "nowType": "bankruptcy",
-   "size": 142502832,
+   "size": 142502835,
    "bankrupt": {
     "date": "2026-12-16",
     "chapter": "11",
@@ -3270,7 +3270,7 @@
    ],
    "now": "The Children's Place, Inc.: Nasdaq suspended it on 2026-11-16, then over the counter as PLCEQ; struck from listing by the exchange (Form 25)",
    "nowType": "delisted",
-   "size": 3335560,
+   "size": 1111853,
    "gone": true,
    "expired": {
     "on": "2026-11-16",
@@ -3351,7 +3351,7 @@
    ],
    "now": "PSQ Holdings, Inc.: NYSE suspended it on 2026-11-09, then over the counter as PSQH",
    "nowType": "delisted",
-   "size": 1881477,
+   "size": 7350885,
    "gone": true,
    "expired": {
     "on": "2026-11-09",
@@ -3781,7 +3781,7 @@
    ],
    "now": "STEM, INC.: NYSE suspended it on 2026-12-11",
    "nowType": "delisted",
-   "size": 5617477,
+   "size": 5675790,
    "gone": true,
    "expired": {
     "on": "2026-12-11",

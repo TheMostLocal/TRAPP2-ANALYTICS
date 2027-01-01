@@ -1,6 +1,6 @@
 {
  "schema": "valuatio-symbols-detected/v1",
- "asOf": "2026-12-30T23:48:09+00:00",
+ "asOf": "2027-01-01T12:28:20+00:00",
  "note": "Append-only: SEC ticker-map changes confirmed on two runs (symbols.sec_diff) and what the filings say (company_changes, z372).",
  "events": [
   {
@@ -353,6 +353,16 @@
    "size": 697154243,
    "type": "delisted",
    "exchange": "NYSE"
+  },
+  {
+   "type": "dropped",
+   "name": "MARKETAXESS HOLDINGS INC",
+   "cik": 1278021,
+   "symbol": "MKTX",
+   "date": "2026-12-31",
+   "detected": "2027-01-01",
+   "source": "the SEC's ticker map (company_tickers_exchange.json), the same change on two runs",
+   "checked": null
   }
  ]
 }

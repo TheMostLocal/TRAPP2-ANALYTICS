@@ -1,6 +1,6 @@
 {
  "_schema": "valuatio-holder-questions/v1",
- "asOf": "2026-12-31T23:38:35Z",
+ "asOf": "2027-01-01T12:25:13Z",
  "note": "Review's question 'does this 5 %+ holder have a role at the company, and what is it?' (z276, z397, management_score.py): an individual's 13D / 13G stake that can't be matched to the company's officers / directors on file. An office held now -> the stake counts as ownership held; no role, or a former one -> never counted. Answers: data/sec/holders/decisions.json (people_review.py). z370: pct is the stake as counted ('basis' shares: over our share count; filing: the filing's own %, where the counts don't fit; none: not known), filed the filing's own %.",
  "items": [
   {
@@ -799,6 +799,51 @@
    "asFiled": "Sir Martin E. Franklin"
   },
   {
+   "id": "holder:APLD:cummins-wesley",
+   "ticker": "APLD",
+   "name": "Wesley Cummins",
+   "key": "cummins-wesley",
+   "pct": 7.289,
+   "date": "2026-07-07",
+   "kind": "13D",
+   "acc": "0001493152-26-032572",
+   "basis": "shares",
+   "filed": 7.6,
+   "shares": 22042487,
+   "count": 302387140,
+   "cls": "Common Stock, par value $0.001 per share",
+   "counted": 3.705,
+   "cik": 1144879,
+   "officers": [
+    [
+     "Wes Cummins",
+     "CEO / Chair",
+     "Form 4",
+     "2026-12-10"
+    ],
+    [
+     "Jason Gechen Zhang",
+     "President",
+     "Form 4",
+     "2026-12-10"
+    ],
+    [
+     "Mohammad Saidal LaVanway Mohmand",
+     "CFO",
+     "Form 4",
+     "2026-10-04"
+    ]
+   ],
+   "same": [
+    [
+     "Wes Cummins",
+     "CEO / Chair",
+     "Form 4",
+     "2026-12-10"
+    ]
+   ]
+  },
+  {
    "id": "holder:APO:black-leon",
    "ticker": "APO",
    "name": "Leon D. Black",
@@ -1187,7 +1232,7 @@
    "basis": "shares",
    "filed": 6.1,
    "shares": 1827749,
-   "count": 74056319,
+   "count": 74056318,
    "cls": "Class A Ordinary Shares, nominal value US$0.01 per share",
    "counted": 0.0,
    "cik": 1799207,
@@ -1199,6 +1244,84 @@
      "2026-11-24"
     ]
    ]
+  },
+  {
+   "id": "holder:AVO:barnard-stephen",
+   "ticker": "AVO",
+   "name": "Stephen J. Barnard",
+   "key": "barnard-stephen",
+   "pct": 6.299,
+   "date": "2026-06-30",
+   "kind": "13G",
+   "acc": "0001193125-26-332814",
+   "basis": "shares",
+   "filed": 6.2,
+   "shares": 5504961,
+   "count": 87398890,
+   "cls": "Common Stock, par value $0.001 per share",
+   "counted": 15.991,
+   "cik": 1802974,
+   "officers": [
+    [
+     "John M. Pawlowski",
+     "CEO / President",
+     "10-Q",
+     "2026-09-28"
+    ]
+   ],
+   "asFiled": "Barnard Stephen J",
+   "others": [
+    [
+     "Luis A. Gonzalez",
+     9.2,
+     "13G",
+     "2026-06-30"
+    ],
+    [
+     "Bruce C. Taylor",
+     8.4,
+     "13G",
+     "2025-09-30"
+    ]
+   ]
+  },
+  {
+   "id": "holder:AVPT:lu-zhijian",
+   "ticker": "AVPT",
+   "name": "Lu Zhijian",
+   "key": "lu-zhijian",
+   "pct": 5.56,
+   "date": "2025-10-24",
+   "kind": "13D",
+   "acc": "0001437749-25-032058",
+   "basis": "shares",
+   "filed": 5.5,
+   "shares": 11681015,
+   "count": 210076688,
+   "cls": "Common Stock, par value $0.0001 per share",
+   "counted": 2.493,
+   "cik": 1777921,
+   "officers": [
+    [
+     "Tianyi Jiang",
+     "CEO / Director",
+     "Form 4",
+     "2026-12-11"
+    ],
+    [
+     "Xunkai Gong",
+     "Chair / Director",
+     "Form 4",
+     "2026-12-11"
+    ],
+    [
+     "James Caci",
+     "CFO",
+     "Form 4",
+     "2026-12-14"
+    ]
+   ],
+   "order": "unsure"
   },
   {
    "id": "holder:AXR:dahl-james",
@@ -1594,7 +1717,7 @@
    "basis": "shares",
    "filed": 4.7,
    "shares": 11873519,
-   "count": 238270497,
+   "count": 238270496,
    "cls": "Class A Common Stock, $0.00001 par value per share",
    "counted": 30.361,
    "cik": 1855747,
@@ -1929,6 +2052,31 @@
    "cik": 1279495
   },
   {
+   "id": "holder:BTSG:henry-kravis",
+   "ticker": "BTSG",
+   "name": "Henry R. Kravis",
+   "key": "henry-kravis",
+   "pct": 13.527,
+   "date": "2026-06-03",
+   "kind": "13D",
+   "acc": "0001140361-26-024308",
+   "basis": "shares",
+   "filed": 13.7,
+   "shares": 26916102,
+   "count": 198984612,
+   "cls": "Common Stock, par value $0.01 per share",
+   "counted": 0.493,
+   "cik": 1865782,
+   "officers": [
+    [
+     "Jennifer A. Phipps",
+     "CFO",
+     "Form 4",
+     "2026-12-10"
+    ]
+   ]
+  },
+  {
    "id": "holder:BW:bryant-riley",
    "ticker": "BW",
    "name": "Bryant R. Riley",
@@ -2013,7 +2161,7 @@
    "basis": "filing",
    "filed": 11.99,
    "shares": 49202508,
-   "count": 41021968,
+   "count": 41021969,
    "cls": "Class A Ordinary Shares, par value US$0.0001 per share",
    "counted": 0.0,
    "cik": 1725123,
@@ -2355,7 +2503,7 @@
    "basis": "shares",
    "filed": 14.7,
    "shares": 17801588,
-   "count": 120892609,
+   "count": 120892610,
    "cls": "Common Stock, par value $0.0001 per share",
    "counted": 3.266,
    "cik": 1503584,
@@ -2556,6 +2704,37 @@
    ]
   },
   {
+   "id": "holder:CRML:barnes-bennett-gregory",
+   "ticker": "CRML",
+   "name": "Gregory Bennett Barnes",
+   "key": "barnes-bennett-gregory",
+   "pct": 6.378,
+   "date": "2026-12-01",
+   "kind": "13D",
+   "acc": "0001193125-26-487471",
+   "basis": "shares",
+   "filed": 6.4,
+   "shares": 12386949,
+   "count": 194219621,
+   "cls": "Ordinary Shares, $0.001 par value per share",
+   "counted": 6.429,
+   "cik": 1951089,
+   "officers": [
+    [
+     "Antony William Paul Sage",
+     "CEO / Director",
+     "Form 4",
+     "2026-11-30"
+    ],
+    [
+     "Sergey Savchenko",
+     "CFO",
+     "Form 4",
+     "2026-11-12"
+    ]
+   ]
+  },
+  {
    "id": "holder:CRVO:boger-joshua",
    "ticker": "CRVO",
    "name": "Joshua S. Boger",
@@ -2580,6 +2759,52 @@
     ]
    ],
    "asFiled": "BOGER JOSHUA S"
+  },
+  {
+   "id": "holder:CRWV:cogen-jack",
+   "ticker": "CRWV",
+   "name": "Jack D. Cogen",
+   "key": "cogen-jack",
+   "pct": 3.042,
+   "date": "2025-09-30",
+   "kind": "13G",
+   "acc": "0000895345-25-000319",
+   "basis": "shares",
+   "filed": 4.5,
+   "shares": 17129596,
+   "count": 563125694,
+   "cls": "Class A common stock, par value 0.000005 per share",
+   "counted": 14.515,
+   "cik": 1769628,
+   "officers": [
+    [
+     "Nitin Agrawal",
+     "CFO",
+     "Form 4",
+     "2026-12-22"
+    ]
+   ],
+   "asFiled": "Cogen Jack D",
+   "others": [
+    [
+     "Michael N. Intrator",
+     10.1,
+     "13G",
+     "2026-06-30"
+    ],
+    [
+     "Brian Venturo",
+     3.6,
+     "13G",
+     "2026-06-30"
+    ],
+    [
+     "Brannin McBee",
+     2.9,
+     "13G",
+     "2026-06-30"
+    ]
+   ]
   },
   {
    "id": "holder:CSV:boutwell-jeffrey",
@@ -2681,7 +2906,7 @@
    "basis": "shares",
    "filed": 34.8,
    "shares": 33235716,
-   "count": 103356135,
+   "count": 103356134,
    "cls": "Class A Common Stock, par value $0.01 per share",
    "counted": 0.0,
    "cik": 1669779,
@@ -2834,7 +3059,7 @@
    "basis": "shares",
    "filed": 9.7,
    "shares": 3213232,
-   "count": 90535121,
+   "count": 90535120,
    "cls": "Class A Common Stock",
    "counted": 66.104,
    "cik": 1825088,
@@ -2918,6 +3143,33 @@
    "cls": "Common Stock, $0.01 par value per share",
    "counted": 0.0,
    "cik": 49754
+  },
+  {
+   "id": "holder:DKNG:bryan-dart-kenneth",
+   "ticker": "DKNG",
+   "name": "Dart Kenneth Bryan",
+   "key": "bryan-dart-kenneth",
+   "pct": 5.736,
+   "date": "2026-08-07",
+   "kind": "13G",
+   "acc": "0001331271-26-000071",
+   "basis": "shares",
+   "filed": 5.8,
+   "shares": 28581386,
+   "count": 498291099,
+   "cls": "Ordinary Shares - Class A",
+   "counted": 2.112,
+   "cik": 1883685,
+   "officers": [
+    [
+     "Alan Wayne Ellingson",
+     "CFO",
+     "Form 4",
+     "2026-12-01"
+    ]
+   ],
+   "order": "unsure",
+   "asFiled": "DART KENNETH BRYAN"
   },
   {
    "id": "holder:DKS:michael-stack",
@@ -3371,7 +3623,7 @@
    "basis": "shares",
    "filed": 8.1,
    "shares": 8490914,
-   "count": 168640918,
+   "count": 168640911,
    "cls": "Ordinary Shares, par value $0.001 per share",
    "counted": 0.0,
    "cik": 1867102,
@@ -3514,7 +3766,7 @@
   {
    "id": "holder:FLUT:bryan-dart-kenneth",
    "ticker": "FLUT",
-   "name": "Dart Kenneth Bryan",
+   "name": "Kenneth Bryan Dart",
    "key": "bryan-dart-kenneth",
    "pct": 18.788,
    "date": "2026-02-09",
@@ -3547,8 +3799,39 @@
      "2026-11-05"
     ]
    ],
-   "order": "unsure",
    "asFiled": "DART KENNETH BRYAN"
+  },
+  {
+   "id": "holder:FLY:markusic-thomas",
+   "ticker": "FLY",
+   "name": "Thomas E. Markusic",
+   "key": "markusic-thomas",
+   "pct": 5.133,
+   "date": "2026-06-30",
+   "kind": "13G",
+   "acc": "0001437749-26-028041",
+   "basis": "shares",
+   "filed": 5.2,
+   "shares": 8816520,
+   "count": 171755841,
+   "cls": "Common Stock, par value $0.0001",
+   "counted": 1.117,
+   "cik": 1860160,
+   "officers": [
+    [
+     "Jesung Kim",
+     "CEO / Director",
+     "Form 4",
+     "2026-11-19"
+    ],
+    [
+     "Darren Ma",
+     "CFO",
+     "Form 4",
+     "2026-11-24"
+    ]
+   ],
+   "asFiled": "Markusic Thomas E"
   },
   {
    "id": "holder:FOA:brian-libman",
@@ -3651,6 +3934,160 @@
      "CEO / Director",
      "Form 4",
      "2026-11-16"
+    ]
+   ]
+  },
+  {
+   "id": "holder:FRVO:dipender-saluja",
+   "ticker": "FRVO",
+   "name": "Dipender Saluja",
+   "key": "dipender-saluja",
+   "pct": 11.602,
+   "date": "2026-06-30",
+   "kind": "13G",
+   "acc": "0001890375-26-000003",
+   "basis": "shares",
+   "filed": 11.9,
+   "shares": 34227390,
+   "count": 295020873,
+   "cls": "Class A Common Stock, par value $0.0001 per share",
+   "counted": 0.206,
+   "cik": 1853868,
+   "officers": [
+    [
+     "Timothy Michael Latimer",
+     "CEO / Director",
+     "Form 4",
+     "2026-12-01"
+    ],
+    [
+     "Timothy Latimer",
+     "CEO",
+     "10-Q",
+     "2026-09-02"
+    ],
+    [
+     "David Ulrey",
+     "CFO",
+     "10-Q",
+     "2026-09-04"
+    ]
+   ],
+   "others": [
+    [
+     "Zachary Bogue",
+     6.3,
+     "13G",
+     "2026-06-30"
+    ],
+    [
+     "John Douglas Arnold",
+     5.3,
+     "13G",
+     "2026-10-22"
+    ]
+   ]
+  },
+  {
+   "id": "holder:FRVO:bogue-zachary",
+   "ticker": "FRVO",
+   "name": "Zachary Bogue",
+   "key": "bogue-zachary",
+   "pct": 6.14,
+   "date": "2026-06-30",
+   "kind": "13G",
+   "acc": "0001104659-26-097085",
+   "basis": "shares",
+   "filed": 6.3,
+   "shares": 18114022,
+   "count": 295020873,
+   "cls": "Class A Common Stock",
+   "counted": 0.206,
+   "cik": 1853868,
+   "officers": [
+    [
+     "Timothy Michael Latimer",
+     "CEO / Director",
+     "Form 4",
+     "2026-12-01"
+    ],
+    [
+     "Timothy Latimer",
+     "CEO",
+     "10-Q",
+     "2026-09-02"
+    ],
+    [
+     "David Ulrey",
+     "CFO",
+     "10-Q",
+     "2026-09-04"
+    ]
+   ],
+   "asFiled": "Zachary Bogue (\"Bogue\")",
+   "others": [
+    [
+     "Dipender Saluja",
+     11.9,
+     "13G",
+     "2026-06-30"
+    ],
+    [
+     "John Douglas Arnold",
+     5.3,
+     "13G",
+     "2026-10-22"
+    ]
+   ]
+  },
+  {
+   "id": "holder:FRVO:arnold-douglas-john",
+   "ticker": "FRVO",
+   "name": "John Douglas Arnold",
+   "key": "arnold-douglas-john",
+   "pct": 5.184,
+   "date": "2026-10-22",
+   "kind": "13G",
+   "acc": "0001011438-26-000617",
+   "basis": "shares",
+   "filed": 5.3,
+   "shares": 15293504,
+   "count": 295020873,
+   "cls": "Class A Common Stock, par value $0.0001 per share",
+   "counted": 0.206,
+   "cik": 1853868,
+   "officers": [
+    [
+     "Timothy Michael Latimer",
+     "CEO / Director",
+     "Form 4",
+     "2026-12-01"
+    ],
+    [
+     "Timothy Latimer",
+     "CEO",
+     "10-Q",
+     "2026-09-02"
+    ],
+    [
+     "David Ulrey",
+     "CFO",
+     "10-Q",
+     "2026-09-04"
+    ]
+   ],
+   "others": [
+    [
+     "Dipender Saluja",
+     11.9,
+     "13G",
+     "2026-06-30"
+    ],
+    [
+     "Zachary Bogue",
+     6.3,
+     "13G",
+     "2026-06-30"
     ]
    ]
   },
@@ -3966,6 +4403,32 @@
    "cik": 1323468
   },
   {
+   "id": "holder:GNE:howard-jonas",
+   "ticker": "GNE",
+   "name": "Howard S. Jonas",
+   "key": "howard-jonas",
+   "pct": 13.7,
+   "date": "2026-12-21",
+   "kind": "13D",
+   "acc": "0001213900-26-134485",
+   "basis": "shares",
+   "filed": 13.7,
+   "shares": 3586136,
+   "count": 26175619,
+   "cls": "Class B Common Stock, par value $0.01 per share",
+   "counted": 0.0,
+   "cik": 1528356,
+   "officers": [
+    [
+     "Avi Goldin",
+     "CFO",
+     "Form 4",
+     "2026-11-10"
+    ]
+   ],
+   "order": "unsure"
+  },
+  {
    "id": "holder:GNL:nicholas-schorsch",
    "ticker": "GNL",
    "name": "Nicholas S. Schorsch",
@@ -4144,7 +4607,7 @@
    "basis": "shares",
    "filed": 8.5,
    "shares": 13500000,
-   "count": 220837696,
+   "count": 220837694,
    "cls": "Class A Common Stock",
    "counted": 22.289,
    "cik": 1500435,
@@ -4561,7 +5024,7 @@
    "shares": 2464657,
    "count": 81271304,
    "cls": "Class A Common Stock, par value $0.00001 per share",
-   "counted": 18.467,
+   "counted": 17.718,
    "cik": 1673743,
    "officers": [
     [
@@ -5769,6 +6232,46 @@
    ]
   },
   {
+   "id": "holder:LX:wu-yi",
+   "ticker": "LX",
+   "name": "Wu Yi",
+   "key": "wu-yi",
+   "pct": 6.1,
+   "date": "2026-07-02",
+   "kind": "13D",
+   "acc": "0002005915-26-000002",
+   "basis": "filing",
+   "filed": 6.1,
+   "shares": 20196118,
+   "count": 164788271,
+   "cls": "Class A ordinary shares, par value $0.0001",
+   "counted": 25.8,
+   "cik": 1708259,
+   "officers": [
+    [
+     "Wenjie Xiao",
+     "CEO / Director",
+     "Form 4",
+     "2026-12-29"
+    ],
+    [
+     "James Zheng",
+     "CFO / Director",
+     "Form 4",
+     "2026-12-01"
+    ]
+   ],
+   "order": "unsure",
+   "others": [
+    [
+     "Wenjie Xiao",
+     25.8,
+     "13G",
+     "2026-03-31"
+    ]
+   ]
+  },
+  {
    "id": "holder:LXU:boehly-todd",
    "ticker": "LXU",
    "name": "Todd L. Boehly",
@@ -6186,7 +6689,7 @@
    "shares": 13022362,
    "count": 178267976,
    "cls": "Class A common stock, par value $0.0001 per share",
-   "counted": 0.0,
+   "counted": 0.024,
    "cik": 1801368,
    "officers": [
     [
@@ -6209,7 +6712,7 @@
    "basis": "shares",
    "filed": 6.9,
    "shares": 41662706,
-   "count": 588899941,
+   "count": 588899940,
    "cls": "Common Stock",
    "counted": 0.0,
    "cik": 1287865,
@@ -6389,6 +6892,37 @@
    ]
   },
   {
+   "id": "holder:NDSN:jennifer-savage",
+   "ticker": "NDSN",
+   "name": "Jennifer A. Savage",
+   "key": "jennifer-savage",
+   "pct": 4.711,
+   "date": "2026-12-31",
+   "kind": "13G",
+   "acc": "0001104659-26-141973",
+   "basis": "shares",
+   "filed": 4.7,
+   "shares": 2611586,
+   "count": 55435108,
+   "cls": "COMMON SHARES, WITHOUT PAR VALUE",
+   "counted": 0.192,
+   "cik": 72331,
+   "officers": [
+    [
+     "Sundaram Nagarajan",
+     "CEO / President",
+     "Form 4",
+     "2026-12-20"
+    ],
+    [
+     "Daniel Roy Hopgood",
+     "CFO / EVP",
+     "Form 4",
+     "2026-12-20"
+    ]
+   ]
+  },
+  {
    "id": "holder:NEU:bruce-gottwald",
    "ticker": "NEU",
    "name": "Bruce C. Gottwald",
@@ -6450,7 +6984,7 @@
    "basis": "filing",
    "filed": 4.9,
    "shares": 16406210,
-   "count": 68810514,
+   "count": 68810515,
    "cls": "Ordinary Shares, par value $0.00005 per share",
    "counted": 1.44,
    "cik": 1499543,
@@ -6828,6 +7362,31 @@
    ]
   },
   {
+   "id": "holder:ONDS:hirsch-laurence",
+   "ticker": "ONDS",
+   "name": "Laurence E. Hirsch",
+   "key": "hirsch-laurence",
+   "pct": 6.18,
+   "date": "2026-11-05",
+   "kind": "13G",
+   "acc": "0001104659-26-127019",
+   "basis": "shares",
+   "filed": 5.9,
+   "shares": 36971898,
+   "count": 598261178,
+   "cls": "Common Stock, par value $0.0001",
+   "counted": 0.15,
+   "cik": 1646188,
+   "officers": [
+    [
+     "Neil J. Laird",
+     "CFO / Treasurer",
+     "Form 4",
+     "2026-12-23"
+    ]
+   ]
+  },
+  {
    "id": "holder:ONL:olof-par-sanda",
    "ticker": "ONL",
    "name": "Sanda Par Olof",
@@ -6931,7 +7490,7 @@
    "basis": "shares",
    "filed": 99.9,
    "shares": 108731066,
-   "count": 381431570,
+   "count": 381431563,
    "cls": "Class A Common Stock, $0.01 par value per share (\"Class A Co",
    "counted": 0.0,
    "cik": 1702780,
@@ -6964,7 +7523,7 @@
    "basis": "shares",
    "filed": 7.6,
    "shares": 12553607,
-   "count": 381431570,
+   "count": 381431563,
    "cls": "Class A Common Stock, par value $0.01 per share",
    "counted": 0.0,
    "cik": 1702780,
@@ -7283,51 +7842,6 @@
    "asFiled": "Gibson Daniel Patrick"
   },
   {
-   "id": "holder:PEW:hilty-justin",
-   "ticker": "PEW",
-   "name": "Justin C. Hilty",
-   "key": "hilty-justin",
-   "pct": 8.476,
-   "date": "2025-07-15",
-   "kind": "13G",
-   "acc": "0001213900-25-110855",
-   "basis": "shares",
-   "filed": 8.36,
-   "shares": 2508333,
-   "count": 29592652,
-   "cls": "Common Stock, $0.0001 par value per share",
-   "counted": 17.048,
-   "cik": 2051380,
-   "officers": [
-    [
-     "Marc A. Nemati",
-     "CEO / President",
-     "Form 4",
-     "2026-10-16"
-    ]
-   ],
-   "others": [
-    [
-     "Marc A. Nemati",
-     8.45,
-     "13G",
-     "2025-07-15"
-    ],
-    [
-     "Matthew W. Vittitow",
-     8.36,
-     "13G",
-     "2025-07-15"
-    ],
-    [
-     "Brent Cossey",
-     1.6,
-     "13G",
-     "2026-06-04"
-    ]
-   ]
-  },
-  {
    "id": "holder:PEW:brent-cossey",
    "ticker": "PEW",
    "name": "Brent Cossey",
@@ -7619,7 +8133,7 @@
    "basis": "shares",
    "filed": 8.4,
    "shares": 18642036,
-   "count": 222992825,
+   "count": 222992824,
    "cls": "Common Stock, $0.00001 par value",
    "counted": 0.0,
    "cik": 1894562,
@@ -7653,7 +8167,7 @@
   {
    "id": "holder:PSBD:bicknell-christopher-martin",
    "ticker": "PSBD",
-   "name": "Christopher Bicknell Martin",
+   "name": "Martin Christopher Bicknell",
    "key": "bicknell-christopher-martin",
    "pct": 10.418,
    "date": "2026-05-27",
@@ -7666,7 +8180,7 @@
    "cls": "Common Stock",
    "counted": 0.0,
    "cik": 1794776,
-   "asFiled": "Martin Christopher Bicknell"
+   "order": "unsure"
   },
   {
    "id": "holder:PSFE:foley-william",
@@ -7680,7 +8194,7 @@
    "basis": "shares",
    "filed": 2.9,
    "shares": 1638101,
-   "count": 52295562,
+   "count": 52295563,
    "cls": "Common Stock, par value $0.0001 per share",
    "counted": 0.038,
    "cik": 1833835,
@@ -7829,7 +8343,7 @@
    "basis": "shares",
    "filed": 27.2,
    "shares": 51431595,
-   "count": 193093717,
+   "count": 193093716,
    "cls": "Class A Common Stock, $0.0001 par value",
    "counted": 25.437,
    "cik": 1713445,
@@ -7910,7 +8424,7 @@
    "basis": "shares",
    "filed": 13.58,
    "shares": 113356510,
-   "count": 833692325,
+   "count": 833692324,
    "cls": "American depositary shares, each representing one equity sha",
    "counted": 0.0,
    "cik": 1135951
@@ -7958,7 +8472,7 @@
    "basis": "shares",
    "filed": 5.3,
    "shares": 2742801,
-   "count": 52176516,
+   "count": 52176518,
    "cls": "Class B Common Stock, par value $0.01 per share",
    "counted": 0.557,
    "cik": 1713863,
@@ -8009,7 +8523,7 @@
    "basis": "shares",
    "filed": 4.5,
    "shares": 97975057,
-   "count": 2188240787,
+   "count": 2188240786,
    "cls": "Shares, $0.10 par value",
    "counted": 0.069,
    "cik": 1451505,
@@ -8078,6 +8592,38 @@
      "2026-11-17"
     ]
    ]
+  },
+  {
+   "id": "holder:RKLB:beck-peter",
+   "ticker": "RKLB",
+   "name": "Peter Beck",
+   "key": "beck-peter",
+   "pct": 6.901,
+   "date": "2026-03-27",
+   "kind": "13D",
+   "acc": "0001753926-26-000566",
+   "basis": "shares",
+   "filed": 7.51,
+   "shares": 46443180,
+   "count": 672972166,
+   "cls": "Common Stock, $0.0001 par value per share",
+   "counted": 0.372,
+   "cik": 1819994,
+   "officers": [
+    [
+     "Marvin Bradford Clevenger",
+     "President",
+     "Form 4",
+     "2026-11-23"
+    ],
+    [
+     "Adam C. Spice",
+     "CFO",
+     "Form 4",
+     "2026-12-01"
+    ]
+   ],
+   "asFiled": "Beck Peter"
   },
   {
    "id": "holder:RLJ:beit-roger",
@@ -8150,6 +8696,50 @@
    "asFiled": "Ying (Kate) Wang"
   },
   {
+   "id": "holder:ROIV:ramaswamy-vivek",
+   "ticker": "ROIV",
+   "name": "Vivek Ramaswamy",
+   "key": "ramaswamy-vivek",
+   "pct": 3.524,
+   "date": "2026-03-31",
+   "kind": "13G",
+   "acc": "0002007997-26-000001",
+   "basis": "shares",
+   "filed": 3.6,
+   "shares": 25534970,
+   "count": 724561460,
+   "cls": "Common Shares",
+   "counted": 9.43,
+   "cik": 1635088,
+   "officers": [
+    [
+     "Matthew Gline",
+     "CEO / Director",
+     "Form 4",
+     "2026-12-16"
+    ],
+    [
+     "Frank M. Torti",
+     "Chair / President",
+     "Form 4",
+     "2026-12-16"
+    ],
+    [
+     "Mayukh Sukhatme",
+     "President / Director",
+     "Form 4",
+     "2026-12-16"
+    ],
+    [
+     "Richard Pulik",
+     "CFO",
+     "Form 4",
+     "2026-12-21"
+    ]
+   ],
+   "asFiled": "Ramaswamy Vivek"
+  },
+  {
    "id": "holder:RPC:mel-williams",
    "ticker": "RPC",
    "name": "Mel Williams",
@@ -8161,7 +8751,7 @@
    "basis": "shares",
    "filed": 10.4,
    "shares": 8547585,
-   "count": 124089509,
+   "count": 124089510,
    "cls": "Class A Common Stock, par value $0.001 per share",
    "counted": 0.0,
    "cik": 1841968
@@ -9229,7 +9819,7 @@
    "basis": "filing",
    "filed": 7.72,
    "shares": 127284300,
-   "count": 15013977,
+   "count": 15013976,
    "cls": "Ordinary Shares, nominal value Euro $0.01 per share",
    "counted": 0.0,
    "cik": 1383395,
@@ -9255,7 +9845,7 @@
    "basis": "filing",
    "filed": 2.93,
    "shares": 48336380,
-   "count": 15013977,
+   "count": 15013976,
    "cls": "Ordinary Shares, nominal value Euro $0.01 per share",
    "counted": 0.0,
    "cik": 1383395,
@@ -9394,7 +9984,7 @@
    "basis": "shares",
    "filed": 12.3,
    "shares": 273838,
-   "count": 12676519,
+   "count": 12676518,
    "cls": "Class A Ordinary Shares, par value US$0.00005 per share",
    "counted": 0.0,
    "cik": 1723935,
@@ -9642,7 +10232,7 @@
    "basis": "shares",
    "filed": 4.2,
    "shares": 11718357,
-   "count": 360170085,
+   "count": 360170086,
    "cls": "Common Stock, par value $0.01 per share",
    "counted": 0.0,
    "cik": 1992243,
@@ -9763,7 +10353,7 @@
    "basis": "filing",
    "filed": 5.5,
    "shares": 122034468,
-   "count": 870577051,
+   "count": 870577050,
    "cls": "Ordinary Shares, nominal value TRY 1.000 per share",
    "counted": 0.0,
    "cik": 1071321
@@ -9805,7 +10395,7 @@
    "basis": "shares",
    "filed": 9.4,
    "shares": 2189186,
-   "count": 30587516,
+   "count": 30587517,
    "cls": "Class A Common Stock, $0.001 par value per share",
    "counted": 0.203,
    "cik": 1524025,
@@ -9934,6 +10524,12 @@
      "CEO / President",
      "Form 4",
      "2026-11-15"
+    ],
+    [
+     "Alexander Kayyal",
+     "CFO",
+     "8-K",
+     "2025-08-21"
     ],
     [
      "Nathan Olmstead",
@@ -10153,7 +10749,7 @@
    "basis": "shares",
    "filed": 26.1,
    "shares": 49356965,
-   "count": 429545509,
+   "count": 429545510,
    "cls": "Class A Common Stock",
    "counted": 0.0,
    "cik": 1336917,
@@ -10269,6 +10865,109 @@
    "cls": "Common Stock, $0.25 par value per share",
    "counted": 0.0,
    "cik": 4457
+  },
+  {
+   "id": "holder:USAR:gutnick-mordechai-zev",
+   "ticker": "USAR",
+   "name": "Gutnick Mordechai Zev",
+   "key": "gutnick-mordechai-zev",
+   "pct": 4.151,
+   "date": "2026-06-05",
+   "kind": "13D",
+   "acc": "0000921895-26-001587",
+   "basis": "shares",
+   "filed": 6.8,
+   "shares": 15580745,
+   "count": 375319922,
+   "cls": "Common Stock, par value $0.0001",
+   "counted": 1.595,
+   "cik": 1970622,
+   "officers": [
+    [
+     "Thrasyvoulos Moraitis",
+     "CEO / Director",
+     "Form 4",
+     "2026-10-01"
+    ],
+    [
+     "Barbara Humpton",
+     "CEO",
+     "Form 4",
+     "2026-10-02"
+    ],
+    [
+     "William Robert Steele Jr.",
+     "CFO",
+     "Form 4",
+     "2026-12-16"
+    ]
+   ],
+   "order": "unsure",
+   "others": [
+    [
+     "Michael Blitzer",
+     5.8,
+     "13D",
+     "2025-09-15"
+    ],
+    [
+     "Tready A. Smith",
+     3.97,
+     "13G",
+     "2026-03-31"
+    ]
+   ]
+  },
+  {
+   "id": "holder:USAR:smith-tready",
+   "ticker": "USAR",
+   "name": "Tready A. Smith",
+   "key": "smith-tready",
+   "pct": 2.308,
+   "date": "2026-03-31",
+   "kind": "13G",
+   "acc": "0001085146-26-000368",
+   "basis": "shares",
+   "filed": 3.97,
+   "shares": 8663243,
+   "count": 375319922,
+   "cls": "Common Stock, par value $0.0001 per share",
+   "counted": 1.595,
+   "cik": 1970622,
+   "officers": [
+    [
+     "Thrasyvoulos Moraitis",
+     "CEO / Director",
+     "Form 4",
+     "2026-10-01"
+    ],
+    [
+     "Barbara Humpton",
+     "CEO",
+     "Form 4",
+     "2026-10-02"
+    ],
+    [
+     "William Robert Steele Jr.",
+     "CFO",
+     "Form 4",
+     "2026-12-16"
+    ]
+   ],
+   "others": [
+    [
+     "Gutnick Mordechai Zev",
+     6.8,
+     "13D",
+     "2026-06-05"
+    ],
+    [
+     "Michael Blitzer",
+     5.8,
+     "13D",
+     "2025-09-15"
+    ]
+   ]
   },
   {
    "id": "holder:USBC:gregory-kidd-robert",
@@ -10491,37 +11190,6 @@
    "cik": 1762506
   },
   {
-   "id": "holder:VITL:matthew-ohayer",
-   "ticker": "VITL",
-   "name": "Matthew O'Hayer",
-   "key": "matthew-ohayer",
-   "pct": 16.735,
-   "date": "2025-03-31",
-   "kind": "13G",
-   "acc": "0001193125-25-280400",
-   "basis": "shares",
-   "filed": 16.05,
-   "shares": 7185282,
-   "count": 42936010,
-   "cls": "Common Stock, $0.0001 Par Value",
-   "counted": 0.0,
-   "cik": 1579733,
-   "officers": [
-    [
-     "Russell Diez-Canseco",
-     "CEO / Chair",
-     "Form 4",
-     "2026-11-16"
-    ],
-    [
-     "Thilo Wrede",
-     "CFO",
-     "Form 4",
-     "2026-11-16"
-    ]
-   ]
-  },
-  {
    "id": "holder:VIVO:corley-john-thomas",
    "ticker": "VIVO",
    "name": "Thomas John Corley",
@@ -10567,7 +11235,7 @@
    "basis": "filing",
    "filed": 18.2,
    "shares": 212575660,
-   "count": 114951373,
+   "count": 114951374,
    "cls": "Series A Common Stock",
    "counted": 0.0,
    "cik": 1520504,
@@ -10672,7 +11340,7 @@
    "basis": "shares",
    "filed": 6.7,
    "shares": 1129107,
-   "count": 24254925,
+   "count": 24254926,
    "cls": "Class A Ordinary shares, nominal value $2.40 per share",
    "counted": 0.0,
    "cik": 1866501
@@ -10715,6 +11383,38 @@
    ]
   },
   {
+   "id": "holder:WEN:nelson-peltz",
+   "ticker": "WEN",
+   "name": "Nelson Peltz",
+   "key": "nelson-peltz",
+   "pct": 16.182,
+   "date": "2026-10-28",
+   "kind": "13D",
+   "acc": "0000930413-26-003164",
+   "basis": "shares",
+   "filed": 16.23,
+   "shares": 30946510,
+   "count": 191242899,
+   "cls": "Common Stock, Par Value $.10 Per Share",
+   "counted": 0.0,
+   "cik": 30697,
+   "officers": [
+    [
+     "Robert D. Wright",
+     "CEO / President",
+     "Form 4",
+     "2026-12-15"
+    ],
+    [
+     "Steven Cirulis",
+     "CFO",
+     "Form 4",
+     "2026-12-15"
+    ]
+   ],
+   "order": "unsure"
+  },
+  {
    "id": "holder:WK:matthew-rizai",
    "ticker": "WK",
    "name": "Matthew M. Rizai",
@@ -10754,6 +11454,39 @@
      "CEO / President",
      "Form 4",
      "2026-11-19"
+    ]
+   ]
+  },
+  {
+   "id": "holder:WULF:bryan-pascual",
+   "ticker": "WULF",
+   "name": "Bryan J. Pascual",
+   "key": "bryan-pascual",
+   "pct": 4.003,
+   "date": "2025-08-28",
+   "kind": "13D",
+   "acc": "0001104659-25-085721",
+   "basis": "shares",
+   "filed": 4.9,
+   "shares": 20076021,
+   "count": 501521605,
+   "cls": "Common stock, par value $0.001 per share",
+   "counted": 11.877,
+   "cik": 1083301,
+   "officers": [
+    [
+     "Paul B. Prager",
+     "CEO / Director",
+     "Form 4",
+     "2026-12-23"
+    ]
+   ],
+   "others": [
+    [
+     "Paul B. Prager",
+     10.7,
+     "13D",
+     "2025-08-12"
     ]
    ]
   },
@@ -10811,6 +11544,57 @@
     ]
    ],
    "asFiled": "Ozolins Nicholas Christopher"
+  },
+  {
+   "id": "holder:XRX:deason-douglas",
+   "ticker": "XRX",
+   "name": "Douglas R. Deason",
+   "key": "deason-douglas",
+   "pct": 10.843,
+   "date": "2026-02-06",
+   "kind": "13D",
+   "acc": "0001104659-26-040725",
+   "basis": "shares",
+   "filed": 11.29,
+   "shares": 15283672,
+   "count": 140952886,
+   "cls": "Common Stock, $1.00 par value",
+   "counted": 0.314,
+   "cik": 1770450,
+   "others": [
+    [
+     "Frantisek Bostl",
+     1.27,
+     "13D",
+     "2026-11-24"
+    ]
+   ]
+  },
+  {
+   "id": "holder:XRX:bostl-frantisek",
+   "ticker": "XRX",
+   "name": "Frantisek Bostl",
+   "key": "bostl-frantisek",
+   "pct": 1.236,
+   "date": "2026-11-24",
+   "kind": "13D",
+   "acc": "0001493152-26-054525",
+   "basis": "shares",
+   "filed": 1.27,
+   "shares": 1742800,
+   "count": 140952886,
+   "cls": "Common Stock, par value $1 per share",
+   "counted": 0.314,
+   "cik": 1770450,
+   "order": "unsure",
+   "others": [
+    [
+     "Douglas R. Deason",
+     11.29,
+     "13D",
+     "2026-02-06"
+    ]
+   ]
   },
   {
    "id": "holder:XYF:justin-tang-yue",
@@ -10956,7 +11740,7 @@
    "basis": "filing",
    "filed": 82.0,
    "shares": 143421412,
-   "count": 87488469,
+   "count": 87488477,
    "cls": "Ordinary Shares, par value $0.0001",
    "counted": 0.0,
    "cik": 1631761

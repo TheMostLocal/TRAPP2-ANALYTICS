@@ -1,7 +1,7 @@
 {
  "schema": "valuatio-news-tickers/v1",
  "build": "z406",
- "asOf": "2027-01-02T00:19:08Z",
+ "asOf": "2027-01-02T01:16:46Z",
  "filled": true,
  "book": "TRAPP2-6",
  "states": {
@@ -17,7 +17,7 @@
   "wait": "not looked up yet"
  },
  "counts": {
-  "ask": 515,
+  "ask": 517,
   "class": 7,
   "gone": 3,
   "not-stock": 8,
@@ -2856,10 +2856,11 @@
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "ARQQ": {
-   "n": 1,
+   "n": 2,
    "named": 0,
    "k": [
-    "19572a36de"
+    "19572a36de",
+    "737e1649d7"
    ],
    "stories": [
     {
@@ -2868,15 +2869,31 @@
      "s": "Motley Fool",
      "at": "2027-01-01T18:05:01",
      "how": "linked"
+    },
+    {
+     "h": "HCA Healthcare, GoodRx downgraded: Wall Street's top analyst calls",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/hca-healthcare-goodrx-downgraded-wall-144025827.html",
+     "s": "The Fly",
+     "at": "2026-11-25T14:40:25",
+     "how": "linked"
     }
    ],
-   "first": "2027-01-01T18:05:01",
+   "first": "2026-11-25T14:40:25",
    "last": "2027-01-01T18:05:01",
-   "state": "once",
+   "tried": "2027-01-02",
+   "y": {
+    "name": "Arqit Quantum Inc.",
+    "type": "EQUITY",
+    "ex": "NCM",
+    "cap": 560000000.0,
+    "sector": "Technology"
+   },
+   "state": "ask",
    "name": "Arqit Quantum Inc.",
    "exchange": "Nasdaq",
    "type": "Stock",
-   "why": "linked to one story by Yahoo, not named in its text"
+   "cap": 560000000.0,
+   "book": "TRAPP2-6"
   },
   "ARQT": {
    "n": 1,
@@ -10919,11 +10936,12 @@
    "book": "TRAPP2-5"
   },
   "EMLP": {
-   "n": 2,
+   "n": 3,
    "named": 0,
    "k": [
     "4e663da4f6",
-    "338eff30ba"
+    "338eff30ba",
+    "996e481dc1"
    ],
    "stories": [
     {
@@ -10939,9 +10957,16 @@
      "s": "Zacks",
      "at": "2026-09-15T14:10:00",
      "how": "linked"
+    },
+    {
+     "h": "Beyond Oil: Energy ETFs Worth Investing in for Long-Term Growth",
+     "u": "https://finance.yahoo.com/energy/articles/beyond-oil-energy-etfs-worth-123000544.html",
+     "s": "Zacks",
+     "at": "2026-08-04T12:30:00",
+     "how": "linked"
     }
    ],
-   "first": "2026-09-15T14:10:00",
+   "first": "2026-08-04T12:30:00",
    "last": "2027-01-01T12:07:48",
    "tried": "2027-01-01",
    "y": {
@@ -14308,12 +14333,13 @@
    "book": "TRAPP2-6"
   },
   "GDRX": {
-   "n": 3,
+   "n": 4,
    "named": 0,
    "k": [
     "642fce37bc",
     "b9b3c8f847",
-    "4d18128343"
+    "4d18128343",
+    "737e1649d7"
    ],
    "stories": [
     {
@@ -14338,7 +14364,7 @@
      "how": "linked"
     }
    ],
-   "first": "2026-12-01T14:40:22",
+   "first": "2026-11-25T14:40:25",
    "last": "2026-12-31T12:27:02",
    "tried": "2026-12-31",
    "y": {
@@ -15311,24 +15337,9 @@
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "GOOGN": {
-   "n": 844,
+   "n": 859,
    "named": 0,
    "k": [
-    "11649c305c",
-    "bdd04ef76e",
-    "0a70046103",
-    "f71d3e2b71",
-    "94fd3b13ff",
-    "88cb696aa2",
-    "78845ceca7",
-    "37b0fe857a",
-    "2aac77e586",
-    "49b8eb402e",
-    "c51d6adbbe",
-    "302398b4f2",
-    "d5f72a0721",
-    "1072c64561",
-    "e53e42ca5c",
     "5f28cd9fb1",
     "553243f82f",
     "c4bd4cd3f3",
@@ -15393,7 +15404,22 @@
     "a6a4af2ba1",
     "13fb28963a",
     "8d7da9f5de",
-    "a83357d3ad"
+    "a83357d3ad",
+    "649406a9c0",
+    "11649c305c",
+    "bdd04ef76e",
+    "0a70046103",
+    "f71d3e2b71",
+    "94fd3b13ff",
+    "88cb696aa2",
+    "78845ceca7",
+    "37b0fe857a",
+    "2aac77e586",
+    "49b8eb402e",
+    "c51d6adbbe",
+    "302398b4f2",
+    "d5f72a0721",
+    "1072c64561"
    ],
    "stories": [
     {
@@ -18446,11 +18472,12 @@
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "INSM": {
-   "n": 2,
+   "n": 3,
    "named": 0,
    "k": [
     "98cea38233",
-    "8f4bcdf745"
+    "8f4bcdf745",
+    "737e1649d7"
    ],
    "stories": [
     {
@@ -18458,6 +18485,13 @@
      "u": "https://finance.yahoo.com/healthcare/articles/beyond-ai-billionaires-backing-5-203415930.html",
      "s": "Insider Monkey",
      "at": "2026-12-30T20:34:15",
+     "how": "linked"
+    },
+    {
+     "h": "HCA Healthcare, GoodRx downgraded: Wall Street's top analyst calls",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/hca-healthcare-goodrx-downgraded-wall-144025827.html",
+     "s": "The Fly",
+     "at": "2026-11-25T14:40:25",
      "how": "linked"
     },
     {
@@ -22211,6 +22245,29 @@
    "type": "Stock",
    "why": "linked to one story by Yahoo, not named in its text"
   },
+  "MAZE": {
+   "n": 1,
+   "named": 0,
+   "k": [
+    "737e1649d7"
+   ],
+   "stories": [
+    {
+     "h": "HCA Healthcare, GoodRx downgraded: Wall Street's top analyst calls",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/hca-healthcare-goodrx-downgraded-wall-144025827.html",
+     "s": "The Fly",
+     "at": "2026-11-25T14:40:25",
+     "how": "linked"
+    }
+   ],
+   "first": "2026-11-25T14:40:25",
+   "last": "2026-11-25T14:40:25",
+   "state": "once",
+   "name": "Maze Therapeutics, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "why": "linked to one story by Yahoo, not named in its text"
+  },
   "MBGL": {
    "n": 2,
    "named": 0,
@@ -25183,10 +25240,11 @@
    "book": "TRAPP2-6"
   },
   "NTNX": {
-   "n": 1,
+   "n": 2,
    "named": 0,
    "k": [
-    "286e1e996c"
+    "286e1e996c",
+    "737e1649d7"
    ],
    "stories": [
     {
@@ -25195,15 +25253,31 @@
      "s": "Insider Monkey",
      "at": "2026-12-28T22:10:41",
      "how": "linked"
+    },
+    {
+     "h": "HCA Healthcare, GoodRx downgraded: Wall Street's top analyst calls",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/hca-healthcare-goodrx-downgraded-wall-144025827.html",
+     "s": "The Fly",
+     "at": "2026-11-25T14:40:25",
+     "how": "linked"
     }
    ],
-   "first": "2026-12-28T22:10:41",
+   "first": "2026-11-25T14:40:25",
    "last": "2026-12-28T22:10:41",
-   "state": "once",
+   "tried": "2027-01-02",
+   "y": {
+    "name": "Nutanix, Inc.",
+    "type": "EQUITY",
+    "ex": "NMS",
+    "cap": 14500000000.0,
+    "sector": "Technology"
+   },
+   "state": "ask",
    "name": "Nutanix, Inc.",
    "exchange": "Nasdaq",
    "type": "Stock",
-   "why": "linked to one story by Yahoo, not named in its text"
+   "cap": 14500000000.0,
+   "book": "TRAPP2-6"
   },
   "NTRA": {
    "n": 4,
@@ -29827,15 +29901,23 @@
    "book": "TRAPP2-4"
   },
   "ROP": {
-   "n": 4,
-   "named": 0,
+   "n": 5,
+   "named": 1,
    "k": [
     "64cf3d04c1",
     "9b955e8598",
     "9bf7aef3bc",
-    "62ab396ad3"
+    "62ab396ad3",
+    "3344300f74"
    ],
    "stories": [
+    {
+     "h": "Is Roper Technologies (ROP) Priced Right for Its Cash Flow?",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/roper-technologies-rop-priced-cash-001048178.html",
+     "s": "Simply Wall St.",
+     "at": "2027-01-02T00:10:48",
+     "how": "named"
+    },
     {
      "h": "Can ROP Benefit From Strength in Its Network Software Segment?",
      "u": "https://finance.yahoo.com/markets/stocks/articles/rop-benefit-strength-network-software-123200456.html",
@@ -29849,17 +29931,10 @@
      "s": "Zacks",
      "at": "2026-12-29T12:36:00",
      "how": "linked"
-    },
-    {
-     "h": "How Unusual Is Itron's Latest Operating Margin?",
-     "u": "https://www.trefis.com/stock/itri/articles/626256/how-unusual-is-itrons-latest-operating-margin/2026-11-18",
-     "s": "Trefis",
-     "at": "2026-11-18T12:52:00",
-     "how": "linked"
     }
    ],
    "first": "2026-10-26T19:33:00",
-   "last": "2026-12-30T12:32:00",
+   "last": "2027-01-02T00:10:48",
    "tried": "2026-12-31",
    "y": {
     "name": "Roper Technologies, Inc.",
@@ -36010,11 +36085,12 @@
    "why": "linked to one story by Yahoo, not named in its text"
   },
   "URBN": {
-   "n": 2,
+   "n": 3,
    "named": 0,
    "k": [
     "36a27231a4",
-    "01d262e5b5"
+    "01d262e5b5",
+    "737e1649d7"
    ],
    "stories": [
     {
@@ -36022,6 +36098,13 @@
      "u": "https://finance.yahoo.com/markets/stocks/articles/deckers-outdoors-trades-discounted-valuation-142500285.html",
      "s": "Zacks",
      "at": "2026-12-09T14:25:00",
+     "how": "linked"
+    },
+    {
+     "h": "HCA Healthcare, GoodRx downgraded: Wall Street's top analyst calls",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/hca-healthcare-goodrx-downgraded-wall-144025827.html",
+     "s": "The Fly",
+     "at": "2026-11-25T14:40:25",
      "how": "linked"
     },
     {
@@ -37356,6 +37439,29 @@
    "state": "not-stock",
    "name": "Vanguard Industrials Index Admiral",
    "why": "Yahoo calls it mutualfund"
+  },
+  "VINP": {
+   "n": 1,
+   "named": 0,
+   "k": [
+    "737e1649d7"
+   ],
+   "stories": [
+    {
+     "h": "HCA Healthcare, GoodRx downgraded: Wall Street's top analyst calls",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/hca-healthcare-goodrx-downgraded-wall-144025827.html",
+     "s": "The Fly",
+     "at": "2026-11-25T14:40:25",
+     "how": "linked"
+    }
+   ],
+   "first": "2026-11-25T14:40:25",
+   "last": "2026-11-25T14:40:25",
+   "state": "once",
+   "name": "Vinci Compass Investments Ltd.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "why": "linked to one story by Yahoo, not named in its text"
   },
   "VISN": {
    "n": 1,

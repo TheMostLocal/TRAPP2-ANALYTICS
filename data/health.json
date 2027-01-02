@@ -1,14 +1,15 @@
 {
- "asOf": "2027-01-02T04:19:00Z",
+ "asOf": "2027-01-02T04:49:01Z",
  "session": "closed",
  "summary": {
-  "ok": 22,
-  "stale": 1,
+  "ok": 21,
+  "stale": 2,
   "missing": 0,
   "notDue": 27,
   "unknown": 0
  },
  "botInputsDown": [
+  "Macro quad",
   "Fed monitor"
  ],
  "booksDown": [],
@@ -27,7 +28,7 @@
    "rule": "intraday",
    "maxMinutes": null,
    "updated": "2027-01-02T02:59:37Z",
-   "ageMinutes": 79,
+   "ageMinutes": 109,
    "status": "notDue"
   },
   {
@@ -38,7 +39,7 @@
    "rule": "intraday",
    "maxMinutes": null,
    "updated": "2027-01-01T00:30:40Z",
-   "ageMinutes": 1668,
+   "ageMinutes": 1698,
    "status": "notDue"
   },
   {
@@ -50,7 +51,7 @@
    "maxMinutes": null,
    "source": "local runner (mirror)",
    "updated": "2027-01-01T00:48:33Z",
-   "ageMinutes": 1650,
+   "ageMinutes": 1680,
    "status": "notDue"
   },
   {
@@ -62,7 +63,7 @@
    "maxMinutes": null,
    "source": "local runner (mirror)",
    "updated": "2027-01-01T00:48:33Z",
-   "ageMinutes": 1650,
+   "ageMinutes": 1680,
    "status": "notDue"
   },
   {
@@ -73,7 +74,7 @@
    "rule": "intraday",
    "maxMinutes": null,
    "updated": "2027-01-02T03:13:07Z",
-   "ageMinutes": 66,
+   "ageMinutes": 96,
    "status": "notDue"
   },
   {
@@ -84,7 +85,7 @@
    "rule": "intraday",
    "maxMinutes": null,
    "updated": "2027-01-01T00:41:36Z",
-   "ageMinutes": 1657,
+   "ageMinutes": 1687,
    "status": "notDue"
   },
   {
@@ -95,7 +96,7 @@
    "rule": "intraday",
    "maxMinutes": null,
    "updated": "2027-01-02T03:25:14Z",
-   "ageMinutes": 54,
+   "ageMinutes": 84,
    "status": "notDue"
   },
   {
@@ -106,7 +107,7 @@
    "rule": "intraday",
    "maxMinutes": null,
    "updated": "2027-01-01T00:51:50Z",
-   "ageMinutes": 1647,
+   "ageMinutes": 1677,
    "status": "notDue"
   },
   {
@@ -117,7 +118,7 @@
    "rule": "intraday",
    "maxMinutes": null,
    "updated": "2027-01-02T01:46:58Z",
-   "ageMinutes": 152,
+   "ageMinutes": 182,
    "status": "notDue"
   },
   {
@@ -128,7 +129,7 @@
    "rule": "intraday",
    "maxMinutes": null,
    "updated": "2027-01-01T00:07:07Z",
-   "ageMinutes": 1692,
+   "ageMinutes": 1722,
    "status": "notDue"
   },
   {
@@ -139,7 +140,7 @@
    "rule": "intraday",
    "maxMinutes": null,
    "updated": "2027-01-02T03:18:56Z",
-   "ageMinutes": 60,
+   "ageMinutes": 90,
    "status": "notDue"
   },
   {
@@ -150,7 +151,7 @@
    "rule": "intraday",
    "maxMinutes": null,
    "updated": "2027-01-01T00:08:34Z",
-   "ageMinutes": 1690,
+   "ageMinutes": 1720,
    "status": "notDue"
   },
   {
@@ -161,7 +162,7 @@
    "rule": "intraday",
    "maxMinutes": null,
    "updated": "2027-01-02T03:30:27Z",
-   "ageMinutes": 49,
+   "ageMinutes": 79,
    "status": "notDue"
   },
   {
@@ -172,7 +173,7 @@
    "rule": "intraday",
    "maxMinutes": null,
    "updated": "2027-01-01T00:12:38Z",
-   "ageMinutes": 1686,
+   "ageMinutes": 1716,
    "status": "notDue"
   },
   {
@@ -183,7 +184,7 @@
    "rule": "fx",
    "maxMinutes": null,
    "source": "local runner (mirror)",
-   "updated": "2027-01-02T04:17:12Z",
+   "updated": "2027-01-02T04:47:13Z",
    "ageMinutes": 2,
    "status": "notDue"
   },
@@ -195,7 +196,7 @@
    "rule": "24h",
    "maxMinutes": 45,
    "source": "local runner (mirror)",
-   "updated": "2027-01-02T04:17:13Z",
+   "updated": "2027-01-02T04:47:13Z",
    "ageMinutes": 2,
    "status": "ok"
   },
@@ -208,7 +209,7 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2027-01-01T08:40:13Z",
-   "ageMinutes": 1179,
+   "ageMinutes": 1209,
    "status": "ok"
   },
   {
@@ -220,8 +221,9 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-31T22:30:11Z",
-   "ageMinutes": 1789,
-   "status": "ok"
+   "ageMinutes": 1819,
+   "status": "stale",
+   "note": "the local runner is running but hasn't refreshed this - valuatio status, and the job's log in ~/valuatio/state/logs"
   },
   {
    "name": "Fed monitor",
@@ -232,7 +234,7 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-31T22:01:14Z",
-   "ageMinutes": 1818,
+   "ageMinutes": 1848,
    "status": "stale",
    "note": "the local runner is running but hasn't refreshed this - valuatio status, and the job's log in ~/valuatio/state/logs"
   },
@@ -244,7 +246,7 @@
    "rule": "session",
    "maxMinutes": null,
    "updated": "2027-01-01T12:35:34Z",
-   "ageMinutes": 943,
+   "ageMinutes": 973,
    "status": "notDue"
   },
   {
@@ -255,7 +257,7 @@
    "rule": "session",
    "maxMinutes": null,
    "updated": "2027-01-01T22:00:00Z",
-   "ageMinutes": 379,
+   "ageMinutes": 409,
    "status": "notDue"
   },
   {
@@ -266,7 +268,7 @@
    "rule": "session",
    "maxMinutes": null,
    "updated": "2026-12-31T21:35:23Z",
-   "ageMinutes": 1844,
+   "ageMinutes": 1874,
    "status": "notDue"
   },
   {
@@ -277,7 +279,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2027-01-02T02:03:27Z",
-   "ageMinutes": 136,
+   "ageMinutes": 166,
    "status": "ok"
   },
   {
@@ -288,7 +290,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2027-01-02T02:03:27Z",
-   "ageMinutes": 136,
+   "ageMinutes": 166,
    "status": "ok"
   },
   {
@@ -299,7 +301,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2026-12-31T11:51:50Z",
-   "ageMinutes": 2427,
+   "ageMinutes": 2457,
    "status": "ok"
   },
   {
@@ -310,7 +312,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2027-01-01T14:32:21Z",
-   "ageMinutes": 827,
+   "ageMinutes": 857,
    "status": "ok"
   },
   {
@@ -321,7 +323,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2027-01-01T14:32:34Z",
-   "ageMinutes": 826,
+   "ageMinutes": 856,
    "status": "ok"
   },
   {
@@ -332,7 +334,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2027-01-01T14:32:47Z",
-   "ageMinutes": 826,
+   "ageMinutes": 856,
    "status": "ok"
   },
   {
@@ -343,7 +345,7 @@
    "rule": "weekly",
    "maxMinutes": 7200,
    "updated": "2027-01-01T14:32:50Z",
-   "ageMinutes": 826,
+   "ageMinutes": 856,
    "status": "ok"
   },
   {
@@ -354,7 +356,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2027-01-01T14:46:59Z",
-   "ageMinutes": 812,
+   "ageMinutes": 842,
    "status": "ok"
   },
   {
@@ -365,7 +367,7 @@
    "rule": "tue-sat",
    "maxMinutes": 2400,
    "updated": "2027-01-01T19:13:19Z",
-   "ageMinutes": 546,
+   "ageMinutes": 576,
    "status": "ok"
   },
   {
@@ -376,7 +378,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2027-01-01T23:26:22Z",
-   "ageMinutes": 293,
+   "ageMinutes": 323,
    "status": "ok"
   },
   {
@@ -387,7 +389,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2027-01-01T23:28:37Z",
-   "ageMinutes": 290,
+   "ageMinutes": 320,
    "status": "ok"
   },
   {
@@ -398,7 +400,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2027-01-01T23:30:16Z",
-   "ageMinutes": 289,
+   "ageMinutes": 319,
    "status": "ok"
   },
   {
@@ -409,7 +411,7 @@
    "rule": "daily",
    "maxMinutes": 1800,
    "updated": "2027-01-01T23:30:16Z",
-   "ageMinutes": 289,
+   "ageMinutes": 319,
    "status": "ok"
   },
   {
@@ -421,7 +423,7 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-31T23:22:05Z",
-   "ageMinutes": 1737,
+   "ageMinutes": 1767,
    "status": "ok"
   },
   {
@@ -433,7 +435,7 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-31T23:22:05Z",
-   "ageMinutes": 1737,
+   "ageMinutes": 1767,
    "status": "ok"
   },
   {
@@ -445,7 +447,7 @@
    "maxMinutes": 1800,
    "source": "local runner (mirror)",
    "updated": "2026-12-31T23:22:06Z",
-   "ageMinutes": 1737,
+   "ageMinutes": 1767,
    "status": "ok"
   },
   {
@@ -455,7 +457,7 @@
    "feedsBot": false,
    "rule": "fx",
    "maxMinutes": null,
-   "updated": "2027-01-02T04:17:13Z",
+   "updated": "2027-01-02T04:47:13Z",
    "ageMinutes": 2,
    "status": "notDue"
   },
@@ -467,7 +469,7 @@
    "rule": "monthly",
    "maxMinutes": 72000,
    "updated": "2026-12-18T16:08:49Z",
-   "ageMinutes": 20890,
+   "ageMinutes": 20920,
    "status": "ok"
   },
   {
@@ -479,7 +481,7 @@
    "maxMinutes": null,
    "provenance": true,
    "updated": "2027-01-02T02:59:37Z",
-   "ageMinutes": 79,
+   "ageMinutes": 109,
    "status": "notDue",
    "note": "quotes: alpaca 276 \u00b7 yahoo 34 (Alpaca free: SIP to 16 min ago + IEX since), 22 not priced; bars: alpaca 275 \u00b7 yahoo 25 (Alpaca free: SIP to 16 min ago + IEX since), 32 not priced"
   },
@@ -492,7 +494,7 @@
    "maxMinutes": null,
    "provenance": true,
    "updated": "2027-01-01T00:48:32Z",
-   "ageMinutes": 1650,
+   "ageMinutes": 1680,
    "status": "notDue",
    "note": "quotes: alpaca 82 \u00b7 yahoo 128 (Alpaca free: SIP to 16 min ago + IEX since), 35 not priced; bars: alpaca 82 \u00b7 yahoo 58 (Alpaca free: SIP to 16 min ago + IEX since), 63 not priced"
   },
@@ -505,7 +507,7 @@
    "maxMinutes": null,
    "provenance": true,
    "updated": "2027-01-02T03:13:07Z",
-   "ageMinutes": 66,
+   "ageMinutes": 96,
    "status": "notDue",
    "note": "quotes: alpaca 216 \u00b7 yahoo 45 (Alpaca free: SIP to 16 min ago + IEX since), 24 not priced; bars: alpaca 215 \u00b7 yahoo 37 (Alpaca free: SIP to 16 min ago + IEX since), 33 not priced"
   },
@@ -518,7 +520,7 @@
    "maxMinutes": null,
    "provenance": true,
    "updated": "2027-01-02T03:25:14Z",
-   "ageMinutes": 54,
+   "ageMinutes": 84,
    "status": "notDue",
    "note": "quotes: alpaca 222 \u00b7 yahoo 44 (Alpaca free: SIP to 16 min ago + IEX since), 23 not priced; bars: alpaca 222 \u00b7 yahoo 31 (Alpaca free: SIP to 16 min ago + IEX since), 32 not priced"
   },
@@ -531,7 +533,7 @@
    "maxMinutes": null,
    "provenance": true,
    "updated": "2027-01-02T01:46:58Z",
-   "ageMinutes": 152,
+   "ageMinutes": 182,
    "status": "notDue",
    "note": "quotes: alpaca 512 \u00b7 yahoo 54 (Alpaca free: SIP to 16 min ago + IEX since), 30 not priced; bars: alpaca 512 \u00b7 yahoo 30 (Alpaca free: SIP to 16 min ago + IEX since), 42 not priced"
   },
@@ -544,7 +546,7 @@
    "maxMinutes": null,
    "provenance": true,
    "updated": "2027-01-02T03:18:56Z",
-   "ageMinutes": 60,
+   "ageMinutes": 90,
    "status": "notDue",
    "note": "quotes: alpaca 602 \u00b7 yahoo 36 (Alpaca free: SIP to 16 min ago + IEX since), 28 not priced; bars: alpaca 601 \u00b7 yahoo 25 (Alpaca free: SIP to 16 min ago + IEX since), 40 not priced"
   },
@@ -557,7 +559,7 @@
    "maxMinutes": null,
    "provenance": true,
    "updated": "2027-01-02T03:30:27Z",
-   "ageMinutes": 49,
+   "ageMinutes": 79,
    "status": "notDue",
    "note": "quotes: alpaca 590 \u00b7 yahoo 41 (Alpaca free: SIP to 16 min ago + IEX since), 27 not priced; bars: alpaca 589 \u00b7 yahoo 29 (Alpaca free: SIP to 16 min ago + IEX since), 40 not priced"
   },
@@ -569,18 +571,18 @@
    "rule": "intraday",
    "maxMinutes": null,
    "updated": "2027-01-02T03:30:27Z",
-   "ageMinutes": 49,
+   "ageMinutes": 79,
    "status": "notDue",
    "perBook": {
     "TRAPP2": 0,
     "TRAPP2-1": 0,
     "TRAPP2-2": 0,
-    "TRAPP2-3": 207,
+    "TRAPP2-3": 0,
     "TRAPP2-4": 0,
     "TRAPP2-5": 0,
-    "TRAPP2-6": 626
+    "TRAPP2-6": 0
    },
-   "note": "fresh rows per book: TRAPP2 0 \u00b7 TRAPP2-1 0 \u00b7 TRAPP2-2 0 \u00b7 TRAPP2-3 207 \u00b7 TRAPP2-4 0 \u00b7 TRAPP2-5 0 \u00b7 TRAPP2-6 626"
+   "note": "fresh rows per book: TRAPP2 0 \u00b7 TRAPP2-1 0 \u00b7 TRAPP2-2 0 \u00b7 TRAPP2-3 0 \u00b7 TRAPP2-4 0 \u00b7 TRAPP2-5 0 \u00b7 TRAPP2-6 0"
   },
   {
    "name": "Supabase integrity",
@@ -589,7 +591,7 @@
    "feedsBot": false,
    "rule": "integrity",
    "maxMinutes": null,
-   "updated": "2027-01-02T04:19:00Z",
+   "updated": "2027-01-02T04:49:01Z",
    "kept": 55,
    "keptLast": "2026-12-30T12:29:25.684978+00:00",
    "status": "ok",
@@ -603,7 +605,7 @@
    "rule": "same-run",
    "maxMinutes": null,
    "updated": "2027-01-01T23:28:37Z",
-   "ageMinutes": 290,
+   "ageMinutes": 320,
    "status": "ok",
    "note": "rows from the same SEC run as the score file (01-01 18:28 ET)"
   }

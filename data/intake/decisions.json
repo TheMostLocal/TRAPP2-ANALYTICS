@@ -2,6 +2,63 @@
  "_schema": "valuatio-ticker-decisions/v1",
  "note": "Collin's answers in Review to 'the news names a ticker no book has: add it?' (z376), one row per symbol, kept for good. accepted: the line goes into book's data/tickers.txt, and that book's own loop puts it there (z405, z406; addedTo / addedOn once it is there). declined / dismissed: not asked again. earlier: answers taken back or changed since (z385). Written by pipeline/news_tickers.py from XTRAPP reviewResolved.",
  "decisions": {
+  "AAON": {
+   "name": "AAON, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Industrials",
+   "stories": 5,
+   "story": {
+    "h": "Can FIX's 13% Service Revenue Growth Build a More Resilient Business?",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/fixs-13-revenue-growth-build-140200871.html",
+    "s": "Zacks",
+    "at": "2026-12-30T14:02:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:29.585Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-5"
+  },
+  "ABSI": {
+   "name": "Absci Corporation",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Healthcare",
+   "stories": 4,
+   "story": {
+    "h": "Cathie Wood Bought $50 Million of Absci the Day It Lost Over a Third of Its Value. I’d Wait",
+    "u": "https://www.tikr.com/blog/cathie-wood-just-bought-50-million-of-absci-across-2-ark-funds?ref=yahoofinance&tlnk=yf-261216-g39695mj",
+    "s": "TIKR",
+    "at": "2026-12-16T16:34:22",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:22:04.741Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "ABUS": {
+   "name": "Arbutus Biopharma Corporation",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Healthcare",
+   "stories": 5,
+   "story": {
+    "h": "Moderna Court Win Could Erase a Potential $1.3 Billion Patent Payment",
+    "u": "https://finance.yahoo.com/healthcare/articles/moderna-court-win-could-erase-112114995.html",
+    "s": "GuruFocus.com",
+    "at": "2026-12-31T11:21:14",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:22:08.433Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
   "ACGL": {
    "name": "Arch Capital Group Ltd.",
    "exchange": "Nasdaq",
@@ -107,6 +164,63 @@
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
   },
+  "ADSK": {
+   "name": "Autodesk, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Technology",
+   "stories": 5,
+   "story": {
+    "h": "Autodesk (ADSK) Rebuilt Assemble With AI Native Software, Cutting Engineering Effort 46%",
+    "u": "https://finance.yahoo.com/technology/ai/articles/autodesk-adsk-rebuilt-assemble-ai-101317695.html",
+    "s": "Simply Wall St.",
+    "at": "2026-12-17T10:13:17",
+    "how": "tag"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:20:54.608Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "ADUS": {
+   "name": "Addus HomeCare Corporation",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Healthcare",
+   "stories": 4,
+   "story": {
+    "h": "The Zacks Analyst Blog Highlights RadNet, LifeStance , Addus, DaVita  and Quest",
+    "u": "https://finance.yahoo.com/healthcare/articles/zacks-analyst-blog-highlights-radnet-072500847.html",
+    "s": "Zacks",
+    "at": "2026-12-23T07:25:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:59.896Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "AEVA": {
+   "name": "Aeva Technologies, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Technology",
+   "stories": 5,
+   "story": {
+    "h": "Top EV and AV Bets to Turbocharge Your Portfolio in 2027",
+    "u": "https://finance.yahoo.com/technology/articles/top-ev-av-bets-turbocharge-121000456.html",
+    "s": "Zacks",
+    "at": "2026-12-31T12:10:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:22:07.857Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
   "AFRM": {
    "name": "Affirm Holdings, Inc.",
    "exchange": "Nasdaq",
@@ -127,6 +241,25 @@
    "book": "TRAPP2-4",
    "addedTo": "TRAPP2-4",
    "addedOn": "2026-12-31"
+  },
+  "AGLT": {
+   "name": "Agility Robotics, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Technology",
+   "stories": 5,
+   "story": {
+    "h": "Agility Robotics (AGLT) Loses Big Ahead of 2027. Here’s Why",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/agility-robotics-aglt-loses-big-022436578.html",
+    "s": "Insider Monkey",
+    "at": "2026-12-30T02:24:36",
+    "how": "tag"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:48.440Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
   },
   "AGNC": {
    "name": "AGNC Investment Corp.",
@@ -169,6 +302,25 @@
    "book": "TRAPP2-6",
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
+  },
+  "ALGT": {
+   "name": "Allegiant Travel Company",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Industrials",
+   "stories": 4,
+   "story": {
+    "h": "Should Investors Buy Allegiant Stock Despite Its Higher Valuation?",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/investors-buy-allegiant-stock-despite-155900627.html",
+    "s": "Zacks",
+    "at": "2026-12-23T15:59:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:58.653Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-5"
   },
   "APA": {
    "name": "APA Corporation",
@@ -316,6 +468,25 @@
    "addedTo": "TRAPP2-5",
    "addedOn": "2026-12-31"
   },
+  "ASST": {
+   "name": "Strive, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Financial Services",
+   "stories": 4,
+   "story": {
+    "h": "AT&T Stock Needs 43 Cents by New Year’s Eve to Avoid a Losing Year",
+    "u": "https://247wallst.com/investing/2026/12/30/att-stock-needs-43-cents-by-new-years-eve-to-avoid-a-losing-year/",
+    "s": "24/7 Wall St.",
+    "at": "2026-12-30T17:28:08",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:22:03.672Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-4"
+  },
   "AVAV": {
    "name": "AeroVironment, Inc.",
    "exchange": "Nasdaq",
@@ -442,6 +613,25 @@
    "addedTo": "TRAPP2-5",
    "addedOn": "2026-12-31"
   },
+  "BILI": {
+   "name": "Bilibili Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Communication Services",
+   "stories": 6,
+   "story": {
+    "h": "iQIYI’s Path to Higher Profitability Could Be More Important Than Subscriber Growth",
+    "u": "https://247wallst.com/investing/2026/12/20/iqiyis-path-to-higher-profitability-could-be-more-important-than-subscriber-growth/",
+    "s": "24/7 Wall St.",
+    "at": "2026-12-20T15:33:09",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:43.645Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
   "BNO": {
    "name": "United States Brent Oil Fund, LP",
    "exchange": "NYSE",
@@ -462,6 +652,25 @@
    "book": "TRAPP2-6",
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
+  },
+  "BOTJ": {
+   "name": "Bank of the James Financial Group, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Financial Services",
+   "stories": 5,
+   "story": {
+    "h": "The Zacks Analyst Blog Highlights Coca-Cola, UnitedHealth, Palo Alto Networks, Natural Resource Partners and Bank of the James Financial",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/zacks-analyst-blog-highlights-coca-115100862.html",
+    "s": "Zacks",
+    "at": "2026-11-23T11:51:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:22:11.658Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-4"
   },
   "BTG": {
    "name": "B2Gold Corp.",
@@ -505,6 +714,63 @@
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
   },
+  "BXSL": {
+   "name": "Blackstone Secured Lending Fund",
+   "exchange": "NYSE",
+   "type": "Stock",
+   "sector": "Financial Services",
+   "stories": 4,
+   "story": {
+    "h": "3 High-Yield Dividend Stocks Including One That Cut Its Payout to Better Match Its Earnings",
+    "u": "https://247wallst.com/investing/2027/01/01/3-high-yield-dividend-stocks-including-one-that-cut-its-payout-to-better-match-its-earnings/",
+    "s": "24/7 Wall St.",
+    "at": "2027-01-01T15:07:19",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:40.337Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-4"
+  },
+  "CAR": {
+   "name": "Avis Budget Group, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Industrials",
+   "stories": 4,
+   "story": {
+    "h": "What Matters Now For Avis Stock?",
+    "u": "https://www.trefis.com/stock/car/articles/638078/what-matters-now-for-avis-stock/2026-12-23",
+    "s": "Trefis",
+    "at": "2026-12-23T19:20:04",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:42.817Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-5"
+  },
+  "CASY": {
+   "name": "Casey's General Stores, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Consumer Cyclical",
+   "stories": 4,
+   "story": {
+    "h": "Insiders Are Buying the Dip on These 3 Small-Cap Stocks Heading Into 2027",
+    "u": "https://www.insidertrades.com/education/insiders-are-buying-the-dip-on-these-3-small-cap-stocks-heading-into-2027/?utm_source=yahoofinance&utm_medium=yahoofinance",
+    "s": "MarketBeat",
+    "at": "2026-12-29T14:55:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:03.329Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
   "CBRL": {
    "name": "Cracker Barrel Old Country Store, Inc.",
    "exchange": "Nasdaq",
@@ -547,6 +813,44 @@
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
   },
+  "CBSH": {
+   "name": "Commerce Bancshares, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Financial Services",
+   "stories": 4,
+   "story": {
+    "h": "4 Elite Dividend Stocks That Pay You Every Quarter Through Recessions and Rate Shocks",
+    "u": "https://247wallst.com/investing/2026/12/18/4-elite-dividend-stocks-that-pay-you-every-quarter-through-recessions-and-rate-shocks/",
+    "s": "24/7 Wall St.",
+    "at": "2026-12-18T14:57:52",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:31.714Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-4"
+  },
+  "CELH": {
+   "name": "Celsius Holdings, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Consumer Defensive",
+   "stories": 5,
+   "story": {
+    "h": "Celsius vs. Colgate-Palmolive: Which Consumer Products Business Has the Surperior Revenue Trend?",
+    "u": "https://www.fool.com/coverage/charts/2026/12/30/celsius-vs-colgate-palmolive-which-consumer-products-business-has-the-surperior-revenue-trend/",
+    "s": "Motley Fool",
+    "at": "2026-12-30T20:20:02",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:27.005Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
   "CENX": {
    "name": "Century Aluminum Company",
    "exchange": "Nasdaq",
@@ -568,6 +872,139 @@
    "addedTo": "TRAPP2-5",
    "addedOn": "2026-12-31"
   },
+  "CIFR": {
+   "name": "Cipher Digital Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Technology",
+   "stories": 6,
+   "story": {
+    "h": "Cipher Digital (CIFR) Stock Looks Fully Valued On Current Sales",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/cipher-digital-cifr-stock-looks-110727877.html",
+    "s": "Simply Wall St.",
+    "at": "2026-12-30T11:07:27",
+    "how": "named"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:50.736Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "CIGI": {
+   "name": "Colliers International Group Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Real Estate",
+   "stories": 4,
+   "story": {
+    "h": "MAYS Trades at a Premium to the Industry: How to Play the Stock?",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/mays-trades-premium-industry-play-161400013.html",
+    "s": "Zacks",
+    "at": "2026-12-30T16:14:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:44.661Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-4"
+  },
+  "CINF": {
+   "name": "Cincinnati Financial Corporation",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Financial Services",
+   "stories": 4,
+   "story": {
+    "h": "5 Dividend Stocks That Usually Kick Off the New Year With a Raise",
+    "u": "https://247wallst.com/investing/2026/12/31/5-dividend-stocks-that-usually-kick-off-the-new-year-with-a-raise/",
+    "s": "24/7 Wall St.",
+    "at": "2026-12-31T14:32:49",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:05.299Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-4"
+  },
+  "CLSK": {
+   "name": "CleanSpark, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Financial Services",
+   "stories": 5,
+   "story": {
+    "h": "Why Is CleanSpark (CLSK) Down 4.1% Since Last Earnings Report?",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/why-cleanspark-clsk-down-4-153005428.html",
+    "s": "Zacks",
+    "at": "2026-12-24T15:30:05",
+    "how": "named"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:22:05.400Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-4"
+  },
+  "CNS": {
+   "name": "Cohen & Steers, Inc.",
+   "exchange": "NYSE",
+   "type": "Stock",
+   "sector": "Financial Services",
+   "stories": 4,
+   "story": {
+    "h": "Ibotta And 2 Top Owner Operator Stocks To Watch",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/ibotta-2-top-owner-operator-151417492.html",
+    "s": "Simply Wall St.",
+    "at": "2026-11-24T15:14:17",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:49.113Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-4"
+  },
+  "COLB": {
+   "name": "Columbia Banking System, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Financial Services",
+   "stories": 4,
+   "story": {
+    "h": "Bank Stocks Enter Bear Market: 5 Stocks to Bet on for 2027",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/bank-stocks-enter-bear-market-125600302.html",
+    "s": "Zacks",
+    "at": "2026-12-16T12:56:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:28.886Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-4"
+  },
+  "COLM": {
+   "name": "Columbia Sportswear Company",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Consumer Cyclical",
+   "stories": 5,
+   "story": {
+    "h": "Does Kontoor Brands' Discounted Valuation Make the Stock a Buy?",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/does-kontoor-brands-discounted-valuation-152000045.html",
+    "s": "Zacks",
+    "at": "2026-12-30T15:20:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:47.237Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
   "COPX": {
    "name": "Global X Copper Miners ETF",
    "exchange": "NYSE Arca",
@@ -588,6 +1025,25 @@
    "book": "TRAPP2-6",
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
+  },
+  "CRDO": {
+   "name": "Credo Technology Group Holding Ltd",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Technology",
+   "stories": 7,
+   "story": {
+    "h": "Why Credo Technology Group Holding (CRDO) Is Getting Attention Today",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/why-credo-technology-group-holding-210835166.html",
+    "s": "Simply Wall St.",
+    "at": "2026-12-31T21:08:35",
+    "how": "named"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:14.318Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
   },
   "CRML": {
    "name": "Critical Metals Corp.",
@@ -715,6 +1171,82 @@
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
   },
+  "DRIP": {
+   "name": "Direxion Daily S&P Oil & Gas Exp. & Prod. Bear 2X Shares",
+   "exchange": "NYSE Arca",
+   "type": "ETF",
+   "sector": "",
+   "stories": 5,
+   "story": {
+    "h": "Bearish Market Outlook? Inverse ETFs for Tactical Short-Term Bets",
+    "u": "https://finance.yahoo.com/markets/options/articles/bearish-market-outlook-inverse-etfs-155600137.html",
+    "s": "Zacks",
+    "at": "2026-12-04T15:56:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:22:11.053Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "ECHO": {
+   "name": "EchoStar Corporation",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Communication Services",
+   "stories": 4,
+   "story": {
+    "h": "SpaceX Shoots For The Moon In 2026’s Final Weekly Space Race — SPCX Slips But Beats ECHO, RDW, RKLB, FLY, LUNR And ASTS",
+    "u": "https://stocktwits.com/news-articles/markets/equity/spacex-shoots-for-moon-2026-final-weekly-space-race-spcx-slips-beats-echo-rdw-rklb-fly-lunr-asts/cN3GvtdRaX1",
+    "s": "Stocktwits",
+    "at": "2026-12-31T05:09:22",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:01.596Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "ECPG": {
+   "name": "Encore Capital Group, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Financial Services",
+   "stories": 4,
+   "story": {
+    "h": "Why Is Encore Capital Group (ECPG) Down 20.3% Since Last Earnings Report?",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/why-encore-capital-group-ecpg-153033075.html",
+    "s": "Zacks",
+    "at": "2026-12-04T15:30:33",
+    "how": "named"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:22:00.502Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-4"
+  },
+  "EEM": {
+   "name": "iShares MSCI Emerging Markets ETF",
+   "exchange": "NYSE Arca",
+   "type": "ETF",
+   "sector": "",
+   "stories": 4,
+   "story": {
+    "h": "5 International ETFs That Beat the U.S. Market in 2026",
+    "u": "https://finance.yahoo.com/markets/world-indices/articles/5-international-etfs-beat-u-123000358.html",
+    "s": "Zacks",
+    "at": "2026-12-21T12:30:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:04.602Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
   "ENSG": {
    "name": "The Ensign Group, Inc.",
    "exchange": "Nasdaq",
@@ -735,6 +1267,25 @@
    "book": "TRAPP2-6",
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
+  },
+  "ENTG": {
+   "name": "Entegris, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Technology",
+   "stories": 4,
+   "story": {
+    "h": "Top Research Reports for Dell, BHP & Boeing",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/top-research-reports-dell-bhp-202100191.html",
+    "s": "Zacks",
+    "at": "2026-12-29T20:21:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:09.501Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
   },
   "ERIC": {
    "name": "Telefonaktiebolaget LM Ericsson (publ)",
@@ -778,6 +1329,25 @@
    "addedTo": "TRAPP2-4",
    "addedOn": "2026-12-31"
   },
+  "ESLT": {
+   "name": "Elbit Systems Ltd.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Industrials",
+   "stories": 4,
+   "story": {
+    "h": "Buy 5 Aerospace Giant Stocks to Enhance Your Portfolio Returns in 2027",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/buy-5-aerospace-giant-stocks-120900259.html",
+    "s": "Zacks",
+    "at": "2026-12-31T12:09:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:20:59.249Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-5"
+  },
   "ETON": {
    "name": "Eton Pharmaceuticals, Inc.",
    "exchange": "Nasdaq",
@@ -799,6 +1369,25 @@
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
   },
+  "EXTR": {
+   "name": "Extreme Networks, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Technology",
+   "stories": 5,
+   "story": {
+    "h": "Arista Stock Prices In Growth Management Expects To Slow",
+    "u": "https://www.trefis.com/stock/anet/articles/640149/arista-stock-prices-in-growth-management-expects-to-slow/2026-12-30",
+    "s": "Trefis",
+    "at": "2026-12-30T16:40:08",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:46.608Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
   "EYE": {
    "name": "National Vision Holdings, Inc.",
    "exchange": "Nasdaq",
@@ -819,6 +1408,101 @@
    "book": "TRAPP2-6",
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
+  },
+  "FAS": {
+   "name": "Direxion Daily Financial Bull 3X Shares",
+   "exchange": "NYSE Arca",
+   "type": "ETF",
+   "sector": "",
+   "stories": 5,
+   "story": {
+    "h": "Exchange-Traded Funds Drop as US Equities Fall After Midday",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/exchange-traded-funds-drop-us-170159430.html",
+    "s": "MT Newswires",
+    "at": "2026-12-31T17:01:59",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:22:01.121Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "FAZ": {
+   "name": "Direxion Daily Financial Bear 3X Shares",
+   "exchange": "NYSE Arca",
+   "type": "ETF",
+   "sector": "",
+   "stories": 5,
+   "story": {
+    "h": "Exchange-Traded Funds Drop as US Equities Fall After Midday",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/exchange-traded-funds-drop-us-170159430.html",
+    "s": "MT Newswires",
+    "at": "2026-12-31T17:01:59",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:22:12.307Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "FCEL": {
+   "name": "FuelCell Energy, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Industrials",
+   "stories": 5,
+   "story": {
+    "h": "FuelCell Energy Slides 4% a Day After Amending Its CEO’s Contract to Boost Severance, Extending a 34% One-Month Plunge",
+    "u": "https://247wallst.com/investing/2026/12/31/fuelcell-energy-slides-4-a-day-after-amending-its-ceos-contract-to-boost-severance-extending-a-34-one-month-plunge/",
+    "s": "24/7 Wall St.",
+    "at": "2026-12-31T16:02:26",
+    "how": "tag"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:22:09.597Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-5"
+  },
+  "FCNCA": {
+   "name": "First Citizens BancShares, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Financial Services",
+   "stories": 4,
+   "story": {
+    "h": "3 Shareholder Yield Stocks to Bet on in 2027 Amid Market Volatility",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/3-shareholder-yield-stocks-bet-120500766.html",
+    "s": "Zacks",
+    "at": "2026-12-29T12:05:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:08.825Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-4"
+  },
+  "FIBK": {
+   "name": "First Interstate BancSystem, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Financial Services",
+   "stories": 5,
+   "story": {
+    "h": "A $600,000 Portfolio in First Interstate BancSystem, Dorian LPG and Eastman Chemical Pays $35,647 a Year in Dividends. Here’s What Happens if One Cuts",
+    "u": "https://www.tikr.com/blog/a-600000-portfolio-in-first-interstate-bancsystem-dorian-lpg-and-eastman-chemical-pays-36680-a-year-in-dividends-heres-what-happens-if-one-cuts?ref=yahoofinancedividend&tlnk=yf-261229-c5fhcgh9",
+    "s": "TIKR",
+    "at": "2026-12-29T17:30:44",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:56.615Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-4"
   },
   "FITB": {
    "name": "Fifth Third Bancorp",
@@ -904,6 +1588,44 @@
    "addedTo": "TRAPP2-5",
    "addedOn": "2026-12-31"
   },
+  "FOX": {
+   "name": "Fox Corporation",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Communication Services",
+   "stories": 4,
+   "story": {
+    "h": "Skydance Stock At $9 Is No Bargain Yet",
+    "u": "https://www.trefis.com/stock/skyd/articles/639881/skydance-stock-at-9-is-no-bargain-yet/2026-12-29",
+    "s": "Trefis",
+    "at": "2026-12-29T15:45:04",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:03.981Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "FRPT": {
+   "name": "Freshpet, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Consumer Defensive",
+   "stories": 4,
+   "story": {
+    "h": "Freshpet (FRPT) Falls More Steeply Than Broader Market: What Investors Need to Know",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/freshpet-frpt-falls-more-steeply-221503567.html",
+    "s": "Zacks",
+    "at": "2026-12-29T22:15:03",
+    "how": "named"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:50.358Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
   "FRT": {
    "name": "Federal Realty Investment Trust",
    "exchange": "NYSE",
@@ -946,6 +1668,25 @@
    "addedTo": "TRAPP2-5",
    "addedOn": "2026-12-31"
   },
+  "FWONA": {
+   "name": "Formula One Group",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Communication Services",
+   "stories": 4,
+   "story": {
+    "h": "Berkshire Sold These 5 Stocks After Warren Buffett Stepped Down as CEO. Each Beat Its 22.73% Return",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/berkshire-sold-5-stocks-warren-190521671.html",
+    "s": "Insider Monkey",
+    "at": "2026-12-30T19:05:21",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:05.913Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
   "GBDC": {
    "name": "Golub Capital BDC, Inc.",
    "exchange": "Nasdaq",
@@ -966,6 +1707,25 @@
    "book": "TRAPP2-4",
    "addedTo": "TRAPP2-4",
    "addedOn": "2026-12-31"
+  },
+  "GDX": {
+   "name": "VanEck Gold Miners ETF",
+   "exchange": "NYSE Arca",
+   "type": "ETF",
+   "sector": "",
+   "stories": 4,
+   "story": {
+    "h": "Gold Prices Today: What The Precious Metal’s Latest Move Is Telling Investors",
+    "u": "https://247wallst.com/investing/2026/12/31/gold-prices-today-what-the-precious-metals-latest-move-is-telling-investors/",
+    "s": "24/7 Wall St.",
+    "at": "2026-12-31T15:11:35",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:06.598Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
   },
   "GEHC": {
    "name": "GE HealthCare Technologies Inc.",
@@ -988,6 +1748,63 @@
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
   },
+  "GEN": {
+   "name": "Gen Digital Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Technology",
+   "stories": 5,
+   "story": {
+    "h": "Gen Digital (GEN) Breaks New Ground With Shares at an All-Time High",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/gen-digital-gen-breaks-ground-040644184.html",
+    "s": "Insider Monkey",
+    "at": "2026-12-31T04:06:44",
+    "how": "tag"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:10.184Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "GLNG": {
+   "name": "Golar LNG Limited",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Energy",
+   "stories": 5,
+   "story": {
+    "h": "Here's How Venture Global's LNG Operations Drive Revenue Growth",
+    "u": "https://finance.yahoo.com/energy/articles/heres-venture-globals-lng-operations-132100609.html",
+    "s": "Zacks",
+    "at": "2026-12-31T13:21:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:45.335Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-5"
+  },
+  "GLPI": {
+   "name": "Gaming and Leisure Properties, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Real Estate",
+   "stories": 5,
+   "story": {
+    "h": "4 Dividend Stocks Yielding Over 6% That Should Be in Every Roth in 2027",
+    "u": "https://247wallst.com/investing/2026/12/29/4-dividend-stocks-yielding-over-6-that-should-be-in-every-roth-in-2027/",
+    "s": "24/7 Wall St.",
+    "at": "2026-12-29T14:36:40",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:20.404Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-4"
+  },
   "GLXY": {
    "name": "Galaxy Digital",
    "exchange": "Nasdaq",
@@ -1008,6 +1825,63 @@
    "book": "TRAPP2-4",
    "addedTo": "TRAPP2-4",
    "addedOn": "2026-12-31"
+  },
+  "GRAB": {
+   "name": "Grab Holdings Limited",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Technology",
+   "stories": 6,
+   "story": {
+    "h": "Grab (GRAB) Stock May Still Be A Bargain On Earnings",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/grab-grab-stock-may-still-231412252.html",
+    "s": "Simply Wall St.",
+    "at": "2026-12-31T23:14:12",
+    "how": "named"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:21.688Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "GSAT": {
+   "name": "Globalstar, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Communication Services",
+   "stories": 4,
+   "story": {
+    "h": "ASTS Stock Fell 66% Despite Carrier Deal As Debt Swelled",
+    "u": "https://www.trefis.com/stock/asts/articles/640675/what-matters-now-for-asts-stock/2026-12-31",
+    "s": "Trefis",
+    "at": "2027-01-01T12:32:43",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:19.610Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "HAS": {
+   "name": "Hasbro, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Consumer Cyclical",
+   "stories": 4,
+   "story": {
+    "h": "T-Bills Now Pay About What SPYD Does: Switch?",
+    "u": "https://www.trefis.com/stock/spyd/articles/639887/t-bills-now-pay-about-what-spyd-dividend-etf-does-switch/2026-12-30",
+    "s": "Trefis",
+    "at": "2026-12-30T13:41:19",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:15.653Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
   },
   "HBAN": {
    "name": "Huntington Bancshares Incorporated",
@@ -1030,6 +1904,44 @@
    "addedTo": "TRAPP2-4",
    "addedOn": "2026-12-31"
   },
+  "HCSG": {
+   "name": "Healthcare Services Group, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Healthcare",
+   "stories": 5,
+   "story": {
+    "h": "Is APi Group (APG) Outperforming Other Business Services Stocks This Year?",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/api-group-apg-outperforming-other-134004075.html",
+    "s": "Zacks",
+    "at": "2026-12-11T13:40:04",
+    "how": "named"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:22:02.404Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "HQY": {
+   "name": "HealthEquity, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Healthcare",
+   "stories": 4,
+   "story": {
+    "h": "Best Momentum Stocks to Buy for December 30th",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/best-momentum-stocks-buy-december-140000718.html",
+    "s": "Zacks",
+    "at": "2026-12-30T14:00:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:25.333Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
   "HST": {
    "name": "Host Hotels & Resorts, Inc.",
    "exchange": "Nasdaq",
@@ -1050,6 +1962,81 @@
    "book": "TRAPP2-4",
    "addedTo": "TRAPP2-4",
    "addedOn": "2026-12-31"
+  },
+  "HUT": {
+   "name": "Hut 8 Corp.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Financial Services",
+   "stories": 4,
+   "story": {
+    "h": "Galaxy Digital Is Down 14% in a Week. What Will It Take to Get GLXY Stock Back to $10?",
+    "u": "https://www.tikr.com/blog/galaxy-digital-is-down-14-in-a-week-what-will-it-take-to-get-glxy-stock-back-to-10?ref=yahoofinance&tlnk=yf-270101-jjjmw2cq",
+    "s": "TIKR",
+    "at": "2027-01-01T10:34:36",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:32.419Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-4"
+  },
+  "HZN": {
+   "name": "Bright Horizon Energy Corporation",
+   "exchange": "NYSE",
+   "type": "Stock",
+   "sector": "Utilities",
+   "stories": 5,
+   "story": {
+    "h": "Hartford Insurance or Bright Horizon Energy: Only One Gets My Dividend Dollars for the Next 10 Years",
+    "u": "https://www.tikr.com/blog/hartford-insurance-or-bright-horizon-energy-only-one-gets-my-dividend-dollars-for-the-next-10-years?ref=yahoofinancedividend&tlnk=yf-261230-fx9p848c",
+    "s": "TIKR",
+    "at": "2026-12-30T11:07:09",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:22.277Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-5"
+  },
+  "IGV": {
+   "name": "iShares Expanded Tech-Software Sector ETF",
+   "exchange": "Cboe",
+   "type": "ETF",
+   "stories": 4,
+   "story": {
+    "h": "Should You Invest in the iShares Expanded Tech-Software Sector ETF (IGV)?",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/invest-ishares-expanded-tech-software-102002244.html",
+    "s": "Zacks",
+    "at": "2026-12-30T10:20:02",
+    "how": "named"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:17.584Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "IMO": {
+   "name": "Imperial Oil Limited",
+   "exchange": "NYSE",
+   "type": "Stock",
+   "sector": "Energy",
+   "stories": 5,
+   "story": {
+    "h": "Canadian Stock Market Today: TSX Futures Nudge Higher On Hawkish Fed Minutes Watch",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/canadian-stock-market-today-tsx-131003847.html",
+    "s": "Simply Wall St.",
+    "at": "2026-12-30T13:10:03",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:20:51.789Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-5"
   },
   "IQ": {
    "name": "iQIYI, Inc.",
@@ -1072,6 +2059,63 @@
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
   },
+  "IQMX": {
+   "name": "IQM Quantum Computers Oyj",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Technology",
+   "stories": 4,
+   "story": {
+    "h": "European Equities Traded in US as ADRs Decline Thursday",
+    "u": "https://finance.yahoo.com/markets/world-indices/articles/european-equities-traded-us-adrs-162244378.html",
+    "s": "MT Newswires",
+    "at": "2026-12-31T16:22:44",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:58.009Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "IRDM": {
+   "name": "Iridium Communications Inc",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Communication Services",
+   "stories": 5,
+   "story": {
+    "h": "Rocket Lab Is Down 25% in 2026 as Investors Wait for Its First Neutron Launch. What Will It Take to Get RKLB Stock Back to $65?",
+    "u": "https://247wallst.com/investing/2026/12/31/rocket-lab-is-down-25-in-2026-as-investors-wait-for-its-first-neutron-launch-what-will-it-take-to-get-rklb-stock-back-to-65/",
+    "s": "24/7 Wall St.",
+    "at": "2026-12-31T16:02:12",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:39.759Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "IREN": {
+   "name": "IREN Limited",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Financial Services",
+   "stories": 9,
+   "story": {
+    "h": "Applied Digital Is Down 23% in a Month. What Will It Take to Get APLD Stock Back to $13?",
+    "u": "https://www.tikr.com/blog/applied-digital-is-down-23-in-a-month-what-will-it-take-to-get-apld-stock-back-to-13?ref=yahoofinance&tlnk=yf-270101-9vrrc73j",
+    "s": "TIKR",
+    "at": "2027-01-01T16:37:29",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:38.986Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-4"
+  },
   "ISRG": {
    "name": "Intuitive Surgical, Inc.",
    "exchange": "Nasdaq",
@@ -1093,6 +2137,63 @@
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
   },
+  "IYW": {
+   "name": "iShares U.S. Technology ETF",
+   "exchange": "NYSE Arca",
+   "type": "ETF",
+   "sector": "",
+   "stories": 6,
+   "story": {
+    "h": "Should You Invest in the iShares U.S. Technology ETF (IYW)?",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/invest-ishares-u-technology-etf-102003224.html",
+    "s": "Zacks",
+    "at": "2027-01-01T10:20:03",
+    "how": "named"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:08.047Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "JFIN": {
+   "name": "Jiayin Group Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Financial Services",
+   "stories": 5,
+   "story": {
+    "h": "Asian Equities Traded in the US as American Depositary Receipts Edge Lower in Thursday Trading",
+    "u": "https://finance.yahoo.com/markets/world-indices/articles/asian-equities-traded-us-american-154945680.html",
+    "s": "MT Newswires",
+    "at": "2026-12-31T15:49:45",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:22:12.913Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-4"
+  },
+  "JJSF": {
+   "name": "J&J Snack Foods Corp.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Consumer Defensive",
+   "stories": 4,
+   "story": {
+    "h": "J&J Will Pay $5.5 Billion Over Baby Powder. It's $2.28 A Share, And No Reason To Buy The Stock",
+    "u": "https://www.trefis.com/stock/jnj/articles/640034/j-j-will-pay-5-5-billion-over-baby-powder-it-s-2-28-a-share-and-no-reason-to-buy-the-stock/2026-12-30",
+    "s": "Trefis",
+    "at": "2026-12-30T13:25:14",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:22:03.052Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
   "JMKE": {
    "name": "Jersey Mike's Subs Inc.",
    "exchange": "NYSE",
@@ -1113,6 +2214,25 @@
    "book": "TRAPP2-6",
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
+  },
+  "KDP": {
+   "name": "Keurig Dr Pepper Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Consumer Defensive",
+   "stories": 5,
+   "story": {
+    "h": "Constellation Brands Q3 Earnings Preview: Beer Growth & Costs in Focus",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/constellation-brands-q3-earnings-preview-111200335.html",
+    "s": "Zacks",
+    "at": "2026-12-31T11:12:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:20:52.711Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
   },
   "KNSA": {
    "name": "Kiniksa Pharmaceuticals International, plc",
@@ -1198,6 +2318,25 @@
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
   },
+  "LNT": {
+   "name": "Alliant Energy Corporation",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Utilities",
+   "stories": 5,
+   "story": {
+    "h": "Can FE's Increased Capital Investments Drive Sustainable Growth?",
+    "u": "https://finance.yahoo.com/energy/articles/fes-increased-capital-investments-drive-153700138.html",
+    "s": "Zacks",
+    "at": "2026-12-30T15:37:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:12.317Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-5"
+  },
   "LSCC": {
    "name": "Lattice Semiconductor Corporation",
    "exchange": "Nasdaq",
@@ -1261,6 +2400,25 @@
    "addedTo": "TRAPP2-4",
    "addedOn": "2026-12-31"
   },
+  "MGNI": {
+   "name": "Magnite, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Communication Services",
+   "stories": 4,
+   "story": {
+    "h": "Trade Desk and Criteo: fundamentals, valuation, and pairs trade ideas",
+    "u": "https://finance.yahoo.com/media-advertising/articles/trade-desk-criteo-fundamentals-valuation-181652803.html",
+    "s": "Investing.com",
+    "at": "2026-12-28T18:16:52",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:46.021Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
   "MMSI": {
    "name": "Merit Medical Systems, Inc.",
    "exchange": "Nasdaq",
@@ -1281,6 +2439,82 @@
    "book": "TRAPP2-6",
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
+  },
+  "MNDY": {
+   "name": "monday.com Ltd.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Technology",
+   "stories": 4,
+   "story": {
+    "h": "Monday.com vs. SentinelOne: Which Stock Is a Better Buy for 2027?",
+    "u": "https://www.fool.com/coverage/better-buy/2026/12/30/monday-com-vs-sentinelone-which-stock-is-a-better-buy-for-2027/",
+    "s": "Motley Fool",
+    "at": "2026-12-30T21:35:01",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:57.330Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "MNST": {
+   "name": "Monster Beverage Corporation",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Consumer Defensive",
+   "stories": 7,
+   "story": {
+    "h": "Monster Beverage (MNST) Stock Looks Around Fair Value As 84% Gain Holds",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/monster-beverage-mnst-stock-looks-060702896.html",
+    "s": "Simply Wall St.",
+    "at": "2027-01-01T06:07:02",
+    "how": "named"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:20:50.824Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "MSEX": {
+   "name": "Middlesex Water Company",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Utilities",
+   "stories": 5,
+   "story": {
+    "h": "3 Water Stocks to Watch as Data Centers Face Resource Limits in 2027",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/3-water-stocks-watch-data-140300835.html",
+    "s": "Zacks",
+    "at": "2026-12-31T14:03:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:22:06.605Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-5"
+  },
+  "MSGK": {
+   "name": "MSG Knickerbockers Corp.",
+   "exchange": "NYSE",
+   "type": "Stock",
+   "sector": "Communication Services",
+   "stories": 4,
+   "story": {
+    "h": "MSG Knickerbockers (MSGK) Stock Could Be Overvalued As Sales Struggle To Justify It",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/msg-knickerbockers-msgk-stock-could-121003376.html",
+    "s": "Simply Wall St.",
+    "at": "2026-12-25T12:10:03",
+    "how": "named"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:28.149Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
   },
   "NBIS": {
    "name": "Nebius Group N.V.",
@@ -1303,6 +2537,25 @@
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
   },
+  "NCTY": {
+   "name": "The9 Limited",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Financial Services",
+   "stories": 5,
+   "story": {
+    "h": "Asian Equities Traded in the US as American Depositary Receipts Edge Lower in Tuesday Trading",
+    "u": "https://finance.yahoo.com/markets/world-indices/articles/asian-equities-traded-us-american-154246654.html",
+    "s": "MT Newswires",
+    "at": "2026-12-08T15:42:46",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:22:14.059Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-4"
+  },
   "NDSN": {
    "name": "Nordson Corporation",
    "exchange": "Nasdaq",
@@ -1323,6 +2576,120 @@
    "book": "TRAPP2-5",
    "addedTo": "TRAPP2-5",
    "addedOn": "2026-12-31"
+  },
+  "NEXT": {
+   "name": "NextDecade Corporation",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Energy",
+   "stories": 5,
+   "story": {
+    "h": "90% Contracted, Cheniere Gets Little From Europe's Gas Spike",
+    "u": "https://www.trefis.com/stock/lng/articles/640839/90-contracted-cheniere-gets-little-from-europe-s-gas-spike/2026-12-31",
+    "s": "Trefis",
+    "at": "2027-01-01T13:31:45",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:22:01.729Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-5"
+  },
+  "NOBL": {
+   "name": "ProShares S&P 500 Dividend Aristocrats ETF",
+   "exchange": "Cboe",
+   "type": "ETF",
+   "sector": "",
+   "stories": 4,
+   "story": {
+    "h": "Beat the Market the Zacks Way: LSCC, BR, ZIM in Focus",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/beat-market-zacks-way-lscc-130000664.html",
+    "s": "Zacks",
+    "at": "2026-12-28T13:00:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:16.326Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "NTAP": {
+   "name": "NetApp, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Technology",
+   "stories": 5,
+   "story": {
+    "h": "Is Dell Stock A Real Bargain After Its Drop?",
+    "u": "https://www.trefis.com/stock/dell/articles/640643/is-dell-stock-a-real-bargain-after-its-drop/2026-12-31",
+    "s": "Trefis",
+    "at": "2026-12-31T20:25:07",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:20:56.763Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "NTRA": {
+   "name": "Natera, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Healthcare",
+   "stories": 4,
+   "story": {
+    "h": "These healthcare stocks are Wall Street’s top consensus buys for 2027",
+    "u": "https://finance.yahoo.com/healthcare/articles/healthcare-stocks-wall-street-top-123455437.html",
+    "s": "Investing.com",
+    "at": "2026-12-31T12:34:55",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:20:55.877Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "NTSK": {
+   "name": "Netskope, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Technology",
+   "stories": 6,
+   "story": {
+    "h": "Netskope (NTSK) Up 18.1% Since Last Earnings Report: Can It Continue?",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/netskope-ntsk-18-1-since-153004822.html",
+    "s": "Zacks",
+    "at": "2027-01-01T15:30:04",
+    "how": "named"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:10.909Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "NXT": {
+   "name": "Nextpower Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Technology",
+   "stories": 4,
+   "story": {
+    "h": "Solar ETFs Might Witness a Potential Rebound in 2027: Here's Why",
+    "u": "https://finance.yahoo.com/energy/articles/solar-etfs-might-witness-potential-150000922.html",
+    "s": "Zacks",
+    "at": "2026-12-23T15:00:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:18.286Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
   },
   "OLLI": {
    "name": "Ollie's Bargain Outlet Holdings, Inc.",
@@ -1366,6 +2733,25 @@
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
   },
+  "OPEN": {
+   "name": "Opendoor Technologies Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Real Estate",
+   "stories": 5,
+   "story": {
+    "h": "Stock Market Today, Dec. 30: Opendoor Slides as Rate Concerns Cloud Housing Outlook",
+    "u": "https://www.fool.com/coverage/stock-market-today/2026/12/30/stock-market-today-dec-30-opendoor-slides-as-rate-concerns-cloud-housing-outlook/",
+    "s": "Motley Fool",
+    "at": "2026-12-30T22:59:35",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:22:06.003Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-4"
+  },
   "PAYX": {
    "name": "Paychex, Inc.",
    "exchange": "Nasdaq",
@@ -1407,6 +2793,44 @@
    "book": "TRAPP2-4",
    "addedTo": "TRAPP2-4",
    "addedOn": "2026-12-31"
+  },
+  "PGNY": {
+   "name": "Progyny, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Healthcare",
+   "stories": 4,
+   "story": {
+    "h": "New Strong Buy Stocks for December 31st",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/strong-buy-stocks-december-31st-092400363.html",
+    "s": "Zacks",
+    "at": "2026-12-31T09:24:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:52.455Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "PI": {
+   "name": "Impinj, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Technology",
+   "stories": 6,
+   "story": {
+    "h": "Favorable Product Mix and Operating Leverage Position Kaiser Aluminum (KALU) for Margin Expansion",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/favorable-product-mix-operating-leverage-162559507.html",
+    "s": "Insider Monkey",
+    "at": "2026-12-29T16:25:59",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:36.406Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
   },
   "PODD": {
    "name": "Insulet Corporation",
@@ -1450,6 +2874,63 @@
    "addedTo": "TRAPP2-5",
    "addedOn": "2026-12-31"
   },
+  "PRVA": {
+   "name": "Privia Health Group, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Healthcare",
+   "stories": 4,
+   "story": {
+    "h": "AGL vs. PRVA: Which Stock Is the Smarter Investment Option Now?",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/agl-vs-prva-stock-smarter-120700103.html",
+    "s": "Zacks",
+    "at": "2026-12-30T12:07:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:47.809Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "QFIN": {
+   "name": "Qfin Holdings, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Financial Services",
+   "stories": 5,
+   "story": {
+    "h": "Asian Equities Traded in the US as American Depositary Receipts Fall in Monday Trading",
+    "u": "https://finance.yahoo.com/markets/world-indices/articles/asian-equities-traded-us-american-155038693.html",
+    "s": "MT Newswires",
+    "at": "2026-12-28T15:50:38",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:22:07.213Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-4"
+  },
+  "QNT": {
+   "name": "Quantinuum Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Technology",
+   "stories": 4,
+   "story": {
+    "h": "2 Quantum Computing Stocks That Could Help Make You a Fortune",
+    "u": "https://www.fool.com/investing/2027/01/01/2-quantum-computing-stocks-that-could-help-make-you-a-fortune/",
+    "s": "Motley Fool",
+    "at": "2027-01-01T19:50:02",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:14.961Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
   "QUBT": {
    "name": "Quantum Computing Inc.",
    "exchange": "Nasdaq",
@@ -1470,6 +2951,25 @@
    "book": "TRAPP2-6",
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
+  },
+  "RELY": {
+   "name": "Remitly Global, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Technology",
+   "stories": 5,
+   "story": {
+    "h": "Are Business Services Stocks Lagging  ESCO Technologies (ESE) This Year?",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/business-services-stocks-lagging-esco-194048652.html",
+    "s": "Zacks",
+    "at": "2026-12-16T19:40:48",
+    "how": "named"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:37.870Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
   },
   "REPYF": {
    "name": "Repsol, S.A.",
@@ -1513,6 +3013,25 @@
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
   },
+  "RIOT": {
+   "name": "Riot Platforms, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Financial Services",
+   "stories": 7,
+   "story": {
+    "h": "Big in Japan, Absent from Trial: GMO Internet Seeks Half a Billion in Damages But CEO Refuses Court Appearance",
+    "u": "https://finance.yahoo.com/markets/crypto/articles/big-japan-absent-trial-gmo-150314902.html",
+    "s": "CorpGov.com",
+    "at": "2026-12-30T15:03:14",
+    "how": "tag"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:34.070Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-4"
+  },
   "RKLB": {
    "name": "Rocket Lab Corporation",
    "exchange": "Nasdaq",
@@ -1554,6 +3073,101 @@
    "book": "TRAPP2-6",
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
+  },
+  "ROP": {
+   "name": "Roper Technologies, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Technology",
+   "stories": 5,
+   "story": {
+    "h": "Is Roper Technologies (ROP) Priced Right for Its Cash Flow?",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/roper-technologies-rop-priced-cash-001048178.html",
+    "s": "Simply Wall St.",
+    "at": "2027-01-02T00:10:48",
+    "how": "named"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:20:53.677Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "RRC": {
+   "name": "Range Resources Corporation",
+   "exchange": "NYSE",
+   "type": "Stock",
+   "sector": "Energy",
+   "stories": 5,
+   "story": {
+    "h": "EQT (EQT) Stock Could Be Cheap At Today’s Earnings Price",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/eqt-eqt-stock-could-cheap-171003695.html",
+    "s": "Simply Wall St.",
+    "at": "2026-12-30T17:10:03",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:21.010Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-5"
+  },
+  "RSP": {
+   "name": "Invesco S&P 500 Equal Weight ETF",
+   "exchange": "NYSE Arca",
+   "type": "ETF",
+   "sector": "",
+   "stories": 4,
+   "story": {
+    "h": "Think Your Portfolio Is Diversified? These 3 ETFs Could Fill the Gaps",
+    "u": "https://www.marketbeat.com/articles/resolve-to-diversify-more-thoroughly-in-2027-with-these-etfs/?utm_source=yahoofinance&utm_medium=yahoofinance",
+    "s": "MarketBeat",
+    "at": "2026-12-31T15:10:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:20:49.446Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "RVMD": {
+   "name": "Revolution Medicines, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Healthcare",
+   "stories": 5,
+   "story": {
+    "h": "Sector Update: Healthcare Stocks Softer Late Afternoon",
+    "u": "https://finance.yahoo.com/healthcare/articles/sector-healthcare-stocks-softer-afternoon-205718116.html",
+    "s": "MT Newswires",
+    "at": "2026-12-30T20:57:18",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:00.115Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "SAIC": {
+   "name": "Science Applications International Corporation",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Technology",
+   "stories": 4,
+   "story": {
+    "h": "SAIC (SAIC) Beats Q3 Earnings and Revenue Estimates",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/saic-saic-beats-q3-earnings-120503228.html",
+    "s": "Zacks",
+    "at": "2026-12-03T12:05:03",
+    "how": "named"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:33.035Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
   },
   "SAIL": {
    "name": "SailPoint, Inc.",
@@ -1721,6 +3335,25 @@
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
   },
+  "SIGI": {
+   "name": "Selective Insurance Group, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Financial Services",
+   "stories": 4,
+   "story": {
+    "h": "Arch Capital's Investment Income Cushions Underwriting Pressure",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/arch-capitals-investment-income-cushions-154200776.html",
+    "s": "Zacks",
+    "at": "2026-12-30T15:42:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:37.186Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-4"
+  },
   "SIL": {
    "name": "Global X Silver Miners ETF",
    "exchange": "NYSE Arca",
@@ -1823,6 +3456,44 @@
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
   },
+  "SMMT": {
+   "name": "Summit Therapeutics Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Healthcare",
+   "stories": 4,
+   "story": {
+    "h": "Summit Therapeutics (SMMT) Stock Sees Modest Fair Value Lift After HARMONi 3 Reactions",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/summit-therapeutics-smmt-stock-sees-001134847.html",
+    "s": "Simply Wall St.",
+    "at": "2026-12-30T00:11:34",
+    "how": "named"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:13.702Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "SMTC": {
+   "name": "Semtech Corporation",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Technology",
+   "stories": 4,
+   "story": {
+    "h": "Analyst data reveals Wall Street’s top consensus chip stock buys for 2027",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/analyst-data-reveals-wall-street-121839344.html",
+    "s": "Investing.com",
+    "at": "2026-12-31T12:18:39",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:24.606Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
   "SNPS": {
    "name": "Synopsys, Inc.",
    "exchange": "Nasdaq",
@@ -1864,6 +3535,25 @@
    "book": "TRAPP2-6",
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
+  },
+  "SSDOF": {
+   "name": "Shiseido Company, Limited",
+   "exchange": "OTC",
+   "type": "Stock",
+   "sector": "Consumer Defensive",
+   "stories": 4,
+   "story": {
+    "h": "Best Momentum Stocks to Buy for December 29th",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/best-momentum-stocks-buy-december-140000229.html",
+    "s": "Zacks",
+    "at": "2026-12-29T14:00:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:23.550Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
   },
   "SSRM": {
    "name": "SSR Mining Inc.",
@@ -1928,6 +3618,82 @@
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
   },
+  "TER": {
+   "name": "Teradyne, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Technology",
+   "stories": 5,
+   "story": {
+    "h": "VRT Gains From Strong Operating Margin Growth: Can It Beat APH & TER?",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/vrt-gains-strong-operating-margin-140600441.html",
+    "s": "Zacks",
+    "at": "2026-12-31T14:06:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:00.829Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "TPG": {
+   "name": "TPG Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Financial Services",
+   "stories": 5,
+   "story": {
+    "h": "Vinson & Elkins Advises Chiron Real Estate on $1.2B Portfolio Sale",
+    "u": "https://finance.yahoo.com/real-estate/articles/vinson-elkins-advises-chiron-real-210443782.html",
+    "s": "Exec Edge",
+    "at": "2026-12-11T21:04:43",
+    "how": "tag"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:12.981Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-4"
+  },
+  "TSCO": {
+   "name": "Tractor Supply Company",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Consumer Cyclical",
+   "stories": 5,
+   "story": {
+    "h": "Is Lowe's Stock Wrong For Money You Need Soon?",
+    "u": "https://www.trefis.com/stock/low/articles/640909/lowe-s-over-ten-years-100-000-became-366-000-behind-the-market/2026-12-31",
+    "s": "Trefis",
+    "at": "2027-01-01T13:20:33",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:11.589Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "TXRH": {
+   "name": "Texas Roadhouse, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Consumer Cyclical",
+   "stories": 4,
+   "story": {
+    "h": "Cracker Barrel stock survived a logo fight, then ran circles around Nvidia in 2026",
+    "u": "https://finance.yahoo.com/markets/article/cracker-barrel-stock-survived-a-logo-fight-then-ran-circles-around-nvidia-in-2026-175855992.html",
+    "s": "Yahoo Finance",
+    "at": "2026-12-29T17:58:55",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:16.986Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
   "USAR": {
    "name": "USA Rare Earth, Inc.",
    "exchange": "Nasdaq",
@@ -1948,6 +3714,43 @@
    "book": "TRAPP2-5",
    "addedTo": "TRAPP2-5",
    "addedOn": "2026-12-31"
+  },
+  "USMV": {
+   "name": "iShares MSCI USA Min Vol Factor ETF",
+   "exchange": "Cboe",
+   "type": "ETF",
+   "stories": 4,
+   "story": {
+    "h": "iShares USMV Grew $100,000 To $271,000 Yet Fell A Third",
+    "u": "https://www.trefis.com/stock/usmv/articles/638987/ishares-usmv-grew-100-000-to-271-000-yet-fell-a-third/2026-12-30",
+    "s": "Trefis",
+    "at": "2026-12-30T12:05:12",
+    "how": "named"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:07.320Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "VLY": {
+   "name": "Valley National Bancorp",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Financial Services",
+   "stories": 4,
+   "story": {
+    "h": "Can BankUnited's Balance Sheet Strategy Drive NIM Expansion?",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/bankuniteds-balance-sheet-strategy-drive-103800528.html",
+    "s": "Zacks",
+    "at": "2026-12-29T10:38:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:31.050Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-4"
   },
   "VNOM": {
    "name": "Viper Energy, Inc.",
@@ -2012,6 +3815,25 @@
    "addedTo": "TRAPP2-5",
    "addedOn": "2026-12-31"
   },
+  "VSAT": {
+   "name": "Viasat, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Technology",
+   "stories": 6,
+   "story": {
+    "h": "ASTS Stock Fell 66% Despite Carrier Deal As Debt Swelled",
+    "u": "https://www.trefis.com/stock/asts/articles/640675/what-matters-now-for-asts-stock/2026-12-31",
+    "s": "Trefis",
+    "at": "2027-01-01T12:32:43",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:26.000Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
   "VSNT": {
    "name": "Versant Media Group, Inc.",
    "exchange": "Nasdaq",
@@ -2075,6 +3897,25 @@
    "addedTo": "TRAPP2-6",
    "addedOn": "2026-12-31"
   },
+  "WSC": {
+   "name": "WillScot Holdings Corporation",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Industrials",
+   "stories": 4,
+   "story": {
+    "h": "Is TH Worth Buying at a Sales Discount Despite Heavy Funding Needs?",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/th-worth-buying-sales-discount-145100166.html",
+    "s": "Zacks",
+    "at": "2026-11-26T14:51:00",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:49.687Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-5"
+  },
   "WULF": {
    "name": "TeraWulf Inc.",
    "exchange": "Nasdaq",
@@ -2096,6 +3937,25 @@
    "addedTo": "TRAPP2-4",
    "addedOn": "2026-12-31"
   },
+  "WYFI": {
+   "name": "WhiteFiber, Inc.",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Technology",
+   "stories": 5,
+   "story": {
+    "h": "Bit Digital rules out immediate WhiteFiber stake sale",
+    "u": "https://www.proactiveinvestors.com/companies/news/1104085/bit-digital-rules-out-immediate-whitefiber-stake-sale-1104085.html",
+    "s": "Proactive",
+    "at": "2026-12-24T14:29:00",
+    "how": "tag"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:22:10.431Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
   "XRX": {
    "name": "Xerox Holdings Corporation",
    "exchange": "Nasdaq",
@@ -2116,6 +3976,44 @@
    "book": "TRAPP2-5",
    "addedTo": "TRAPP2-5",
    "addedOn": "2026-12-31"
+  },
+  "XSD": {
+   "name": "State Street SPDR S&P Semiconductor ETF",
+   "exchange": "NYSE Arca",
+   "type": "ETF",
+   "sector": "",
+   "stories": 5,
+   "story": {
+    "h": "Sector Update: Tech Stocks Fall Thursday Afternoon",
+    "u": "https://finance.yahoo.com/markets/stocks/articles/sector-tech-stocks-fall-thursday-180957041.html",
+    "s": "MT Newswires",
+    "at": "2026-12-31T18:09:57",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:59.274Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
+  },
+  "ZLAB": {
+   "name": "Zai Lab Limited",
+   "exchange": "Nasdaq",
+   "type": "Stock",
+   "sector": "Healthcare",
+   "stories": 4,
+   "story": {
+    "h": "Asian Equities Traded in the US as American Depositary Receipts Decline Sharply in Tuesday Trading",
+    "u": "https://finance.yahoo.com/markets/world-indices/articles/asian-equities-traded-us-american-154839650.html",
+    "s": "MT Newswires",
+    "at": "2026-12-15T15:48:39",
+    "how": "linked"
+   },
+   "answer": "accepted",
+   "at": "2027-01-02T03:21:51.766Z",
+   "recordedAt": "2027-01-02T06:02:40Z",
+   "source": "news",
+   "book": "TRAPP2-6"
   }
  }
 }
